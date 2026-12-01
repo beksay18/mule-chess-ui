@@ -12,11 +12,13 @@ import { useSyncExternalStore } from 'react';
 import { listTournaments } from 'src/api/tournament/tournament.api';
 
 import { isEmail, activeFee, withEntryFees, isRegistrationOpen } from './format';
+import { loadLocalSwiss } from './swiss-engine';
 import { sampleState } from './seed';
 
 // ----------------------------------------------------------------------
 
 const STORAGE_KEY = 'mule-chess.registration.v1';
+const SECTION_STATUS_KEY = 'mule-chess.section-status.v1';
 
 let state: ChessState = readStorage() ?? sampleState();
 const listeners = new Set<() => void>();
@@ -213,12 +215,58 @@ export function sendMessage(input: Omit<ContactMessage, 'id' | 'createdAt'>) {
   persist({ ...state, messages: [message, ...state.messages] });
 }
 
+function readStatusOverrides(): Record<string, 'IN_PROGRESS' | 'COMPLETED'> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(SECTION_STATUS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, 'IN_PROGRESS' | 'COMPLETED'>;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function setSectionStatus(tournamentId: string, sectionId: string, status: 'IN_PROGRESS' | 'COMPLETED') {
+  if (typeof window !== 'undefined') {
+    const overrides = readStatusOverrides();
+    overrides[`${tournamentId}:${sectionId}`] = status;
+    window.localStorage.setItem(SECTION_STATUS_KEY, JSON.stringify(overrides));
+  }
+  persist({
+    ...state,
+    tournaments: state.tournaments.map((tournament) => {
+      if (tournament.id !== tournamentId) return tournament;
+      return {
+        ...tournament,
+        sections: tournament.sections.map((section) => (section.id === sectionId ? { ...section, status } : section)),
+      };
+    }),
+  });
+}
+
+function withPairingStatus<T extends { id: string; sections: { id: string; rounds?: number; status?: string }[] }>(tournaments: T[]): T[] {
+  const overrides = readStatusOverrides();
+  return tournaments.map((tournament) => ({
+    ...tournament,
+    sections: tournament.sections.map((section) => {
+      const swiss = loadLocalSwiss(tournament.id, section.id, section.rounds ?? 0);
+      const override = overrides[`${tournament.id}:${section.id}`];
+      if (section.status === 'COMPLETED' || swiss.status === 'FINISHED' || override === 'COMPLETED') {
+        return swiss.status === 'FINISHED' || override === 'COMPLETED' ? { ...section, status: 'COMPLETED' as const } : section;
+      }
+      if (swiss.currentRoundNumber > 0 || override === 'IN_PROGRESS') return { ...section, status: 'IN_PROGRESS' as const };
+      return section;
+    }),
+  }));
+}
+
 export async function refreshTournamentsFromApi() {
-  const tournaments = (await listTournaments()).map((tournament) => ({
+  const tournaments = withPairingStatus((await listTournaments()).map((tournament) => ({
     ...tournament,
     street: tournament.street || '',
     sections: (tournament.sections || []).map(withEntryFees),
-  }));
+  })));
   persist({ ...state, tournaments });
   return tournaments;
 }

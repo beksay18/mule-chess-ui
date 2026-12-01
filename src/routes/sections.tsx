@@ -14,6 +14,7 @@ import {AboutView, ContactView} from "../sections/chess/info-views";
 import {HomeView} from "../sections/home/view";
 import {ManageView} from "../sections/chess/manage-view";
 import {ManageResultsView} from "../sections/chess/manage-results-view";
+import {SectionRoundsView} from "../sections/chess/section-rounds-view";
 import {EntryListView} from "../sections/chess/entry-list-view";
 import {PastEventsView} from "../sections/chess/past-events-view";
 import {RegisterView} from "../sections/chess/register-view";
@@ -126,6 +127,14 @@ export const routesSection: RouteObject[] = [
                 element: (
                     <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
                         <ManageView embedded />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'manage-tournaments/:tournamentId/sections/:sectionId',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <SectionRoundsView />
                     </RoleGuard>
                 ),
             },

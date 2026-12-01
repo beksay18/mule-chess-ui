@@ -70,6 +70,7 @@ export function DashboardLayout({
     if (pathname.startsWith('/products-types')) return 'Product Types';
     if (pathname.startsWith('/products')) return 'Products';
     if (pathname.startsWith('/manage-results')) return 'Results';
+    if (/\/manage-tournaments\/[^/]+\/sections\//.test(pathname)) return 'Rounds';
     if (pathname.startsWith('/manage-tournaments')) return 'Tournaments';
     if (pathname.startsWith('/dashboard')) return 'Dashboard';
     if (pathname.startsWith('/account/profile')) return 'Profile';

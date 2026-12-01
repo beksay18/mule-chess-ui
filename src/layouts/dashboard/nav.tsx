@@ -181,7 +181,8 @@ export function NavContent({ data, slots, sx }: NavContentProps) {
             {data.map((item) => {
               const isActived =
                 item.path === pathname ||
-                (item.path === '/orders' && pathname.startsWith('/order-details'));
+                (item.path === '/orders' && pathname.startsWith('/order-details')) ||
+                (item.path === '/manage-tournaments' && pathname.startsWith('/manage-tournaments/'));
 
               return (
                 <ListItem disableGutters disablePadding key={item.title}>

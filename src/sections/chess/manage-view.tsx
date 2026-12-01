@@ -50,6 +50,8 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import SearchIcon from '@mui/icons-material/Search';
 import dayjs from 'dayjs';
 
+import { useNavigate } from 'react-router';
+
 import { toEditorHtml, looksLikeHtml, articlePlainText, sanitizeArticleHtml } from 'src/sections/blog/article-html';
 import { articleBodySx, DescriptionEditor } from 'src/sections/blog/description-editor';
 import { listTournamentTypes, publishSectionRequest, createTournamentRequest, deleteTournamentRequest, updateTournamentRequest } from 'src/api/tournament/tournament.api';
@@ -252,6 +254,7 @@ function TournamentDetails({
   onDelete: () => void;
 }) {
   const chess = useChessState();
+  const navigate = useNavigate();
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const matching = sectionId ? tournament.sections.filter((section) => section.id === sectionId) : tournament.sections;
   const sections = matching.length ? matching : tournament.sections;
@@ -331,6 +334,16 @@ function TournamentDetails({
                 </Typography>
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
                   <StatusChip status={sectionStatus(section, tournament)} />
+                  {tournament.format === 'swiss' && (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={() => navigate(`/manage-tournaments/${tournament.id}/sections/${section.id}`)}
+                      sx={{ textTransform: 'none', fontWeight: 700, color: '#175195', borderColor: '#175195' }}
+                    >
+                      Rounds
+                    </Button>
+                  )}
                   {sectionStatus(section, tournament) === 'NEW' && (
                     <Button
                       size="small"
@@ -951,6 +964,8 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
               <TableHead>
                 <TableRow>
                   <TableCell>Sections</TableCell>
+                  <TableCell>Rounds</TableCell>
+                  <TableCell>Time</TableCell>
                   <TableCell>Tournament</TableCell>
                   <TableCell>Date</TableCell>
                   <TableCell>Location</TableCell>
@@ -967,12 +982,8 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
                   return (
                   <Fragment key={tournament.id}>
                   {rows.map((section) => {
-                    const detail = section
-                      ? [
-                          isSwissFormat(tournament.format) && section.rounds ? `${section.rounds} rounds` : '',
-                          sectionTimeControlLabel(section),
-                        ].filter(Boolean).join(' · ')
-                      : '';
+                    const rounds = section && isSwissFormat(tournament.format) && section.rounds ? section.rounds : null;
+                    const time = section ? sectionTimeControlLabel(section) : '';
                     const entered = section
                       ? chess.registrations.filter((item) => item.tournamentId === tournament.id && item.sectionId === section.id).length
                       : 0;
@@ -986,22 +997,17 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
                         }}
                         sx={{ cursor: 'pointer' }}
                       >
-                        <TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
                           {section ? (
-                            <Box>
-                              <Typography variant="body2" sx={{ color: '#12325f', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                                {section.name}
-                              </Typography>
-                              {detail && (
-                                <Typography variant="caption" sx={{ color: '#637381', whiteSpace: 'nowrap' }}>
-                                  {detail}
-                                </Typography>
-                              )}
-                            </Box>
+                            <Typography variant="body2" sx={{ color: '#12325f', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                              {section.name}
+                            </Typography>
                           ) : (
                             '—'
                           )}
                         </TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{rounds ?? '—'}</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{time || '—'}</TableCell>
                         <TableCell sx={{ verticalAlign: 'top', whiteSpace: 'nowrap' }}>
                           <Button
                             onClick={(event) => {
@@ -1045,7 +1051,7 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
                 })}
                 {pageRows.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={8} sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>
+                    <TableCell colSpan={10} sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>
                       No tournaments match.
                     </TableCell>
                   </TableRow>
