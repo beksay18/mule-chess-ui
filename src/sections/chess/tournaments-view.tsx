@@ -36,6 +36,7 @@ import {
   withEntryFees,
   locationLabel,
   ENTRY_FEE_FORM,
+  isSectionPublic,
   formatShortRange,
   registrationNote,
   tournamentStatus,
@@ -393,7 +394,7 @@ function TournamentRow({
             SECTIONS
           </Typography>
           <Stack spacing={0.75}>
-            {tournament.sections.map((section) => (
+            {tournament.sections.filter((section) => isSectionPublic(section, tournament)).map((section) => (
               <Stack
                 key={section.id}
                 direction="row"
@@ -532,7 +533,7 @@ export function TournamentDetailView() {
             Sections
           </Typography>
           <Stack spacing={1} sx={{ mb: 3 }}>
-            {tournament.sections.map((section) => {
+            {tournament.sections.filter((section) => isSectionPublic(section, tournament)).map((section) => {
               const taken = takenSeats(chess, tournament.id, section.id);
               const full = taken >= section.capacity;
               const left = section.capacity - taken;

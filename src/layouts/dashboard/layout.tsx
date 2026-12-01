@@ -28,7 +28,7 @@ import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import {useRouter} from "../../routes/hooks";
-import {useEffect, useState} from "react";
+import {useState, useEffect} from "react";
 import {getNewContactCount} from "../../api/contacts";
 import {getNewOrdersCount} from "../../api/order";
 import {getCurrentUser} from "../../api";
@@ -69,6 +69,7 @@ export function DashboardLayout({
     if (pathname.startsWith('/blog-posts')) return 'Blog';
     if (pathname.startsWith('/products-types')) return 'Product Types';
     if (pathname.startsWith('/products')) return 'Products';
+    if (pathname.startsWith('/manage-results')) return 'Results';
     if (pathname.startsWith('/manage-tournaments')) return 'Tournaments';
     if (pathname.startsWith('/dashboard')) return 'Dashboard';
     if (pathname.startsWith('/account/profile')) return 'Profile';
@@ -79,12 +80,17 @@ export function DashboardLayout({
   const pageTitle = getPageTitle(location.pathname);
   const isOrderDetails = location.pathname.startsWith('/order-details');
 
-    useEffect(() => {
-        getNewContactCount().then(setNewContactCount).catch(() => setNewContactCount(0));
-        getNewOrdersCount().then(setNewOrderCount).catch(() => setNewOrderCount(0));
-    }, []);
+    const role = getCurrentUser()?.role;
+    const isAdmin = role === 'ROLE_ADMIN';
 
-    const navData = getNavData(newOrderCount, getCurrentUser()?.role);
+    useEffect(() => {
+        if (isAdmin) {
+            getNewContactCount().then(setNewContactCount).catch(() => setNewContactCount(0));
+        }
+        getNewOrdersCount().then(setNewOrderCount).catch(() => setNewOrderCount(0));
+    }, [isAdmin]);
+
+    const navData = getNavData(newOrderCount, role);
 
     const renderHeader = () => {
     const headerSlotProps: HeaderSectionProps['slotProps'] = {
@@ -131,6 +137,7 @@ export function DashboardLayout({
       ),
       rightArea: (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 2, sm: 4 } }}>
+              {isAdmin && (
               <IconButton
                   onClick={() => router.push('/contacts')}
                   sx={{
@@ -149,6 +156,7 @@ export function DashboardLayout({
                       />
                   </Badge>
               </IconButton>
+              )}
             <AccountPopover data={_account} />
           </Box>
       ),

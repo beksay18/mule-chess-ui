@@ -5,6 +5,7 @@ import EmailIcon from '@mui/icons-material/Email';
 import QuestionAnswerIcon from '@mui/icons-material/QuestionAnswer';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
+import LeaderboardOutlinedIcon from '@mui/icons-material/LeaderboardOutlined';
 
 const icon = (name: string) => <SvgColor src={`/assets/icons/navbar/${name}.svg`} />;
 
@@ -26,6 +27,11 @@ export const getNavData = (newOrderCount: number, role?: string): NavItem[] => {
     title: 'Tournaments',
     path: '/manage-tournaments',
     icon: <EmojiEventsOutlinedIcon />,
+  },
+  {
+    title: 'Results',
+    path: '/manage-results',
+    icon: <LeaderboardOutlinedIcon />,
   },
   {
     title: 'Orders',
@@ -66,7 +72,7 @@ export const getNavData = (newOrderCount: number, role?: string): NavItem[] => {
   ];
 
   if (role === 'ROLE_MANAGER') {
-    const allowed = new Set(['/dashboard', '/manage-tournaments', '/orders', '/user', '/contacts', '/faq', '/blog-posts']);
+    const allowed = new Set(['/dashboard', '/manage-tournaments', '/manage-results', '/orders', '/user']);
     return items.filter((item) => allowed.has(item.path));
   }
 

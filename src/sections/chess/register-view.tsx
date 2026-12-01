@@ -23,7 +23,7 @@ import { useRouter } from 'src/routes/hooks';
 import type { UsChessPlayer } from 'src/api/player/player.api';
 
 import { DateBadge } from './date-badge';
-import { money, isEmail, activeFee, formatRange, locationLabel, tournamentStatus, isRegistrationOpen, sectionTimeControlLabel } from './format';
+import { money, isEmail, activeFee, formatRange, locationLabel, isSectionPublic, tournamentStatus, isRegistrationOpen, sectionTimeControlLabel } from './format';
 import { SiteShell, MissingEvent, usePageTitle } from './site-shell';
 import { addToCart, takenSeats, getSnapshot, useChessState } from './store';
 import { chessColors } from './theme';
@@ -217,7 +217,7 @@ export function RegisterView() {
   useEffect(() => {
     if (!tournament) return;
     const openSection = tournament.sections.find(
-      (section) => takenSeats(getSnapshot(), tournament.id, section.id) < section.capacity
+      (section) => isSectionPublic(section, tournament) && takenSeats(getSnapshot(), tournament.id, section.id) < section.capacity
     );
     setSectionId(openSection?.id ?? '');
   }, [tournament]);
@@ -347,7 +347,7 @@ export function RegisterView() {
                 <Typography sx={{ mb: 1, color: '#d32f2f', fontSize: 13, fontWeight: 600 }}>* {sectionError}</Typography>
               )}
               <RadioGroup value={sectionId} onChange={(event) => setSectionId(event.target.value)} sx={{ gap: 1.25 }}>
-                {tournament.sections.map((section) => {
+                {tournament.sections.filter((section) => isSectionPublic(section, tournament)).map((section) => {
                   const taken = takenSeats(chess, tournament.id, section.id);
                   const full = taken >= section.capacity;
                   const selected = sectionId === section.id;

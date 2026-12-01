@@ -295,7 +295,26 @@ export function tournamentStatus(tournament: Pick<Tournament, 'status' | 'startD
   return 'PUBLISHED';
 }
 
+export function sectionStatus(
+  section: TournamentSection,
+  tournament: Pick<Tournament, 'status' | 'startDate' | 'endDate'>
+): TournamentStatus {
+  return tournamentStatus({
+    status: section.status ?? tournament.status,
+    startDate: tournament.startDate,
+    endDate: tournament.endDate,
+  });
+}
+
+export function isSectionPublic(section: TournamentSection, tournament: Tournament) {
+  const status = sectionStatus(section, tournament);
+  return status === 'PUBLISHED' || status === 'IN_PROGRESS';
+}
+
 export function isPublic(tournament: Tournament) {
+  if (tournament.sections?.some((section) => section.status)) {
+    return tournament.sections.some((section) => isSectionPublic(section, tournament));
+  }
   const status = tournamentStatus(tournament);
   return status === 'PUBLISHED' || status === 'IN_PROGRESS';
 }
@@ -312,6 +331,9 @@ export function isHappening(tournament: Tournament) {
 }
 
 export function isPast(tournament: Tournament) {
+  if (tournament.sections?.some((section) => section.status)) {
+    return tournament.sections.every((section) => sectionStatus(section, tournament) === 'COMPLETED');
+  }
   return tournamentStatus(tournament) === 'COMPLETED';
 }
 

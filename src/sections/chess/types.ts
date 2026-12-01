@@ -37,6 +37,7 @@ export type TournamentSection = {
   regularEnabled?: boolean;
   lateEnabled?: boolean;
   onsiteEnabled?: boolean;
+  status?: TournamentStatus;
 };
 
 export type Tournament = {

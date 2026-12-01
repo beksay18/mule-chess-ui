@@ -13,6 +13,7 @@ import {CartView as RegistrationCartView} from "../sections/chess/cart-view";
 import {AboutView, ContactView} from "../sections/chess/info-views";
 import {HomeView} from "../sections/home/view";
 import {ManageView} from "../sections/chess/manage-view";
+import {ManageResultsView} from "../sections/chess/manage-results-view";
 import {EntryListView} from "../sections/chess/entry-list-view";
 import {PastEventsView} from "../sections/chess/past-events-view";
 import {RegisterView} from "../sections/chess/register-view";
@@ -129,6 +130,14 @@ export const routesSection: RouteObject[] = [
                 ),
             },
             {
+                path: 'manage-results',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <ManageResultsView />
+                    </RoleGuard>
+                ),
+            },
+            {
                 path: 'orders',
                 element: (
                     <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
@@ -147,7 +156,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'contacts',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                    <RoleGuard allowedRoles={['ROLE_ADMIN']}>
                         <ContactsPage/>
                     </RoleGuard>
                 ),
@@ -191,7 +200,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'faq',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                    <RoleGuard allowedRoles={['ROLE_ADMIN']}>
                         <Outlet/>
                     </RoleGuard>
                 ),
@@ -213,7 +222,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'blog-posts',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                    <RoleGuard allowedRoles={['ROLE_ADMIN']}>
                         <Outlet/>
                     </RoleGuard>
                 ),

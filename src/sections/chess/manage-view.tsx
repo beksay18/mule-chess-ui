@@ -1,4 +1,4 @@
-import { useState, useEffect, type ComponentProps } from 'react';
+import { Fragment, useState, useEffect, type ComponentProps } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Snackbar from '@mui/material/Snackbar';
@@ -19,6 +19,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import FormLabel from '@mui/material/FormLabel';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
+import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Radio from '@mui/material/Radio';
@@ -45,17 +46,18 @@ import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 import SearchIcon from '@mui/icons-material/Search';
 import dayjs from 'dayjs';
 
 import { toEditorHtml, looksLikeHtml, articlePlainText, sanitizeArticleHtml } from 'src/sections/blog/article-html';
 import { articleBodySx, DescriptionEditor } from 'src/sections/blog/description-editor';
-import { listTournamentTypes, createTournamentRequest, deleteTournamentRequest, updateTournamentRequest, publishTournamentRequest } from 'src/api/tournament/tournament.api';
+import { listTournamentTypes, publishSectionRequest, createTournamentRequest, deleteTournamentRequest, updateTournamentRequest } from 'src/api/tournament/tournament.api';
 
 import type { TournamentTypeOption } from 'src/api/tournament/tournament.api';
 import { DashboardContent } from 'src/layouts/dashboard';
 
-import { money, US_STATES, activeFee, ENTRY_FEES, statusLabel, entryPayload, isSwissFormat, withEntryFees, locationLabel, hasTimeControl, ENTRY_FEE_FORM, formatShortRange, tournamentStatus, entryDeadlineLabel, sectionTimeControlLabel } from './format';
+import { money, US_STATES, activeFee, ENTRY_FEES, statusLabel, entryPayload, isSwissFormat, withEntryFees, locationLabel, sectionStatus, hasTimeControl, ENTRY_FEE_FORM, formatShortRange, tournamentStatus, entryDeadlineLabel, sectionTimeControlLabel } from './format';
 import { TimeControlPicker } from './time-control-picker';
 import { SiteShell, usePageTitle } from './site-shell';
 import {
@@ -135,6 +137,63 @@ function DeleteTournamentDialog({
   );
 }
 
+function TournamentActionsMenu({
+  canDelete,
+  onEdit,
+  onDelete,
+}: {
+  canDelete: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const close = () => setAnchor(null);
+
+  return (
+    <>
+      <IconButton
+        aria-label="Tournament actions"
+        size="small"
+        onClick={(event) => {
+          event.stopPropagation();
+          setAnchor(event.currentTarget);
+        }}
+      >
+        <MoreVertIcon />
+      </IconButton>
+      <Menu
+        anchorEl={anchor}
+        open={Boolean(anchor)}
+        onClose={close}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <MenuItem
+          onClick={() => {
+            close();
+            onEdit();
+          }}
+        >
+          <EditOutlinedIcon fontSize="small" sx={{ mr: 1, color: '#175195' }} />
+          Edit
+        </MenuItem>
+        {canDelete && (
+          <MenuItem
+            onClick={() => {
+              close();
+              onDelete();
+            }}
+            sx={{ color: 'error.main' }}
+          >
+            <DeleteOutlineIcon fontSize="small" sx={{ mr: 1 }} />
+            Delete
+          </MenuItem>
+        )}
+      </Menu>
+    </>
+  );
+}
+
 function DeleteTournamentButton({ onClick }: { onClick: () => void }) {
   return (
     <Button
@@ -175,6 +234,7 @@ function StatusChip({ status }: { status: TournamentStatus }) {
 
 function TournamentDetails({
   tournament,
+  sectionId,
   typeLabel,
   entryCount,
   onBack,
@@ -183,16 +243,21 @@ function TournamentDetails({
   onDelete,
 }: {
   tournament: Tournament;
+  sectionId?: string | null;
   typeLabel: string;
   entryCount: number;
   onBack: () => void;
   onEdit: () => void;
-  onPublish: () => void;
+  onPublish: (sectionId: string) => void;
   onDelete: () => void;
 }) {
-  const status = tournamentStatus(tournament);
   const chess = useChessState();
   const [descriptionOpen, setDescriptionOpen] = useState(false);
+  const matching = sectionId ? tournament.sections.filter((section) => section.id === sectionId) : tournament.sections;
+  const sections = matching.length ? matching : tournament.sections;
+  const shownEntries = chess.registrations.filter(
+    (item) => item.tournamentId === tournament.id && sections.some((section) => section.id === item.sectionId)
+  ).length;
   const descriptionHtml = sanitizeArticleHtml(
     looksLikeHtml(tournament.description) ? tournament.description : toEditorHtml(tournament.description)
   );
@@ -210,13 +275,12 @@ function TournamentDetails({
         <Box>
           <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <Typography variant="h4" sx={{ fontWeight: 800, color: '#12325f' }}>{tournament.name}</Typography>
-            <StatusChip status={status} />
           </Stack>
           <Typography sx={{ color: chessColors.muted, mt: 0.75 }}>
             {tournament.organizer} · {locationLabel(tournament)} · {formatShortRange(tournament)}
           </Typography>
           <Typography sx={{ color: chessColors.muted, mt: 0.35 }}>
-            {typeLabel || 'Tournament'} · {entryCount} entered
+            {typeLabel || 'Tournament'} · {shownEntries} entered
           </Typography>
           {articlePlainText(tournament.description) && (
             <Button
@@ -228,20 +292,11 @@ function TournamentDetails({
           )}
         </Box>
         <Stack direction="row" spacing={1}>
-          {status === 'NEW' && (
-            <Button
-              variant="contained"
-              onClick={onPublish}
-              sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#175195', '&:hover': { bgcolor: '#124578' } }}
-            >
-              Publish
-            </Button>
-          )}
           <EditTournamentButton onClick={onEdit} />
-          <DeleteTournamentButton onClick={onDelete} />
+          {entryCount === 0 && <DeleteTournamentButton onClick={onDelete} />}
         </Stack>
       </Stack>
-      {status === 'NEW' && (
+      {sections.every((section) => sectionStatus(section, tournament) === 'NEW') && (
         <Alert severity="info" sx={{ mb: 2 }}>
           Players cannot see this event until you publish it.
         </Alert>
@@ -258,21 +313,36 @@ function TournamentDetails({
         </DialogContent>
       </Dialog>
       <Typography sx={{ color: '#2888A0', fontWeight: 800, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', mb: 1.25 }}>
-        Sections
+        {sections.length === 1 ? 'Section' : 'Sections'}
       </Typography>
       <Stack spacing={1}>
-        {tournament.sections.map((section) => {
+        {sections.map((section) => {
           const priced = withEntryFees(section);
           const entries = chess.registrations
             .filter((item) => item.tournamentId === tournament.id && item.sectionId === section.id)
             .sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
           return (
             <Card key={section.id} sx={{ p: 2 }}>
-              <Typography sx={{ fontWeight: 800, color: '#12325f' }}>
-                {section.name}
-                {isSwissFormat(tournament.format) && section.rounds ? ` · ${section.rounds} rounds` : ''}
-                {sectionTimeControlLabel(section) ? ` · ${sectionTimeControlLabel(section)}` : ''}
-              </Typography>
+              <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <Typography sx={{ fontWeight: 800, color: '#12325f' }}>
+                  {section.name}
+                  {isSwissFormat(tournament.format) && section.rounds ? ` · ${section.rounds} rounds` : ''}
+                  {sectionTimeControlLabel(section) ? ` · ${sectionTimeControlLabel(section)}` : ''}
+                </Typography>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
+                  <StatusChip status={sectionStatus(section, tournament)} />
+                  {sectionStatus(section, tournament) === 'NEW' && (
+                    <Button
+                      size="small"
+                      variant="contained"
+                      onClick={() => onPublish(section.id)}
+                      sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#175195', '&:hover': { bgcolor: '#124578' } }}
+                    >
+                      Publish
+                    </Button>
+                  )}
+                </Stack>
+              </Stack>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(170px, 1fr))' }, gap: 1.5, mt: 1.5 }}>
                 {ENTRY_FEE_FORM.filter((item) => priced[item.enabled]).map((item) => (
                   <Box key={item.key}>
@@ -603,8 +673,9 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
   const [detailsChecked, setDetailsChecked] = useState(false);
   const [sectionsChecked, setSectionsChecked] = useState(false);
   const [query, setQuery] = useState('');
-  const [listStatus, setListStatus] = useState<'all' | TournamentStatus>('all');
+  const [listStatus, setListStatus] = useState<'all' | Exclude<TournamentStatus, 'COMPLETED'>>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Tournament | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -633,6 +704,7 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
   const startNew = () => {
     setEditingId(null);
     setSelectedId(null);
+    setSelectedSectionId(null);
     setDraft(blankDraft());
     setStep(0);
     setDetailsChecked(false);
@@ -655,6 +727,7 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
   const confirmFormat = () => {
     setEditingId(null);
     setSelectedId(null);
+    setSelectedSectionId(null);
     setDraft({ ...blankDraft(), format: formatChoice });
     setShowForm(true);
     setStep(0);
@@ -726,12 +799,17 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
   const remove = async () => {
     if (!pendingDelete) return;
     const tournament = pendingDelete;
+    const registered = chess.registrations.some((item) => item.tournamentId === tournament.id);
     setPendingDelete(null);
+    if (registered) return;
     try {
       await deleteTournamentRequest(tournament.id);
       await refreshTournamentsFromApi();
       if (editingId === tournament.id) startNew();
-      if (selectedId === tournament.id) setSelectedId(null);
+      if (selectedId === tournament.id) {
+        setSelectedId(null);
+        setSelectedSectionId(null);
+      }
       setNotice('Tournament deleted.');
       setError('');
     } catch (deleteError: any) {
@@ -740,33 +818,51 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
     }
   };
 
-  const publish = async (tournament: Tournament) => {
+  const publish = async (tournament: Tournament, sectionId: string) => {
     try {
-      await publishTournamentRequest(tournament.id);
+      await publishSectionRequest(tournament.id, sectionId);
       await refreshTournamentsFromApi();
-      setNotice('Tournament published. Players can register from the tournaments list.');
+      setNotice('Section published. Players can register for it from the tournaments list.');
       setError('');
     } catch (publishError: any) {
       setNotice('');
-      setError(publishError?.response?.data?.message || 'Could not publish the tournament.');
+      setError(publishError?.response?.data?.message || 'Could not publish the section.');
     }
   };
 
-  const visible = tournaments.filter((tournament) => {
-    if (listStatus !== 'all' && tournamentStatus(tournament) !== listStatus) return false;
-    const needle = query.trim().toLowerCase();
-    if (!needle) return true;
-    return `${tournament.name} ${tournament.street || ''} ${tournament.city} ${tournament.state} ${tournament.organizer}`.toLowerCase().includes(needle);
-  });
+  const groups = tournaments
+    .map((tournament) => ({
+      tournament,
+      sections: tournament.sections.filter((section) => sectionStatus(section, tournament) !== 'COMPLETED'),
+    }))
+    .filter((group) => group.sections.length > 0);
+  const sectionCount = (status: 'NEW' | 'PUBLISHED' | 'IN_PROGRESS') =>
+    groups.reduce(
+      (sum, group) => sum + group.sections.filter((section) => sectionStatus(section, group.tournament) === status).length,
+      0
+    );
+  const needle = query.trim().toLowerCase();
+  const visible = groups
+    .filter((group) => {
+      const tournament = group.tournament;
+      if (!needle) return true;
+      return `${tournament.name} ${tournament.street || ''} ${tournament.city} ${tournament.state} ${tournament.organizer}`.toLowerCase().includes(needle);
+    })
+    .map((group) => ({
+      ...group,
+      sections: listStatus === 'all'
+        ? group.sections
+        : group.sections.filter((section) => sectionStatus(section, group.tournament) === listStatus),
+    }))
+    .filter((group) => group.sections.length > 0);
   const pageRows = visible.slice(pageIndex * rowsPerPage, pageIndex * rowsPerPage + rowsPerPage);
   const from = visible.length === 0 ? 0 : pageIndex * rowsPerPage + 1;
   const to = Math.min((pageIndex + 1) * rowsPerPage, visible.length);
   const counts = {
-    all: tournaments.length,
-    NEW: tournaments.filter((tournament) => tournamentStatus(tournament) === 'NEW').length,
-    PUBLISHED: tournaments.filter((tournament) => tournamentStatus(tournament) === 'PUBLISHED').length,
-    IN_PROGRESS: tournaments.filter((tournament) => tournamentStatus(tournament) === 'IN_PROGRESS').length,
-    COMPLETED: tournaments.filter((tournament) => tournamentStatus(tournament) === 'COMPLETED').length,
+    all: groups.reduce((sum, group) => sum + group.sections.length, 0),
+    NEW: sectionCount('NEW'),
+    PUBLISHED: sectionCount('PUBLISHED'),
+    IN_PROGRESS: sectionCount('IN_PROGRESS'),
   };
 
   const selectedTournament = tournaments.find((item) => item.id === selectedId) ?? null;
@@ -778,11 +874,15 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         <TournamentDetails
           tournament={selectedTournament}
+          sectionId={selectedSectionId}
           typeLabel={formatLabel(tournamentTypes, selectedTournament.format)}
           entryCount={chess.registrations.filter((item) => item.tournamentId === selectedTournament.id).length}
-          onBack={() => setSelectedId(null)}
+          onBack={() => {
+            setSelectedId(null);
+            setSelectedSectionId(null);
+          }}
           onEdit={() => startEdit(selectedTournament)}
-          onPublish={() => publish(selectedTournament)}
+          onPublish={(sectionId) => publish(selectedTournament, sectionId)}
           onDelete={() => setPendingDelete(selectedTournament)}
         />
       </Box>
@@ -829,7 +929,6 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
             <Tab value="NEW" label={`New (${counts.NEW})`} />
             <Tab value="PUBLISHED" label={`Published (${counts.PUBLISHED})`} />
             <Tab value="IN_PROGRESS" label={`In progress (${counts.IN_PROGRESS})`} />
-            <Tab value="COMPLETED" label={`Completed (${counts.COMPLETED})`} />
           </Tabs>
           <Toolbar sx={{ gap: 1.5, py: 2, px: 3 }}>
             <OutlinedInput
@@ -851,6 +950,7 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
             <Table sx={{ minWidth: 800 }}>
               <TableHead>
                 <TableRow>
+                  <TableCell>Sections</TableCell>
                   <TableCell>Tournament</TableCell>
                   <TableCell>Date</TableCell>
                   <TableCell>Location</TableCell>
@@ -861,48 +961,91 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {pageRows.map((tournament) => {
+                {pageRows.map(({ tournament, sections }) => {
                   const count = chess.registrations.filter((item) => item.tournamentId === tournament.id).length;
+                  const rows = sections.length ? sections : [null];
                   return (
-                    <TableRow
-                      key={tournament.id}
-                      hover
-                      onClick={() => setSelectedId(tournament.id)}
-                      sx={{ cursor: 'pointer' }}
-                    >
-                      <TableCell sx={{ fontWeight: 700 }}>
-                        <Button
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setSelectedId(tournament.id);
-                          }}
-                          sx={{ p: 0, minWidth: 0, justifyContent: 'flex-start', fontWeight: 700, textTransform: 'none', color: '#175195' }}
-                        >
-                          {tournament.name}
-                        </Button>
-                      </TableCell>
-                      <TableCell>{formatShortRange(tournament)}</TableCell>
-                      <TableCell>{locationLabel(tournament)}</TableCell>
-                      <TableCell>{formatLabel(tournamentTypes, tournament.format)}</TableCell>
-                      <TableCell>
-                        <StatusChip status={tournamentStatus(tournament)} />
-                      </TableCell>
-                      <TableCell>{count}</TableCell>
-                      <TableCell align="right" onClick={(event) => event.stopPropagation()}>
-                        {tournamentStatus(tournament) === 'NEW' && (
-                          <Button size="small" onClick={() => publish(tournament)} sx={{ fontWeight: 700, color: '#175195' }}>
-                            Publish
+                  <Fragment key={tournament.id}>
+                  {rows.map((section) => {
+                    const detail = section
+                      ? [
+                          isSwissFormat(tournament.format) && section.rounds ? `${section.rounds} rounds` : '',
+                          sectionTimeControlLabel(section),
+                        ].filter(Boolean).join(' · ')
+                      : '';
+                    const entered = section
+                      ? chess.registrations.filter((item) => item.tournamentId === tournament.id && item.sectionId === section.id).length
+                      : 0;
+                    return (
+                      <TableRow
+                        key={`${tournament.id}-${section?.id ?? 'none'}`}
+                        hover
+                        onClick={() => {
+                          setSelectedId(tournament.id);
+                          setSelectedSectionId(section?.id ?? null);
+                        }}
+                        sx={{ cursor: 'pointer' }}
+                      >
+                        <TableCell>
+                          {section ? (
+                            <Box>
+                              <Typography variant="body2" sx={{ color: '#12325f', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                                {section.name}
+                              </Typography>
+                              {detail && (
+                                <Typography variant="caption" sx={{ color: '#637381', whiteSpace: 'nowrap' }}>
+                                  {detail}
+                                </Typography>
+                              )}
+                            </Box>
+                          ) : (
+                            '—'
+                          )}
+                        </TableCell>
+                        <TableCell sx={{ verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                          <Button
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setSelectedId(tournament.id);
+                              setSelectedSectionId(section?.id ?? null);
+                            }}
+                            sx={{ p: 0, minWidth: 0, justifyContent: 'flex-start', fontWeight: 700, textTransform: 'none', color: '#175195', whiteSpace: 'nowrap' }}
+                          >
+                            {tournament.name}
                           </Button>
-                        )}
-                        <EditTournamentButton onClick={() => startEdit(tournament)} />
-                        <DeleteTournamentButton onClick={() => setPendingDelete(tournament)} />
-                      </TableCell>
-                    </TableRow>
+                        </TableCell>
+                        <TableCell sx={{ verticalAlign: 'top', whiteSpace: 'nowrap' }}>{formatShortRange(tournament)}</TableCell>
+                        <TableCell sx={{ verticalAlign: 'top', whiteSpace: 'nowrap' }}>{[tournament.city, tournament.state].filter(Boolean).join(', ')}</TableCell>
+                        <TableCell sx={{ verticalAlign: 'top' }}>{formatLabel(tournamentTypes, tournament.format)}</TableCell>
+                        <TableCell sx={{ verticalAlign: 'top' }}>
+                          {section && (
+                            <Stack spacing={0.75} sx={{ alignItems: 'flex-start' }}>
+                              <StatusChip status={sectionStatus(section, tournament)} />
+                              {sectionStatus(section, tournament) === 'NEW' && (
+                                <Button size="small" onClick={(event) => { event.stopPropagation(); publish(tournament, section.id); }} sx={{ fontWeight: 700, color: '#175195' }}>
+                                  Publish
+                                </Button>
+                              )}
+                            </Stack>
+                          )}
+                        </TableCell>
+                        <TableCell>{entered}</TableCell>
+                        <TableCell align="right" sx={{ verticalAlign: 'top', width: 56 }} onClick={(event) => event.stopPropagation()}>
+                          <TournamentActionsMenu
+                            canDelete={count === 0}
+                            onEdit={() => startEdit(tournament)}
+                            onDelete={() => setPendingDelete(tournament)}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  </Fragment>
                   );
                 })}
                 {pageRows.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={7} sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>
+                    <TableCell colSpan={8} sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>
                       No tournaments match.
                     </TableCell>
                   </TableRow>
@@ -977,7 +1120,7 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
         <NoticeToast message={notice} onClose={() => setNotice('')} />
 
         {!embedded && <Stack spacing={1} sx={{ mb: 4 }}>
-          {tournaments.map((tournament) => {
+          {tournaments.filter((tournament) => tournament.sections.some((section) => sectionStatus(section, tournament) !== 'COMPLETED')).map((tournament) => {
             const count = chess.registrations.filter((item) => item.tournamentId === tournament.id).length;
             const selected = tournament.id === editingId;
             return (
@@ -1001,17 +1144,12 @@ export function ManageView({ embedded = false }: { embedded?: boolean }) {
                     {tournament.name}
                   </Button>
                   <Typography variant="body2" sx={{ color: chessColors.muted }}>
-                    {formatShortRange(tournament)} · {locationLabel(tournament)} · {statusLabel(tournamentStatus(tournament))} · {count} entered
+                    {formatShortRange(tournament)} · {locationLabel(tournament)} · {tournament.sections.map((section) => `${section.name} (${statusLabel(sectionStatus(section, tournament))})`).join(', ')} · {count} entered
                   </Typography>
                 </Box>
                 <Stack direction="row" spacing={1}>
-                  {tournamentStatus(tournament) === 'NEW' && (
-                    <Button size="small" onClick={() => publish(tournament)} sx={{ fontWeight: 700, color: '#175195' }}>
-                      Publish
-                    </Button>
-                  )}
                   <EditTournamentButton onClick={() => startEdit(tournament)} />
-                  <DeleteTournamentButton onClick={() => setPendingDelete(tournament)} />
+                  {count === 0 && <DeleteTournamentButton onClick={() => setPendingDelete(tournament)} />}
                 </Stack>
               </Stack>
             );

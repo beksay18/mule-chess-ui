@@ -80,6 +80,7 @@ export const ENDPOINTS = {
         CREATE: "/mule-chess/api/tournaments",
         UPDATE: (id: number | string) => `/mule-chess/api/tournaments/${id}`,
         PUBLISH: (id: number | string) => `/mule-chess/api/tournaments/${id}/publish`,
+        PUBLISH_SECTION: (id: number | string, sectionId: number | string) => `/mule-chess/api/tournaments/${id}/sections/${sectionId}/publish`,
         DELETE: (id: number | string) => `/mule-chess/api/tournaments/${id}`,
         TYPES: "/mule-chess/api/tournament-types",
     },

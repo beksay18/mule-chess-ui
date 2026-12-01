@@ -23,5 +23,8 @@ export const updateTournamentRequest = (id: string, payload: TournamentDraft): P
 export const publishTournamentRequest = (id: string): Promise<Tournament> =>
     axios.post<Tournament>(ENDPOINTS.TOURNAMENT.PUBLISH(id)).then(({ data }) => data);
 
+export const publishSectionRequest = (id: string, sectionId: string): Promise<Tournament> =>
+    axios.post<Tournament>(ENDPOINTS.TOURNAMENT.PUBLISH_SECTION(id, sectionId)).then(({ data }) => data);
+
 export const deleteTournamentRequest = (id: string): Promise<void> =>
     axios.delete(ENDPOINTS.TOURNAMENT.DELETE(id)).then(() => undefined);
