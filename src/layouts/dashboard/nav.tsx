@@ -176,6 +176,8 @@ export function NavContent({ data, slots, sx }: NavContentProps) {
             {data.map((item) => {
               const isActived =
                 item.path === pathname ||
+                (item.path === '/dashboard' && pathname.startsWith('/dashboard')) ||
+                (item.path === '/openings' && pathname.startsWith('/openings')) ||
                 (item.path === '/foundations' && pathname.startsWith('/foundations')) ||
                 (item.path === '/user' && pathname.startsWith('/user')) ||
                 (item.path === '/account/profile' && pathname.startsWith('/account/'));

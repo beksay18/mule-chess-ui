@@ -1,38 +1,34 @@
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
+import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
-import { SvgColor } from 'src/components/svg-color';
-
-const icon = (name: string) => <SvgColor src={`/assets/icons/navbar/${name}.svg`} />;
 
 export type NavItem = {
-  title: string;
-  path: string;
-  icon: React.ReactNode;
-  info?: React.ReactNode;
+    title: string;
+    path: string;
+    icon: React.ReactNode;
+    info?: React.ReactNode;
 };
 
-export const getNavData = (role?: string): NavItem[] => {
-  const items: NavItem[] = [
+export const getNavData = (): NavItem[] => [
     {
-      title: 'Foundations',
-      path: '/foundations',
-      icon: <SchoolOutlinedIcon />,
+        title: 'Dashboard',
+        path: '/dashboard',
+        icon: <DashboardOutlinedIcon />,
     },
-    ...(role === 'ROLE_ADMIN' || role === 'ROLE_MANAGER'
-      ? [
-          {
-            title: 'User',
-            path: '/user',
-            icon: icon('ic-user'),
-          },
-        ]
-      : []),
     {
-      title: 'Profile',
-      path: '/account/profile',
-      icon: <AccountCircleOutlinedIcon />,
+        title: 'Openings',
+        path: '/openings',
+        icon: <MenuBookOutlinedIcon />,
     },
-  ];
-
-  return items;
-};
+    {
+        title: 'Learn Chess',
+        path: '/foundations',
+        icon: <SchoolOutlinedIcon />,
+    },
+    {
+        title: 'Profile',
+        path: '/account/profile',
+        icon: <AccountCircleOutlinedIcon />,
+    },
+];

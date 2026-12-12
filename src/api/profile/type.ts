@@ -2,6 +2,7 @@ export interface ProfileRequest {
     firstName: string;
     lastName: string;
     phoneNumber: string;
+    chessComUsername?: string;
 }
 
 export interface MessageResponse {
@@ -12,6 +13,7 @@ export interface PersonResponse {
     firstName: string;
     lastName: string;
     phoneNumber: string;
+    chessComUsername?: string | null;
 }
 
 export interface PasswordRequest {

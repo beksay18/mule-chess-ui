@@ -36,6 +36,7 @@ type Props = {
         phoneNumber: string;
         username: string;
         password: string;
+        chessComUsername: string;
     }) => void;
 };
 
@@ -46,6 +47,7 @@ export function SignUpForm({ onSubmit }: Props) {
         phoneNumber: '',
         username: '',
         password: '',
+        chessComUsername: '',
     });
     const [showPassword, setShowPassword] = useState(false);
     const [errors, setErrors] = useState({
@@ -54,6 +56,7 @@ export function SignUpForm({ onSubmit }: Props) {
         phoneNumber: false,
         username: false,
         password: false,
+        chessComUsername: false,
     });
 
     const handleChange = (field: keyof typeof form, value: string) => {
@@ -64,12 +67,14 @@ export function SignUpForm({ onSubmit }: Props) {
     const handleSubmit = (e?: FormEvent) => {
         e?.preventDefault();
 
+        const trimmedChessCom = form.chessComUsername.trim();
         const newErrors = {
             firstName: form.firstName.trim() === '',
             lastName: form.lastName.trim() === '',
             phoneNumber: !isValidUsPhoneNumber(form.phoneNumber),
             username: form.username.trim() === '' || !isValidEmail(form.username),
             password: form.password.trim() === '',
+            chessComUsername: !/^[a-zA-Z0-9_-]{3,40}$/.test(trimmedChessCom),
         };
 
         setErrors(newErrors);
@@ -78,6 +83,7 @@ export function SignUpForm({ onSubmit }: Props) {
 
         onSubmit({
             ...form,
+            chessComUsername: trimmedChessCom,
             phoneNumber: stripPhoneDigits(form.phoneNumber),
         });
     };
@@ -138,6 +144,22 @@ export function SignUpForm({ onSubmit }: Props) {
                 slotProps={{
                     htmlInput: { inputMode: 'numeric', maxLength: 14 },
                 }}
+                sx={{ ...fieldSx, mb: 2.5 }}
+            />
+
+            <TextField
+                fullWidth
+                label="Chess.com username"
+                value={form.chessComUsername}
+                onChange={(e) => handleChange('chessComUsername', e.target.value)}
+                placeholder="e.g. hikaru"
+                required
+                error={errors.chessComUsername}
+                helperText={
+                    errors.chessComUsername
+                        ? 'Enter a valid Chess.com username (3–40 characters)'
+                        : 'Used to sync your games, openings, and weakness insights'
+                }
                 sx={{ ...fieldSx, mb: 2.5 }}
             />
 

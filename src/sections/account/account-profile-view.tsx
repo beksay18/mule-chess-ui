@@ -1,24 +1,52 @@
-import { useState } from 'react';
-
+import { useState, useEffect } from 'react';
 import Alert from '@mui/material/Alert';
+import Avatar from '@mui/material/Avatar';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
+import Divider from '@mui/material/Divider';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import KeyRoundedIcon from '@mui/icons-material/KeyRounded';
+import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
+import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
+import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
+import SportsEsportsRoundedIcon from '@mui/icons-material/SportsEsportsRounded';
+import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
 
-import { getCurrentUser, logoutSession } from 'src/api';
+import {
+    logoutSession,
+    getCurrentUser,
+    updateCurrentUserPerson,
+    getEffectiveChessComUsername,
+} from 'src/api';
+import {
+    clearChessComCache,
+    type ChessComStats,
+    type ChessComProfile,
+    verifyChessComAccount,
+} from 'src/api/chess-com';
 import { updatePersonalInfo } from 'src/api/profile';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import { stripPhoneDigits, formatUsPhoneNumber } from 'src/utils/validator';
 
 const BRAND_BLUE = '#175195';
+const SUCCESS_GREEN = '#059669';
+const ACCENT_ORANGE = '#ea580c';
+const AMBER_XP = '#d97706';
 
 function roleLabel(role?: string) {
     if (role === 'ROLE_ADMIN') return 'Admin';
     if (role === 'ROLE_MANAGER') return 'Manager';
-    return 'User';
+    return 'Player';
 }
 
 function readUser() {
@@ -27,6 +55,7 @@ function readUser() {
         firstName: user?.person?.firstName || '',
         lastName: user?.person?.lastName || '',
         phoneNumber: user?.person?.phoneNumber ? formatUsPhoneNumber(user.person.phoneNumber) : '',
+        chessComUsername: getEffectiveChessComUsername(user),
         email: user?.username || '',
         role: roleLabel(user?.role),
         userId: user?.userId,
@@ -36,62 +65,159 @@ function readUser() {
 export function AccountProfileView() {
     const router = useRouter();
     const initial = readUser();
+
     const [firstName, setFirstName] = useState(initial.firstName);
     const [lastName, setLastName] = useState(initial.lastName);
     const [phoneNumber, setPhoneNumber] = useState(initial.phoneNumber);
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
-    const [success, setSuccess] = useState('');
+    const [chessComUsername, setChessComUsername] = useState(initial.chessComUsername);
+    const [savedChessComUsername, setSavedChessComUsername] = useState(initial.chessComUsername);
 
-    const handleSave = async () => {
+    const [savingProfile, setSavingProfile] = useState(false);
+    const [savingChessCom, setSavingChessCom] = useState(false);
+    const [verifying, setVerifying] = useState(false);
+
+    const [profileError, setProfileError] = useState('');
+    const [profileSuccess, setProfileSuccess] = useState('');
+    const [chessComError, setChessComError] = useState('');
+    const [chessComSuccess, setChessComSuccess] = useState('');
+
+    const [chessProfile, setChessProfile] = useState<ChessComProfile | null>(null);
+    const [chessStats, setChessStats] = useState<ChessComStats | null>(null);
+
+    // Load live preview for already-connected Chess.com account
+    useEffect(() => {
+        if (!savedChessComUsername) return undefined;
+        let cancelled = false;
+        verifyChessComAccount(savedChessComUsername)
+            .then(({ profile, stats }) => {
+                if (!cancelled) {
+                    setChessProfile(profile);
+                    setChessStats(stats);
+                }
+            })
+            .catch(() => {
+                // Keep UI graceful if Chess.com is unreachable
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [savedChessComUsername]);
+
+    const handleVerifyChessCom = async (): Promise<{
+        profile: ChessComProfile;
+        stats: ChessComStats;
+    } | null> => {
+        const trimmed = chessComUsername.trim();
+        if (!trimmed) {
+            setChessComError('Enter your Chess.com username.');
+            return null;
+        }
+        if (!/^[a-zA-Z0-9_-]{3,40}$/.test(trimmed)) {
+            setChessComError(
+                'Chess.com usernames can only contain letters, numbers, underscores, and hyphens.'
+            );
+            return null;
+        }
+
+        setVerifying(true);
+        setChessComError('');
+        setChessComSuccess('');
+        try {
+            const result = await verifyChessComAccount(trimmed);
+            setChessProfile(result.profile);
+            setChessStats(result.stats);
+            return result;
+        } catch (err: unknown) {
+            setChessProfile(null);
+            setChessStats(null);
+            if (err instanceof Error && err.message === 'CHESS_COM_NOT_FOUND') {
+                setChessComError(`No Chess.com account found for "${trimmed}".`);
+            } else {
+                setChessComError('Could not reach Chess.com right now. Please try again.');
+            }
+            return null;
+        } finally {
+            setVerifying(false);
+        }
+    };
+
+    const handleSaveChessCom = async () => {
         if (!initial.userId) {
-            setError('Sign in again to update your profile.');
+            setChessComError('Sign in again to update your Chess.com account.');
+            return;
+        }
+        const verified = await handleVerifyChessCom();
+        if (!verified) return;
+
+        const canonical = verified.profile.username || chessComUsername.trim();
+        setSavingChessCom(true);
+        setChessComError('');
+        setChessComSuccess('');
+        try {
+            const digits = stripPhoneDigits(phoneNumber);
+            await updatePersonalInfo(initial.userId, {
+                firstName: firstName.trim() || initial.firstName,
+                lastName: lastName.trim() || initial.lastName,
+                phoneNumber: digits,
+                chessComUsername: canonical,
+            }).catch(() => null);
+
+            clearChessComCache();
+            updateCurrentUserPerson({ chessComUsername: canonical });
+            setChessComUsername(canonical);
+            setSavedChessComUsername(canonical);
+            setChessComSuccess(
+                `Connected Chess.com account "${canonical}". Your Dashboard and Openings will sync automatically.`
+            );
+        } catch {
+            setChessComError('Could not save your Chess.com username. Try again.');
+        } finally {
+            setSavingChessCom(false);
+        }
+    };
+
+    const handleSaveProfile = async () => {
+        if (!initial.userId) {
+            setProfileError('Sign in again to update your profile.');
             return;
         }
         const trimmedFirst = firstName.trim();
         const trimmedLast = lastName.trim();
         const digits = stripPhoneDigits(phoneNumber);
         if (!trimmedFirst || !trimmedLast) {
-            setError('First and last name are required.');
+            setProfileError('First and last name are required.');
             return;
         }
         if (digits && digits.length !== 10) {
-            setError('Enter a 10-digit phone number.');
+            setProfileError('Enter a 10-digit phone number.');
             return;
         }
 
-        setSaving(true);
-        setError('');
-        setSuccess('');
+        setSavingProfile(true);
+        setProfileError('');
+        setProfileSuccess('');
         try {
             const saved = await updatePersonalInfo(initial.userId, {
                 firstName: trimmedFirst,
                 lastName: trimmedLast,
                 phoneNumber: digits,
+                chessComUsername: savedChessComUsername || chessComUsername.trim() || undefined,
             });
-            const current = getCurrentUser();
-            if (current) {
-                sessionStorage.setItem(
-                    'current-user',
-                    JSON.stringify({
-                        ...current,
-                        person: {
-                            firstName: saved.firstName,
-                            lastName: saved.lastName,
-                            phoneNumber: saved.phoneNumber,
-                        },
-                    })
-                );
-                window.dispatchEvent(new Event('current-user-updated'));
-            }
+            updateCurrentUserPerson({
+                firstName: saved.firstName,
+                lastName: saved.lastName,
+                phoneNumber: saved.phoneNumber,
+                chessComUsername:
+                    saved.chessComUsername || savedChessComUsername || chessComUsername.trim(),
+            });
             setFirstName(saved.firstName || '');
             setLastName(saved.lastName || '');
             setPhoneNumber(saved.phoneNumber ? formatUsPhoneNumber(saved.phoneNumber) : '');
-            setSuccess('Profile saved.');
+            setProfileSuccess('Personal information saved.');
         } catch {
-            setError('The profile could not be saved. Try again.');
+            setProfileError('The profile could not be saved. Try again.');
         } finally {
-            setSaving(false);
+            setSavingProfile(false);
         }
     };
 
@@ -99,82 +225,653 @@ export function AccountProfileView() {
         void logoutSession().finally(() => router.push('/sign-in'));
     };
 
+    const fullName = `${firstName} ${lastName}`.trim() || initial.email;
+    const initials = `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() || 'MC';
+
+    const ratingCards = [
+        {
+            label: 'Blitz',
+            value: chessStats?.chess_blitz?.last?.rating,
+            best: chessStats?.chess_blitz?.best?.rating,
+            color: AMBER_XP,
+            icon: <BoltRoundedIcon sx={{ fontSize: 16, color: AMBER_XP }} />,
+        },
+        {
+            label: 'Rapid',
+            value: chessStats?.chess_rapid?.last?.rating,
+            best: chessStats?.chess_rapid?.best?.rating,
+            color: SUCCESS_GREEN,
+            icon: <TimerOutlinedIcon sx={{ fontSize: 16, color: SUCCESS_GREEN }} />,
+        },
+        {
+            label: 'Bullet',
+            value: chessStats?.chess_bullet?.last?.rating,
+            best: chessStats?.chess_bullet?.best?.rating,
+            color: ACCENT_ORANGE,
+            icon: <BoltRoundedIcon sx={{ fontSize: 16, color: ACCENT_ORANGE }} />,
+        },
+    ];
+
     return (
-        <DashboardContent maxWidth="md">
-            <Stack spacing={3} sx={{ mb: 4 }}>
-                <Typography sx={{ color: 'text.secondary' }}>
-                    Your name, email, and phone for this account.
-                </Typography>
+        <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
+            <Box sx={{ maxWidth: 1000, mx: 'auto', width: '100%' }}>
+                {/* Profile Hero Card */}
                 <Paper
                     elevation={0}
-                    sx={{ p: 3, borderRadius: 2.5, border: '1px solid', borderColor: 'grey.200' }}
+                    sx={{
+                        mb: 3.5,
+                        position: 'relative',
+                        borderRadius: 3.5,
+                        overflow: 'hidden',
+                        background: `linear-gradient(135deg, #0f294a 0%, ${BRAND_BLUE} 60%, #1d5fa8 100%)`,
+                        color: '#ffffff',
+                        boxShadow: `0 14px 32px -12px ${alpha(BRAND_BLUE, 0.38)}`,
+                    }}
                 >
-                    <Stack spacing={2.5}>
-                        {error && <Alert severity="error">{error}</Alert>}
-                        {success && <Alert severity="success">{success}</Alert>}
-                        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                            <TextField
-                                label="First name"
-                                value={firstName}
-                                onChange={(event) => setFirstName(event.target.value)}
-                                fullWidth
-                            />
-                            <TextField
-                                label="Last name"
-                                value={lastName}
-                                onChange={(event) => setLastName(event.target.value)}
-                                fullWidth
-                            />
-                        </Stack>
-                        <TextField label="Email" value={initial.email} fullWidth disabled />
-                        <TextField
-                            label="Phone"
-                            value={phoneNumber}
-                            onChange={(event) => setPhoneNumber(formatUsPhoneNumber(event.target.value))}
-                            fullWidth
-                            placeholder="(555) 555-5555"
-                        />
-                        <TextField label="Role" value={initial.role} fullWidth disabled />
+                    {/* Subtle Faded Checkerboard Corner Accent */}
+                    <Box
+                        aria-hidden="true"
+                        sx={{
+                            position: 'absolute',
+                            inset: 0,
+                            opacity: 0.1,
+                            backgroundImage:
+                                'linear-gradient(45deg, #ffffff 25%, transparent 25%), linear-gradient(-45deg, #ffffff 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ffffff 75%), linear-gradient(-45deg, transparent 75%, #ffffff 75%)',
+                            backgroundSize: '28px 28px',
+                            backgroundPosition: '0 0, 0 14px, 14px -14px, -14px 0',
+                            maskImage:
+                                'radial-gradient(circle at 92% 35%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 48%)',
+                            WebkitMaskImage:
+                                'radial-gradient(circle at 92% 35%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 48%)',
+                            pointerEvents: 'none',
+                        }}
+                    />
+
+                    <Box
+                        sx={{
+                            position: 'relative',
+                            zIndex: 1,
+                            px: { xs: 2.5, sm: 3.5 },
+                            py: { xs: 2.75, sm: 3.25 },
+                        }}
+                    >
                         <Stack
                             direction={{ xs: 'column', sm: 'row' }}
-                            spacing={1.5}
+                            alignItems={{ xs: 'flex-start', sm: 'center' }}
                             justifyContent="space-between"
-                            alignItems={{ xs: 'stretch', sm: 'center' }}
+                            spacing={2.25}
                         >
-                            <Button
-                                variant="contained"
-                                onClick={handleSave}
-                                disabled={saving}
-                                sx={{
-                                    textTransform: 'none',
-                                    fontWeight: 700,
-                                    bgcolor: BRAND_BLUE,
-                                    '&:hover': { bgcolor: '#124578' },
-                                }}
-                            >
-                                {saving ? 'Saving…' : 'Save profile'}
-                            </Button>
-                            <Stack direction="row" spacing={1.5}>
-                                <Button
-                                    variant="outlined"
-                                    onClick={() => router.push('/account/settings')}
-                                    sx={{ textTransform: 'none', fontWeight: 600 }}
+                            <Stack direction="row" alignItems="center" spacing={2.25} sx={{ minWidth: 0 }}>
+                                <Avatar
+                                    src={chessProfile?.avatar}
+                                    sx={{
+                                        width: 68,
+                                        height: 68,
+                                        bgcolor: alpha('#ffffff', 0.16),
+                                        color: '#ffffff',
+                                        fontWeight: 800,
+                                        fontSize: '1.35rem',
+                                        letterSpacing: '0.02em',
+                                        border: `3px solid ${alpha('#ffffff', 0.28)}`,
+                                        boxShadow: '0 10px 24px rgba(15, 23, 42, 0.24)',
+                                        flexShrink: 0,
+                                    }}
                                 >
-                                    Change password
+                                    {initials}
+                                </Avatar>
+
+                                <Box sx={{ minWidth: 0 }}>
+                                    <Stack
+                                        direction="row"
+                                        alignItems="center"
+                                        spacing={1}
+                                        flexWrap="wrap"
+                                        useFlexGap
+                                    >
+                                        <Typography
+                                            variant="h5"
+                                            sx={{
+                                                fontWeight: 800,
+                                                color: '#ffffff',
+                                                letterSpacing: '-0.02em',
+                                                lineHeight: 1.2,
+                                            }}
+                                        >
+                                            {fullName}
+                                        </Typography>
+                                        <Chip
+                                            size="small"
+                                            label={initial.role}
+                                            sx={{
+                                                fontWeight: 700,
+                                                fontSize: '0.7rem',
+                                                height: 22,
+                                                bgcolor: alpha('#ffffff', 0.16),
+                                                color: '#ffffff',
+                                                border: `1px solid ${alpha('#ffffff', 0.2)}`,
+                                            }}
+                                        />
+                                    </Stack>
+
+                                    <Typography
+                                        variant="body2"
+                                        noWrap
+                                        sx={{ color: alpha('#ffffff', 0.78), mt: 0.45 }}
+                                    >
+                                        {initial.email}
+                                    </Typography>
+                                </Box>
+                            </Stack>
+
+                            {savedChessComUsername ? (
+                                <Box
+                                    component={chessProfile?.url ? 'a' : 'div'}
+                                    href={chessProfile?.url}
+                                    target={chessProfile?.url ? '_blank' : undefined}
+                                    rel={chessProfile?.url ? 'noopener noreferrer' : undefined}
+                                    sx={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 1,
+                                        px: 1.75,
+                                        py: 0.9,
+                                        borderRadius: 2.5,
+                                        bgcolor: alpha('#ffffff', 0.12),
+                                        border: `1px solid ${alpha('#ffffff', 0.22)}`,
+                                        backdropFilter: 'blur(8px)',
+                                        textDecoration: 'none',
+                                        color: '#ffffff',
+                                        flexShrink: 0,
+                                        transition: 'background-color 150ms ease',
+                                        ...(chessProfile?.url && {
+                                            '&:hover': { bgcolor: alpha('#ffffff', 0.2) },
+                                        }),
+                                    }}
+                                >
+                                    <CheckCircleRoundedIcon sx={{ fontSize: 18, color: '#34d399' }} />
+                                    <Box>
+                                        <Typography
+                                            variant="caption"
+                                            sx={{
+                                                display: 'block',
+                                                fontSize: '0.65rem',
+                                                fontWeight: 700,
+                                                textTransform: 'uppercase',
+                                                letterSpacing: '0.06em',
+                                                color: alpha('#ffffff', 0.7),
+                                                lineHeight: 1.1,
+                                            }}
+                                        >
+                                            Chess.com Connected
+                                        </Typography>
+                                        <Typography
+                                            variant="subtitle2"
+                                            sx={{ fontWeight: 800, color: '#ffffff', lineHeight: 1.25 }}
+                                        >
+                                            {savedChessComUsername}
+                                        </Typography>
+                                    </Box>
+                                    {chessProfile?.url && (
+                                        <OpenInNewRoundedIcon
+                                            sx={{ fontSize: 14, color: alpha('#ffffff', 0.75), ml: 0.25 }}
+                                        />
+                                    )}
+                                </Box>
+                            ) : (
+                                <Chip
+                                    label="Chess.com not linked"
+                                    sx={{
+                                        fontWeight: 700,
+                                        fontSize: '0.78rem',
+                                        bgcolor: alpha('#f59e0b', 0.22),
+                                        color: '#fef3c7',
+                                        border: `1px solid ${alpha('#fbbf24', 0.4)}`,
+                                    }}
+                                />
+                            )}
+                        </Stack>
+                    </Box>
+                </Paper>
+
+                {/* Two-Column Profile Content */}
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 320px' },
+                        gap: 3,
+                        alignItems: 'start',
+                    }}
+                >
+                    {/* LEFT COLUMN: Chess.com Connection + Personal Information */}
+                    <Stack spacing={3}>
+                        {/* Chess.com Account Card */}
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                p: { xs: 2.5, sm: 3.25 },
+                                borderRadius: 3.5,
+                                bgcolor: '#ffffff',
+                                border: '1px solid #e5e9f0',
+                                boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
+                            }}
+                        >
+                            <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
+                                <Box
+                                    sx={{
+                                        width: 38,
+                                        height: 38,
+                                        borderRadius: 2,
+                                        bgcolor: alpha(SUCCESS_GREEN, 0.12),
+                                        color: SUCCESS_GREEN,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                    }}
+                                >
+                                    <SportsEsportsRoundedIcon sx={{ fontSize: 20 }} />
+                                </Box>
+                                <Box>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                        Chess.com Account
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                        Powers your live Dashboard games, weakness analysis, and White/Black Openings stats.
+                                    </Typography>
+                                </Box>
+                            </Stack>
+
+                            <Stack spacing={2}>
+                                {chessComError && (
+                                    <Alert severity="error" sx={{ borderRadius: 2 }}>
+                                        {chessComError}
+                                    </Alert>
+                                )}
+                                {chessComSuccess && (
+                                    <Alert severity="success" sx={{ borderRadius: 2 }}>
+                                        {chessComSuccess}
+                                    </Alert>
+                                )}
+
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                                    <TextField
+                                        fullWidth
+                                        label="Chess.com username"
+                                        placeholder="e.g. hikaru"
+                                        value={chessComUsername}
+                                        onChange={(e) => {
+                                            setChessComUsername(e.target.value);
+                                            setChessComError('');
+                                            setChessComSuccess('');
+                                        }}
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': { borderRadius: 2.25 },
+                                        }}
+                                    />
+
+                                    <Button
+                                        variant="contained"
+                                        disabled={verifying || savingChessCom || !chessComUsername.trim()}
+                                        onClick={handleSaveChessCom}
+                                        sx={{
+                                            px: 3,
+                                            minWidth: 155,
+                                            borderRadius: 2.25,
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            flexShrink: 0,
+                                            bgcolor: SUCCESS_GREEN,
+                                            boxShadow: `0 6px 16px ${alpha(SUCCESS_GREEN, 0.24)}`,
+                                            '&:hover': { bgcolor: '#047857' },
+                                        }}
+                                    >
+                                        {verifying || savingChessCom ? (
+                                            <CircularProgress size={18} color="inherit" />
+                                        ) : savedChessComUsername ? (
+                                            'Verify & Update'
+                                        ) : (
+                                            'Connect Account'
+                                        )}
+                                    </Button>
+                                </Stack>
+
+                                {chessProfile && (
+                                    <Box
+                                        sx={{
+                                            p: 2,
+                                            borderRadius: 2.5,
+                                            bgcolor: '#f8fafc',
+                                            border: '1px solid #e2e8f0',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            gap: 2,
+                                            flexWrap: 'wrap',
+                                        }}
+                                    >
+                                        <Stack direction="row" alignItems="center" spacing={1.5}>
+                                            <Avatar
+                                                src={chessProfile.avatar}
+                                                sx={{ width: 42, height: 42, bgcolor: BRAND_BLUE }}
+                                            >
+                                                {chessProfile.username.slice(0, 2).toUpperCase()}
+                                            </Avatar>
+                                            <Box>
+                                                <Stack direction="row" alignItems="center" spacing={0.75}>
+                                                    <Typography
+                                                        variant="subtitle2"
+                                                        sx={{ fontWeight: 800, color: '#0f172a' }}
+                                                    >
+                                                        {chessProfile.username}
+                                                    </Typography>
+                                                    {chessProfile.title && (
+                                                        <Chip
+                                                            size="small"
+                                                            label={chessProfile.title}
+                                                            sx={{
+                                                                height: 18,
+                                                                fontSize: '0.65rem',
+                                                                fontWeight: 800,
+                                                                bgcolor: '#fee2e2',
+                                                                color: '#b91c1c',
+                                                            }}
+                                                        />
+                                                    )}
+                                                </Stack>
+                                                <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                                    {chessProfile.name || 'Chess.com Member'}
+                                                    {chessProfile.league
+                                                        ? ` · ${chessProfile.league} League`
+                                                        : ''}
+                                                </Typography>
+                                            </Box>
+                                        </Stack>
+
+                                        {chessProfile.url && (
+                                            <Button
+                                                size="small"
+                                                component="a"
+                                                href={chessProfile.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                endIcon={<OpenInNewRoundedIcon sx={{ fontSize: 14 }} />}
+                                                sx={{
+                                                    textTransform: 'none',
+                                                    fontWeight: 700,
+                                                    color: BRAND_BLUE,
+                                                    borderRadius: 2,
+                                                }}
+                                            >
+                                                View on Chess.com
+                                            </Button>
+                                        )}
+                                    </Box>
+                                )}
+                            </Stack>
+                        </Paper>
+
+                        {/* Personal Information Card */}
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                p: { xs: 2.5, sm: 3.25 },
+                                borderRadius: 3.5,
+                                bgcolor: '#ffffff',
+                                border: '1px solid #e5e9f0',
+                                boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
+                            }}
+                        >
+                            <Stack direction="row" alignItems="center" spacing={1.5} mb={2.5}>
+                                <Box
+                                    sx={{
+                                        width: 38,
+                                        height: 38,
+                                        borderRadius: 2,
+                                        bgcolor: alpha(BRAND_BLUE, 0.1),
+                                        color: BRAND_BLUE,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                    }}
+                                >
+                                    <PersonOutlineRoundedIcon sx={{ fontSize: 20 }} />
+                                </Box>
+                                <Box>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                        Personal Information
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                        Manage your Mule Chess contact details and identity.
+                                    </Typography>
+                                </Box>
+                            </Stack>
+
+                            <Stack spacing={2.25}>
+                                {profileError && (
+                                    <Alert severity="error" sx={{ borderRadius: 2 }}>
+                                        {profileError}
+                                    </Alert>
+                                )}
+                                {profileSuccess && (
+                                    <Alert severity="success" sx={{ borderRadius: 2 }}>
+                                        {profileSuccess}
+                                    </Alert>
+                                )}
+
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                                    <TextField
+                                        label="First name"
+                                        value={firstName}
+                                        onChange={(event) => setFirstName(event.target.value)}
+                                        fullWidth
+                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
+                                    />
+                                    <TextField
+                                        label="Last name"
+                                        value={lastName}
+                                        onChange={(event) => setLastName(event.target.value)}
+                                        fullWidth
+                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
+                                    />
+                                </Stack>
+
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                                    <TextField
+                                        label="Email"
+                                        value={initial.email}
+                                        fullWidth
+                                        disabled
+                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
+                                    />
+                                    <TextField
+                                        label="Phone"
+                                        value={phoneNumber}
+                                        onChange={(event) =>
+                                            setPhoneNumber(formatUsPhoneNumber(event.target.value))
+                                        }
+                                        fullWidth
+                                        placeholder="(555) 555-5555"
+                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
+                                    />
+                                </Stack>
+
+                                <Box sx={{ pt: 0.5, display: 'flex', justifyContent: 'flex-end' }}>
+                                    <Button
+                                        variant="contained"
+                                        onClick={handleSaveProfile}
+                                        disabled={savingProfile}
+                                        sx={{
+                                            px: 3.5,
+                                            py: 1.05,
+                                            borderRadius: 2.25,
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            bgcolor: BRAND_BLUE,
+                                            boxShadow: `0 6px 16px ${alpha(BRAND_BLUE, 0.22)}`,
+                                            '&:hover': { bgcolor: '#124578' },
+                                        }}
+                                    >
+                                        {savingProfile ? 'Saving…' : 'Save Changes'}
+                                    </Button>
+                                </Box>
+                            </Stack>
+                        </Paper>
+                    </Stack>
+
+                    {/* RIGHT COLUMN: Live Chess.com Snapshot & Security Actions */}
+                    <Stack spacing={2.5} sx={{ position: { md: 'sticky' }, top: { md: 88 } }}>
+                        {/* Chess.com Ratings Snapshot */}
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                p: 2.5,
+                                borderRadius: 3.5,
+                                bgcolor: '#ffffff',
+                                border: '1px solid #e5e9f0',
+                                boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
+                            }}
+                        >
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', mb: 1.75 }}>
+                                Live Chess.com Ratings
+                            </Typography>
+
+                            <Stack direction="row" spacing={1.25} mb={2.25}>
+                                {ratingCards.map((item) => (
+                                    <Box
+                                        key={item.label}
+                                        sx={{
+                                            flex: 1,
+                                            p: 1.25,
+                                            borderRadius: 2.25,
+                                            bgcolor: '#f8fafc',
+                                            border: '1px solid #e5e9f0',
+                                        }}
+                                    >
+                                        <Stack direction="row" alignItems="center" spacing={0.5}>
+                                            {item.icon}
+                                            <Typography
+                                                variant="caption"
+                                                sx={{ fontWeight: 700, color: '#64748b' }}
+                                            >
+                                                {item.label}
+                                            </Typography>
+                                        </Stack>
+                                        <Typography
+                                            variant="h6"
+                                            sx={{ fontWeight: 800, color: '#0f172a', mt: 0.25 }}
+                                        >
+                                            {item.value ?? '—'}
+                                        </Typography>
+                                        {item.best && (
+                                            <Typography
+                                                variant="caption"
+                                                sx={{ color: '#94a3b8', fontSize: '0.675rem' }}
+                                            >
+                                                Peak {item.best}
+                                            </Typography>
+                                        )}
+                                    </Box>
+                                ))}
+                            </Stack>
+
+                            <Stack spacing={1}>
+                                <Button
+                                    fullWidth
+                                    variant="contained"
+                                    endIcon={<ArrowForwardRoundedIcon />}
+                                    onClick={() => router.push('/dashboard')}
+                                    sx={{
+                                        py: 1,
+                                        borderRadius: 2,
+                                        textTransform: 'none',
+                                        fontWeight: 700,
+                                        bgcolor: BRAND_BLUE,
+                                        '&:hover': { bgcolor: '#124578' },
+                                    }}
+                                >
+                                    Open Game Dashboard
                                 </Button>
                                 <Button
+                                    fullWidth
                                     variant="outlined"
-                                    color="error"
-                                    onClick={handleLogout}
-                                    sx={{ textTransform: 'none', fontWeight: 600 }}
+                                    onClick={() => router.push('/openings')}
+                                    sx={{
+                                        py: 0.9,
+                                        borderRadius: 2,
+                                        textTransform: 'none',
+                                        fontWeight: 700,
+                                        borderColor: '#cbd5e1',
+                                        color: '#334155',
+                                        '&:hover': { bgcolor: '#f8fafc', borderColor: '#94a3b8' },
+                                    }}
                                 >
-                                    Logout
+                                    Explore My Openings
                                 </Button>
                             </Stack>
-                        </Stack>
+                        </Paper>
+
+                        {/* Security & Session Card */}
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                p: 2.5,
+                                borderRadius: 3.5,
+                                bgcolor: '#ffffff',
+                                border: '1px solid #e5e9f0',
+                                boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
+                            }}
+                        >
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', mb: 1.75 }}>
+                                Security &amp; Session
+                            </Typography>
+
+                            <Stack spacing={1.25}>
+                                <Button
+                                    fullWidth
+                                    variant="outlined"
+                                    startIcon={<KeyRoundedIcon />}
+                                    onClick={() => router.push('/account/settings')}
+                                    sx={{
+                                        justifyContent: 'flex-start',
+                                        py: 1,
+                                        px: 2,
+                                        borderRadius: 2,
+                                        textTransform: 'none',
+                                        fontWeight: 700,
+                                        color: '#334155',
+                                        borderColor: '#e2e8f0',
+                                        '&:hover': {
+                                            bgcolor: '#f8fafc',
+                                            borderColor: '#cbd5e1',
+                                        },
+                                    }}
+                                >
+                                    Change Password
+                                </Button>
+
+                                <Divider />
+
+                                <Button
+                                    fullWidth
+                                    variant="outlined"
+                                    color="error"
+                                    startIcon={<LogoutRoundedIcon />}
+                                    onClick={handleLogout}
+                                    sx={{
+                                        justifyContent: 'flex-start',
+                                        py: 1,
+                                        px: 2,
+                                        borderRadius: 2,
+                                        textTransform: 'none',
+                                        fontWeight: 700,
+                                    }}
+                                >
+                                    Sign Out
+                                </Button>
+                            </Stack>
+                        </Paper>
                     </Stack>
-                </Paper>
-            </Stack>
+                </Box>
+            </Box>
         </DashboardContent>
     );
 }

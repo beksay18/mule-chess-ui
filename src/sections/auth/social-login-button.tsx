@@ -62,7 +62,7 @@ export function SocialLoginButton({ onError }: SocialLoginButtonProps) {
                 person: res.person,
             });
 
-            router.push('/foundations');
+            router.push('/dashboard');
         } catch (error: unknown) {
             const message =
                 error && typeof error === 'object' && 'response' in error

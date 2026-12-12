@@ -36,7 +36,7 @@ export function SignInView() {
                     person: res.person,
                 });
 
-                router.push('/foundations');
+                router.push('/dashboard');
             } catch (error: any) {
                 const apiMessage = error?.response?.data?.message;
                 const message =
@@ -98,7 +98,7 @@ export function SignInView() {
                                 lineHeight: 1.6,
                             }}
                         >
-                            Sign in to continue your Mule Chess Foundations lessons and daily streak.
+                            Sign in to continue your Mule Chess lessons, openings, and daily streak.
                         </Typography>
                     </Box>
 

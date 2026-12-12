@@ -24,6 +24,7 @@ export function SignUpView() {
         phoneNumber: string;
         username: string;
         password: string;
+        chessComUsername: string;
     }) => {
         setErrorMessage('');
         try {

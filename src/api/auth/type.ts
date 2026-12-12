@@ -12,6 +12,7 @@ export interface SignInResponse {
         firstName: string;
         lastName: string;
         phoneNumber: string | null;
+        chessComUsername?: string | null;
     };
     accessToken: string;
     tokenType: string;
@@ -25,6 +26,7 @@ export interface CurrentUser {
         firstName: string;
         lastName: string;
         phoneNumber: string | null;
+        chessComUsername?: string | null;
     };
 }
 
@@ -34,6 +36,7 @@ export interface SignUpRequest {
     firstName: string;
     lastName: string;
     phoneNumber: string;
+    chessComUsername: string;
 }
 
 export interface MessageResponse {

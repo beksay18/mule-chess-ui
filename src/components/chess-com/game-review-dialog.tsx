@@ -1,0 +1,425 @@
+import { useMemo, useState, useEffect } from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
+import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import FirstPageRoundedIcon from '@mui/icons-material/FirstPageRounded';
+import LastPageRoundedIcon from '@mui/icons-material/LastPageRounded';
+import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
+
+import { ChessBoard } from 'src/components/chess-board';
+import {
+    type AnalyzedGame,
+    formatRelativeTime,
+    formatTimeControlLabel,
+} from 'src/utils/chess-analysis';
+import { parseFen, replaySanMoves } from 'src/utils/chess-engine';
+
+const BRAND_BLUE = '#175195';
+const SUCCESS_GREEN = '#059669';
+const LOSS_RED = '#dc2626';
+
+type GameReviewDialogProps = {
+    game: AnalyzedGame | null;
+    onClose: () => void;
+};
+
+export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
+    const replay = useMemo(() => {
+        if (!game) return null;
+        if (game.sanMoves.length === 0) {
+            return { positions: [parseFen(game.finalFen)], moves: [] };
+        }
+        return replaySanMoves(game.sanMoves);
+    }, [game]);
+
+    const [ply, setPly] = useState(0);
+
+    useEffect(() => {
+        if (replay) {
+            setPly(replay.positions.length - 1);
+        }
+    }, [replay]);
+
+    useEffect(() => {
+        if (!game || !replay) return undefined;
+        const maxPly = replay.positions.length - 1;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'ArrowLeft') setPly((p) => Math.max(0, p - 1));
+            if (e.key === 'ArrowRight') setPly((p) => Math.min(maxPly, p + 1));
+            if (e.key === 'Home') setPly(0);
+            if (e.key === 'End') setPly(maxPly);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [game, replay]);
+
+    if (!game || !replay) return null;
+
+    const maxPly = replay.positions.length - 1;
+    const currentPos = replay.positions[Math.min(ply, maxPly)];
+    const currentMove = ply > 0 ? replay.moves[ply - 1] : null;
+
+    const outcomeColor =
+        game.outcome === 'win' ? SUCCESS_GREEN : game.outcome === 'loss' ? LOSS_RED : '#64748b';
+    const outcomeBg =
+        game.outcome === 'win' ? '#ecfdf5' : game.outcome === 'loss' ? '#fef2f2' : '#f1f5f9';
+
+    // Pair moves for notation display
+    const movePairs: Array<{ num: number; white?: string; whitePly: number; black?: string; blackPly: number }> = [];
+    for (let i = 0; i < game.sanMoves.length; i += 2) {
+        movePairs.push({
+            num: Math.floor(i / 2) + 1,
+            white: game.sanMoves[i],
+            whitePly: i + 1,
+            black: game.sanMoves[i + 1],
+            blackPly: i + 2,
+        });
+    }
+
+    return (
+        <Dialog
+            open={Boolean(game)}
+            onClose={onClose}
+            maxWidth="md"
+            fullWidth
+            PaperProps={{
+                sx: {
+                    borderRadius: 4,
+                    overflow: 'hidden',
+                    border: '1px solid #e5e9f0',
+                },
+            }}
+        >
+            {/* Header */}
+            <Box
+                sx={{
+                    px: { xs: 2.5, sm: 3 },
+                    py: 2,
+                    borderBottom: '1px solid #e5e9f0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 2,
+                    bgcolor: '#f8fafc',
+                }}
+            >
+                <Stack direction="row" alignItems="center" spacing={1.25} sx={{ minWidth: 0 }}>
+                    <Chip
+                        size="small"
+                        label={game.terminationLabel}
+                        sx={{
+                            fontWeight: 800,
+                            bgcolor: outcomeBg,
+                            color: outcomeColor,
+                            flexShrink: 0,
+                        }}
+                    />
+                    <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="subtitle1" noWrap sx={{ fontWeight: 800, color: '#0f172a' }}>
+                            vs {game.opponentName} ({game.opponentRating})
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: '#64748b' }}>
+                            {game.openingFullName} · {formatTimeControlLabel(game.timeControl)} ·{' '}
+                            {formatRelativeTime(game.endTime)}
+                        </Typography>
+                    </Box>
+                </Stack>
+
+                <IconButton onClick={onClose} size="small" aria-label="Close review">
+                    <CloseRoundedIcon />
+                </IconButton>
+            </Box>
+
+            <DialogContent sx={{ p: { xs: 2.5, sm: 3 } }}>
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 420px) minmax(0, 1fr)' },
+                        gap: 3,
+                        alignItems: 'stretch',
+                    }}
+                >
+                    {/* Left: Interactive Replay Board */}
+                    <Stack spacing={1.5} alignItems="center">
+                        <ChessBoard
+                            position={currentPos}
+                            orientation={game.playerColor}
+                            interactive={false}
+                            boardTheme="walnut"
+                            lastMove={
+                                currentMove
+                                    ? { from: currentMove.from, to: currentMove.to }
+                                    : null
+                            }
+                        />
+
+                        {/* Stepper Controls */}
+                        <Stack
+                            direction="row"
+                            alignItems="center"
+                            justifyContent="center"
+                            spacing={1}
+                            sx={{
+                                width: '100%',
+                                py: 0.75,
+                                px: 1.5,
+                                borderRadius: 2.5,
+                                bgcolor: '#f8fafc',
+                                border: '1px solid #e5e9f0',
+                            }}
+                        >
+                            <IconButton
+                                size="small"
+                                disabled={ply === 0}
+                                onClick={() => setPly(0)}
+                                aria-label="First move"
+                            >
+                                <FirstPageRoundedIcon fontSize="small" />
+                            </IconButton>
+                            <IconButton
+                                size="small"
+                                disabled={ply === 0}
+                                onClick={() => setPly((p) => Math.max(0, p - 1))}
+                                aria-label="Previous move"
+                            >
+                                <ChevronLeftRoundedIcon fontSize="small" />
+                            </IconButton>
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    minWidth: 96,
+                                    textAlign: 'center',
+                                    fontWeight: 700,
+                                    color: '#334155',
+                                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                }}
+                            >
+                                Move {Math.ceil(ply / 2)} / {game.moveCount}
+                            </Typography>
+                            <IconButton
+                                size="small"
+                                disabled={ply >= maxPly}
+                                onClick={() => setPly((p) => Math.min(maxPly, p + 1))}
+                                aria-label="Next move"
+                            >
+                                <ChevronRightRoundedIcon fontSize="small" />
+                            </IconButton>
+                            <IconButton
+                                size="small"
+                                disabled={ply >= maxPly}
+                                onClick={() => setPly(maxPly)}
+                                aria-label="Final move"
+                            >
+                                <LastPageRoundedIcon fontSize="small" />
+                            </IconButton>
+                        </Stack>
+                    </Stack>
+
+                    {/* Right: Stats + Move List */}
+                    <Stack spacing={2} justifyContent="space-between">
+                        <Stack spacing={2}>
+                            {/* Accuracy & Quick Meta */}
+                            <Stack direction="row" spacing={1.25}>
+                                <Box
+                                    sx={{
+                                        flex: 1,
+                                        p: 1.5,
+                                        borderRadius: 2.25,
+                                        bgcolor: '#f8fafc',
+                                        border: '1px solid #e5e9f0',
+                                    }}
+                                >
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
+                                        You ({game.playerColor === 'w' ? 'White' : 'Black'})
+                                    </Typography>
+                                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                        {game.playerRating}
+                                    </Typography>
+                                    {game.playerAccuracy !== null && (
+                                        <Typography
+                                            variant="caption"
+                                            sx={{ fontWeight: 700, color: BRAND_BLUE }}
+                                        >
+                                            {game.playerAccuracy.toFixed(1)}% accuracy
+                                        </Typography>
+                                    )}
+                                </Box>
+
+                                <Box
+                                    sx={{
+                                        flex: 1,
+                                        p: 1.5,
+                                        borderRadius: 2.25,
+                                        bgcolor: '#f8fafc',
+                                        border: '1px solid #e5e9f0',
+                                    }}
+                                >
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
+                                        {game.opponentName}
+                                    </Typography>
+                                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                        {game.opponentRating}
+                                    </Typography>
+                                    {game.opponentAccuracy !== null && (
+                                        <Typography
+                                            variant="caption"
+                                            sx={{ fontWeight: 700, color: '#64748b' }}
+                                        >
+                                            {game.opponentAccuracy.toFixed(1)}% accuracy
+                                        </Typography>
+                                    )}
+                                </Box>
+                            </Stack>
+
+                            {/* Scrollable Move Sheet */}
+                            <Box
+                                sx={{
+                                    borderRadius: 2.5,
+                                    border: '1px solid #e5e9f0',
+                                    bgcolor: '#ffffff',
+                                    maxHeight: 260,
+                                    overflowY: 'auto',
+                                    p: 1.5,
+                                }}
+                            >
+                                <Typography
+                                    variant="caption"
+                                    sx={{
+                                        fontWeight: 800,
+                                        color: '#64748b',
+                                        textTransform: 'uppercase',
+                                        letterSpacing: '0.06em',
+                                        display: 'block',
+                                        mb: 1,
+                                    }}
+                                >
+                                    Game Moves (Use ← / → keys)
+                                </Typography>
+
+                                {movePairs.length === 0 ? (
+                                    <Typography variant="body2" sx={{ color: '#94a3b8' }}>
+                                        No PGN moves available for this game.
+                                    </Typography>
+                                ) : (
+                                    <Stack spacing={0.5}>
+                                        {movePairs.map((pair) => (
+                                            <Box
+                                                key={pair.num}
+                                                sx={{
+                                                    display: 'grid',
+                                                    gridTemplateColumns: '34px 1fr 1fr',
+                                                    alignItems: 'center',
+                                                    gap: 0.75,
+                                                    fontSize: '0.825rem',
+                                                    fontFamily:
+                                                        'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                                }}
+                                            >
+                                                <Typography
+                                                    variant="caption"
+                                                    sx={{ color: '#94a3b8', fontWeight: 700 }}
+                                                >
+                                                    {pair.num}.
+                                                </Typography>
+
+                                                <Box
+                                                    component="button"
+                                                    type="button"
+                                                    onClick={() => setPly(pair.whitePly)}
+                                                    sx={{
+                                                        textAlign: 'left',
+                                                        px: 1,
+                                                        py: 0.35,
+                                                        borderRadius: 1,
+                                                        border: 'none',
+                                                        cursor: 'pointer',
+                                                        fontFamily: 'inherit',
+                                                        fontWeight: ply === pair.whitePly ? 800 : 600,
+                                                        bgcolor:
+                                                            ply === pair.whitePly
+                                                                ? alpha(BRAND_BLUE, 0.14)
+                                                                : 'transparent',
+                                                        color:
+                                                            ply === pair.whitePly
+                                                                ? BRAND_BLUE
+                                                                : '#1e293b',
+                                                        '&:hover': { bgcolor: '#f1f5f9' },
+                                                    }}
+                                                >
+                                                    {pair.white}
+                                                </Box>
+
+                                                {pair.black ? (
+                                                    <Box
+                                                        component="button"
+                                                        type="button"
+                                                        onClick={() => setPly(pair.blackPly)}
+                                                        sx={{
+                                                            textAlign: 'left',
+                                                            px: 1,
+                                                            py: 0.35,
+                                                            borderRadius: 1,
+                                                            border: 'none',
+                                                            cursor: 'pointer',
+                                                            fontFamily: 'inherit',
+                                                            fontWeight:
+                                                                ply === pair.blackPly ? 800 : 600,
+                                                            bgcolor:
+                                                                ply === pair.blackPly
+                                                                    ? alpha(BRAND_BLUE, 0.14)
+                                                                    : 'transparent',
+                                                            color:
+                                                                ply === pair.blackPly
+                                                                    ? BRAND_BLUE
+                                                                    : '#1e293b',
+                                                            '&:hover': { bgcolor: '#f1f5f9' },
+                                                        }}
+                                                    >
+                                                        {pair.black}
+                                                    </Box>
+                                                ) : (
+                                                    <Box />
+                                                )}
+                                            </Box>
+                                        ))}
+                                    </Stack>
+                                )}
+                            </Box>
+                        </Stack>
+
+                        {game.url && (
+                            <Button
+                                fullWidth
+                                variant="outlined"
+                                component="a"
+                                href={game.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                endIcon={<OpenInNewRoundedIcon sx={{ fontSize: 16 }} />}
+                                sx={{
+                                    py: 1,
+                                    borderRadius: 2.25,
+                                    textTransform: 'none',
+                                    fontWeight: 700,
+                                    borderColor: '#cbd5e1',
+                                    color: '#334155',
+                                }}
+                            >
+                                Open Full Analysis on Chess.com
+                            </Button>
+                        )}
+                    </Stack>
+                </Box>
+            </DialogContent>
+        </Dialog>
+    );
+}

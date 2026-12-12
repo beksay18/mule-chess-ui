@@ -424,7 +424,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                 }}
                             >
                                 <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                                    Foundations
+                                    Learn Chess
                                 </Box>
                             </Button>
 
@@ -780,7 +780,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                         : { bgcolor: BRAND_BLUE, '&:hover': { bgcolor: '#124578' } }),
                                 }}
                             >
-                                Back to Foundations
+                                Back to Learn Chess
                             </Button>
                         </Stack>
                     </Paper>

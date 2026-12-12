@@ -360,6 +360,31 @@ export function getLegalMovesForSquare(position: ChessPosition, square: string):
     });
 }
 
+export const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+export function positionToFen(position: ChessPosition): string {
+    const rows: string[] = [];
+    for (let r = 0; r < 8; r++) {
+        let rowStr = '';
+        let empty = 0;
+        for (let f = 0; f < 8; f++) {
+            const p = position.board[r][f];
+            if (!p) {
+                empty++;
+            } else {
+                if (empty > 0) {
+                    rowStr += String(empty);
+                    empty = 0;
+                }
+                rowStr += p.color === 'w' ? p.type.toUpperCase() : p.type;
+            }
+        }
+        if (empty > 0) rowStr += String(empty);
+        rows.push(rowStr);
+    }
+    return `${rows.join('/')} ${position.turn} ${position.castling || '-'} ${position.enPassant || '-'} ${position.halfmove} ${position.fullmove}`;
+}
+
 export function applyUciMove(position: ChessPosition, uci: string): ChessPosition | null {
     const clean = uci.trim().toLowerCase();
     if (clean.length < 4) return null;
@@ -370,4 +395,102 @@ export function applyUciMove(position: ChessPosition, uci: string): ChessPositio
     const match = legal.find((m) => m.to === to && (!promotion || m.promotion === promotion));
     if (!match) return null;
     return applyRawMove(position, match);
+}
+
+export function extractPgnSanMoves(pgn?: string | null): string[] {
+    if (!pgn) return [];
+    const body = pgn
+        .replace(/^\[[^\]]*\]\s*$/gm, ' ')
+        .replace(/\{[^}]*\}/g, ' ')
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/\$\d+/g, ' ')
+        .replace(/\d+\.(\.\.)?/g, ' ')
+        .replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ');
+
+    return body
+        .split(/\s+/)
+        .map((t) => t.trim())
+        .filter((t) => t.length >= 2);
+}
+
+export function applySanMove(
+    position: ChessPosition,
+    rawSan: string
+): { position: ChessPosition; move: ChessMove } | null {
+    const san = rawSan.trim().replace(/[+#!?]+$/g, '');
+    if (!san) return null;
+
+    // Castling
+    if (san === 'O-O' || san === '0-0' || san === 'O-O-O' || san === '0-0-0') {
+        const homeRank = position.turn === 'w' ? '1' : '8';
+        const from = `e${homeRank}`;
+        const to = san.length === 3 ? `g${homeRank}` : `c${homeRank}`;
+        const match = getLegalMovesForSquare(position, from).find((m) => m.to === to);
+        if (!match) return null;
+        return { position: applyRawMove(position, match), move: match };
+    }
+
+    let promo: PieceType | undefined;
+    let body = san;
+    const promoMatch = body.match(/=([QRBNqrbn])$/);
+    if (promoMatch) {
+        promo = promoMatch[1].toLowerCase() as PieceType;
+        body = body.slice(0, -2);
+    }
+
+    const pieceMatch = body.match(/^([KQRBN])/);
+    const pieceType: PieceType = pieceMatch ? (pieceMatch[1].toLowerCase() as PieceType) : 'p';
+    if (pieceMatch) body = body.slice(1);
+
+    body = body.replace('x', '');
+    if (body.length < 2) return null;
+
+    const target = body.slice(-2);
+    const disambig = body.slice(0, -2);
+    if (!/^[a-h][1-8]$/.test(target)) return null;
+
+    const disambigFile = disambig.match(/[a-h]/)?.[0];
+    const disambigRank = disambig.match(/[1-8]/)?.[0];
+
+    for (let r = 0; r < 8; r++) {
+        for (let f = 0; f < 8; f++) {
+            const p = position.board[r][f];
+            if (!p || p.color !== position.turn || p.type !== pieceType) continue;
+            const fromSq = coordsToSquare(r, f);
+            if (disambigFile && fromSq[0] !== disambigFile) continue;
+            if (disambigRank && fromSq[1] !== disambigRank) continue;
+
+            const legal = getLegalMovesForSquare(position, fromSq);
+            const found = legal.find((m) => m.to === target);
+            if (found) {
+                const moveToApply: ChessMove = promo
+                    ? { ...found, promotion: promo, uci: `${found.from}${found.to}${promo}` }
+                    : found;
+                return { position: applyRawMove(position, moveToApply), move: moveToApply };
+            }
+        }
+    }
+    return null;
+}
+
+export function replaySanMoves(
+    sanMoves: string[],
+    maxPlies?: number,
+    startFen = INITIAL_FEN
+): { positions: ChessPosition[]; moves: ChessMove[] } {
+    const start = parseFen(startFen);
+    const positions: ChessPosition[] = [start];
+    const moves: ChessMove[] = [];
+    const limit = maxPlies !== undefined ? Math.min(maxPlies, sanMoves.length) : sanMoves.length;
+
+    let current = start;
+    for (let i = 0; i < limit; i++) {
+        const res = applySanMove(current, sanMoves[i]);
+        if (!res) break;
+        current = res.position;
+        positions.push(current);
+        moves.push(res.move);
+    }
+
+    return { positions, moves };
 }
