@@ -361,7 +361,7 @@ export function UserView() {
                                     )}
                                 </Box>
                             ) : (
-                                <Table sx={{ minWidth: 1100 }}>
+                                <Table sx={{ minWidth: 900 }}>
                                     <UserTableHead
                                         headLabel={[
                                             { id: 'user', label: 'User', minWidth: 260 },
@@ -369,7 +369,6 @@ export function UserView() {
                                             { id: 'role', label: 'Role', minWidth: 100 },
                                             { id: 'active', label: 'Status', minWidth: 90 },
                                             { id: 'provider', label: 'Provider', minWidth: 90 },
-                                            { id: 'orders', label: 'Orders', minWidth: 180 },
                                             { id: 'dateCreated', label: 'Joined', minWidth: 160 },
                                         ]}
                                     />

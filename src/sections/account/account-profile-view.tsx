@@ -1,16 +1,16 @@
 import { useState } from 'react';
 
 import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
-import { getCurrentUser } from 'src/api';
+import { getCurrentUser, logoutSession } from 'src/api';
 import { updatePersonalInfo } from 'src/api/profile';
 import { DashboardContent } from 'src/layouts/dashboard';
+import { useRouter } from 'src/routes/hooks';
 import { stripPhoneDigits, formatUsPhoneNumber } from 'src/utils/validator';
 
 const BRAND_BLUE = '#175195';
@@ -34,6 +34,7 @@ function readUser() {
 }
 
 export function AccountProfileView() {
+    const router = useRouter();
     const initial = readUser();
     const [firstName, setFirstName] = useState(initial.firstName);
     const [lastName, setLastName] = useState(initial.lastName);
@@ -94,6 +95,10 @@ export function AccountProfileView() {
         }
     };
 
+    const handleLogout = () => {
+        void logoutSession().finally(() => router.push('/sign-in'));
+    };
+
     return (
         <DashboardContent maxWidth="md">
             <Stack spacing={3} sx={{ mb: 4 }}>
@@ -130,7 +135,12 @@ export function AccountProfileView() {
                             placeholder="(555) 555-5555"
                         />
                         <TextField label="Role" value={initial.role} fullWidth disabled />
-                        <Box>
+                        <Stack
+                            direction={{ xs: 'column', sm: 'row' }}
+                            spacing={1.5}
+                            justifyContent="space-between"
+                            alignItems={{ xs: 'stretch', sm: 'center' }}
+                        >
                             <Button
                                 variant="contained"
                                 onClick={handleSave}
@@ -144,7 +154,24 @@ export function AccountProfileView() {
                             >
                                 {saving ? 'Saving…' : 'Save profile'}
                             </Button>
-                        </Box>
+                            <Stack direction="row" spacing={1.5}>
+                                <Button
+                                    variant="outlined"
+                                    onClick={() => router.push('/account/settings')}
+                                    sx={{ textTransform: 'none', fontWeight: 600 }}
+                                >
+                                    Change password
+                                </Button>
+                                <Button
+                                    variant="outlined"
+                                    color="error"
+                                    onClick={handleLogout}
+                                    sx={{ textTransform: 'none', fontWeight: 600 }}
+                                >
+                                    Logout
+                                </Button>
+                            </Stack>
+                        </Stack>
                     </Stack>
                 </Paper>
             </Stack>

@@ -2,10 +2,7 @@ import type { Theme, SxProps, Breakpoint } from '@mui/material/styles';
 
 import { useEffect } from 'react';
 import Box from '@mui/material/Box';
-import Chip from '@mui/material/Chip';
-import Divider from '@mui/material/Divider';
 import ListItem from '@mui/material/ListItem';
-import Stack from '@mui/material/Stack';
 import { alpha, useTheme } from '@mui/material/styles';
 import ListItemButton from '@mui/material/ListItemButton';
 import Drawer, { drawerClasses } from '@mui/material/Drawer';
@@ -13,7 +10,6 @@ import Drawer, { drawerClasses } from '@mui/material/Drawer';
 import { usePathname } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
-import { getCurrentUser } from 'src/api';
 import { Logo } from 'src/components/logo';
 import { Scrollbar } from 'src/components/scrollbar';
 
@@ -112,48 +108,47 @@ export function NavMobile({
 
 // ----------------------------------------------------------------------
 
-function roleChipLabel(role?: string) {
-  if (role === 'ROLE_MANAGER') return 'Manager';
-  if (role === 'ROLE_ADMIN') return 'Admin';
-  return '';
-}
-
 export function NavContent({ data, slots, sx }: NavContentProps) {
   const pathname = usePathname();
-  const roleLabel = roleChipLabel(getCurrentUser()?.role);
 
   return (
     <>
-      <Box sx={{ mb: 2.5 }}>
-        <Stack direction="row" alignItems="center" gap={1.5}>
-          <Logo
-            sx={{
-              '& img': {
-                height: 42,
-                width: 'auto',
-              },
-            }}
-          />
-          <Box sx={{ flex: 1 }} />
-          {roleLabel && (
-          <Chip
-            label={roleLabel}
-            size="small"
-            sx={{
-              flexShrink: 0,
-              height: 24,
-              fontWeight: 700,
-              fontSize: '0.6875rem',
-              letterSpacing: '0.04em',
-              bgcolor: alpha(BRAND_BLUE, 0.1),
-              color: BRAND_BLUE,
-              border: `1px solid ${alpha(BRAND_BLUE, 0.18)}`,
-            }}
-          />
-          )}
-        </Stack>
-
-        <Divider sx={{ mt: 2.5, borderColor: alpha(BRAND_BLUE, 0.1) }} />
+      <Box
+        sx={{
+          mb: 3,
+          py: 1.5,
+          px: 2,
+          borderRadius: 2.5,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: `linear-gradient(135deg, #ffffff 0%, ${alpha(BRAND_BLUE, 0.04)} 100%)`,
+          border: `1px solid ${alpha(BRAND_BLUE, 0.1)}`,
+          boxShadow: `0 4px 14px ${alpha(BRAND_BLUE, 0.06)}`,
+          transition: 'box-shadow 0.2s ease, border-color 0.2s ease',
+          '&:hover': {
+            borderColor: alpha(BRAND_BLUE, 0.2),
+            boxShadow: `0 6px 18px ${alpha(BRAND_BLUE, 0.1)}`,
+          },
+        }}
+      >
+        <Logo
+          sx={{
+            gap: 0.25,
+            '&:hover': {
+              opacity: 1,
+            },
+            '& img': {
+              height: 44,
+              width: 'auto',
+              filter: `drop-shadow(0 2px 4px ${alpha(BRAND_BLUE, 0.15)})`,
+            },
+            '& span': {
+              fontSize: '1.2rem',
+              letterSpacing: '-0.025em',
+            },
+          }}
+        />
       </Box>
 
       {slots?.topArea}
@@ -181,8 +176,9 @@ export function NavContent({ data, slots, sx }: NavContentProps) {
             {data.map((item) => {
               const isActived =
                 item.path === pathname ||
-                (item.path === '/orders' && pathname.startsWith('/order-details')) ||
-                (item.path === '/manage-tournaments' && pathname.startsWith('/manage-tournaments/'));
+                (item.path === '/foundations' && pathname.startsWith('/foundations')) ||
+                (item.path === '/user' && pathname.startsWith('/user')) ||
+                (item.path === '/account/profile' && pathname.startsWith('/account/'));
 
               return (
                 <ListItem disableGutters disablePadding key={item.title}>

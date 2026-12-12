@@ -36,9 +36,7 @@ export function SignInView() {
                     person: res.person,
                 });
 
-                router.push(
-                    res.role === 'ROLE_ADMIN' || res.role === 'ROLE_MANAGER' ? '/dashboard' : '/'
-                );
+                router.push('/foundations');
             } catch (error: any) {
                 const apiMessage = error?.response?.data?.message;
                 const message =
@@ -100,7 +98,7 @@ export function SignInView() {
                                 lineHeight: 1.6,
                             }}
                         >
-                            Sign in to register for tournaments and keep your entries under your name.
+                            Sign in to continue your Mule Chess Foundations lessons and daily streak.
                         </Typography>
                     </Box>
 

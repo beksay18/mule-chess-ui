@@ -24,8 +24,7 @@ export function Logo({
     ...other
 }: LogoProps) {
     const user = getCurrentUser();
-    const href =
-        user?.role === 'ROLE_ADMIN' ? '/dashboard' : user?.role === 'ROLE_MANAGER' ? '/user' : '/';
+    const href = user ? '/foundations' : '/';
 
     return (
         <LogoRoot

@@ -1,6 +1,5 @@
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Link from '@mui/material/Link';
@@ -14,7 +13,6 @@ import Typography from '@mui/material/Typography';
 import { alpha, useTheme } from '@mui/material/styles';
 import { useState } from 'react';
 import { updateUserAccess, type RoleOption } from 'src/api/user';
-import { useRouter } from 'src/routes/hooks';
 import { roleLabel } from './user-filters';
 
 const BRAND_BLUE = '#175195';
@@ -29,7 +27,6 @@ export type UserProps = {
     role: string;
     active: boolean;
     provider: string;
-    orderCount?: number;
 };
 
 type UserTableRowProps = {
@@ -80,7 +77,6 @@ function errorMessage(error: unknown) {
 
 export function UserTableRow({ row, roles, readOnly = false, onChanged }: UserTableRowProps) {
     const theme = useTheme();
-    const router = useRouter();
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
 
@@ -222,36 +218,6 @@ export function UserTableRow({ row, roles, readOnly = false, onChanged }: UserTa
                         color: provider.color,
                     }}
                 />
-            </TableCell>
-            <TableCell>
-                <Stack direction="row" spacing={1.5} alignItems="center">
-                    <Typography sx={{ fontWeight: 700, minWidth: 16 }}>
-                        {row.orderCount ?? 0}
-                    </Typography>
-                    <Button
-                            size="small"
-                            variant="outlined"
-                            onClick={() => {
-                                const name = fullName === '—' ? row.username : fullName;
-                                const params = new URLSearchParams({
-                                    page: '0',
-                                    filter: `userId:${row.userId}`,
-                                    userName: name,
-                                });
-                                router.push(`/orders?${params.toString()}`);
-                            }}
-                            sx={{
-                                textTransform: 'none',
-                                fontWeight: 700,
-                                borderRadius: 20,
-                                whiteSpace: 'nowrap',
-                                color: BRAND_BLUE,
-                                borderColor: alpha(BRAND_BLUE, 0.4),
-                            }}
-                        >
-                            View orders
-                        </Button>
-                </Stack>
             </TableCell>
             <TableCell sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>
                 {formatDate(row.dateCreated)}

@@ -62,9 +62,7 @@ export function SocialLoginButton({ onError }: SocialLoginButtonProps) {
                 person: res.person,
             });
 
-            router.push(
-                res.role === 'ROLE_ADMIN' || res.role === 'ROLE_MANAGER' ? '/dashboard' : '/'
-            );
+            router.push('/foundations');
         } catch (error: unknown) {
             const message =
                 error && typeof error === 'object' && 'response' in error

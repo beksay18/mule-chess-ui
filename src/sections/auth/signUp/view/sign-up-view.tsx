@@ -77,7 +77,7 @@ export function SignUpView() {
                         >
                             {createdEmail
                                 ? 'Sign in with the email and password you just used.'
-                                : 'Create an account to register for Mule Chess events.'}
+                                : 'Create an account to track your chess lessons and daily streak.'}
                         </Typography>
                     </Box>
 

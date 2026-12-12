@@ -1,4 +1,10 @@
-import {PaginatedResponse} from "../order";
+export interface PaginatedResponse<T> {
+    content: T[];
+    totalElements: number;
+    totalPages: number;
+    size: number;
+    number: number;
+}
 
 export type UserResponsePage = PaginatedResponse<UserContent>;
 
@@ -12,7 +18,6 @@ export interface UserContent {
     role: string;
     active: boolean;
     provider: string;
-    orderCount: number;
 }
 
 export interface RoleOption {
@@ -24,5 +29,3 @@ export interface UpdateUserAccessRequest {
     role: string;
     active: boolean;
 }
-
-

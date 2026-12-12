@@ -1,0 +1,1138 @@
+import { useRef, useMemo, useState, Fragment, useEffect, useCallback } from 'react';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import { alpha, keyframes } from '@mui/material/styles';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
+import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
+import LocalFireDepartmentRoundedIcon from '@mui/icons-material/LocalFireDepartmentRounded';
+import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
+
+import {
+    getFoundationLesson,
+    completeFoundationLesson,
+    type FoundationRoadmapResponse,
+    type FoundationLessonDetailResponse,
+} from 'src/api/foundations';
+import {
+    ChessBoard,
+    BOARD_THEMES,
+    type BoardThemeKey,
+} from 'src/components/chess-board';
+import { DashboardContent } from 'src/layouts/dashboard';
+import { useRouter } from 'src/routes/hooks';
+import { parseFen, applyUciMove, type ChessPosition } from 'src/utils/chess-engine';
+
+const BRAND_BLUE = '#175195';
+const ACCENT_ORANGE = '#d97706';
+const SUCCESS_GREEN = '#059669';
+const BOARD_THEME_STORAGE_KEY = 'mule-chess:board-theme';
+const BOARD_THEME_KEYS: BoardThemeKey[] = ['nordic', 'walnut', 'emerald'];
+
+const popInAnimation = keyframes`
+    0% { opacity: 0; transform: translateY(6px) scale(0.985); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+`;
+
+function loadSavedBoardTheme(): BoardThemeKey {
+    try {
+        const saved = window.localStorage.getItem(BOARD_THEME_STORAGE_KEY);
+        if (saved && (saved === 'nordic' || saved === 'walnut' || saved === 'emerald')) {
+            return saved;
+        }
+    } catch {
+        // Ignore storage restrictions
+    }
+    return 'nordic';
+}
+
+function renderTextWithSquareChips(text: string) {
+    const parts = text.split(/(\b[a-h][1-8]\b)/g);
+    return parts.map((part, idx) => {
+        if (/^[a-h][1-8]$/.test(part)) {
+            return (
+                <Box
+                    key={`${part}-${idx}`}
+                    component="span"
+                    sx={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        px: 0.75,
+                        py: '1px',
+                        mx: '1px',
+                        borderRadius: 1,
+                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+                        fontSize: '0.82em',
+                        fontWeight: 700,
+                        bgcolor: '#eef2f7',
+                        border: '1px solid #d6dfeb',
+                        color: '#0f172a',
+                        lineHeight: 1.4,
+                        verticalAlign: 'baseline',
+                    }}
+                >
+                    {part}
+                </Box>
+            );
+        }
+        return <Fragment key={idx}>{part}</Fragment>;
+    });
+}
+
+function formatLessonTypeLabel(type: FoundationLessonDetailResponse['lessonType']): string {
+    if (type === 'DRILL') return 'Drill';
+    if (type === 'MASTERY') return 'Mastery';
+    return 'Lesson';
+}
+
+type LessonPlayerViewProps = {
+    lessonId: number;
+};
+
+export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
+    const router = useRouter();
+
+    const [lesson, setLesson] = useState<FoundationLessonDetailResponse | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    const [stepIndex, setStepIndex] = useState(0);
+    const [moveCursor, setMoveCursor] = useState(0);
+    const [position, setPosition] = useState<ChessPosition | null>(null);
+    const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(null);
+    const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
+    const [feedback, setFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
+    const [stepSolved, setStepSolved] = useState(false);
+    const [showHint, setShowHint] = useState(false);
+    const [waitingReply, setWaitingReply] = useState(false);
+
+    const [boardTheme, setBoardTheme] = useState<BoardThemeKey>(loadSavedBoardTheme);
+    const [completing, setCompleting] = useState(false);
+    const [finished, setFinished] = useState(false);
+    const [updatedRoadmap, setUpdatedRoadmap] = useState<FoundationRoadmapResponse | null>(null);
+
+    const timerRef = useRef<number | null>(null);
+
+    const clearTimer = () => {
+        if (timerRef.current !== null) {
+            window.clearTimeout(timerRef.current);
+            timerRef.current = null;
+        }
+    };
+
+    useEffect(() => () => clearTimer(), []);
+
+    const handleBoardThemeChange = (nextTheme: BoardThemeKey) => {
+        setBoardTheme(nextTheme);
+        try {
+            window.localStorage.setItem(BOARD_THEME_STORAGE_KEY, nextTheme);
+        } catch {
+            // Ignore storage restrictions
+        }
+    };
+
+    const initStep = useCallback((detail: FoundationLessonDetailResponse, idx: number) => {
+        clearTimer();
+        const step = detail.steps[idx];
+        if (!step) return;
+        setStepIndex(idx);
+        setMoveCursor(0);
+        setPosition(parseFen(step.fen));
+        setLastMove(null);
+        setSelectedSquare(null);
+        setFeedback('idle');
+        setStepSolved(false);
+        setShowHint(false);
+        setWaitingReply(false);
+    }, []);
+
+    useEffect(() => {
+        let cancelled = false;
+        setLoading(true);
+        setError('');
+        setFinished(false);
+        setUpdatedRoadmap(null);
+        setLesson(null);
+
+        getFoundationLesson(lessonId)
+            .then((data) => {
+                if (cancelled) return;
+                setLesson(data);
+                if (data.steps.length > 0) {
+                    initStep(data, 0);
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setError('Could not load this lesson. Please go back and try again.');
+                }
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+
+        return () => {
+            cancelled = true;
+            clearTimer();
+        };
+    }, [lessonId, initStep]);
+
+    const currentStep = useMemo(() => {
+        if (!lesson || !lesson.steps[stepIndex]) return null;
+        return lesson.steps[stepIndex];
+    }, [lesson, stepIndex]);
+
+    const hintArrow = useMemo(() => {
+        if (!showHint || stepSolved || waitingReply || !currentStep) return null;
+        const expected = currentStep.solutionMoves[moveCursor]?.trim().toLowerCase();
+        if (!expected || expected.length < 4) return null;
+        return {
+            from: expected.slice(0, 2),
+            to: expected.slice(2, 4),
+        };
+    }, [showHint, stepSolved, waitingReply, currentStep, moveCursor]);
+
+    const handlePlayerMove = (uci: string) => {
+        if (!currentStep || !position || stepSolved || waitingReply) return;
+
+        const expected = currentStep.solutionMoves[moveCursor]?.trim().toLowerCase();
+        if (!expected) return;
+
+        const nextPos = applyUciMove(position, uci);
+        if (!nextPos) return;
+
+        const normalizedMove = uci.slice(0, 4).toLowerCase();
+        const normalizedExpected = expected.slice(0, 4).toLowerCase();
+
+        if (normalizedMove !== normalizedExpected) {
+            setPosition(nextPos);
+            setLastMove({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+            setFeedback('wrong');
+
+            const snapshotPosition = position;
+            clearTimer();
+            timerRef.current = window.setTimeout(() => {
+                setPosition(snapshotPosition);
+                setLastMove(null);
+                setFeedback('idle');
+            }, 680);
+            return;
+        }
+
+        setPosition(nextPos);
+        setLastMove({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+        setShowHint(false);
+
+        const nextCursor = moveCursor + 1;
+        if (nextCursor >= currentStep.solutionMoves.length) {
+            setMoveCursor(nextCursor);
+            setFeedback('correct');
+            setStepSolved(true);
+            return;
+        }
+
+        setWaitingReply(true);
+        setFeedback('idle');
+        const replyUci = currentStep.solutionMoves[nextCursor]?.trim().toLowerCase();
+
+        clearTimer();
+        timerRef.current = window.setTimeout(() => {
+            const afterReply = replyUci ? applyUciMove(nextPos, replyUci) : null;
+            if (afterReply && replyUci) {
+                setPosition(afterReply);
+                setLastMove({ from: replyUci.slice(0, 2), to: replyUci.slice(2, 4) });
+            }
+            const afterReplyCursor = nextCursor + 1;
+            setMoveCursor(afterReplyCursor);
+            setWaitingReply(false);
+            if (afterReplyCursor >= currentStep.solutionMoves.length) {
+                setFeedback('correct');
+                setStepSolved(true);
+            }
+        }, 450);
+    };
+
+    const handleNext = useCallback(async () => {
+        if (!lesson || completing) return;
+        const nextIdx = stepIndex + 1;
+        if (nextIdx < lesson.steps.length) {
+            initStep(lesson, nextIdx);
+            return;
+        }
+
+        setCompleting(true);
+        try {
+            const roadmap = await completeFoundationLesson(lesson.id);
+            setUpdatedRoadmap(roadmap);
+            setFinished(true);
+        } catch {
+            setError('Could not save your lesson completion. Please try again.');
+        } finally {
+            setCompleting(false);
+        }
+    }, [lesson, completing, stepIndex, initStep]);
+
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (loading || finished || !lesson || !currentStep) return;
+            const target = e.target as HTMLElement | null;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+
+            const key = e.key.toLowerCase();
+            if (key === 'h' && !stepSolved && !waitingReply) {
+                setShowHint((prev) => !prev);
+            } else if (key === 'r' && !waitingReply) {
+                initStep(lesson, stepIndex);
+            } else if (key === 'enter' && stepSolved && !completing) {
+                void handleNext();
+            }
+        };
+
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [loading, finished, lesson, currentStep, stepSolved, waitingReply, completing, stepIndex, initStep, handleNext]);
+
+    const playerMovesTotal = currentStep
+        ? Math.ceil(currentStep.solutionMoves.length / 2)
+        : 1;
+    const playerMoveNumber = Math.min(Math.floor(moveCursor / 2) + 1, playerMovesTotal);
+
+    const calloutState = useMemo(() => {
+        if (stepSolved && currentStep) {
+            return {
+                key: 'solved',
+                bg: '#ecfdf5',
+                border: '#a7f3d0',
+                iconBg: SUCCESS_GREEN,
+                iconColor: '#ffffff',
+                headingColor: '#047857',
+                heading: 'Brilliant Move!',
+                body: currentStep.explanation || 'Great job executing the exact move.',
+                icon: <CheckCircleRoundedIcon sx={{ fontSize: 17 }} />,
+            };
+        }
+        if (feedback === 'wrong') {
+            return {
+                key: 'wrong',
+                bg: '#fff7ed',
+                border: '#fed7aa',
+                iconBg: '#ea580c',
+                iconColor: '#ffffff',
+                headingColor: '#c2410c',
+                heading: 'Not Quite',
+                body: 'Look closely at the position and try another move, or press H for a hint.',
+                icon: <ErrorOutlineRoundedIcon sx={{ fontSize: 17 }} />,
+            };
+        }
+        if (waitingReply) {
+            return {
+                key: 'waiting',
+                bg: alpha(BRAND_BLUE, 0.06),
+                border: alpha(BRAND_BLUE, 0.18),
+                iconBg: BRAND_BLUE,
+                iconColor: '#ffffff',
+                headingColor: BRAND_BLUE,
+                heading: 'Great Move!',
+                body: "Watching your opponent's response…",
+                icon: <InfoOutlinedIcon sx={{ fontSize: 17 }} />,
+            };
+        }
+        if (showHint && currentStep) {
+            return {
+                key: 'hint',
+                bg: '#fefce8',
+                border: '#fde68a',
+                iconBg: ACCENT_ORANGE,
+                iconColor: '#ffffff',
+                headingColor: '#b45309',
+                heading: 'Coach Hint',
+                body: currentStep.hint || 'Follow the arrow highlighted on the board.',
+                icon: <LightbulbOutlinedIcon sx={{ fontSize: 17 }} />,
+            };
+        }
+        return {
+            key: `idle-${selectedSquare ? 'sel' : 'none'}`,
+            bg: '#f8fafc',
+            border: '#e5e9f0',
+            iconBg: alpha(BRAND_BLUE, 0.1),
+            iconColor: BRAND_BLUE,
+            headingColor: BRAND_BLUE,
+            heading: playerMovesTotal > 1 ? `Sequence · Move ${playerMoveNumber} of ${playerMovesTotal}` : 'How to Play',
+            body: selectedSquare
+                ? `Square ${selectedSquare} selected — click or drop onto one of the highlighted target squares.`
+                : 'Click or drag a piece to inspect its legal squares. Press H anytime for a visual hint.',
+            icon: <InfoOutlinedIcon sx={{ fontSize: 17 }} />,
+        };
+    }, [stepSolved, currentStep, feedback, waitingReply, showHint, selectedSquare, playerMovesTotal, playerMoveNumber]);
+
+    return (
+        <DashboardContent maxWidth="lg" sx={{ pt: { xs: 1.5, lg: 3 }, pb: 6 }}>
+            <Box sx={{ maxWidth: 940, mx: 'auto', width: '100%' }}>
+                {/* Unified Lesson Top Bar */}
+                <Paper
+                    elevation={0}
+                    sx={{
+                        mb: { xs: 2.5, md: 3.5 },
+                        px: { xs: 2, sm: 2.5 },
+                        py: 1.5,
+                        borderRadius: 3,
+                        bgcolor: '#ffffff',
+                        border: '1px solid #e5e9f0',
+                        boxShadow: '0 2px 12px rgba(15, 23, 42, 0.04)',
+                    }}
+                >
+                    <Stack
+                        direction="row"
+                        alignItems="center"
+                        justifyContent="space-between"
+                        spacing={2}
+                    >
+                        {/* Left: Back Button + Section / Lesson Breadcrumb */}
+                        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ minWidth: 0 }}>
+                            <Button
+                                size="small"
+                                startIcon={<ArrowBackRoundedIcon sx={{ fontSize: 17 }} />}
+                                onClick={() => router.push('/foundations')}
+                                sx={{
+                                    textTransform: 'none',
+                                    fontWeight: 700,
+                                    fontSize: '0.8125rem',
+                                    color: '#334155',
+                                    bgcolor: '#f8fafc',
+                                    border: '1px solid #e2e8f0',
+                                    px: 1.5,
+                                    py: 0.65,
+                                    borderRadius: 2,
+                                    flexShrink: 0,
+                                    '&:hover': {
+                                        bgcolor: alpha(BRAND_BLUE, 0.06),
+                                        borderColor: alpha(BRAND_BLUE, 0.25),
+                                        color: BRAND_BLUE,
+                                    },
+                                }}
+                            >
+                                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                                    Foundations
+                                </Box>
+                            </Button>
+
+                            {lesson && (
+                                <Box sx={{ minWidth: 0 }}>
+                                    <Stack direction="row" alignItems="center" spacing={0.75}>
+                                        <Typography
+                                            variant="caption"
+                                            sx={{
+                                                fontWeight: 600,
+                                                color: '#64748b',
+                                                lineHeight: 1.2,
+                                                whiteSpace: 'nowrap',
+                                            }}
+                                        >
+                                            Section {lesson.sectionNumber}
+                                        </Typography>
+                                        <Box
+                                            component="span"
+                                            sx={{
+                                                width: 3,
+                                                height: 3,
+                                                borderRadius: '50%',
+                                                bgcolor: '#cbd5e1',
+                                            }}
+                                        />
+                                        <Typography
+                                            variant="caption"
+                                            sx={{
+                                                fontWeight: 700,
+                                                color: BRAND_BLUE,
+                                                lineHeight: 1.2,
+                                                textTransform: 'uppercase',
+                                                letterSpacing: '0.04em',
+                                                fontSize: '0.6875rem',
+                                            }}
+                                        >
+                                            {formatLessonTypeLabel(lesson.lessonType)}
+                                        </Typography>
+                                    </Stack>
+                                    <Typography
+                                        variant="subtitle2"
+                                        noWrap
+                                        sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.3 }}
+                                    >
+                                        {lesson.title}
+                                    </Typography>
+                                </Box>
+                            )}
+                        </Stack>
+
+                        {/* Center: Unified Segmented Progress Stepper (Desktop) */}
+                        {lesson && !finished && (
+                            <Stack
+                                direction="row"
+                                spacing={0.75}
+                                sx={{
+                                    display: { xs: 'none', md: 'flex' },
+                                    width: 210,
+                                    flexShrink: 0,
+                                }}
+                                aria-label="Lesson progress"
+                            >
+                                {lesson.steps.map((step, idx) => {
+                                    const isDone = idx < stepIndex || (idx === stepIndex && stepSolved);
+                                    const isActive = idx === stepIndex;
+                                    return (
+                                        <Box
+                                            key={step.id}
+                                            sx={{
+                                                flex: 1,
+                                                height: 7,
+                                                borderRadius: 999,
+                                                bgcolor: isDone
+                                                    ? SUCCESS_GREEN
+                                                    : isActive
+                                                      ? BRAND_BLUE
+                                                      : '#e2e8f0',
+                                                transition: 'background-color 0.25s ease',
+                                            }}
+                                        />
+                                    );
+                                })}
+                            </Stack>
+                        )}
+
+                        {/* Right: Board Theme Swatches + XP Pill */}
+                        <Stack direction="row" alignItems="center" spacing={1.25} sx={{ flexShrink: 0 }}>
+                            {!finished && (
+                                <Stack
+                                    direction="row"
+                                    alignItems="center"
+                                    spacing={0.5}
+                                    sx={{
+                                        display: { xs: 'none', sm: 'flex' },
+                                        px: 0.75,
+                                        py: 0.5,
+                                        borderRadius: 999,
+                                        bgcolor: '#f8fafc',
+                                        border: '1px solid #e2e8f0',
+                                    }}
+                                >
+                                    {BOARD_THEME_KEYS.map((key) => {
+                                        const themeItem = BOARD_THEMES[key];
+                                        const active = boardTheme === key;
+                                        return (
+                                            <Tooltip key={key} title={`${themeItem.label} board`} arrow>
+                                                <Box
+                                                    component="button"
+                                                    type="button"
+                                                    onClick={() => handleBoardThemeChange(key)}
+                                                    aria-label={`${themeItem.label} board theme`}
+                                                    sx={{
+                                                        width: 18,
+                                                        height: 18,
+                                                        borderRadius: '50%',
+                                                        border: active
+                                                            ? '2px solid #0f172a'
+                                                            : '2px solid transparent',
+                                                        p: '2px',
+                                                        bgcolor: 'transparent',
+                                                        cursor: 'pointer',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        transition: 'transform 120ms ease, border-color 120ms ease',
+                                                        '&:hover': { transform: 'scale(1.12)' },
+                                                    }}
+                                                >
+                                                    <Box
+                                                        sx={{
+                                                            width: '100%',
+                                                            height: '100%',
+                                                            borderRadius: '50%',
+                                                            bgcolor: themeItem.swatch,
+                                                        }}
+                                                    />
+                                                </Box>
+                                            </Tooltip>
+                                        );
+                                    })}
+                                </Stack>
+                            )}
+
+                            {lesson && (
+                                <Chip
+                                    icon={
+                                        <BoltRoundedIcon
+                                            sx={{
+                                                fontSize: '16px !important',
+                                                color: `${ACCENT_ORANGE} !important`,
+                                            }}
+                                        />
+                                    }
+                                    label={`+${lesson.xpReward} XP`}
+                                    size="small"
+                                    sx={{
+                                        fontWeight: 800,
+                                        fontSize: '0.75rem',
+                                        height: 28,
+                                        bgcolor: '#fef3c7',
+                                        color: '#b45309',
+                                        '& .MuiChip-label': { pl: 0.25, pr: 1.25 },
+                                    }}
+                                />
+                            )}
+                        </Stack>
+                    </Stack>
+
+                    {/* Mobile Segmented Progress Bar */}
+                    {lesson && !finished && (
+                        <Stack
+                            direction="row"
+                            spacing={0.75}
+                            sx={{
+                                display: { xs: 'flex', md: 'none' },
+                                mt: 1.5,
+                                pt: 1.25,
+                                borderTop: '1px solid #f1f5f9',
+                            }}
+                        >
+                            {lesson.steps.map((step, idx) => {
+                                const isDone = idx < stepIndex || (idx === stepIndex && stepSolved);
+                                const isActive = idx === stepIndex;
+                                return (
+                                    <Box
+                                        key={step.id}
+                                        sx={{
+                                            flex: 1,
+                                            height: 6,
+                                            borderRadius: 999,
+                                            bgcolor: isDone
+                                                ? SUCCESS_GREEN
+                                                : isActive
+                                                  ? BRAND_BLUE
+                                                  : '#e2e8f0',
+                                            transition: 'background-color 0.25s ease',
+                                        }}
+                                    />
+                                );
+                            })}
+                        </Stack>
+                    )}
+                </Paper>
+
+                {loading && (
+                    <Box sx={{ py: 14, display: 'flex', justifyContent: 'center' }}>
+                        <CircularProgress sx={{ color: BRAND_BLUE }} />
+                    </Box>
+                )}
+
+                {!loading && error && (
+                    <Alert severity="error" sx={{ borderRadius: 2.5 }}>
+                        {error}
+                    </Alert>
+                )}
+
+                {/* Lesson Completed Celebration View */}
+                {!loading && !error && finished && lesson && (
+                    <Paper
+                        elevation={0}
+                        sx={{
+                            maxWidth: 540,
+                            mx: 'auto',
+                            p: { xs: 4, sm: 5 },
+                            textAlign: 'center',
+                            borderRadius: 4,
+                            bgcolor: '#ffffff',
+                            border: '1px solid #e5e9f0',
+                            boxShadow: '0 16px 40px -12px rgba(15, 23, 42, 0.1)',
+                            animation: `${popInAnimation} 280ms cubic-bezier(0.22, 1, 0.36, 1)`,
+                        }}
+                    >
+                        <Box
+                            sx={{
+                                width: 84,
+                                height: 84,
+                                borderRadius: '50%',
+                                mx: 'auto',
+                                mb: 2.5,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                bgcolor: '#ecfdf5',
+                                border: '1px solid #a7f3d0',
+                                boxShadow: `0 0 0 8px ${alpha(SUCCESS_GREEN, 0.08)}`,
+                                color: SUCCESS_GREEN,
+                            }}
+                        >
+                            <EmojiEventsRoundedIcon sx={{ fontSize: 44 }} />
+                        </Box>
+
+                        <Typography
+                            variant="overline"
+                            sx={{ fontWeight: 800, color: SUCCESS_GREEN, letterSpacing: '0.08em' }}
+                        >
+                            Section {lesson.sectionNumber} · Completed
+                        </Typography>
+                        <Typography variant="h4" sx={{ fontWeight: 800, color: '#0f172a', mt: 0.5, mb: 1 }}>
+                            Lesson Complete!
+                        </Typography>
+                        <Typography sx={{ color: '#64748b', mb: 3.5, fontSize: '0.95rem' }}>
+                            You mastered <strong style={{ color: '#0f172a' }}>{lesson.title}</strong>.
+                        </Typography>
+
+                        <Stack direction="row" spacing={1.5} justifyContent="center" mb={4}>
+                            <Box
+                                sx={{
+                                    flex: 1,
+                                    maxWidth: 180,
+                                    py: 1.5,
+                                    px: 2,
+                                    borderRadius: 2.5,
+                                    bgcolor: '#fefce8',
+                                    border: '1px solid #fde68a',
+                                }}
+                            >
+                                <Stack direction="row" alignItems="center" justifyContent="center" spacing={0.5}>
+                                    <BoltRoundedIcon sx={{ fontSize: 18, color: ACCENT_ORANGE }} />
+                                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#b45309' }}>
+                                        +{lesson.xpReward} XP
+                                    </Typography>
+                                </Stack>
+                                <Typography variant="caption" sx={{ color: '#92400e', fontWeight: 600 }}>
+                                    XP Earned
+                                </Typography>
+                            </Box>
+
+                            {updatedRoadmap && (
+                                <Box
+                                    sx={{
+                                        flex: 1,
+                                        maxWidth: 180,
+                                        py: 1.5,
+                                        px: 2,
+                                        borderRadius: 2.5,
+                                        bgcolor: '#fff7ed',
+                                        border: '1px solid #fed7aa',
+                                    }}
+                                >
+                                    <Stack direction="row" alignItems="center" justifyContent="center" spacing={0.5}>
+                                        <LocalFireDepartmentRoundedIcon sx={{ fontSize: 18, color: '#ea580c' }} />
+                                        <Typography variant="h6" sx={{ fontWeight: 800, color: '#c2410c' }}>
+                                            {updatedRoadmap.currentStreak} Day{updatedRoadmap.currentStreak === 1 ? '' : 's'}
+                                        </Typography>
+                                    </Stack>
+                                    <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 600 }}>
+                                        Current Streak
+                                    </Typography>
+                                </Box>
+                            )}
+                        </Stack>
+
+                        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} justifyContent="center">
+                            {updatedRoadmap?.activeLessonId && (
+                                <Button
+                                    variant="contained"
+                                    size="large"
+                                    endIcon={<ArrowForwardRoundedIcon />}
+                                    onClick={() =>
+                                        router.push(`/foundations/lessons/${updatedRoadmap.activeLessonId}`)
+                                    }
+                                    sx={{
+                                        px: 3.5,
+                                        py: 1.25,
+                                        borderRadius: 2.5,
+                                        textTransform: 'none',
+                                        fontWeight: 700,
+                                        bgcolor: BRAND_BLUE,
+                                        boxShadow: `0 6px 18px ${alpha(BRAND_BLUE, 0.28)}`,
+                                        '&:hover': { bgcolor: '#124578' },
+                                    }}
+                                >
+                                    Next Lesson
+                                </Button>
+                            )}
+                            <Button
+                                variant={updatedRoadmap?.activeLessonId ? 'outlined' : 'contained'}
+                                size="large"
+                                onClick={() => router.push('/foundations')}
+                                sx={{
+                                    px: 3,
+                                    py: 1.25,
+                                    borderRadius: 2.5,
+                                    textTransform: 'none',
+                                    fontWeight: 700,
+                                    ...(updatedRoadmap?.activeLessonId
+                                        ? {
+                                              borderColor: '#cbd5e1',
+                                              color: '#334155',
+                                              '&:hover': { bgcolor: '#f8fafc', borderColor: '#94a3b8' },
+                                          }
+                                        : { bgcolor: BRAND_BLUE, '&:hover': { bgcolor: '#124578' } }),
+                                }}
+                            >
+                                Back to Foundations
+                            </Button>
+                        </Stack>
+                    </Paper>
+                )}
+
+                {/* Main Two-Column Lesson Stage */}
+                {!loading && !error && !finished && lesson && currentStep && position && (
+                    <Box
+                        sx={{
+                            display: 'grid',
+                            gridTemplateColumns: {
+                                xs: '1fr',
+                                md: 'minmax(0, 516px) minmax(0, 1fr)',
+                            },
+                            gap: { xs: 3, md: 3.5 },
+                            alignItems: 'stretch',
+                        }}
+                    >
+                        {/* LEFT COLUMN: Hero Chessboard + Subtle Footer Strip */}
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                            }}
+                        >
+                            <ChessBoard
+                                position={position}
+                                orientation={currentStep.playerColor}
+                                interactive={!stepSolved && !waitingReply}
+                                lastMove={lastMove}
+                                hintSquares={showHint && !stepSolved ? currentStep.highlightSquares : []}
+                                hintArrow={hintArrow}
+                                feedback={feedback}
+                                boardTheme={boardTheme}
+                                onMove={handlePlayerMove}
+                                onSelectionChange={setSelectedSquare}
+                            />
+
+                            {/* Board Meta Strip */}
+                            <Stack
+                                direction="row"
+                                alignItems="center"
+                                justifyContent="space-between"
+                                sx={{
+                                    width: '100%',
+                                    maxWidth: 516,
+                                    mt: 1.5,
+                                    px: 0.75,
+                                }}
+                            >
+                                <Stack direction="row" alignItems="center" spacing={0.75}>
+                                    <Box
+                                        sx={{
+                                            width: 10,
+                                            height: 10,
+                                            borderRadius: '50%',
+                                            bgcolor:
+                                                currentStep.playerColor === 'w' ? '#ffffff' : '#1e293b',
+                                            border: '1.5px solid #475569',
+                                        }}
+                                    />
+                                    <Typography variant="caption" sx={{ fontWeight: 600, color: '#64748b' }}>
+                                        {currentStep.playerColor === 'w'
+                                            ? 'White perspective'
+                                            : 'Black perspective'}
+                                    </Typography>
+                                </Stack>
+
+                                <Typography
+                                    variant="caption"
+                                    sx={{
+                                        fontFamily:
+                                            'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+                                        fontWeight: 600,
+                                        color: stepSolved ? SUCCESS_GREEN : '#64748b',
+                                    }}
+                                >
+                                    {lastMove
+                                        ? `${lastMove.from} → ${lastMove.to}${stepSolved ? ' ✓' : ''}`
+                                        : 'H hint · R reset'}
+                                </Typography>
+                            </Stack>
+                        </Box>
+
+                        {/* RIGHT COLUMN: Full-Height Balanced Coach Panel */}
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                borderRadius: 3.5,
+                                bgcolor: '#ffffff',
+                                border: '1px solid #e5e9f0',
+                                boxShadow: '0 8px 28px -8px rgba(15, 23, 42, 0.08)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                justifyContent: 'space-between',
+                                overflow: 'hidden',
+                            }}
+                        >
+                            {/* Zone 1: Exercise Prompt */}
+                            <Box sx={{ p: { xs: 2.5, sm: 3.25 }, pb: 2 }}>
+                                <Stack
+                                    direction="row"
+                                    alignItems="center"
+                                    justifyContent="space-between"
+                                    spacing={1}
+                                    sx={{ mb: 2.25 }}
+                                >
+                                    <Chip
+                                        size="small"
+                                        label={`Exercise ${stepIndex + 1} of ${lesson.steps.length}`}
+                                        sx={{
+                                            fontWeight: 800,
+                                            fontSize: '0.75rem',
+                                            bgcolor: alpha(BRAND_BLUE, 0.09),
+                                            color: BRAND_BLUE,
+                                        }}
+                                    />
+
+                                    <Stack
+                                        direction="row"
+                                        alignItems="center"
+                                        spacing={0.75}
+                                        sx={{
+                                            px: 1.25,
+                                            py: 0.45,
+                                            borderRadius: 999,
+                                            bgcolor: '#f8fafc',
+                                            border: '1px solid #e2e8f0',
+                                        }}
+                                    >
+                                        <Box
+                                            sx={{
+                                                width: 10,
+                                                height: 10,
+                                                borderRadius: '50%',
+                                                bgcolor:
+                                                    currentStep.playerColor === 'w'
+                                                        ? '#ffffff'
+                                                        : '#1e293b',
+                                                border: '1.5px solid #475569',
+                                            }}
+                                        />
+                                        <Typography
+                                            variant="caption"
+                                            sx={{ fontWeight: 700, color: '#334155', lineHeight: 1 }}
+                                        >
+                                            {currentStep.playerColor === 'w'
+                                                ? 'White to move'
+                                                : 'Black to move'}
+                                        </Typography>
+                                    </Stack>
+                                </Stack>
+
+                                <Typography
+                                    variant="h4"
+                                    sx={{
+                                        fontWeight: 800,
+                                        color: '#0f172a',
+                                        letterSpacing: '-0.02em',
+                                        lineHeight: 1.25,
+                                        mb: 1.25,
+                                    }}
+                                >
+                                    {currentStep.title}
+                                </Typography>
+
+                                <Typography
+                                    sx={{
+                                        color: '#475569',
+                                        fontSize: '0.9625rem',
+                                        lineHeight: 1.65,
+                                    }}
+                                >
+                                    {renderTextWithSquareChips(currentStep.instruction)}
+                                </Typography>
+                            </Box>
+
+                            {/* Zone 2: Dynamic Coach Callout / Feedback Card */}
+                            <Box
+                                sx={{
+                                    px: { xs: 2.5, sm: 3.25 },
+                                    py: 1.5,
+                                    flex: 1,
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    justifyContent: 'center',
+                                }}
+                            >
+                                <Box
+                                    key={calloutState.key}
+                                    sx={{
+                                        p: 2.25,
+                                        borderRadius: 2.5,
+                                        bgcolor: calloutState.bg,
+                                        border: `1px solid ${calloutState.border}`,
+                                        animation: `${popInAnimation} 220ms cubic-bezier(0.22, 1, 0.36, 1)`,
+                                    }}
+                                >
+                                    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1 }}>
+                                        <Box
+                                            sx={{
+                                                width: 28,
+                                                height: 28,
+                                                borderRadius: 1.5,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                bgcolor: calloutState.iconBg,
+                                                color: calloutState.iconColor,
+                                                flexShrink: 0,
+                                            }}
+                                        >
+                                            {calloutState.icon}
+                                        </Box>
+                                        <Typography
+                                            variant="caption"
+                                            sx={{
+                                                fontWeight: 800,
+                                                textTransform: 'uppercase',
+                                                letterSpacing: '0.06em',
+                                                color: calloutState.headingColor,
+                                            }}
+                                        >
+                                            {calloutState.heading}
+                                        </Typography>
+                                    </Stack>
+
+                                    <Typography
+                                        variant="body2"
+                                        sx={{
+                                            color: '#334155',
+                                            lineHeight: 1.6,
+                                            fontSize: '0.875rem',
+                                        }}
+                                    >
+                                        {renderTextWithSquareChips(calloutState.body)}
+                                    </Typography>
+                                </Box>
+                            </Box>
+
+                            {/* Zone 3: Docked Action Footer */}
+                            <Box
+                                sx={{
+                                    p: { xs: 2.5, sm: 3 },
+                                    pt: 2.25,
+                                    mt: 1,
+                                    bgcolor: '#f8fafc',
+                                    borderTop: '1px solid #e5e9f0',
+                                }}
+                            >
+                                <Stack spacing={1.25}>
+                                    <Stack direction="row" spacing={1.25}>
+                                        <Button
+                                            fullWidth
+                                            variant="outlined"
+                                            disabled={stepSolved || waitingReply}
+                                            startIcon={
+                                                <LightbulbOutlinedIcon
+                                                    sx={{
+                                                        color: showHint ? ACCENT_ORANGE : BRAND_BLUE,
+                                                    }}
+                                                />
+                                            }
+                                            onClick={() => setShowHint((prev) => !prev)}
+                                            sx={{
+                                                py: 1,
+                                                textTransform: 'none',
+                                                fontWeight: 700,
+                                                fontSize: '0.85rem',
+                                                borderRadius: 2,
+                                                bgcolor: showHint ? '#fefce8' : '#ffffff',
+                                                color: showHint ? '#b45309' : '#0f172a',
+                                                borderColor: showHint ? '#f59e0b' : '#cbd5e1',
+                                                '&:hover': {
+                                                    bgcolor: showHint
+                                                        ? '#fef3c7'
+                                                        : alpha(BRAND_BLUE, 0.04),
+                                                    borderColor: showHint ? '#d97706' : BRAND_BLUE,
+                                                },
+                                            }}
+                                        >
+                                            {showHint ? 'Hide Hint' : 'Show Hint'}
+                                        </Button>
+
+                                        <Button
+                                            variant="outlined"
+                                            disabled={waitingReply}
+                                            startIcon={<RestartAltRoundedIcon />}
+                                            onClick={() => initStep(lesson, stepIndex)}
+                                            sx={{
+                                                px: 2.25,
+                                                py: 1,
+                                                flexShrink: 0,
+                                                textTransform: 'none',
+                                                fontWeight: 700,
+                                                fontSize: '0.85rem',
+                                                borderRadius: 2,
+                                                bgcolor: '#ffffff',
+                                                color: '#475569',
+                                                borderColor: '#cbd5e1',
+                                                '&:hover': {
+                                                    bgcolor: '#f1f5f9',
+                                                    borderColor: '#94a3b8',
+                                                    color: '#0f172a',
+                                                },
+                                            }}
+                                        >
+                                            Reset
+                                        </Button>
+                                    </Stack>
+
+                                    <Button
+                                        fullWidth
+                                        variant="contained"
+                                        size="large"
+                                        disabled={!stepSolved || completing}
+                                        endIcon={stepSolved ? <ArrowForwardRoundedIcon /> : undefined}
+                                        onClick={handleNext}
+                                        sx={{
+                                            py: 1.2,
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            fontSize: '0.925rem',
+                                            borderRadius: 2,
+                                            bgcolor: stepSolved ? SUCCESS_GREEN : BRAND_BLUE,
+                                            boxShadow: stepSolved
+                                                ? `0 6px 18px ${alpha(SUCCESS_GREEN, 0.28)}`
+                                                : 'none',
+                                            '&:hover': {
+                                                bgcolor: stepSolved ? '#047857' : '#124578',
+                                            },
+                                            '&.Mui-disabled': {
+                                                bgcolor: alpha(BRAND_BLUE, 0.14),
+                                                color: alpha(BRAND_BLUE, 0.55),
+                                            },
+                                        }}
+                                    >
+                                        {completing
+                                            ? 'Saving progress…'
+                                            : !stepSolved
+                                              ? 'Play the move to continue'
+                                              : stepIndex + 1 < lesson.steps.length
+                                                ? `Continue to Exercise ${stepIndex + 2}`
+                                                : `Complete Lesson (+${lesson.xpReward} XP)`}
+                                    </Button>
+                                </Stack>
+                            </Box>
+                        </Paper>
+                    </Box>
+                )}
+            </Box>
+        </DashboardContent>
+    );
+}
