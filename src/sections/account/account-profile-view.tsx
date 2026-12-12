@@ -12,6 +12,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import KeyRoundedIcon from '@mui/icons-material/KeyRounded';
@@ -24,6 +25,7 @@ import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
 import {
     logoutSession,
     getCurrentUser,
+    isUserProSubscribed,
     updateCurrentUserPerson,
     getEffectiveChessComUsername,
 } from 'src/api';
@@ -34,6 +36,8 @@ import {
     verifyChessComAccount,
 } from 'src/api/chess-com';
 import { updatePersonalInfo } from 'src/api/profile';
+import { cancelProSubscription } from 'src/api/subscription';
+import { ProSubscriptionDialog } from 'src/components/subscription/pro-subscription-dialog';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import { stripPhoneDigits, formatUsPhoneNumber } from 'src/utils/validator';
@@ -83,6 +87,26 @@ export function AccountProfileView() {
 
     const [chessProfile, setChessProfile] = useState<ChessComProfile | null>(null);
     const [chessStats, setChessStats] = useState<ChessComStats | null>(null);
+    const [isPro, setIsPro] = useState<boolean>(() => isUserProSubscribed());
+    const [upgradeOpen, setUpgradeOpen] = useState(false);
+    const [cancelingPro, setCancelingPro] = useState(false);
+
+    useEffect(() => {
+        const sync = () => setIsPro(isUserProSubscribed());
+        window.addEventListener('current-user-updated', sync);
+        return () => window.removeEventListener('current-user-updated', sync);
+    }, []);
+
+    const handleCancelPro = async () => {
+        setCancelingPro(true);
+        try {
+            await cancelProSubscription().catch(() => null);
+            updateCurrentUserPerson({ subscriptionPlan: 'FREE' });
+            setIsPro(false);
+        } finally {
+            setCancelingPro(false);
+        }
+    };
 
     // Load live preview for already-connected Chess.com account
     useEffect(() => {
@@ -809,6 +833,95 @@ export function AccountProfileView() {
                             </Stack>
                         </Paper>
 
+                        {/* Subscription Plan Card */}
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                p: 2.5,
+                                borderRadius: 3.5,
+                                bgcolor: isPro ? '#fffaf5' : '#ffffff',
+                                border: '1px solid',
+                                borderColor: isPro ? alpha(ACCENT_ORANGE, 0.4) : '#e5e9f0',
+                                boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
+                            }}
+                        >
+                            <Stack
+                                direction="row"
+                                alignItems="center"
+                                justifyContent="space-between"
+                                mb={1.25}
+                            >
+                                <Stack direction="row" alignItems="center" spacing={0.75}>
+                                    <AutoAwesomeRoundedIcon
+                                        sx={{
+                                            fontSize: 18,
+                                            color: isPro ? ACCENT_ORANGE : BRAND_BLUE,
+                                        }}
+                                    />
+                                    <Typography
+                                        variant="subtitle2"
+                                        sx={{ fontWeight: 800, color: '#0f172a' }}
+                                    >
+                                        Subscription Plan
+                                    </Typography>
+                                </Stack>
+                                <Chip
+                                    size="small"
+                                    label={isPro ? 'PRO · $7.99/mo' : 'FREE'}
+                                    sx={{
+                                        height: 22,
+                                        fontWeight: 800,
+                                        fontSize: '0.68rem',
+                                        bgcolor: isPro ? ACCENT_ORANGE : '#eef2f7',
+                                        color: isPro ? '#ffffff' : '#475569',
+                                    }}
+                                />
+                            </Stack>
+
+                            <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 2, lineHeight: 1.5 }}>
+                                {isPro
+                                    ? 'All 10 opening tiers (Starter through Legend) are unlocked with personalized lessons from your Chess.com games.'
+                                    : 'Starter opening lessons are free. Upgrade to Pro ($7.99/mo) to unlock Beginner through Legend.'}
+                            </Typography>
+
+                            {isPro ? (
+                                <Button
+                                    fullWidth
+                                    size="small"
+                                    variant="outlined"
+                                    disabled={cancelingPro}
+                                    onClick={handleCancelPro}
+                                    sx={{
+                                        py: 0.85,
+                                        borderRadius: 2,
+                                        textTransform: 'none',
+                                        fontWeight: 700,
+                                        borderColor: '#cbd5e1',
+                                        color: '#475569',
+                                    }}
+                                >
+                                    {cancelingPro ? 'Canceling…' : 'Switch to Free Plan'}
+                                </Button>
+                            ) : (
+                                <Button
+                                    fullWidth
+                                    variant="contained"
+                                    onClick={() => setUpgradeOpen(true)}
+                                    sx={{
+                                        py: 1,
+                                        borderRadius: 2,
+                                        textTransform: 'none',
+                                        fontWeight: 800,
+                                        bgcolor: ACCENT_ORANGE,
+                                        boxShadow: `0 6px 16px ${alpha(ACCENT_ORANGE, 0.28)}`,
+                                        '&:hover': { bgcolor: '#c2410c' },
+                                    }}
+                                >
+                                    Upgrade to Pro — $7.99/mo
+                                </Button>
+                            )}
+                        </Paper>
+
                         {/* Security & Session Card */}
                         <Paper
                             elevation={0}
@@ -872,6 +985,12 @@ export function AccountProfileView() {
                     </Stack>
                 </Box>
             </Box>
+
+            <ProSubscriptionDialog
+                open={upgradeOpen}
+                onClose={() => setUpgradeOpen(false)}
+                onUpgraded={() => setIsPro(true)}
+            />
         </DashboardContent>
     );
 }

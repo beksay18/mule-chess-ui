@@ -13,6 +13,7 @@ export interface SignInResponse {
         lastName: string;
         phoneNumber: string | null;
         chessComUsername?: string | null;
+        subscriptionPlan?: 'FREE' | 'PRO' | string | null;
     };
     accessToken: string;
     tokenType: string;
@@ -27,6 +28,7 @@ export interface CurrentUser {
         lastName: string;
         phoneNumber: string | null;
         chessComUsername?: string | null;
+        subscriptionPlan?: 'FREE' | 'PRO' | string | null;
     };
 }
 

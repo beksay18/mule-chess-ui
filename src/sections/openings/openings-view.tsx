@@ -5,8 +5,6 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
-import Dialog from '@mui/material/Dialog';
-import DialogContent from '@mui/material/DialogContent';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import Paper from '@mui/material/Paper';
@@ -15,7 +13,6 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
 import LocalFireDepartmentRoundedIcon from '@mui/icons-material/LocalFireDepartmentRounded';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
@@ -27,16 +24,10 @@ import {
     type FoundationRoadmapResponse,
 } from 'src/api/foundations';
 import { MiniChessBoard } from 'src/components/chess-board';
-import { GameReviewDialog } from 'src/components/chess-com/game-review-dialog';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
-import {
-    type OpeningStat,
-    type AnalyzedGame,
-    formatRelativeTime,
-    formatTimeControlLabel,
-} from 'src/utils/chess-analysis';
+import type { OpeningStat } from 'src/utils/chess-analysis';
 import type { PieceColor } from 'src/utils/chess-engine';
 
 const BRAND_BLUE = '#175195';
@@ -62,9 +53,11 @@ export function OpeningsView() {
     const [colorTab, setColorTab] = useState<PieceColor>(initialColor);
     const [sortBy, setSortBy] = useState<SortKey>('games');
     const [query, setQuery] = useState('');
-    const [selectedOpening, setSelectedOpening] = useState<OpeningStat | null>(null);
-    const [reviewGame, setReviewGame] = useState<AnalyzedGame | null>(null);
     const [roadmap, setRoadmap] = useState<FoundationRoadmapResponse | null>(null);
+
+    const openCourse = (op: OpeningStat) => {
+        router.push(`/openings/${op.color}/${encodeURIComponent(op.name)}`);
+    };
 
     useEffect(() => {
         const paramColor = searchParams.get('color');
@@ -454,7 +447,7 @@ export function OpeningsView() {
                                             <Paper
                                                 key={`${opening.color}-${opening.name}`}
                                                 elevation={0}
-                                                onClick={() => setSelectedOpening(opening)}
+                                                onClick={() => openCourse(opening)}
                                                 sx={{
                                                     p: 2,
                                                     borderRadius: 3.25,
@@ -744,7 +737,7 @@ export function OpeningsView() {
                                         {weakerOpenings.map((op) => (
                                             <Box
                                                 key={op.name}
-                                                onClick={() => setSelectedOpening(op)}
+                                                onClick={() => openCourse(op)}
                                                 sx={{
                                                     p: 1.25,
                                                     borderRadius: 2,
@@ -822,7 +815,7 @@ export function OpeningsView() {
                                         {strongerOpenings.map((op) => (
                                             <Box
                                                 key={op.name}
-                                                onClick={() => setSelectedOpening(op)}
+                                                onClick={() => openCourse(op)}
                                                 sx={{
                                                     p: 1.25,
                                                     borderRadius: 2,
@@ -875,163 +868,6 @@ export function OpeningsView() {
                     </Box>
                 )}
             </Box>
-
-            {/* Opening Detail Modal */}
-            <Dialog
-                open={Boolean(selectedOpening)}
-                onClose={() => setSelectedOpening(null)}
-                maxWidth="sm"
-                fullWidth
-                PaperProps={{ sx: { borderRadius: 3.5, overflow: 'hidden' } }}
-            >
-                {selectedOpening && (
-                    <>
-                        <Box
-                            sx={{
-                                px: 3,
-                                py: 2.25,
-                                bgcolor: '#f8fafc',
-                                borderBottom: '1px solid #e5e9f0',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                            }}
-                        >
-                            <Box>
-                                <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
-                                    {selectedOpening.name}
-                                </Typography>
-                                <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
-                                    Playing as {selectedOpening.color === 'w' ? 'White' : 'Black'} ·{' '}
-                                    {selectedOpening.games} games · {selectedOpening.winRate}% win
-                                    rate
-                                </Typography>
-                            </Box>
-                            <IconButton
-                                size="small"
-                                onClick={() => setSelectedOpening(null)}
-                                aria-label="Close"
-                            >
-                                <CloseRoundedIcon />
-                            </IconButton>
-                        </Box>
-
-                        <DialogContent sx={{ p: 3 }}>
-                            <Stack spacing={2.5}>
-                                <Stack direction="row" spacing={2} alignItems="center">
-                                    <MiniChessBoard
-                                        fen={selectedOpening.previewFen}
-                                        orientation={selectedOpening.color}
-                                        boardTheme="walnut"
-                                        size={120}
-                                        borderRadius={2}
-                                    />
-                                    <Stack spacing={1} sx={{ flex: 1 }}>
-                                        <Stack direction="row" spacing={1}>
-                                            <Chip
-                                                size="small"
-                                                label={`${selectedOpening.wins} Wins`}
-                                                sx={{
-                                                    fontWeight: 700,
-                                                    bgcolor: '#ecfdf5',
-                                                    color: SUCCESS_GREEN,
-                                                }}
-                                            />
-                                            <Chip
-                                                size="small"
-                                                label={`${selectedOpening.draws} Draws`}
-                                                sx={{ fontWeight: 700, bgcolor: '#f1f5f9', color: '#475569' }}
-                                            />
-                                            <Chip
-                                                size="small"
-                                                label={`${selectedOpening.losses} Losses`}
-                                                sx={{
-                                                    fontWeight: 700,
-                                                    bgcolor: '#fef2f2',
-                                                    color: LOSS_RED,
-                                                }}
-                                            />
-                                        </Stack>
-                                        <Typography variant="body2" sx={{ color: '#475569', lineHeight: 1.55 }}>
-                                            {selectedOpening.winRate < 48
-                                                ? `This is one of your weaker ${selectedOpening.color === 'w' ? 'White' : 'Black'} lines. Review the recent losses below to spot recurring opening mistakes.`
-                                                : `You score well in the ${selectedOpening.name} (${selectedOpening.winRate}% win rate across ${selectedOpening.games} games).`}
-                                        </Typography>
-                                    </Stack>
-                                </Stack>
-
-                                <Box>
-                                    <Typography
-                                        variant="caption"
-                                        sx={{
-                                            fontWeight: 800,
-                                            color: '#64748b',
-                                            textTransform: 'uppercase',
-                                            letterSpacing: '0.06em',
-                                            display: 'block',
-                                            mb: 1,
-                                        }}
-                                    >
-                                        Recent Games in this Opening
-                                    </Typography>
-                                    <Stack spacing={1}>
-                                        {selectedOpening.recentGames.map((g) => (
-                                            <Box
-                                                key={g.id}
-                                                onClick={() => setReviewGame(g)}
-                                                sx={{
-                                                    px: 1.75,
-                                                    py: 1.25,
-                                                    borderRadius: 2,
-                                                    border: '1px solid #e5e9f0',
-                                                    cursor: 'pointer',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'space-between',
-                                                    '&:hover': {
-                                                        bgcolor: '#f8fafc',
-                                                        borderColor: alpha(BRAND_BLUE, 0.35),
-                                                    },
-                                                }}
-                                            >
-                                                <Box>
-                                                    <Typography
-                                                        variant="subtitle2"
-                                                        sx={{ fontWeight: 700, color: '#0f172a' }}
-                                                    >
-                                                        vs {g.opponentName} ({g.opponentRating})
-                                                    </Typography>
-                                                    <Typography variant="caption" sx={{ color: '#64748b' }}>
-                                                        {formatRelativeTime(g.endTime)} ·{' '}
-                                                        {formatTimeControlLabel(g.timeControl)} ·{' '}
-                                                        {g.moveCount} moves
-                                                    </Typography>
-                                                </Box>
-                                                <Typography
-                                                    variant="caption"
-                                                    sx={{
-                                                        fontWeight: 800,
-                                                        color:
-                                                            g.outcome === 'win'
-                                                                ? SUCCESS_GREEN
-                                                                : g.outcome === 'loss'
-                                                                  ? LOSS_RED
-                                                                  : '#64748b',
-                                                    }}
-                                                >
-                                                    {g.terminationLabel}
-                                                </Typography>
-                                            </Box>
-                                        ))}
-                                    </Stack>
-                                </Box>
-                            </Stack>
-                        </DialogContent>
-                    </>
-                )}
-            </Dialog>
-
-            <GameReviewDialog game={reviewGame} onClose={() => setReviewGame(null)} />
         </DashboardContent>
     );
 }

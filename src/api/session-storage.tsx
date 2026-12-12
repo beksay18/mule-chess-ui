@@ -1,6 +1,7 @@
 import type { CurrentUser } from './auth';
 
 const CHESS_COM_STORAGE_PREFIX = 'mule-chess:chesscom-user:';
+const SUBSCRIPTION_STORAGE_PREFIX = 'mule-chess:plan:';
 
 export const SessionStorage = {
     getJSONValue: (key: string): Record<string, unknown> =>
@@ -66,6 +67,28 @@ export function getEffectiveChessComUsername(user?: CurrentUser | null): string 
     );
 }
 
+export function saveStoredSubscriptionPlan(userId: number | undefined, plan: 'FREE' | 'PRO') {
+    if (!userId) return;
+    try {
+        window.localStorage.setItem(`${SUBSCRIPTION_STORAGE_PREFIX}${userId}`, plan);
+    } catch {
+        // Ignore storage restrictions
+    }
+}
+
+export function isUserProSubscribed(user?: CurrentUser | null): boolean {
+    const target = user ?? getCurrentUser();
+    if (!target) return false;
+    const serverPlan = target.person?.subscriptionPlan?.toUpperCase();
+    if (serverPlan === 'PRO') return true;
+    try {
+        const stored = window.localStorage.getItem(`${SUBSCRIPTION_STORAGE_PREFIX}${target.userId}`);
+        return stored === 'PRO';
+    } catch {
+        return false;
+    }
+}
+
 export function updateCurrentUserPerson(personPatch: Partial<CurrentUser['person']>) {
     const current = getCurrentUser();
     if (!current) return;
@@ -77,6 +100,11 @@ export function updateCurrentUserPerson(personPatch: Partial<CurrentUser['person
 
     if (personPatch.chessComUsername !== undefined) {
         saveStoredChessComUsername(current.userId, personPatch.chessComUsername || '');
+    }
+    if (personPatch.subscriptionPlan !== undefined) {
+        const normalized =
+            personPatch.subscriptionPlan?.toUpperCase() === 'PRO' ? 'PRO' : 'FREE';
+        saveStoredSubscriptionPlan(current.userId, normalized);
     }
 
     window.sessionStorage.setItem(

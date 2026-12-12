@@ -24,7 +24,7 @@ export function Logo({
     ...other
 }: LogoProps) {
     const user = getCurrentUser();
-    const href = user ? '/foundations' : '/';
+    const href = user ? '/dashboard' : '/';
 
     return (
         <LogoRoot
@@ -47,7 +47,7 @@ export function Logo({
                 src={LOGO_SRC}
                 alt=""
                 sx={{
-                    height: isSingle ? 40 : 48,
+                    height: isSingle ? 38 : 46,
                     width: 'auto',
                     objectFit: 'contain',
                     display: 'block',
@@ -57,9 +57,9 @@ export function Logo({
                 component="span"
                 sx={{
                     ml: 1.25,
-                    color: '#12325f',
+                    color: '#0f294a',
                     fontWeight: 800,
-                    fontSize: isSingle ? '1.05rem' : '1.15rem',
+                    fontSize: isSingle ? '1.1rem' : '1.2rem',
                     letterSpacing: '-0.03em',
                     lineHeight: 1,
                     whiteSpace: 'nowrap',

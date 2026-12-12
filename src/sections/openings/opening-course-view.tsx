@@ -1,0 +1,1448 @@
+import { useMemo, useState, useEffect } from 'react';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
+import IconButton from '@mui/material/IconButton';
+import LinearProgress from '@mui/material/LinearProgress';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { alpha, keyframes } from '@mui/material/styles';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
+import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
+import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
+import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
+import LocalFireDepartmentRoundedIcon from '@mui/icons-material/LocalFireDepartmentRounded';
+import LockOpenRoundedIcon from '@mui/icons-material/LockOpenRounded';
+import LockRoundedIcon from '@mui/icons-material/LockRounded';
+import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
+import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
+import StarRoundedIcon from '@mui/icons-material/StarRounded';
+
+import { getCurrentUser, isUserProSubscribed } from 'src/api';
+import {
+    getFoundationsRoadmap,
+    type FoundationRoadmapResponse,
+} from 'src/api/foundations';
+import { MiniChessBoard } from 'src/components/chess-board';
+import { GameReviewDialog } from 'src/components/chess-com/game-review-dialog';
+import { ProSubscriptionDialog } from 'src/components/subscription/pro-subscription-dialog';
+import { useChessComData } from 'src/hooks/use-chess-com-data';
+import { DashboardContent } from 'src/layouts/dashboard';
+import { useRouter } from 'src/routes/hooks';
+import type { AnalyzedGame } from 'src/utils/chess-analysis';
+import type { PieceColor } from 'src/utils/chess-engine';
+import {
+    OPENING_TIERS,
+    type OpeningLessonItem,
+    buildOpeningCoursePlan,
+    loadCompletedOpeningLessons,
+    saveCompletedOpeningLessons,
+} from 'src/utils/opening-curriculum';
+import { OpeningLessonModal } from './opening-lesson-modal';
+
+const BRAND_BLUE = '#175195';
+const ACCENT_ORANGE = '#ea580c';
+const AMBER_XP = '#d97706';
+const SUCCESS_GREEN = '#059669';
+const LOSS_RED = '#dc2626';
+
+const pulseHalo = keyframes`
+    0%, 100% { transform: scale(0.95); opacity: 0.72; }
+    50% { transform: scale(1.09); opacity: 0.25; }
+`;
+
+type CourseTab = 'course' | 'weak' | 'variations';
+
+type OpeningCourseViewProps = {
+    color: PieceColor;
+    openingName: string;
+};
+
+export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps) {
+    const router = useRouter();
+    const user = getCurrentUser();
+    const { analysis, loading, error } = useChessComData();
+
+    const [activeTab, setActiveTab] = useState<CourseTab>('course');
+    const [tierIdx, setTierIdx] = useState(0);
+    const [isPro, setIsPro] = useState<boolean>(() => isUserProSubscribed());
+    const [upgradeOpen, setUpgradeOpen] = useState(false);
+    const [activeLesson, setActiveLesson] = useState<OpeningLessonItem | null>(null);
+    const [reviewGame, setReviewGame] = useState<AnalyzedGame | null>(null);
+    const [roadmap, setRoadmap] = useState<FoundationRoadmapResponse | null>(null);
+
+    const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
+        loadCompletedOpeningLessons(user?.userId, color, openingName)
+    );
+
+    useEffect(() => {
+        setCompletedIds(loadCompletedOpeningLessons(user?.userId, color, openingName));
+    }, [user?.userId, color, openingName]);
+
+    useEffect(() => {
+        const sync = () => setIsPro(isUserProSubscribed());
+        window.addEventListener('current-user-updated', sync);
+        return () => window.removeEventListener('current-user-updated', sync);
+    }, []);
+
+    useEffect(() => {
+        let cancelled = false;
+        getFoundationsRoadmap()
+            .then((data) => {
+                if (!cancelled) setRoadmap(data);
+            })
+            .catch(() => {
+                // Optional streak card
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const matchingGames = useMemo(() => {
+        if (!analysis) return [];
+        return analysis.games.filter(
+            (g) =>
+                g.playerColor === color &&
+                g.openingName.toLowerCase() === openingName.toLowerCase()
+        );
+    }, [analysis, color, openingName]);
+
+    const course = useMemo(
+        () => buildOpeningCoursePlan(openingName, color, matchingGames),
+        [openingName, color, matchingGames]
+    );
+
+    const currentTierEntry = course.tiers[tierIdx] ?? course.tiers[0];
+    const nextTierEntry = course.tiers[tierIdx + 1] ?? null;
+    const isTierLocked = currentTierEntry.meta.isPro && !isPro;
+
+    const completedInTier = currentTierEntry.lessons.filter((l) => completedIds.has(l.id)).length;
+    const totalInTier = currentTierEntry.lessons.length;
+    const tierPct = totalInTier > 0 ? Math.round((completedInTier / totalInTier) * 100) : 0;
+
+    const discoveredPositions = Math.round(
+        (completedInTier / Math.max(totalInTier, 1)) * currentTierEntry.meta.goalPositions
+    );
+
+    const nextPlayableLesson =
+        currentTierEntry.lessons.find((l) => !completedIds.has(l.id)) ??
+        currentTierEntry.lessons[0];
+
+    const handleCompleteLesson = (lessonId: string) => {
+        const next = new Set(completedIds);
+        next.add(lessonId);
+        setCompletedIds(next);
+        saveCompletedOpeningLessons(user?.userId, color, openingName, next);
+    };
+
+    const handleResetProgress = () => {
+        const empty = new Set<string>();
+        setCompletedIds(empty);
+        saveCompletedOpeningLessons(user?.userId, color, openingName, empty);
+    };
+
+    const handleLessonClick = (lesson: OpeningLessonItem) => {
+        if (isTierLocked) {
+            setUpgradeOpen(true);
+            return;
+        }
+        setActiveLesson(lesson);
+    };
+
+    return (
+        <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
+            <Box sx={{ maxWidth: 1120, mx: 'auto', width: '100%' }}>
+                {/* Top Course Header & Tabs */}
+                <Paper
+                    elevation={0}
+                    sx={{
+                        mb: 2.5,
+                        px: { xs: 2, sm: 2.5 },
+                        py: 1.75,
+                        borderRadius: 3.5,
+                        bgcolor: '#ffffff',
+                        border: '1px solid #e5e9f0',
+                        boxShadow: '0 4px 18px -8px rgba(15, 23, 42, 0.05)',
+                    }}
+                >
+                    <Stack
+                        direction={{ xs: 'column', md: 'row' }}
+                        alignItems={{ xs: 'flex-start', md: 'center' }}
+                        justifyContent="space-between"
+                        spacing={2}
+                    >
+                        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ minWidth: 0 }}>
+                            <Button
+                                size="small"
+                                startIcon={<ArrowBackRoundedIcon sx={{ fontSize: 17 }} />}
+                                onClick={() => router.push(`/openings?color=${color}`)}
+                                sx={{
+                                    px: 1.5,
+                                    py: 0.65,
+                                    borderRadius: 2,
+                                    textTransform: 'none',
+                                    fontWeight: 700,
+                                    bgcolor: '#f8fafc',
+                                    border: '1px solid #e2e8f0',
+                                    color: '#334155',
+                                    flexShrink: 0,
+                                    '&:hover': {
+                                        bgcolor: alpha(BRAND_BLUE, 0.06),
+                                        color: BRAND_BLUE,
+                                    },
+                                }}
+                            >
+                                Openings
+                            </Button>
+
+                            <Box sx={{ minWidth: 0 }}>
+                                <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap">
+                                    <Typography
+                                        variant="h5"
+                                        noWrap
+                                        sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}
+                                    >
+                                        {openingName}
+                                    </Typography>
+                                    <Chip
+                                        size="small"
+                                        label={color === 'w' ? 'As White' : 'As Black'}
+                                        sx={{
+                                            height: 22,
+                                            fontWeight: 700,
+                                            fontSize: '0.7rem',
+                                            bgcolor: color === 'w' ? '#f1f5f9' : '#1e293b',
+                                            color: color === 'w' ? '#334155' : '#ffffff',
+                                        }}
+                                    />
+                                    {course.totalGames > 0 && (
+                                        <Chip
+                                            size="small"
+                                            label={`${course.winRate}% win · ${course.totalGames} games`}
+                                            sx={{
+                                                height: 22,
+                                                fontWeight: 800,
+                                                fontSize: '0.7rem',
+                                                bgcolor:
+                                                    course.winRate >= 52
+                                                        ? '#ecfdf5'
+                                                        : course.winRate < 45
+                                                          ? '#fef2f2'
+                                                          : '#fefce8',
+                                                color:
+                                                    course.winRate >= 52
+                                                        ? SUCCESS_GREEN
+                                                        : course.winRate < 45
+                                                          ? LOSS_RED
+                                                          : AMBER_XP,
+                                            }}
+                                        />
+                                    )}
+                                </Stack>
+                            </Box>
+                        </Stack>
+
+                        {/* Course | Weak Lines | Variations Switcher */}
+                        <Stack
+                            direction="row"
+                            spacing={0.5}
+                            sx={{
+                                p: 0.5,
+                                borderRadius: 2.5,
+                                bgcolor: '#f1f5f9',
+                                border: '1px solid #e2e8f0',
+                                flexShrink: 0,
+                            }}
+                        >
+                            {(
+                                [
+                                    { key: 'course', label: 'Course' },
+                                    {
+                                        key: 'weak',
+                                        label: `Weak Lines (${course.weakLines.length})`,
+                                    },
+                                    {
+                                        key: 'variations',
+                                        label: `Variations (${course.variations.length})`,
+                                    },
+                                ] as Array<{ key: CourseTab; label: string }>
+                            ).map((tab) => {
+                                const active = activeTab === tab.key;
+                                return (
+                                    <Box
+                                        key={tab.key}
+                                        component="button"
+                                        type="button"
+                                        onClick={() => setActiveTab(tab.key)}
+                                        sx={{
+                                            px: 1.75,
+                                            py: 0.7,
+                                            borderRadius: 2,
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                            fontWeight: 700,
+                                            fontSize: '0.8rem',
+                                            bgcolor: active ? '#ffffff' : 'transparent',
+                                            color: active ? '#0f172a' : '#64748b',
+                                            boxShadow: active
+                                                ? '0 2px 6px rgba(15, 23, 42, 0.08)'
+                                                : 'none',
+                                            transition: 'all 140ms ease',
+                                        }}
+                                    >
+                                        {tab.label}
+                                    </Box>
+                                );
+                            })}
+                        </Stack>
+                    </Stack>
+                </Paper>
+
+                {/* 10-Tier Mastery Ribbon (Starter Free -> Legend Pro) */}
+                {activeTab === 'course' && (
+                    <Box
+                        sx={{
+                            mb: 3,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 1,
+                            overflowX: 'auto',
+                            pb: 0.75,
+                            '&::-webkit-scrollbar': { height: 5 },
+                        }}
+                    >
+                        {OPENING_TIERS.map((tier, idx) => {
+                            const selected = idx === tierIdx;
+                            const locked = tier.isPro && !isPro;
+                            const tierLessons = course.tiers[idx]?.lessons ?? [];
+                            const tierDone =
+                                tierLessons.length > 0 &&
+                                tierLessons.every((l) => completedIds.has(l.id));
+
+                            return (
+                                <Box
+                                    key={tier.id}
+                                    component="button"
+                                    type="button"
+                                    onClick={() => setTierIdx(idx)}
+                                    sx={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 0.85,
+                                        px: 1.6,
+                                        py: 0.9,
+                                        borderRadius: 2.25,
+                                        border: '1px solid',
+                                        borderColor: selected ? tier.accent : '#e2e8f0',
+                                        bgcolor: selected ? tier.accent : '#ffffff',
+                                        color: selected ? '#ffffff' : locked ? '#64748b' : '#0f172a',
+                                        fontWeight: 800,
+                                        fontSize: '0.78rem',
+                                        whiteSpace: 'nowrap',
+                                        cursor: 'pointer',
+                                        boxShadow: selected
+                                            ? `0 6px 16px ${alpha(tier.accent, 0.28)}`
+                                            : '0 1px 3px rgba(15, 23, 42, 0.04)',
+                                        transition: 'all 150ms ease',
+                                        '&:hover': {
+                                            borderColor: tier.accent,
+                                        },
+                                    }}
+                                >
+                                    {tierDone ? (
+                                        <CheckRoundedIcon sx={{ fontSize: 15 }} />
+                                    ) : locked ? (
+                                        <LockRoundedIcon sx={{ fontSize: 13, opacity: 0.8 }} />
+                                    ) : (
+                                        <StarRoundedIcon sx={{ fontSize: 15 }} />
+                                    )}
+                                    <span>{tier.name}</span>
+                                    <Box
+                                        component="span"
+                                        sx={{
+                                            px: 0.7,
+                                            py: 0.15,
+                                            borderRadius: 1,
+                                            fontSize: '0.62rem',
+                                            fontWeight: 800,
+                                            letterSpacing: '0.04em',
+                                            bgcolor: selected
+                                                ? alpha('#ffffff', 0.22)
+                                                : tier.isPro
+                                                  ? alpha(ACCENT_ORANGE, 0.12)
+                                                  : '#ecfdf5',
+                                            color: selected
+                                                ? '#ffffff'
+                                                : tier.isPro
+                                                  ? ACCENT_ORANGE
+                                                  : SUCCESS_GREEN,
+                                        }}
+                                    >
+                                        {tier.isPro ? (isPro ? 'PRO' : 'PRO') : 'FREE'}
+                                    </Box>
+                                </Box>
+                            );
+                        })}
+                    </Box>
+                )}
+
+                {loading && !analysis && (
+                    <Box sx={{ py: 12, textAlign: 'center' }}>
+                        <CircularProgress sx={{ color: BRAND_BLUE }} />
+                    </Box>
+                )}
+
+                {!loading && error && (
+                    <Alert severity="error" sx={{ mb: 3, borderRadius: 2.5 }}>
+                        {error}
+                    </Alert>
+                )}
+
+                {/* Main Two-Column Course Layout */}
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 320px' },
+                        gap: { xs: 3, lg: 3.5 },
+                        alignItems: 'start',
+                    }}
+                >
+                    {/* LEFT / MAIN COLUMN */}
+                    <Box sx={{ minWidth: 0 }}>
+                        {activeTab === 'course' && (
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    borderRadius: 3.5,
+                                    overflow: 'hidden',
+                                    bgcolor: '#ffffff',
+                                    border: '1px solid #e5e9f0',
+                                    boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.06)',
+                                }}
+                            >
+                                {/* Tier Banner Header (Unlocked Orange/Accent vs Locked Dark Slate + PRO badge) */}
+                                <Box
+                                    sx={{
+                                        position: 'relative',
+                                        overflow: 'hidden',
+                                        px: { xs: 2.5, sm: 3.5 },
+                                        py: 3,
+                                        background: isTierLocked
+                                            ? 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)'
+                                            : `linear-gradient(135deg, ${currentTierEntry.meta.accent} 0%, ${alpha(currentTierEntry.meta.accent, 0.82)} 100%)`,
+                                        color: '#ffffff',
+                                    }}
+                                >
+                                    <Box
+                                        aria-hidden="true"
+                                        sx={{
+                                            position: 'absolute',
+                                            top: -12,
+                                            right: -12,
+                                            width: 140,
+                                            height: 140,
+                                            opacity: 0.1,
+                                            backgroundImage:
+                                                'linear-gradient(45deg, #ffffff 25%, transparent 25%), linear-gradient(-45deg, #ffffff 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ffffff 75%), linear-gradient(-45deg, transparent 75%, #ffffff 75%)',
+                                            backgroundSize: '26px 26px',
+                                            backgroundPosition: '0 0, 0 13px, 13px -13px, -13px 0',
+                                        }}
+                                    />
+
+                                    <Stack
+                                        direction="row"
+                                        alignItems="flex-start"
+                                        justifyContent="space-between"
+                                        spacing={2}
+                                        sx={{ position: 'relative', zIndex: 1 }}
+                                    >
+                                        <Box>
+                                            <Typography
+                                                variant="caption"
+                                                sx={{
+                                                    fontWeight: 800,
+                                                    letterSpacing: '0.09em',
+                                                    textTransform: 'uppercase',
+                                                    color: alpha('#ffffff', 0.8),
+                                                }}
+                                            >
+                                                {currentTierEntry.meta.name} ·{' '}
+                                                {currentTierEntry.meta.tagline}
+                                            </Typography>
+                                            <Typography
+                                                variant="h4"
+                                                sx={{
+                                                    fontWeight: 800,
+                                                    color: '#ffffff',
+                                                    mt: 0.4,
+                                                    letterSpacing: '-0.02em',
+                                                }}
+                                            >
+                                                Learn the top {currentTierEntry.meta.goalPositions}{' '}
+                                                positions
+                                            </Typography>
+                                            <Typography
+                                                variant="body2"
+                                                sx={{
+                                                    color: alpha('#ffffff', 0.86),
+                                                    mt: 0.65,
+                                                    maxWidth: 540,
+                                                }}
+                                            >
+                                                {course.personalizedNote}
+                                            </Typography>
+                                        </Box>
+
+                                        {currentTierEntry.meta.isPro ? (
+                                            <Chip
+                                                size="small"
+                                                label={isPro ? 'PRO ACTIVE' : 'PRO'}
+                                                sx={{
+                                                    fontWeight: 800,
+                                                    fontSize: '0.72rem',
+                                                    letterSpacing: '0.06em',
+                                                    bgcolor: isPro
+                                                        ? alpha('#ffffff', 0.2)
+                                                        : alpha(ACCENT_ORANGE, 0.22),
+                                                    color: isPro ? '#ffffff' : '#fb923c',
+                                                    border: isPro
+                                                        ? `1px solid ${alpha('#ffffff', 0.3)}`
+                                                        : `1px solid ${alpha('#fb923c', 0.5)}`,
+                                                    flexShrink: 0,
+                                                }}
+                                            />
+                                        ) : (
+                                            <Chip
+                                                size="small"
+                                                label="FREE TIER"
+                                                sx={{
+                                                    fontWeight: 800,
+                                                    fontSize: '0.72rem',
+                                                    letterSpacing: '0.06em',
+                                                    bgcolor: alpha('#ffffff', 0.2),
+                                                    color: '#ffffff',
+                                                    flexShrink: 0,
+                                                }}
+                                            />
+                                        )}
+                                    </Stack>
+
+                                    <LinearProgress
+                                        variant="determinate"
+                                        value={isTierLocked ? 0 : tierPct}
+                                        sx={{
+                                            mt: 2.25,
+                                            height: 6,
+                                            borderRadius: 999,
+                                            bgcolor: alpha('#ffffff', 0.2),
+                                            '& .MuiLinearProgress-bar': {
+                                                borderRadius: 999,
+                                                bgcolor: '#ffffff',
+                                            },
+                                        }}
+                                    />
+                                </Box>
+
+                                {/* Individual Lessons Track for This Category */}
+                                <Box sx={{ p: { xs: 2, sm: 3 } }}>
+                                    {isTierLocked && (
+                                        <Box
+                                            sx={{
+                                                mb: 2.5,
+                                                p: 2,
+                                                borderRadius: 2.5,
+                                                bgcolor: '#fffaf5',
+                                                border: `1px solid ${alpha(ACCENT_ORANGE, 0.35)}`,
+                                                display: 'flex',
+                                                flexDirection: { xs: 'column', sm: 'row' },
+                                                alignItems: { xs: 'stretch', sm: 'center' },
+                                                justifyContent: 'space-between',
+                                                gap: 2,
+                                            }}
+                                        >
+                                            <Stack direction="row" spacing={1.5} alignItems="center">
+                                                <AutoAwesomeRoundedIcon
+                                                    sx={{ color: ACCENT_ORANGE, fontSize: 22 }}
+                                                />
+                                                <Box>
+                                                    <Typography
+                                                        variant="subtitle2"
+                                                        sx={{ fontWeight: 800, color: '#0f172a' }}
+                                                    >
+                                                        Unlock {currentTierEntry.meta.name} + all 9
+                                                        Pro tiers
+                                                    </Typography>
+                                                    <Typography
+                                                        variant="caption"
+                                                        sx={{ color: '#64748b' }}
+                                                    >
+                                                        Personalized lessons analyzed from your
+                                                        Chess.com games — $7.99/month.
+                                                    </Typography>
+                                                </Box>
+                                            </Stack>
+                                            <Button
+                                                variant="contained"
+                                                size="small"
+                                                startIcon={<LockOpenRoundedIcon sx={{ fontSize: 16 }} />}
+                                                onClick={() => setUpgradeOpen(true)}
+                                                sx={{
+                                                    px: 2.25,
+                                                    py: 0.9,
+                                                    borderRadius: 2,
+                                                    textTransform: 'none',
+                                                    fontWeight: 800,
+                                                    flexShrink: 0,
+                                                    bgcolor: ACCENT_ORANGE,
+                                                    '&:hover': { bgcolor: '#c2410c' },
+                                                }}
+                                            >
+                                                Unlock · $7.99/mo
+                                            </Button>
+                                        </Box>
+                                    )}
+
+                                    {currentTierEntry.lessons.map((lesson, idx) => {
+                                        const isLast = idx === currentTierEntry.lessons.length - 1;
+                                        const isDone = !isTierLocked && completedIds.has(lesson.id);
+                                        const isNext =
+                                            !isTierLocked &&
+                                            !isDone &&
+                                            nextPlayableLesson?.id === lesson.id;
+
+                                        const nodeBg = isTierLocked
+                                            ? '#e2e8f0'
+                                            : isDone
+                                              ? SUCCESS_GREEN
+                                              : isNext
+                                                ? currentTierEntry.meta.accent
+                                                : '#edf2f7';
+                                        const nodeColor =
+                                            isDone || isNext ? '#ffffff' : '#94a3b8';
+
+                                        return (
+                                            <Box
+                                                key={lesson.id}
+                                                sx={{
+                                                    display: 'grid',
+                                                    gridTemplateColumns: '56px minmax(0, 1fr)',
+                                                    columnGap: { xs: 1.75, sm: 2.25 },
+                                                    alignItems: 'stretch',
+                                                }}
+                                            >
+                                                {/* Left Rail */}
+                                                <Box
+                                                    sx={{
+                                                        display: 'flex',
+                                                        flexDirection: 'column',
+                                                        alignItems: 'center',
+                                                    }}
+                                                >
+                                                    <Box
+                                                        sx={{
+                                                            width: 2.5,
+                                                            height: idx === 0 ? 10 : 14,
+                                                            bgcolor:
+                                                                idx === 0
+                                                                    ? 'transparent'
+                                                                    : isDone || isNext
+                                                                      ? alpha(SUCCESS_GREEN, 0.55)
+                                                                      : '#e2e8f0',
+                                                        }}
+                                                    />
+
+                                                    <Box
+                                                        sx={{
+                                                            position: 'relative',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'center',
+                                                        }}
+                                                    >
+                                                        {isNext && (
+                                                            <Box
+                                                                sx={{
+                                                                    position: 'absolute',
+                                                                    width: 66,
+                                                                    height: 66,
+                                                                    borderRadius: '50%',
+                                                                    border: `2.5px solid ${alpha(currentTierEntry.meta.accent, 0.45)}`,
+                                                                    animation: `${pulseHalo} 2.2s ease-in-out infinite`,
+                                                                    pointerEvents: 'none',
+                                                                }}
+                                                            />
+                                                        )}
+
+                                                        <Box
+                                                            component="button"
+                                                            type="button"
+                                                            onClick={() => handleLessonClick(lesson)}
+                                                            sx={{
+                                                                position: 'relative',
+                                                                width: 50,
+                                                                height: 50,
+                                                                borderRadius: '50%',
+                                                                border: 'none',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'center',
+                                                                bgcolor: nodeBg,
+                                                                color: nodeColor,
+                                                                cursor: 'pointer',
+                                                                boxShadow: isNext
+                                                                    ? `0 4px 0 ${alpha('#0f172a', 0.25)}, 0 10px 20px ${alpha(currentTierEntry.meta.accent, 0.28)}`
+                                                                    : isDone
+                                                                      ? `0 3px 0 #047857`
+                                                                      : 'inset 0 0 0 1px #cbd5e1',
+                                                            }}
+                                                        >
+                                                            {lesson.kind === 'boss' ? (
+                                                                <EmojiEventsRoundedIcon sx={{ fontSize: 23 }} />
+                                                            ) : (
+                                                                <StarRoundedIcon sx={{ fontSize: 24 }} />
+                                                            )}
+
+                                                            {isDone && (
+                                                                <Box
+                                                                    sx={{
+                                                                        position: 'absolute',
+                                                                        bottom: -2,
+                                                                        right: -2,
+                                                                        width: 20,
+                                                                        height: 20,
+                                                                        borderRadius: '50%',
+                                                                        bgcolor: SUCCESS_GREEN,
+                                                                        color: '#ffffff',
+                                                                        border: '2px solid #ffffff',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                    }}
+                                                                >
+                                                                    <CheckRoundedIcon sx={{ fontSize: 12 }} />
+                                                                </Box>
+                                                            )}
+
+                                                            {isTierLocked && (
+                                                                <Box
+                                                                    sx={{
+                                                                        position: 'absolute',
+                                                                        bottom: -2,
+                                                                        right: -2,
+                                                                        width: 20,
+                                                                        height: 20,
+                                                                        borderRadius: '50%',
+                                                                        bgcolor: '#64748b',
+                                                                        color: '#ffffff',
+                                                                        border: '2px solid #ffffff',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                    }}
+                                                                >
+                                                                    <LockRoundedIcon sx={{ fontSize: 11 }} />
+                                                                </Box>
+                                                            )}
+                                                        </Box>
+                                                    </Box>
+
+                                                    {!isLast && (
+                                                        <Box
+                                                            sx={{
+                                                                flex: 1,
+                                                                minHeight: 16,
+                                                                my: 0.5,
+                                                                ...(isDone
+                                                                    ? {
+                                                                          width: 2.5,
+                                                                          bgcolor: alpha(
+                                                                              SUCCESS_GREEN,
+                                                                              0.55
+                                                                          ),
+                                                                      }
+                                                                    : {
+                                                                          borderLeft:
+                                                                              '2px dashed #cbd5e1',
+                                                                      }),
+                                                            }}
+                                                        />
+                                                    )}
+                                                </Box>
+
+                                                {/* Right Lesson Row Card */}
+                                                <Box
+                                                    onClick={() => handleLessonClick(lesson)}
+                                                    sx={{
+                                                        mb: isLast ? 0.5 : 1.75,
+                                                        px: { xs: 1.75, sm: 2.25 },
+                                                        py: isNext ? 2 : 1.5,
+                                                        borderRadius: 2.5,
+                                                        border: '1px solid',
+                                                        borderColor: isNext
+                                                            ? alpha(currentTierEntry.meta.accent, 0.45)
+                                                            : '#e5e9f0',
+                                                        bgcolor: isNext
+                                                            ? alpha(currentTierEntry.meta.accent, 0.04)
+                                                            : isTierLocked
+                                                              ? '#f8fafc'
+                                                              : '#ffffff',
+                                                        cursor: 'pointer',
+                                                        opacity: isTierLocked ? 0.8 : 1,
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        gap: 2,
+                                                        transition: 'all 150ms ease',
+                                                        '&:hover': {
+                                                            borderColor: isTierLocked
+                                                                ? alpha(ACCENT_ORANGE, 0.45)
+                                                                : currentTierEntry.meta.accent,
+                                                            transform: 'translateX(2px)',
+                                                        },
+                                                    }}
+                                                >
+                                                    <Box sx={{ minWidth: 0 }}>
+                                                        <Stack
+                                                            direction="row"
+                                                            alignItems="center"
+                                                            spacing={1}
+                                                            flexWrap="wrap"
+                                                            useFlexGap
+                                                        >
+                                                            {isNext && (
+                                                                <Box
+                                                                    component="span"
+                                                                    sx={{
+                                                                        px: 0.9,
+                                                                        py: 0.15,
+                                                                        borderRadius: 1,
+                                                                        fontSize: '0.66rem',
+                                                                        fontWeight: 800,
+                                                                        letterSpacing: '0.06em',
+                                                                        textTransform: 'uppercase',
+                                                                        bgcolor: alpha(
+                                                                            currentTierEntry.meta
+                                                                                .accent,
+                                                                            0.15
+                                                                        ),
+                                                                        color: currentTierEntry.meta
+                                                                            .accent,
+                                                                    }}
+                                                                >
+                                                                    Up Next
+                                                                </Box>
+                                                            )}
+                                                            <Typography
+                                                                variant="subtitle2"
+                                                                sx={{
+                                                                    fontWeight: 800,
+                                                                    color: isTierLocked
+                                                                        ? '#475569'
+                                                                        : '#0f172a',
+                                                                }}
+                                                            >
+                                                                {lesson.title}
+                                                            </Typography>
+                                                        </Stack>
+
+                                                        <Typography
+                                                            variant="caption"
+                                                            sx={{
+                                                                color: '#64748b',
+                                                                display: 'block',
+                                                                mt: 0.35,
+                                                            }}
+                                                        >
+                                                            {lesson.subtitle}
+                                                        </Typography>
+
+                                                        <Stack
+                                                            direction="row"
+                                                            alignItems="center"
+                                                            spacing={1}
+                                                            mt={0.6}
+                                                        >
+                                                            <Typography
+                                                                variant="caption"
+                                                                sx={{ fontWeight: 700, color: '#64748b' }}
+                                                            >
+                                                                {lesson.steps.length} positions
+                                                            </Typography>
+                                                            <Box
+                                                                component="span"
+                                                                sx={{
+                                                                    width: 3,
+                                                                    height: 3,
+                                                                    borderRadius: '50%',
+                                                                    bgcolor: '#cbd5e1',
+                                                                }}
+                                                            />
+                                                            <Stack
+                                                                direction="row"
+                                                                alignItems="center"
+                                                                spacing={0.25}
+                                                            >
+                                                                <BoltRoundedIcon
+                                                                    sx={{ fontSize: 13, color: AMBER_XP }}
+                                                                />
+                                                                <Typography
+                                                                    variant="caption"
+                                                                    sx={{ fontWeight: 700, color: '#b45309' }}
+                                                                >
+                                                                    +{lesson.xpReward} XP
+                                                                </Typography>
+                                                            </Stack>
+                                                        </Stack>
+                                                    </Box>
+
+                                                    {isTierLocked ? (
+                                                        <Chip
+                                                            size="small"
+                                                            icon={
+                                                                <LockRoundedIcon
+                                                                    sx={{
+                                                                        fontSize: '13px !important',
+                                                                        color: `${ACCENT_ORANGE} !important`,
+                                                                    }}
+                                                                />
+                                                            }
+                                                            label="PRO"
+                                                            sx={{
+                                                                fontWeight: 800,
+                                                                fontSize: '0.7rem',
+                                                                bgcolor: '#fff7ed',
+                                                                color: ACCENT_ORANGE,
+                                                                border: '1px solid #fed7aa',
+                                                                flexShrink: 0,
+                                                            }}
+                                                        />
+                                                    ) : isDone ? (
+                                                        <Chip
+                                                            size="small"
+                                                            icon={
+                                                                <ReplayRoundedIcon
+                                                                    sx={{
+                                                                        fontSize: '14px !important',
+                                                                        color: `${SUCCESS_GREEN} !important`,
+                                                                    }}
+                                                                />
+                                                            }
+                                                            label="Review"
+                                                            sx={{
+                                                                fontWeight: 700,
+                                                                fontSize: '0.72rem',
+                                                                bgcolor: '#ecfdf5',
+                                                                color: '#047857',
+                                                                border: '1px solid #a7f3d0',
+                                                                flexShrink: 0,
+                                                            }}
+                                                        />
+                                                    ) : (
+                                                        <Button
+                                                            size="small"
+                                                            variant={isNext ? 'contained' : 'outlined'}
+                                                            endIcon={
+                                                                <PlayArrowRoundedIcon sx={{ fontSize: 16 }} />
+                                                            }
+                                                            sx={{
+                                                                flexShrink: 0,
+                                                                px: 1.75,
+                                                                borderRadius: 2,
+                                                                textTransform: 'none',
+                                                                fontWeight: 800,
+                                                                ...(isNext
+                                                                    ? {
+                                                                          bgcolor:
+                                                                              currentTierEntry.meta
+                                                                                  .accent,
+                                                                          '&:hover': {
+                                                                              bgcolor:
+                                                                                  currentTierEntry
+                                                                                      .meta.accent,
+                                                                              filter: 'brightness(0.92)',
+                                                                          },
+                                                                      }
+                                                                    : {
+                                                                          borderColor: '#cbd5e1',
+                                                                          color: '#334155',
+                                                                      }),
+                                                            }}
+                                                        >
+                                                            Start
+                                                        </Button>
+                                                    )}
+                                                </Box>
+                                            </Box>
+                                        );
+                                    })}
+                                </Box>
+                            </Paper>
+                        )}
+
+                        {activeTab === 'weak' && (
+                            <Stack spacing={2}>
+                                {course.weakLines.length === 0 ? (
+                                    <Paper
+                                        elevation={0}
+                                        sx={{
+                                            p: 4,
+                                            textAlign: 'center',
+                                            borderRadius: 3.5,
+                                            bgcolor: '#ffffff',
+                                            border: '1px solid #e5e9f0',
+                                        }}
+                                    >
+                                        <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                            No major weak sub-variations detected!
+                                        </Typography>
+                                        <Typography variant="body2" sx={{ color: '#64748b', mt: 0.5 }}>
+                                            Your score across all variations in the {openingName} is
+                                            50% or higher.
+                                        </Typography>
+                                    </Paper>
+                                ) : (
+                                    course.weakLines.map((v) => (
+                                        <Paper
+                                            key={v.name}
+                                            elevation={0}
+                                            onClick={() => setReviewGame(v.sampleGame)}
+                                            sx={{
+                                                p: 2,
+                                                borderRadius: 3,
+                                                bgcolor: '#ffffff',
+                                                border: '1px solid #fecaca',
+                                                cursor: 'pointer',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: 2,
+                                                '&:hover': { bgcolor: '#fffafa' },
+                                            }}
+                                        >
+                                            <MiniChessBoard
+                                                fen={v.previewFen}
+                                                orientation={color}
+                                                boardTheme="walnut"
+                                                size={80}
+                                                borderRadius={1.75}
+                                            />
+                                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                                                <Typography
+                                                    variant="subtitle2"
+                                                    sx={{ fontWeight: 800, color: '#0f172a' }}
+                                                >
+                                                    {v.name}
+                                                </Typography>
+                                                <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                                    {v.games} games · {v.wins}W · {v.draws}D ·{' '}
+                                                    {v.losses}L
+                                                </Typography>
+                                            </Box>
+                                            <Chip
+                                                size="small"
+                                                label={`${v.winRate}% win`}
+                                                sx={{
+                                                    fontWeight: 800,
+                                                    bgcolor: '#fef2f2',
+                                                    color: LOSS_RED,
+                                                }}
+                                            />
+                                        </Paper>
+                                    ))
+                                )}
+                            </Stack>
+                        )}
+
+                        {activeTab === 'variations' && (
+                            <Box
+                                sx={{
+                                    display: 'grid',
+                                    gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
+                                    gap: 2,
+                                }}
+                            >
+                                {course.variations.map((v) => (
+                                    <Paper
+                                        key={v.name}
+                                        elevation={0}
+                                        onClick={() => setReviewGame(v.sampleGame)}
+                                        sx={{
+                                            p: 2,
+                                            borderRadius: 3,
+                                            bgcolor: '#ffffff',
+                                            border: '1px solid #e5e9f0',
+                                            cursor: 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: 2,
+                                            '&:hover': { borderColor: alpha(BRAND_BLUE, 0.4) },
+                                        }}
+                                    >
+                                        <MiniChessBoard
+                                            fen={v.previewFen}
+                                            orientation={color}
+                                            boardTheme="walnut"
+                                            size={76}
+                                            borderRadius={1.75}
+                                        />
+                                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                                            <Typography
+                                                variant="subtitle2"
+                                                noWrap
+                                                title={v.name}
+                                                sx={{ fontWeight: 800, color: '#0f172a' }}
+                                            >
+                                                {v.name}
+                                            </Typography>
+                                            <Typography
+                                                variant="caption"
+                                                sx={{
+                                                    fontWeight: 800,
+                                                    color:
+                                                        v.winRate >= 52
+                                                            ? SUCCESS_GREEN
+                                                            : v.winRate < 45
+                                                              ? LOSS_RED
+                                                              : AMBER_XP,
+                                                    display: 'block',
+                                                }}
+                                            >
+                                                {v.winRate}% win · {v.games}{' '}
+                                                {v.games === 1 ? 'game' : 'games'}
+                                            </Typography>
+                                            <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                                                {v.wins}W · {v.draws}D · {v.losses}L
+                                            </Typography>
+                                        </Box>
+                                    </Paper>
+                                ))}
+                            </Box>
+                        )}
+                    </Box>
+
+                    {/* RIGHT STICKY SIDEBAR (Matching LotusChess Screenshots 2 & 3) */}
+                    <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 88 } }}>
+                        {/* Tier Progression & Goal Card */}
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                p: 2.5,
+                                borderRadius: 3.5,
+                                bgcolor: '#ffffff',
+                                border: '1px solid #e5e9f0',
+                                boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.06)',
+                            }}
+                        >
+                            <Stack
+                                direction="row"
+                                alignItems="center"
+                                justifyContent="space-between"
+                                mb={1.75}
+                            >
+                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                    {currentTierEntry.meta.name}
+                                </Typography>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#94a3b8' }}>
+                                    {nextTierEntry ? nextTierEntry.meta.name : 'Max Tier'}
+                                </Typography>
+                            </Stack>
+
+                            {/* Shield Stepper Row */}
+                            <Stack direction="row" alignItems="center" spacing={1} mb={2.25}>
+                                <IconButton
+                                    size="small"
+                                    disabled={tierIdx === 0}
+                                    onClick={() => setTierIdx((i) => Math.max(0, i - 1))}
+                                    aria-label="Previous tier"
+                                >
+                                    <ChevronLeftRoundedIcon fontSize="small" />
+                                </IconButton>
+
+                                <Box
+                                    sx={{
+                                        width: 40,
+                                        height: 40,
+                                        borderRadius: 2.25,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        bgcolor: alpha(currentTierEntry.meta.accent, 0.14),
+                                        color: currentTierEntry.meta.accent,
+                                        border: `1.5px solid ${alpha(currentTierEntry.meta.accent, 0.4)}`,
+                                    }}
+                                >
+                                    <ShieldRoundedIcon sx={{ fontSize: 22 }} />
+                                </Box>
+
+                                <Box sx={{ flex: 1 }}>
+                                    <LinearProgress
+                                        variant="determinate"
+                                        value={isTierLocked ? 0 : tierPct}
+                                        sx={{
+                                            height: 6,
+                                            borderRadius: 999,
+                                            bgcolor: '#e2e8f0',
+                                            '& .MuiLinearProgress-bar': {
+                                                borderRadius: 999,
+                                                bgcolor: currentTierEntry.meta.accent,
+                                            },
+                                        }}
+                                    />
+                                </Box>
+
+                                <Box
+                                    sx={{
+                                        width: 40,
+                                        height: 40,
+                                        borderRadius: 2.25,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        bgcolor: '#f1f5f9',
+                                        color: '#94a3b8',
+                                        border: '1px solid #e2e8f0',
+                                    }}
+                                >
+                                    <ShieldRoundedIcon sx={{ fontSize: 22 }} />
+                                </Box>
+
+                                <IconButton
+                                    size="small"
+                                    disabled={tierIdx >= OPENING_TIERS.length - 1}
+                                    onClick={() =>
+                                        setTierIdx((i) => Math.min(OPENING_TIERS.length - 1, i + 1))
+                                    }
+                                    aria-label="Next tier"
+                                >
+                                    <ChevronRightRoundedIcon fontSize="small" />
+                                </IconButton>
+                            </Stack>
+
+                            {/* Goal Progress */}
+                            <Box sx={{ pt: 1.75, borderTop: '1px solid #f1f5f9' }}>
+                                <Typography
+                                    variant="caption"
+                                    sx={{ fontWeight: 700, color: '#94a3b8', display: 'block', mb: 1 }}
+                                >
+                                    Goal
+                                </Typography>
+                                <Stack direction="row" alignItems="center" spacing={1.5}>
+                                    <Box
+                                        sx={{
+                                            width: 36,
+                                            height: 36,
+                                            borderRadius: 2,
+                                            bgcolor: '#f8fafc',
+                                            border: '1px solid #e2e8f0',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            color: currentTierEntry.meta.accent,
+                                        }}
+                                    >
+                                        <EmojiEventsRoundedIcon sx={{ fontSize: 20 }} />
+                                    </Box>
+                                    <Box sx={{ flex: 1 }}>
+                                        <Stack direction="row" justifyContent="space-between" mb={0.5}>
+                                            <Typography
+                                                variant="caption"
+                                                sx={{ fontWeight: 700, color: '#334155' }}
+                                            >
+                                                Discover {currentTierEntry.meta.goalPositions} positions
+                                            </Typography>
+                                            <Typography
+                                                variant="caption"
+                                                sx={{ fontWeight: 800, color: '#64748b' }}
+                                            >
+                                                {discoveredPositions}/{currentTierEntry.meta.goalPositions}
+                                            </Typography>
+                                        </Stack>
+                                        <LinearProgress
+                                            variant="determinate"
+                                            value={isTierLocked ? 0 : tierPct}
+                                            sx={{
+                                                height: 6,
+                                                borderRadius: 999,
+                                                bgcolor: '#eef2f7',
+                                                '& .MuiLinearProgress-bar': {
+                                                    borderRadius: 999,
+                                                    bgcolor: SUCCESS_GREEN,
+                                                },
+                                            }}
+                                        />
+                                    </Box>
+                                </Stack>
+                            </Box>
+                        </Paper>
+
+                        {/* Daily Streak Card */}
+                        {roadmap && (
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    p: 2.5,
+                                    borderRadius: 3.5,
+                                    bgcolor: '#ffffff',
+                                    border: '1px solid #e5e9f0',
+                                    boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.06)',
+                                }}
+                            >
+                                <Stack
+                                    direction="row"
+                                    alignItems="center"
+                                    justifyContent="space-between"
+                                    mb={2}
+                                >
+                                    <Box>
+                                        <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                            {roadmap.currentStreak}{' '}
+                                            {roadmap.currentStreak === 1 ? 'Day' : 'Days'} Streak
+                                        </Typography>
+                                        <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                            {roadmap.completedToday
+                                                ? 'Streak completed for today'
+                                                : 'Learn a new line to keep going!'}
+                                        </Typography>
+                                    </Box>
+                                    <LocalFireDepartmentRoundedIcon
+                                        sx={{
+                                            fontSize: 32,
+                                            color:
+                                                roadmap.currentStreak > 0
+                                                    ? ACCENT_ORANGE
+                                                    : '#cbd5e1',
+                                        }}
+                                    />
+                                </Stack>
+                                <Stack direction="row" justifyContent="space-between" spacing={0.5}>
+                                    {roadmap.weekDays.map((day) => (
+                                        <Stack key={day.date} alignItems="center" spacing={0.6}>
+                                            <Typography
+                                                variant="caption"
+                                                sx={{
+                                                    fontWeight: 700,
+                                                    fontSize: '0.7rem',
+                                                    color:
+                                                        day.today || day.completed
+                                                            ? ACCENT_ORANGE
+                                                            : '#64748b',
+                                                }}
+                                            >
+                                                {day.label}
+                                            </Typography>
+                                            <Box
+                                                sx={{
+                                                    width: 28,
+                                                    height: 28,
+                                                    borderRadius: '50%',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    bgcolor: day.completed
+                                                        ? ACCENT_ORANGE
+                                                        : '#f1f5f9',
+                                                    color: day.completed ? '#ffffff' : 'transparent',
+                                                }}
+                                            >
+                                                <CheckRoundedIcon sx={{ fontSize: 15 }} />
+                                            </Box>
+                                        </Stack>
+                                    ))}
+                                </Stack>
+                            </Paper>
+                        )}
+
+                        {/* Primary Training / Unlock CTA */}
+                        <Stack spacing={1} alignItems="center">
+                            {isTierLocked ? (
+                                <Button
+                                    fullWidth
+                                    size="large"
+                                    variant="contained"
+                                    startIcon={<LockOpenRoundedIcon />}
+                                    onClick={() => setUpgradeOpen(true)}
+                                    sx={{
+                                        py: 1.35,
+                                        borderRadius: 2.5,
+                                        textTransform: 'none',
+                                        fontWeight: 800,
+                                        fontSize: '0.95rem',
+                                        bgcolor: ACCENT_ORANGE,
+                                        boxShadow: `0 10px 22px -8px ${alpha(ACCENT_ORANGE, 0.5)}`,
+                                        '&:hover': { bgcolor: '#c2410c' },
+                                    }}
+                                >
+                                    Unlock Pro · $7.99/mo
+                                </Button>
+                            ) : (
+                                <Button
+                                    fullWidth
+                                    size="large"
+                                    variant="contained"
+                                    endIcon={<ArrowForwardRoundedIcon />}
+                                    onClick={() =>
+                                        nextPlayableLesson && setActiveLesson(nextPlayableLesson)
+                                    }
+                                    sx={{
+                                        py: 1.35,
+                                        borderRadius: 2.5,
+                                        textTransform: 'none',
+                                        fontWeight: 800,
+                                        fontSize: '0.95rem',
+                                        bgcolor: ACCENT_ORANGE,
+                                        boxShadow: `0 10px 22px -8px ${alpha(ACCENT_ORANGE, 0.5)}`,
+                                        '&:hover': { bgcolor: '#c2410c' },
+                                    }}
+                                >
+                                    Start Training
+                                </Button>
+                            )}
+
+                            {completedIds.size > 0 && (
+                                <Button
+                                    size="small"
+                                    onClick={handleResetProgress}
+                                    sx={{
+                                        textTransform: 'none',
+                                        fontWeight: 600,
+                                        color: '#94a3b8',
+                                        fontSize: '0.78rem',
+                                        '&:hover': { color: '#475569' },
+                                    }}
+                                >
+                                    Reset Progress
+                                </Button>
+                            )}
+                        </Stack>
+                    </Stack>
+                </Box>
+            </Box>
+
+            <OpeningLessonModal
+                lesson={activeLesson}
+                openingName={openingName}
+                tierName={currentTierEntry.meta.name}
+                onClose={() => setActiveLesson(null)}
+                onCompleted={handleCompleteLesson}
+            />
+
+            <ProSubscriptionDialog
+                open={upgradeOpen}
+                onClose={() => setUpgradeOpen(false)}
+                highlightTierName={currentTierEntry.meta.name}
+                openingName={openingName}
+                onUpgraded={() => setIsPro(true)}
+            />
+
+            <GameReviewDialog game={reviewGame} onClose={() => setReviewGame(null)} />
+        </DashboardContent>
+    );
+}

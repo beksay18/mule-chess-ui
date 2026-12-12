@@ -15,6 +15,7 @@ import RoleGuard from './role-guard';
 
 export const DashboardPage = lazy(() => import('src/pages/dashboard'));
 export const OpeningsPage = lazy(() => import('src/pages/openings'));
+export const OpeningCoursePage = lazy(() => import('src/pages/opening-course'));
 export const FoundationsPage = lazy(() => import('src/pages/foundations'));
 export const FoundationLessonPage = lazy(() => import('src/pages/foundation-lesson'));
 export const AccountProfilePage = lazy(() => import('src/pages/account-profile'));
@@ -75,6 +76,14 @@ export const routesSection: RouteObject[] = [
                 element: (
                     <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
                         <OpeningsPage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'openings/:color/:openingName',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                        <OpeningCoursePage />
                     </RoleGuard>
                 ),
             },

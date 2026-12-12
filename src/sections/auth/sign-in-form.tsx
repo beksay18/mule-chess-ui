@@ -1,21 +1,34 @@
-import { Box, Link, Button, TextField, IconButton, InputAdornment } from '@mui/material';
+import { useState, type FormEvent } from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
+import Link from '@mui/material/Link';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+
 import { Iconify } from 'src/components/iconify';
-import type { FormEvent } from 'react';
-import { useState } from 'react';
 import { isValidEmail } from '../../utils/validator';
 
-const NAVY = '#12325f';
-const MARK = '#2888A0';
+const BRAND_BLUE = '#175195';
 
 const fieldSx = {
     '& .MuiOutlinedInput-root': {
-        borderRadius: 2,
+        borderRadius: 2.25,
+        bgcolor: '#ffffff',
+        '& .MuiOutlinedInput-notchedOutline': {
+            borderColor: '#d6dfeb',
+        },
         '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: alpha(MARK, 0.5),
+            borderColor: alpha(BRAND_BLUE, 0.5),
         },
         '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-            borderColor: MARK,
+            borderColor: BRAND_BLUE,
+            borderWidth: 2,
         },
     },
 };
@@ -45,93 +58,103 @@ export function SignInForm({
         setErrors(newErrors);
 
         if (!newErrors.username && !newErrors.password) {
-            onSubmit(username, password);
-        }
-    };
-
-    const handleKeyDown = (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter') {
-            handleSubmit();
+            void onSubmit(username, password);
         }
     };
 
     return (
-        <Box
-            component="form"
-            onSubmit={handleSubmit}
-            sx={{ display: 'flex', flexDirection: 'column', width: '100%' }}
-        >
-            <TextField
-                fullWidth
-                label="Email address"
-                value={username}
-                onChange={(e) => {
-                    onClearError?.();
-                    setUsername(e.target.value);
-                }}
-                onKeyDown={handleKeyDown}
-                sx={{ ...fieldSx, mb: 2.5 }}
-                slotProps={{ inputLabel: { shrink: true } }}
-                required
-                error={errors.username}
-                helperText={
-                    errors.username &&
-                    (username.trim() === '' ? 'Email is required' : 'Invalid email format')
-                }
-            />
-
-            <Box
-                sx={{
-                    display: 'flex',
-                    justifyContent: 'flex-end',
-                    mb: 1,
-                }}
-            >
-                <Link
-                    href="/forgot-password"
-                    variant="body2"
-                    underline="hover"
-                    sx={{ color: MARK, fontWeight: 600, fontSize: '0.8125rem' }}
+        <Stack component="form" onSubmit={handleSubmit} spacing={2.25} sx={{ width: '100%' }}>
+            <Box>
+                <Typography
+                    component="label"
+                    htmlFor="signin-email"
+                    variant="caption"
+                    sx={{ fontWeight: 700, color: '#334155', display: 'block', mb: 0.75 }}
                 >
-                    Forgot password?
-                </Link>
+                    Email address
+                </Typography>
+                <TextField
+                    id="signin-email"
+                    fullWidth
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    value={username}
+                    onChange={(e) => {
+                        onClearError?.();
+                        setUsername(e.target.value);
+                        if (errors.username) setErrors((prev) => ({ ...prev, username: false }));
+                    }}
+                    error={errors.username}
+                    helperText={
+                        errors.username &&
+                        (username.trim() === '' ? 'Email is required' : 'Enter a valid email address')
+                    }
+                    sx={fieldSx}
+                />
             </Box>
 
-            <TextField
-                fullWidth
-                label="Password"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => {
-                    onClearError?.();
-                    setPassword(e.target.value);
-                }}
-                onKeyDown={handleKeyDown}
-                required
-                error={errors.password}
-                helperText={errors.password && 'Password is required'}
-                slotProps={{
-                    inputLabel: { shrink: true },
-                    input: {
-                        endAdornment: (
-                            <InputAdornment position="end">
-                                <IconButton
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    edge="end"
-                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                                >
-                                    <Iconify
-                                        icon={
-                                            showPassword ? 'solar:eye-bold' : 'solar:eye-closed-bold'
-                                        }
-                                    />
-                                </IconButton>
-                            </InputAdornment>
-                        ),
-                    },
-                }}
-                sx={{ ...fieldSx, mb: 3 }}
-            />
+            <Box>
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    justifyContent="space-between"
+                    sx={{ mb: 0.75 }}
+                >
+                    <Typography
+                        component="label"
+                        htmlFor="signin-password"
+                        variant="caption"
+                        sx={{ fontWeight: 700, color: '#334155' }}
+                    >
+                        Password
+                    </Typography>
+                    <Link
+                        href="/forgot-password"
+                        underline="hover"
+                        sx={{ color: BRAND_BLUE, fontWeight: 700, fontSize: '0.78rem' }}
+                    >
+                        Forgot password?
+                    </Link>
+                </Stack>
+                <TextField
+                    id="signin-password"
+                    fullWidth
+                    placeholder="Enter your password"
+                    autoComplete="current-password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => {
+                        onClearError?.();
+                        setPassword(e.target.value);
+                        if (errors.password) setErrors((prev) => ({ ...prev, password: false }));
+                    }}
+                    error={errors.password}
+                    helperText={errors.password && 'Password is required'}
+                    slotProps={{
+                        input: {
+                            endAdornment: (
+                                <InputAdornment position="end">
+                                    <IconButton
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        edge="end"
+                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                        sx={{ color: '#64748b' }}
+                                    >
+                                        <Iconify
+                                            icon={
+                                                showPassword
+                                                    ? 'solar:eye-bold'
+                                                    : 'solar:eye-closed-bold'
+                                            }
+                                        />
+                                    </IconButton>
+                                </InputAdornment>
+                            ),
+                        },
+                    }}
+                    sx={fieldSx}
+                />
+            </Box>
 
             <Button
                 fullWidth
@@ -139,21 +162,32 @@ export function SignInForm({
                 variant="contained"
                 type="submit"
                 disabled={isSubmitting}
+                endIcon={
+                    isSubmitting ? undefined : <ArrowForwardRoundedIcon sx={{ fontSize: 18 }} />
+                }
                 sx={{
-                    py: 1.5,
-                    fontWeight: 700,
-                    fontSize: '1rem',
-                    borderRadius: 50,
-                    bgcolor: NAVY,
+                    mt: 0.5,
+                    py: 1.4,
+                    fontWeight: 800,
+                    fontSize: '0.95rem',
+                    borderRadius: 2.25,
+                    bgcolor: BRAND_BLUE,
                     textTransform: 'none',
-                    boxShadow: 'none',
+                    boxShadow: `0 10px 24px -8px ${alpha(BRAND_BLUE, 0.48)}`,
+                    transition: 'transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease',
                     '&:hover': {
-                        bgcolor: MARK,
+                        bgcolor: '#124578',
+                        transform: 'translateY(-1px)',
+                        boxShadow: `0 14px 28px -8px ${alpha(BRAND_BLUE, 0.54)}`,
                     },
                 }}
             >
-                {isSubmitting ? 'Signing in…' : 'Sign in'}
+                {isSubmitting ? (
+                    <CircularProgress size={20} color="inherit" />
+                ) : (
+                    'Sign in'
+                )}
             </Button>
-        </Box>
+        </Stack>
     );
 }

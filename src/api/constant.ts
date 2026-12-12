@@ -24,4 +24,9 @@ export const ENDPOINTS = {
         COMPLETE_LESSON: (lessonId: number | string) => `/mule-chess/api/foundations/lessons/${lessonId}/complete`,
         SKIP_CHAPTER: (chapterId: number | string) => `/mule-chess/api/foundations/chapters/${chapterId}/skip`,
     },
+    SUBSCRIPTION: {
+        STATUS: "/mule-chess/api/subscription/status",
+        UPGRADE: "/mule-chess/api/subscription/upgrade",
+        CANCEL: "/mule-chess/api/subscription/cancel",
+    },
 };
