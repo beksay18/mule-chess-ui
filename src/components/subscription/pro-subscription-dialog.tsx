@@ -16,17 +16,25 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import LockOpenRoundedIcon from '@mui/icons-material/LockOpenRounded';
 
 import { updateCurrentUserPerson } from 'src/api';
-import { upgradeToProSubscription } from 'src/api/subscription';
+import {
+    type BillingInterval,
+    upgradeToProSubscription,
+} from 'src/api/subscription';
 
 const BRAND_BLUE = '#175195';
 const ACCENT_ORANGE = '#ea580c';
 const SUCCESS_GREEN = '#059669';
 
+const MONTHLY_PRICE = 7.99;
+const ANNUAL_PRICE = 71.88; // 25% off vs $95.88/yr ($5.99/mo)
+const ANNUAL_MONTHLY_EQUIV = (ANNUAL_PRICE / 12).toFixed(2);
+const ANNUAL_SAVINGS = (MONTHLY_PRICE * 12 - ANNUAL_PRICE).toFixed(2);
+
 const PRO_BENEFITS = [
-    'Unlock all 9 Pro mastery tiers: Beginner, Novice, Apprentice, Adept, Graduate, Expert, Master, Grandmaster & Legend',
-    'Personalized individual lessons generated directly from your Chess.com games & losses',
-    'Deep opening variation breakdown & weaker-line recovery drills for both White & Black',
-    'Unlimited interactive opening training across every opening in your repertoire',
+    'All-access pass to the entire app — every White & Black opening, all 10 tiers (Starter through Legend), and every Practice drill included with no extra charges',
+    'Personalized individual lessons analyzed directly from your Chess.com games & losses across every opening',
+    'Unlimited interactive game reviews, variation breakdowns, and weaker-sides diagnostics',
+    'One simple plan — everything in Mule Chess unlocked, cancel anytime',
 ];
 
 type ProSubscriptionDialogProps = {
@@ -44,15 +52,21 @@ export function ProSubscriptionDialog({
     openingName,
     onUpgraded,
 }: ProSubscriptionDialogProps) {
+    const [interval, setInterval] = useState<BillingInterval>('ANNUAL');
     const [upgrading, setUpgrading] = useState(false);
     const [error, setError] = useState('');
+
+    const isAnnual = interval === 'ANNUAL';
 
     const handleUpgrade = async () => {
         setUpgrading(true);
         setError('');
         try {
-            await upgradeToProSubscription().catch(() => null);
-            updateCurrentUserPerson({ subscriptionPlan: 'PRO' });
+            await upgradeToProSubscription(interval).catch(() => null);
+            updateCurrentUserPerson({
+                subscriptionPlan: 'PRO',
+                billingInterval: interval,
+            });
             onUpgraded?.();
             onClose();
         } catch {
@@ -77,7 +91,7 @@ export function ProSubscriptionDialog({
                 },
             }}
         >
-            {/* Premium Navy + Amber Header */}
+            {/* Header */}
             <Box
                 sx={{
                     position: 'relative',
@@ -135,29 +149,99 @@ export function ProSubscriptionDialog({
                 </Stack>
 
                 <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-0.02em' }}>
-                    {openingName
-                        ? `Master the ${openingName}`
-                        : 'Unlock Every Opening Tier'}
+                    Unlock Everything in Mule Chess
                 </Typography>
                 <Typography variant="body2" sx={{ color: alpha('#ffffff', 0.84), mt: 0.6 }}>
-                    Starter lessons are always free. Upgrade to Pro for personalized lessons from
-                    Beginner all the way to Legend.
+                    One Pro plan unlocks every opening
+                    {openingName ? ` (including ${openingName})` : ''}, all 10 mastery tiers, and
+                    every feature across the entire app — no per-course fees.
                 </Typography>
             </Box>
 
             <DialogContent sx={{ p: { xs: 3, sm: 4 } }}>
-                <Stack spacing={3}>
+                <Stack spacing={2.75}>
                     {error && (
                         <Alert severity="error" sx={{ borderRadius: 2 }}>
                             {error}
                         </Alert>
                     )}
 
+                    {/* Billing Cycle Switcher: Monthly vs Annual (16% OFF) */}
+                    <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+                        <Stack
+                            direction="row"
+                            spacing={0.5}
+                            sx={{
+                                p: 0.5,
+                                borderRadius: 2.5,
+                                bgcolor: '#f1f5f9',
+                                border: '1px solid #e2e8f0',
+                            }}
+                        >
+                            {(
+                                [
+                                    { key: 'MONTHLY' as BillingInterval, label: 'Monthly' },
+                                    {
+                                        key: 'ANNUAL' as BillingInterval,
+                                        label: 'Annual',
+                                        badge: 'Save 25%',
+                                    },
+                                ]
+                            ).map((opt) => {
+                                const active = interval === opt.key;
+                                return (
+                                    <Box
+                                        key={opt.key}
+                                        component="button"
+                                        type="button"
+                                        onClick={() => setInterval(opt.key)}
+                                        sx={{
+                                            px: 2.25,
+                                            py: 0.85,
+                                            borderRadius: 2,
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: 0.85,
+                                            fontWeight: 800,
+                                            fontSize: '0.825rem',
+                                            bgcolor: active ? '#ffffff' : 'transparent',
+                                            color: active ? '#0f172a' : '#64748b',
+                                            boxShadow: active
+                                                ? '0 2px 8px rgba(15, 23, 42, 0.08)'
+                                                : 'none',
+                                            transition: 'all 150ms ease',
+                                        }}
+                                    >
+                                        <span>{opt.label}</span>
+                                        {opt.badge && (
+                                            <Box
+                                                component="span"
+                                                sx={{
+                                                    px: 0.8,
+                                                    py: 0.2,
+                                                    borderRadius: 999,
+                                                    fontSize: '0.66rem',
+                                                    fontWeight: 800,
+                                                    bgcolor: '#ecfdf5',
+                                                    color: SUCCESS_GREEN,
+                                                }}
+                                            >
+                                                {opt.badge}
+                                            </Box>
+                                        )}
+                                    </Box>
+                                );
+                            })}
+                        </Stack>
+                    </Box>
+
                     {/* Plan Comparison Strip */}
                     <Box
                         sx={{
                             display: 'grid',
-                            gridTemplateColumns: { xs: '1fr', sm: '1fr 1.25fr' },
+                            gridTemplateColumns: { xs: '1fr', sm: '1fr 1.3fr' },
                             gap: 1.5,
                         }}
                     >
@@ -172,14 +256,23 @@ export function ProSubscriptionDialog({
                             <Typography variant="caption" sx={{ fontWeight: 800, color: '#64748b' }}>
                                 FREE PLAN
                             </Typography>
-                            <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mt: 0.25 }}>
+                            <Typography
+                                variant="h5"
+                                sx={{ fontWeight: 800, color: '#0f172a', mt: 0.25 }}
+                            >
                                 $0
-                                <Box component="span" sx={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>
+                                <Box
+                                    component="span"
+                                    sx={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}
+                                >
                                     {' '}
                                     / mo
                                 </Box>
                             </Typography>
-                            <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mt: 0.5 }}>
+                            <Typography
+                                variant="caption"
+                                sx={{ color: '#64748b', display: 'block', mt: 0.5 }}
+                            >
                                 Starter lessons in every opening + Learn Chess + Dashboard
                             </Typography>
                         </Box>
@@ -198,29 +291,57 @@ export function ProSubscriptionDialog({
                                     variant="caption"
                                     sx={{ fontWeight: 800, color: ACCENT_ORANGE }}
                                 >
-                                    PRO PLAN
+                                    {isAnnual ? 'PRO ANNUAL' : 'PRO MONTHLY'}
                                 </Typography>
                                 <Chip
                                     size="small"
-                                    label="All 10 Tiers"
+                                    label={isAnnual ? `Save $${ANNUAL_SAVINGS}/yr` : 'All-Access'}
                                     sx={{
                                         height: 20,
                                         fontSize: '0.66rem',
                                         fontWeight: 800,
-                                        bgcolor: ACCENT_ORANGE,
+                                        bgcolor: isAnnual ? SUCCESS_GREEN : ACCENT_ORANGE,
                                         color: '#ffffff',
                                     }}
                                 />
                             </Stack>
-                            <Typography variant="h4" sx={{ fontWeight: 800, color: '#0f172a', mt: 0.25 }}>
-                                $7.99
-                                <Box component="span" sx={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600 }}>
-                                    {' '}
-                                    / month
-                                </Box>
-                            </Typography>
-                            <Typography variant="caption" sx={{ color: '#475569', display: 'block', mt: 0.5 }}>
-                                Cancel anytime · Instant access to Beginner → Legend
+
+                            <Stack direction="row" alignItems="baseline" spacing={1} mt={0.25}>
+                                <Typography variant="h4" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                    ${isAnnual ? ANNUAL_MONTHLY_EQUIV : MONTHLY_PRICE.toFixed(2)}
+                                    <Box
+                                        component="span"
+                                        sx={{
+                                            fontSize: '0.85rem',
+                                            color: '#64748b',
+                                            fontWeight: 600,
+                                        }}
+                                    >
+                                        {' '}
+                                        / month
+                                    </Box>
+                                </Typography>
+                                {isAnnual && (
+                                    <Typography
+                                        variant="caption"
+                                        sx={{
+                                            color: '#94a3b8',
+                                            textDecoration: 'line-through',
+                                            fontWeight: 700,
+                                        }}
+                                    >
+                                        ${MONTHLY_PRICE.toFixed(2)}
+                                    </Typography>
+                                )}
+                            </Stack>
+
+                            <Typography
+                                variant="caption"
+                                sx={{ color: '#475569', display: 'block', mt: 0.5 }}
+                            >
+                                {isAnnual
+                                    ? `Billed $${ANNUAL_PRICE.toFixed(2)} once a year (25% off)`
+                                    : 'Everything in the app included · Cancel anytime'}
                             </Typography>
                         </Box>
                     </Box>
@@ -263,15 +384,19 @@ export function ProSubscriptionDialog({
                         >
                             {upgrading ? (
                                 <CircularProgress size={20} color="inherit" />
+                            ) : isAnnual ? (
+                                `Start Annual Pro — $${ANNUAL_PRICE.toFixed(2)}/year (25% Off)`
                             ) : (
-                                'Start Mule Chess Pro — $7.99 / month'
+                                `Start Monthly Pro — $${MONTHLY_PRICE.toFixed(2)}/month`
                             )}
                         </Button>
                         <Typography
                             variant="caption"
                             sx={{ textAlign: 'center', color: '#94a3b8' }}
                         >
-                            Billed monthly at $7.99 USD. Manage or cancel anytime in your Profile.
+                            {isAnnual
+                                ? `Billed annually at $${ANNUAL_PRICE.toFixed(2)} USD ($${ANNUAL_MONTHLY_EQUIV}/mo). Cancel anytime in Profile.`
+                                : `Billed monthly at $${MONTHLY_PRICE.toFixed(2)} USD. Switch to Annual anytime to save 25%.`}
                         </Typography>
                     </Stack>
                 </Stack>

@@ -24,7 +24,7 @@ export function MiniChessBoard({
     boardTheme = 'walnut',
     lastMove = null,
     size = '100%',
-    borderRadius = 1.5,
+    borderRadius = 0,
 }: MiniChessBoardProps) {
     const position = useMemo(() => parseFen(fen || INITIAL_FEN), [fen]);
     const palette = BOARD_THEMES[boardTheme] ?? BOARD_THEMES.walnut;
@@ -37,7 +37,7 @@ export function MiniChessBoard({
             sx={{
                 width: size,
                 aspectRatio: '1 / 1',
-                borderRadius,
+                borderRadius: borderRadius === 0 ? 0 : 0,
                 overflow: 'hidden',
                 display: 'grid',
                 gridTemplateColumns: 'repeat(8, 1fr)',

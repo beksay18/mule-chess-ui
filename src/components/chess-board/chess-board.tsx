@@ -8,6 +8,7 @@ import {
     findKingSquare,
     type PieceColor,
     type ChessPosition,
+    getStarModeLegalMoves,
     getLegalMovesForSquare,
 } from 'src/utils/chess-engine';
 import { ChessPieceSvg } from './chess-pieces';
@@ -100,6 +101,8 @@ export type ChessBoardProps = {
     lastMove?: { from: string; to: string } | null;
     hintSquares?: string[];
     hintArrow?: { from: string; to: string } | null;
+    starSquares?: string[];
+    starMode?: boolean;
     feedback?: 'idle' | 'correct' | 'wrong';
     boardTheme?: BoardThemeKey;
     onMove?: (uci: string) => void;
@@ -125,6 +128,8 @@ export function ChessBoard({
     lastMove = null,
     hintSquares = [],
     hintArrow = null,
+    starSquares = [],
+    starMode = false,
     feedback = 'idle',
     boardTheme = 'nordic',
     onMove,
@@ -149,10 +154,14 @@ export function ChessBoard({
     const legalMoves = useMemo(() => {
         const activeSquare = selectedSquare || dragFrom;
         if (!interactive || !activeSquare) return [];
-        return getLegalMovesForSquare(position, activeSquare);
-    }, [interactive, position, selectedSquare, dragFrom]);
+        return starMode
+            ? getStarModeLegalMoves(position, activeSquare, starSquares)
+            : getLegalMovesForSquare(position, activeSquare);
+    }, [interactive, position, selectedSquare, dragFrom, starMode, starSquares]);
 
     const legalTargetSet = useMemo(() => new Set(legalMoves.map((m) => m.to)), [legalMoves]);
+
+    const starSet = useMemo(() => new Set(starSquares), [starSquares]);
 
     const checkedKingSquare = useMemo(() => {
         if (!isKingInCheck(position, position.turn)) return null;
@@ -165,7 +174,10 @@ export function ChessBoard({
     const filesOrder = orientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
 
     const attemptMove = (from: string, to: string) => {
-        const match = getLegalMovesForSquare(position, from).find((m) => m.to === to);
+        const moves = starMode
+            ? getStarModeLegalMoves(position, from, starSquares)
+            : getLegalMovesForSquare(position, from);
+        const match = moves.find((m) => m.to === to);
         if (!match) return false;
         updateSelection(null);
         setDragFrom(null);
@@ -207,10 +219,10 @@ export function ChessBoard({
         const ux = dx / len;
         const uy = dy / len;
         return {
-            x1: fromPt.x + ux * 20,
-            y1: fromPt.y + uy * 20,
-            x2: toPt.x - ux * 28,
-            y2: toPt.y - uy * 28,
+            x1: fromPt.x + ux * 24,
+            y1: fromPt.y + uy * 24,
+            x2: toPt.x - ux * 26,
+            y2: toPt.y - uy * 26,
         };
     }, [hintArrow, orientation]);
 
@@ -227,7 +239,7 @@ export function ChessBoard({
                 width: '100%',
                 maxWidth: 516,
                 p: { xs: 1, sm: 1.25 },
-                borderRadius: 3,
+                borderRadius: 0,
                 bgcolor: palette.frame,
                 boxShadow: frameRing,
                 transition: 'box-shadow 0.22s ease, background-color 0.22s ease',
@@ -239,7 +251,7 @@ export function ChessBoard({
                     position: 'relative',
                     width: '100%',
                     aspectRatio: '1 / 1',
-                    borderRadius: 2,
+                    borderRadius: 0,
                     overflow: 'hidden',
                     userSelect: 'none',
                 }}
@@ -362,9 +374,9 @@ export function ChessBoard({
                                         <Box
                                             sx={{
                                                 position: 'absolute',
-                                                inset: '7%',
-                                                borderRadius: 1.5,
-                                                border: `3px solid ${palette.hintRing}`,
+                                                inset: '9%',
+                                                borderRadius: 1,
+                                                border: `2px solid ${palette.hintRing}`,
                                                 animation: `${pulseHintAnimation} 1.4s ease-in-out infinite`,
                                                 pointerEvents: 'none',
                                                 zIndex: 1,
@@ -407,7 +419,76 @@ export function ChessBoard({
                                         </Box>
                                     )}
 
-                                    {isLegalTarget && !piece && (
+                                    {starSet.has(square) && !piece && (
+                                        <Box
+                                            sx={{
+                                                position: 'absolute',
+                                                inset: 0,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                pointerEvents: 'none',
+                                                zIndex: 2,
+                                            }}
+                                        >
+                                            {isLegalTarget && (
+                                                <Box
+                                                    sx={{
+                                                        position: 'absolute',
+                                                        width: '78%',
+                                                        height: '78%',
+                                                        borderRadius: '50%',
+                                                        bgcolor: 'rgba(255, 255, 255, 0.32)',
+                                                    }}
+                                                />
+                                            )}
+                                            {/* Signature Mule Chess Faceted Gem Collectible */}
+                                            <svg
+                                                viewBox="0 0 64 64"
+                                                width="64%"
+                                                height="64%"
+                                                style={{
+                                                    filter: 'drop-shadow(0 3px 5px rgba(15, 23, 42, 0.28))',
+                                                    position: 'relative',
+                                                    zIndex: 1,
+                                                }}
+                                            >
+                                                <polygon
+                                                    points="32,6 54,26 32,58 10,26"
+                                                    fill="#f97316"
+                                                    stroke="#7c2d12"
+                                                    strokeWidth="3"
+                                                    strokeLinejoin="round"
+                                                />
+                                                <polygon
+                                                    points="32,6 44,26 32,26 20,26"
+                                                    fill="#fde68a"
+                                                    fillOpacity="0.92"
+                                                />
+                                                <polygon
+                                                    points="10,26 20,26 32,58"
+                                                    fill="#ea580c"
+                                                />
+                                                <polygon
+                                                    points="54,26 44,26 32,58"
+                                                    fill="#c2410c"
+                                                />
+                                                <polygon
+                                                    points="20,26 44,26 32,58"
+                                                    fill="#fb923c"
+                                                />
+                                                <polyline
+                                                    points="10,26 54,26"
+                                                    stroke="#fff7ed"
+                                                    strokeOpacity="0.65"
+                                                    strokeWidth="1.8"
+                                                    fill="none"
+                                                />
+                                            </svg>
+                                        </Box>
+                                    )}
+
+                                    {isLegalTarget && !piece && !starSet.has(square) && (
                                         <Box
                                             className="legal-dot"
                                             sx={{
@@ -458,16 +539,16 @@ export function ChessBoard({
                         <defs>
                             <marker
                                 id="chess-hint-arrowhead"
-                                markerWidth="6"
-                                markerHeight="6"
-                                refX="2.4"
-                                refY="3"
+                                markerWidth="4.4"
+                                markerHeight="4.4"
+                                refX="2.1"
+                                refY="2.2"
                                 orient="auto"
                             >
                                 <polygon
-                                    points="0 0.5, 5.5 3, 0 5.5"
+                                    points="0 0.35, 4.2 2.2, 0 4.05"
                                     fill={palette.arrowColor}
-                                    fillOpacity="0.9"
+                                    fillOpacity="0.88"
                                 />
                             </marker>
                         </defs>
@@ -477,7 +558,7 @@ export function ChessBoard({
                             x2={arrowCoords.x2}
                             y2={arrowCoords.y2}
                             stroke={palette.arrowColor}
-                            strokeWidth="18"
+                            strokeWidth="11"
                             strokeLinecap="round"
                             strokeOpacity="0.82"
                             markerEnd="url(#chess-hint-arrowhead)"

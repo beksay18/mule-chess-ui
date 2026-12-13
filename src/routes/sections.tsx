@@ -16,8 +16,15 @@ import RoleGuard from './role-guard';
 export const DashboardPage = lazy(() => import('src/pages/dashboard'));
 export const OpeningsPage = lazy(() => import('src/pages/openings'));
 export const OpeningCoursePage = lazy(() => import('src/pages/opening-course'));
+export const OpeningLessonPage = lazy(() => import('src/pages/opening-lesson'));
+export const MiddlegamePage = lazy(() => import('src/pages/middlegame'));
+export const EndgamePage = lazy(() => import('src/pages/endgame'));
+export const PhaseCoursePage = lazy(() => import('src/pages/phase-course'));
+export const PhaseLessonPage = lazy(() => import('src/pages/phase-lesson'));
 export const FoundationsPage = lazy(() => import('src/pages/foundations'));
+export const LearnModulePage = lazy(() => import('src/pages/learn-module'));
 export const FoundationLessonPage = lazy(() => import('src/pages/foundation-lesson'));
+export const PuzzlesPage = lazy(() => import('src/pages/puzzles'));
 export const AccountProfilePage = lazy(() => import('src/pages/account-profile'));
 export const AccountSettingsPage = lazy(() => import('src/pages/account-settings'));
 export const UserPage = lazy(() => import('src/pages/user'));
@@ -88,6 +95,62 @@ export const routesSection: RouteObject[] = [
                 ),
             },
             {
+                path: 'openings/:color/:openingName/lesson/:lessonId',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                        <OpeningLessonPage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'middlegame',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                        <MiddlegamePage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'middlegame/:color/:topicName',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                        <PhaseCoursePage phase="middlegame" />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'middlegame/:color/:topicName/lesson/:lessonId',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                        <PhaseLessonPage phase="middlegame" />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'endgame',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                        <EndgamePage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'endgame/:color/:topicName',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                        <PhaseCoursePage phase="endgame" />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'endgame/:color/:topicName/lesson/:lessonId',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                        <PhaseLessonPage phase="endgame" />
+                    </RoleGuard>
+                ),
+            },
+            {
                 path: 'foundations',
                 element: (
                     <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
@@ -96,10 +159,26 @@ export const routesSection: RouteObject[] = [
                 ),
             },
             {
+                path: 'foundations/learn/:moduleId',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                        <LearnModulePage />
+                    </RoleGuard>
+                ),
+            },
+            {
                 path: 'foundations/lessons/:lessonId',
                 element: (
                     <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
                         <FoundationLessonPage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'puzzles',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                        <PuzzlesPage />
                     </RoleGuard>
                 ),
             },

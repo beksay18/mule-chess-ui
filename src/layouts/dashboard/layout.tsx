@@ -11,11 +11,14 @@ import Typography from '@mui/material/Typography';
 import { alpha, useTheme } from '@mui/material/styles';
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
+import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
+import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import TrackChangesOutlinedIcon from '@mui/icons-material/TrackChangesOutlined';
 
-import { getCurrentUser, getEffectiveChessComUsername } from 'src/api';
+import { getCurrentUser, isUserProSubscribed, getEffectiveChessComUsername } from 'src/api';
 import { ChessComOnboardingGate } from 'src/components/chess-com/chess-com-onboarding-gate';
 import { useRouter, usePathname } from 'src/routes/hooks';
 
@@ -58,11 +61,32 @@ function getPageMeta(path: string): PageMeta | null {
             icon: <MenuBookOutlinedIcon sx={{ fontSize: 19 }} />,
         };
     }
+    if (path.startsWith('/middlegame')) {
+        return {
+            title: 'Middlegame',
+            subtitle: 'White & Black middlegame plans, tactics & win rates',
+            icon: <TrackChangesOutlinedIcon sx={{ fontSize: 19 }} />,
+        };
+    }
+    if (path.startsWith('/endgame')) {
+        return {
+            title: 'Endgame',
+            subtitle: 'White & Black endgame conversions & technique',
+            icon: <EmojiEventsOutlinedIcon sx={{ fontSize: 19 }} />,
+        };
+    }
     if (path.startsWith('/foundations')) {
         return {
             title: 'Learn Chess',
             subtitle: 'Interactive lessons, drills & daily streak',
             icon: <SchoolOutlinedIcon sx={{ fontSize: 19 }} />,
+        };
+    }
+    if (path.startsWith('/puzzles')) {
+        return {
+            title: 'Puzzles',
+            subtitle: 'Rated tactical puzzles, Daily Puzzle & theme drills',
+            icon: <ExtensionOutlinedIcon sx={{ fontSize: 19 }} />,
         };
     }
     if (path.startsWith('/account/profile')) {
@@ -108,6 +132,7 @@ export function DashboardLayout({
     const [userSnapshot, setUserSnapshot] = useState(() => ({
         user: getCurrentUser(),
         chessCom: getEffectiveChessComUsername(),
+        isPro: isUserProSubscribed(),
     }));
 
     useEffect(() => {
@@ -115,6 +140,7 @@ export function DashboardLayout({
             setUserSnapshot({
                 user: getCurrentUser(),
                 chessCom: getEffectiveChessComUsername(),
+                isPro: isUserProSubscribed(),
             });
         };
         window.addEventListener('current-user-updated', sync);
@@ -122,7 +148,6 @@ export function DashboardLayout({
     }, []);
 
     const pageMeta = getPageMeta(pathname);
-    const isLessonRoute = pathname.startsWith('/foundations/lessons/');
     const navData = getNavData();
 
     const firstName = userSnapshot.user?.person?.firstName || '';
@@ -202,6 +227,30 @@ export function DashboardLayout({
             ),
             rightArea: (
                 <Stack direction="row" alignItems="center" spacing={1.25} sx={{ flexShrink: 0 }}>
+                    {userSnapshot.isPro && (
+                        <Box
+                            component="button"
+                            type="button"
+                            onClick={() => router.push('/account/profile')}
+                            sx={{
+                                display: { xs: 'none', sm: 'inline-flex' },
+                                alignItems: 'center',
+                                px: 1.25,
+                                py: 0.5,
+                                borderRadius: 999,
+                                border: '1px solid #fed7aa',
+                                bgcolor: '#fff7ed',
+                                color: '#ea580c',
+                                fontWeight: 800,
+                                fontSize: '0.7rem',
+                                letterSpacing: '0.06em',
+                                cursor: 'pointer',
+                            }}
+                        >
+                            PRO
+                        </Box>
+                    )}
+
                     {/* Connected Chess.com Status Pill */}
                     {userSnapshot.chessCom && (
                         <Box
@@ -311,12 +360,7 @@ export function DashboardLayout({
                         bgcolor: alpha('#ffffff', 0.88),
                         backdropFilter: 'blur(12px)',
                         zIndex: theme.zIndex.appBar,
-                        mb: isLessonRoute ? 1 : 3,
-                        ...(isLessonRoute && {
-                            [theme.breakpoints.up(layoutQuery)]: {
-                                display: 'none',
-                            },
-                        }),
+                        mb: 3,
                     },
                     ...(Array.isArray(slotProps?.header?.sx)
                         ? slotProps.header.sx

@@ -46,7 +46,6 @@ import {
     loadCompletedOpeningLessons,
     saveCompletedOpeningLessons,
 } from 'src/utils/opening-curriculum';
-import { OpeningLessonModal } from './opening-lesson-modal';
 
 const BRAND_BLUE = '#175195';
 const ACCENT_ORANGE = '#ea580c';
@@ -75,7 +74,6 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
     const [tierIdx, setTierIdx] = useState(0);
     const [isPro, setIsPro] = useState<boolean>(() => isUserProSubscribed());
     const [upgradeOpen, setUpgradeOpen] = useState(false);
-    const [activeLesson, setActiveLesson] = useState<OpeningLessonItem | null>(null);
     const [reviewGame, setReviewGame] = useState<AnalyzedGame | null>(null);
     const [roadmap, setRoadmap] = useState<FoundationRoadmapResponse | null>(null);
 
@@ -137,13 +135,6 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         currentTierEntry.lessons.find((l) => !completedIds.has(l.id)) ??
         currentTierEntry.lessons[0];
 
-    const handleCompleteLesson = (lessonId: string) => {
-        const next = new Set(completedIds);
-        next.add(lessonId);
-        setCompletedIds(next);
-        saveCompletedOpeningLessons(user?.userId, color, openingName, next);
-    };
-
     const handleResetProgress = () => {
         const empty = new Set<string>();
         setCompletedIds(empty);
@@ -155,7 +146,9 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
             setUpgradeOpen(true);
             return;
         }
-        setActiveLesson(lesson);
+        router.push(
+            `/openings/${color}/${encodeURIComponent(openingName)}/lesson/${encodeURIComponent(lesson.id)}`
+        );
     };
 
     return (
@@ -366,29 +359,31 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                         <StarRoundedIcon sx={{ fontSize: 15 }} />
                                     )}
                                     <span>{tier.name}</span>
-                                    <Box
-                                        component="span"
-                                        sx={{
-                                            px: 0.7,
-                                            py: 0.15,
-                                            borderRadius: 1,
-                                            fontSize: '0.62rem',
-                                            fontWeight: 800,
-                                            letterSpacing: '0.04em',
-                                            bgcolor: selected
-                                                ? alpha('#ffffff', 0.22)
-                                                : tier.isPro
-                                                  ? alpha(ACCENT_ORANGE, 0.12)
-                                                  : '#ecfdf5',
-                                            color: selected
-                                                ? '#ffffff'
-                                                : tier.isPro
-                                                  ? ACCENT_ORANGE
-                                                  : SUCCESS_GREEN,
-                                        }}
-                                    >
-                                        {tier.isPro ? (isPro ? 'PRO' : 'PRO') : 'FREE'}
-                                    </Box>
+                                    {!isPro && (
+                                        <Box
+                                            component="span"
+                                            sx={{
+                                                px: 0.7,
+                                                py: 0.15,
+                                                borderRadius: 1,
+                                                fontSize: '0.62rem',
+                                                fontWeight: 800,
+                                                letterSpacing: '0.04em',
+                                                bgcolor: selected
+                                                    ? alpha('#ffffff', 0.22)
+                                                    : tier.isPro
+                                                      ? alpha(ACCENT_ORANGE, 0.12)
+                                                      : '#ecfdf5',
+                                                color: selected
+                                                    ? '#ffffff'
+                                                    : tier.isPro
+                                                      ? ACCENT_ORANGE
+                                                      : SUCCESS_GREEN,
+                                            }}
+                                        >
+                                            {tier.isPro ? 'PRO' : 'FREE'}
+                                        </Box>
+                                    )}
                                 </Box>
                             );
                         })}
@@ -502,21 +497,31 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                             </Typography>
                                         </Box>
 
-                                        {currentTierEntry.meta.isPro ? (
+                                        {isPro ? (
                                             <Chip
                                                 size="small"
-                                                label={isPro ? 'PRO ACTIVE' : 'PRO'}
+                                                label="PRO · ALL UNLOCKED"
+                                                sx={{
+                                                    fontWeight: 800,
+                                                    fontSize: '0.7rem',
+                                                    letterSpacing: '0.06em',
+                                                    bgcolor: alpha('#ffffff', 0.2),
+                                                    color: '#ffffff',
+                                                    border: `1px solid ${alpha('#ffffff', 0.3)}`,
+                                                    flexShrink: 0,
+                                                }}
+                                            />
+                                        ) : currentTierEntry.meta.isPro ? (
+                                            <Chip
+                                                size="small"
+                                                label="PRO"
                                                 sx={{
                                                     fontWeight: 800,
                                                     fontSize: '0.72rem',
                                                     letterSpacing: '0.06em',
-                                                    bgcolor: isPro
-                                                        ? alpha('#ffffff', 0.2)
-                                                        : alpha(ACCENT_ORANGE, 0.22),
-                                                    color: isPro ? '#ffffff' : '#fb923c',
-                                                    border: isPro
-                                                        ? `1px solid ${alpha('#ffffff', 0.3)}`
-                                                        : `1px solid ${alpha('#fb923c', 0.5)}`,
+                                                    bgcolor: alpha(ACCENT_ORANGE, 0.22),
+                                                    color: '#fb923c',
+                                                    border: `1px solid ${alpha('#fb923c', 0.5)}`,
                                                     flexShrink: 0,
                                                 }}
                                             />
@@ -1389,7 +1394,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                     variant="contained"
                                     endIcon={<ArrowForwardRoundedIcon />}
                                     onClick={() =>
-                                        nextPlayableLesson && setActiveLesson(nextPlayableLesson)
+                                        nextPlayableLesson && handleLessonClick(nextPlayableLesson)
                                     }
                                     sx={{
                                         py: 1.35,
@@ -1425,14 +1430,6 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                     </Stack>
                 </Box>
             </Box>
-
-            <OpeningLessonModal
-                lesson={activeLesson}
-                openingName={openingName}
-                tierName={currentTierEntry.meta.name}
-                onClose={() => setActiveLesson(null)}
-                onCompleted={handleCompleteLesson}
-            />
 
             <ProSubscriptionDialog
                 open={upgradeOpen}

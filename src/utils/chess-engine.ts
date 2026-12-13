@@ -385,6 +385,85 @@ export function positionToFen(position: ChessPosition): string {
     return `${rows.join('/')} ${position.turn} ${position.castling || '-'} ${position.enPassant || '-'} ${position.halfmove} ${position.fullmove}`;
 }
 
+export function hasAnyLegalMove(position: ChessPosition): boolean {
+    for (let r = 0; r < 8; r++) {
+        for (let f = 0; f < 8; f++) {
+            const p = position.board[r][f];
+            if (p && p.color === position.turn) {
+                if (getLegalMovesForSquare(position, coordsToSquare(r, f)).length > 0) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+export function isCheckmate(position: ChessPosition): boolean {
+    return isKingInCheck(position, position.turn) && !hasAnyLegalMove(position);
+}
+
+export function isStalemate(position: ChessPosition): boolean {
+    return !isKingInCheck(position, position.turn) && !hasAnyLegalMove(position);
+}
+
+export function getStarModeLegalMoves(
+    position: ChessPosition,
+    square: string,
+    starSquares: string[]
+): ChessMove[] {
+    const base = getLegalMovesForSquare(position, square);
+    const [r, f] = squareToCoords(square);
+    if (!isOnBoard(r, f)) return base;
+    const piece = position.board[r][f];
+    if (!piece || piece.color !== position.turn || piece.type !== 'p') {
+        return base;
+    }
+
+    // In star-capture mode, pawns can capture golden stars diagonally ahead
+    const starSet = new Set(starSquares);
+    const dir = piece.color === 'w' ? -1 : 1;
+    const promoRank = piece.color === 'w' ? 0 : 7;
+    const existingTargets = new Set(base.map((m) => m.to));
+    const extras: ChessMove[] = [];
+
+    for (const df of [-1, 1]) {
+        const tr = r + dir;
+        const tf = f + df;
+        if (isOnBoard(tr, tf)) {
+            const to = coordsToSquare(tr, tf);
+            if (starSet.has(to) && !existingTargets.has(to)) {
+                const promotion: PieceType | undefined = tr === promoRank ? 'q' : undefined;
+                extras.push({
+                    from: square,
+                    to,
+                    promotion,
+                    uci: `${square}${to}${promotion || ''}`,
+                });
+            }
+        }
+    }
+
+    return [...base, ...extras];
+}
+
+export function applyStarModeMove(
+    position: ChessPosition,
+    uci: string,
+    starSquares: string[]
+): ChessPosition | null {
+    const clean = uci.trim().toLowerCase();
+    if (clean.length < 4) return null;
+    const from = clean.slice(0, 2);
+    const to = clean.slice(2, 4);
+    const legal = getStarModeLegalMoves(position, from, starSquares);
+    const match = legal.find((m) => m.to === to);
+    if (!match) return null;
+    const next = applyRawMove(position, match);
+    // Keep turn on player's side so they can keep capturing stars continuously
+    return { ...next, turn: position.turn };
+}
+
 export function applyUciMove(position: ChessPosition, uci: string): ChessPosition | null {
     const clean = uci.trim().toLowerCase();
     if (clean.length < 4) return null;

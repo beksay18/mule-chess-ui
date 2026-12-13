@@ -2,6 +2,7 @@ import type { CurrentUser } from './auth';
 
 const CHESS_COM_STORAGE_PREFIX = 'mule-chess:chesscom-user:';
 const SUBSCRIPTION_STORAGE_PREFIX = 'mule-chess:plan:';
+const BILLING_INTERVAL_STORAGE_PREFIX = 'mule-chess:interval:';
 
 export const SessionStorage = {
     getJSONValue: (key: string): Record<string, unknown> =>
@@ -89,6 +90,21 @@ export function isUserProSubscribed(user?: CurrentUser | null): boolean {
     }
 }
 
+export function getStoredBillingInterval(user?: CurrentUser | null): 'MONTHLY' | 'ANNUAL' {
+    const target = user ?? getCurrentUser();
+    if (!target) return 'MONTHLY';
+    const serverInterval = target.person?.billingInterval?.toUpperCase();
+    if (serverInterval === 'ANNUAL') return 'ANNUAL';
+    try {
+        const stored = window.localStorage.getItem(
+            `${BILLING_INTERVAL_STORAGE_PREFIX}${target.userId}`
+        );
+        return stored === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY';
+    } catch {
+        return 'MONTHLY';
+    }
+}
+
 export function updateCurrentUserPerson(personPatch: Partial<CurrentUser['person']>) {
     const current = getCurrentUser();
     if (!current) return;
@@ -105,6 +121,22 @@ export function updateCurrentUserPerson(personPatch: Partial<CurrentUser['person
         const normalized =
             personPatch.subscriptionPlan?.toUpperCase() === 'PRO' ? 'PRO' : 'FREE';
         saveStoredSubscriptionPlan(current.userId, normalized);
+    }
+    if (personPatch.billingInterval !== undefined) {
+        try {
+            if (personPatch.billingInterval) {
+                window.localStorage.setItem(
+                    `${BILLING_INTERVAL_STORAGE_PREFIX}${current.userId}`,
+                    personPatch.billingInterval.toUpperCase()
+                );
+            } else {
+                window.localStorage.removeItem(
+                    `${BILLING_INTERVAL_STORAGE_PREFIX}${current.userId}`
+                );
+            }
+        } catch {
+            // Ignore storage restrictions
+        }
     }
 
     window.sessionStorage.setItem(

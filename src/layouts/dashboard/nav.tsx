@@ -178,7 +178,10 @@ export function NavContent({ data, slots, sx }: NavContentProps) {
                 item.path === pathname ||
                 (item.path === '/dashboard' && pathname.startsWith('/dashboard')) ||
                 (item.path === '/openings' && pathname.startsWith('/openings')) ||
+                (item.path === '/middlegame' && pathname.startsWith('/middlegame')) ||
+                (item.path === '/endgame' && pathname.startsWith('/endgame')) ||
                 (item.path === '/foundations' && pathname.startsWith('/foundations')) ||
+                (item.path === '/puzzles' && pathname.startsWith('/puzzles')) ||
                 (item.path === '/user' && pathname.startsWith('/user')) ||
                 (item.path === '/account/profile' && pathname.startsWith('/account/'));
 

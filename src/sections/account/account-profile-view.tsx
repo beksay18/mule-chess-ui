@@ -27,6 +27,7 @@ import {
     getCurrentUser,
     isUserProSubscribed,
     updateCurrentUserPerson,
+    getStoredBillingInterval,
     getEffectiveChessComUsername,
 } from 'src/api';
 import {
@@ -88,11 +89,17 @@ export function AccountProfileView() {
     const [chessProfile, setChessProfile] = useState<ChessComProfile | null>(null);
     const [chessStats, setChessStats] = useState<ChessComStats | null>(null);
     const [isPro, setIsPro] = useState<boolean>(() => isUserProSubscribed());
+    const [billingInterval, setBillingInterval] = useState<'MONTHLY' | 'ANNUAL'>(() =>
+        getStoredBillingInterval()
+    );
     const [upgradeOpen, setUpgradeOpen] = useState(false);
     const [cancelingPro, setCancelingPro] = useState(false);
 
     useEffect(() => {
-        const sync = () => setIsPro(isUserProSubscribed());
+        const sync = () => {
+            setIsPro(isUserProSubscribed());
+            setBillingInterval(getStoredBillingInterval());
+        };
         window.addEventListener('current-user-updated', sync);
         return () => window.removeEventListener('current-user-updated', sync);
     }, []);
@@ -101,7 +108,7 @@ export function AccountProfileView() {
         setCancelingPro(true);
         try {
             await cancelProSubscription().catch(() => null);
-            updateCurrentUserPerson({ subscriptionPlan: 'FREE' });
+            updateCurrentUserPerson({ subscriptionPlan: 'FREE', billingInterval: null });
             setIsPro(false);
         } finally {
             setCancelingPro(false);
@@ -867,7 +874,13 @@ export function AccountProfileView() {
                                 </Stack>
                                 <Chip
                                     size="small"
-                                    label={isPro ? 'PRO · $7.99/mo' : 'FREE'}
+                                    label={
+                                        isPro
+                                            ? billingInterval === 'ANNUAL'
+                                                ? 'PRO · $71.88/yr'
+                                                : 'PRO · $7.99/mo'
+                                            : 'FREE'
+                                    }
                                     sx={{
                                         height: 22,
                                         fontWeight: 800,
@@ -880,8 +893,8 @@ export function AccountProfileView() {
 
                             <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 2, lineHeight: 1.5 }}>
                                 {isPro
-                                    ? 'All 10 opening tiers (Starter through Legend) are unlocked with personalized lessons from your Chess.com games.'
-                                    : 'Starter opening lessons are free. Upgrade to Pro ($7.99/mo) to unlock Beginner through Legend.'}
+                                    ? `All-Access Pro (${billingInterval === 'ANNUAL' ? 'Annual — 25% off' : 'Monthly'}) is active — everything in Mule Chess is unlocked at no extra cost.`
+                                    : 'Starter opening lessons are free. Upgrade to Pro ($7.99/mo or $71.88/yr — save 25%) to unlock everything in the app.'}
                             </Typography>
 
                             {isPro ? (

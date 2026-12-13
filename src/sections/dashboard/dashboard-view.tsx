@@ -6,22 +6,17 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
-import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import LocalFireDepartmentRoundedIcon from '@mui/icons-material/LocalFireDepartmentRounded';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import RocketLaunchRoundedIcon from '@mui/icons-material/RocketLaunchRounded';
-import SpeedRoundedIcon from '@mui/icons-material/SpeedRounded';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
-import TrendingDownRoundedIcon from '@mui/icons-material/TrendingDownRounded';
-import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 
 import {
     getFoundationsRoadmap,
@@ -29,6 +24,7 @@ import {
 } from 'src/api/foundations';
 import { MiniChessBoard } from 'src/components/chess-board';
 import { GameReviewDialog } from 'src/components/chess-com/game-review-dialog';
+import { MuleMentorCard } from 'src/components/mentor/mule-mentor-card';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
@@ -36,7 +32,6 @@ import {
     type TimeClass,
     type AnalyzedGame,
     formatRelativeTime,
-    type WeaknessInsight,
     formatTimeControlLabel,
 } from 'src/utils/chess-analysis';
 
@@ -88,16 +83,6 @@ export function DashboardView() {
         }
         return rest.filter((g) => g.timeClass === filter);
     }, [analysis, filter]);
-
-    const handleWeaknessAction = (insight: WeaknessInsight) => {
-        if (insight.actionTab === 'openings-w') {
-            router.push('/openings?color=w');
-        } else if (insight.actionTab === 'openings-b') {
-            router.push('/openings?color=b');
-        } else {
-            router.push('/foundations');
-        }
-    };
 
     const ratingTiles = [
         {
@@ -200,342 +185,10 @@ export function DashboardView() {
                             alignItems: 'start',
                         }}
                     >
-                        {/* LEFT / MAIN COLUMN: Weaker Sides + Last Game + Earlier Games */}
+                        {/* LEFT / MAIN COLUMN: Mule Chess Mentor + Last Game + Earlier Games */}
                         <Stack spacing={3.5} sx={{ minWidth: 0 }}>
-                            {/* Weaker Sides & Game Analysis Card */}
-                            <Paper
-                                elevation={0}
-                                sx={{
-                                    borderRadius: 3.5,
-                                    overflow: 'hidden',
-                                    bgcolor: '#ffffff',
-                                    border: '1px solid #e5e9f0',
-                                    boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.06)',
-                                }}
-                            >
-                                {/* Dark Navy Analytical Header */}
-                                <Box
-                                    sx={{
-                                        px: { xs: 2.5, sm: 3 },
-                                        py: 2.5,
-                                        background: `linear-gradient(135deg, #102a4c 0%, ${BRAND_BLUE} 100%)`,
-                                        color: '#ffffff',
-                                    }}
-                                >
-                                    <Stack
-                                        direction={{ xs: 'column', sm: 'row' }}
-                                        alignItems={{ xs: 'flex-start', sm: 'center' }}
-                                        justifyContent="space-between"
-                                        spacing={1.5}
-                                    >
-                                        <Box>
-                                            <Stack direction="row" alignItems="center" spacing={1}>
-                                                <SpeedRoundedIcon sx={{ fontSize: 19, color: '#fbbf24' }} />
-                                                <Typography
-                                                    variant="caption"
-                                                    sx={{
-                                                        fontWeight: 800,
-                                                        letterSpacing: '0.08em',
-                                                        textTransform: 'uppercase',
-                                                        color: alpha('#ffffff', 0.8),
-                                                    }}
-                                                >
-                                                    Game Analysis · Last {analysis.totalGames} Games
-                                                </Typography>
-                                            </Stack>
-                                            <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.35 }}>
-                                                Your Weaker Sides
-                                            </Typography>
-                                        </Box>
-
-                                        <Stack direction="row" spacing={1.25} alignItems="center">
-                                            <Chip
-                                                size="small"
-                                                label={`${analysis.winRate}% Win Rate`}
-                                                sx={{
-                                                    fontWeight: 800,
-                                                    bgcolor: alpha('#ffffff', 0.16),
-                                                    color: '#ffffff',
-                                                }}
-                                            />
-                                            <Chip
-                                                size="small"
-                                                label={`${analysis.wins}W · ${analysis.draws}D · ${analysis.losses}L`}
-                                                sx={{
-                                                    fontWeight: 700,
-                                                    bgcolor: alpha('#ffffff', 0.12),
-                                                    color: alpha('#ffffff', 0.92),
-                                                }}
-                                            />
-                                        </Stack>
-                                    </Stack>
-
-                                    {/* Color & Phase Quick Metrics */}
-                                    <Box
-                                        sx={{
-                                            mt: 2.25,
-                                            display: 'grid',
-                                            gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' },
-                                            gap: 1.25,
-                                        }}
-                                    >
-                                        {[
-                                            {
-                                                label: 'As White',
-                                                val: `${analysis.whiteStats.winRate}%`,
-                                                sub: `${analysis.whiteStats.games} games`,
-                                            },
-                                            {
-                                                label: 'As Black',
-                                                val: `${analysis.blackStats.winRate}%`,
-                                                sub: `${analysis.blackStats.games} games`,
-                                            },
-                                            {
-                                                label: 'Timeout Losses',
-                                                val: `${analysis.timeoutLossRate}%`,
-                                                sub: `${analysis.timeoutLosses} flagged`,
-                                            },
-                                            {
-                                                label: 'Avg Accuracy',
-                                                val:
-                                                    analysis.avgAccuracy !== null
-                                                        ? `${analysis.avgAccuracy}%`
-                                                        : 'N/A',
-                                                sub:
-                                                    analysis.avgAccuracy !== null
-                                                        ? 'reviewed games'
-                                                        : 'no reviews yet',
-                                            },
-                                        ].map((stat) => (
-                                            <Box
-                                                key={stat.label}
-                                                sx={{
-                                                    px: 1.5,
-                                                    py: 1.15,
-                                                    borderRadius: 2,
-                                                    bgcolor: alpha('#ffffff', 0.1),
-                                                    border: `1px solid ${alpha('#ffffff', 0.12)}`,
-                                                }}
-                                            >
-                                                <Typography
-                                                    variant="caption"
-                                                    sx={{ color: alpha('#ffffff', 0.72), fontWeight: 600 }}
-                                                >
-                                                    {stat.label}
-                                                </Typography>
-                                                <Typography
-                                                    variant="subtitle1"
-                                                    sx={{ fontWeight: 800, color: '#ffffff', lineHeight: 1.2 }}
-                                                >
-                                                    {stat.val}
-                                                </Typography>
-                                                <Typography
-                                                    variant="caption"
-                                                    sx={{ color: alpha('#ffffff', 0.65), fontSize: '0.68rem' }}
-                                                >
-                                                    {stat.sub}
-                                                </Typography>
-                                            </Box>
-                                        ))}
-                                    </Box>
-                                </Box>
-
-                                {/* Weakness Insight Cards */}
-                                <Box sx={{ p: { xs: 2.25, sm: 3 } }}>
-                                    <Box
-                                        sx={{
-                                            display: 'grid',
-                                            gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-                                            gap: 2,
-                                        }}
-                                    >
-                                        {analysis.weaknesses.map((item) => {
-                                            const isHigh = item.severity === 'high';
-                                            const isMedium = item.severity === 'medium';
-                                            const accent = isHigh
-                                                ? LOSS_RED
-                                                : isMedium
-                                                  ? ACCENT_ORANGE
-                                                  : BRAND_BLUE;
-                                            const softBg = isHigh
-                                                ? '#fef2f2'
-                                                : isMedium
-                                                  ? '#fff7ed'
-                                                  : '#f8fafc';
-                                            const border = isHigh
-                                                ? '#fecaca'
-                                                : isMedium
-                                                  ? '#fed7aa'
-                                                  : '#e2e8f0';
-
-                                            return (
-                                                <Box
-                                                    key={item.id}
-                                                    sx={{
-                                                        p: 2,
-                                                        borderRadius: 2.5,
-                                                        bgcolor: softBg,
-                                                        border: `1px solid ${border}`,
-                                                        display: 'flex',
-                                                        flexDirection: 'column',
-                                                        justifyContent: 'space-between',
-                                                        gap: 1.25,
-                                                    }}
-                                                >
-                                                    <Box>
-                                                        <Stack
-                                                            direction="row"
-                                                            alignItems="center"
-                                                            justifyContent="space-between"
-                                                            spacing={1}
-                                                            mb={0.75}
-                                                        >
-                                                            <Stack direction="row" alignItems="center" spacing={0.75}>
-                                                                {isHigh ? (
-                                                                    <TrendingDownRoundedIcon
-                                                                        sx={{ fontSize: 18, color: accent }}
-                                                                    />
-                                                                ) : (
-                                                                    <WarningAmberRoundedIcon
-                                                                        sx={{ fontSize: 18, color: accent }}
-                                                                    />
-                                                                )}
-                                                                <Typography
-                                                                    variant="caption"
-                                                                    sx={{
-                                                                        fontWeight: 800,
-                                                                        color: accent,
-                                                                        textTransform: 'uppercase',
-                                                                        letterSpacing: '0.04em',
-                                                                    }}
-                                                                >
-                                                                    {item.metricLabel}
-                                                                </Typography>
-                                                            </Stack>
-                                                        </Stack>
-
-                                                        <Typography
-                                                            variant="subtitle2"
-                                                            sx={{ fontWeight: 800, color: '#0f172a', mb: 0.4 }}
-                                                        >
-                                                            {item.title}
-                                                        </Typography>
-                                                        <Typography
-                                                            variant="caption"
-                                                            sx={{
-                                                                color: '#475569',
-                                                                display: 'block',
-                                                                lineHeight: 1.5,
-                                                            }}
-                                                        >
-                                                            {item.summary} {item.recommendation}
-                                                        </Typography>
-                                                    </Box>
-
-                                                    {item.actionTab && (
-                                                        <Box>
-                                                            <Button
-                                                                size="small"
-                                                                endIcon={
-                                                                    <ArrowForwardRoundedIcon
-                                                                        sx={{ fontSize: 15 }}
-                                                                    />
-                                                                }
-                                                                onClick={() => handleWeaknessAction(item)}
-                                                                sx={{
-                                                                    px: 1.25,
-                                                                    py: 0.4,
-                                                                    borderRadius: 1.5,
-                                                                    textTransform: 'none',
-                                                                    fontWeight: 800,
-                                                                    fontSize: '0.75rem',
-                                                                    color: accent,
-                                                                    bgcolor: '#ffffff',
-                                                                    border: `1px solid ${alpha(accent, 0.3)}`,
-                                                                    '&:hover': {
-                                                                        bgcolor: alpha(accent, 0.08),
-                                                                    },
-                                                                }}
-                                                            >
-                                                                {item.actionTab === 'foundations'
-                                                                    ? 'Train in Learn Chess'
-                                                                    : 'Inspect in Openings'}
-                                                            </Button>
-                                                        </Box>
-                                                    )}
-                                                </Box>
-                                            );
-                                        })}
-                                    </Box>
-
-                                    {/* Phase Performance Bar Row */}
-                                    <Box
-                                        sx={{
-                                            mt: 2.5,
-                                            pt: 2,
-                                            borderTop: '1px solid #f1f5f9',
-                                            display: 'grid',
-                                            gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
-                                            gap: 2,
-                                        }}
-                                    >
-                                        {analysis.phaseBreakdown.map((phase) => (
-                                            <Box key={phase.label}>
-                                                <Stack
-                                                    direction="row"
-                                                    justifyContent="space-between"
-                                                    alignItems="baseline"
-                                                    mb={0.5}
-                                                >
-                                                    <Typography
-                                                        variant="caption"
-                                                        sx={{ fontWeight: 700, color: '#334155' }}
-                                                    >
-                                                        {phase.label}{' '}
-                                                        <Box component="span" sx={{ color: '#94a3b8' }}>
-                                                            ({phase.rangeLabel})
-                                                        </Box>
-                                                    </Typography>
-                                                    <Typography
-                                                        variant="caption"
-                                                        sx={{
-                                                            fontWeight: 800,
-                                                            color:
-                                                                phase.games === 0
-                                                                    ? '#94a3b8'
-                                                                    : phase.winRate >= 52
-                                                                      ? SUCCESS_GREEN
-                                                                      : phase.winRate < 45
-                                                                        ? LOSS_RED
-                                                                        : AMBER_XP,
-                                                        }}
-                                                    >
-                                                        {phase.games > 0 ? `${phase.winRate}%` : '—'}
-                                                    </Typography>
-                                                </Stack>
-                                                <LinearProgress
-                                                    variant="determinate"
-                                                    value={phase.games > 0 ? phase.winRate : 0}
-                                                    sx={{
-                                                        height: 6,
-                                                        borderRadius: 999,
-                                                        bgcolor: '#eef2f7',
-                                                        '& .MuiLinearProgress-bar': {
-                                                            borderRadius: 999,
-                                                            bgcolor:
-                                                                phase.winRate >= 52
-                                                                    ? SUCCESS_GREEN
-                                                                    : phase.winRate < 45
-                                                                      ? LOSS_RED
-                                                                      : AMBER_XP,
-                                                        },
-                                                    }}
-                                                />
-                                            </Box>
-                                        ))}
-                                    </Box>
-                                </Box>
-                            </Paper>
+                            {/* Mule Chess Mentor: Explains Weaker Sides & Concrete Next Steps */}
+                            <MuleMentorCard analysis={analysis} />
 
                             {/* YOUR LAST GAME Hero Card (Lotus Chess style) */}
                             {lastGame && (

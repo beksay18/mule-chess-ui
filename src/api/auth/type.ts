@@ -14,6 +14,7 @@ export interface SignInResponse {
         phoneNumber: string | null;
         chessComUsername?: string | null;
         subscriptionPlan?: 'FREE' | 'PRO' | string | null;
+        billingInterval?: 'MONTHLY' | 'ANNUAL' | string | null;
     };
     accessToken: string;
     tokenType: string;
@@ -29,6 +30,7 @@ export interface CurrentUser {
         phoneNumber: string | null;
         chessComUsername?: string | null;
         subscriptionPlan?: 'FREE' | 'PRO' | string | null;
+        billingInterval?: 'MONTHLY' | 'ANNUAL' | string | null;
     };
 }
 

@@ -1,9 +1,14 @@
 import { axios } from '../http';
 import { ENDPOINTS } from '../constant';
 
+export type BillingInterval = 'MONTHLY' | 'ANNUAL';
+
 export interface SubscriptionStatusResponse {
     plan: 'FREE' | 'PRO';
+    billingInterval?: BillingInterval | null;
     monthlyPriceUsd: number;
+    annualPriceUsd: number;
+    annualDiscountPercent: number;
     renewsAt: number | null;
     active: boolean;
 }
@@ -13,11 +18,13 @@ export const getSubscriptionStatus = (): Promise<SubscriptionStatusResponse> =>
         .getWithRetries<SubscriptionStatusResponse>(ENDPOINTS.SUBSCRIPTION.STATUS)
         .then(({ data }) => data);
 
-export const upgradeToProSubscription = (): Promise<SubscriptionStatusResponse> =>
+export const upgradeToProSubscription = (
+    billingInterval: BillingInterval = 'MONTHLY'
+): Promise<SubscriptionStatusResponse> =>
     axios
-        .postWithRetries<SubscriptionStatusResponse, Record<string, never>>(
+        .postWithRetries<SubscriptionStatusResponse, { billingInterval: BillingInterval }>(
             ENDPOINTS.SUBSCRIPTION.UPGRADE,
-            {},
+            { billingInterval },
             undefined
         )
         .then(({ data }) => data);
