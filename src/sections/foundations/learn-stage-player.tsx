@@ -759,7 +759,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                     }}
                                 >
                                     <Stack direction="row" spacing={1.5} alignItems="flex-start">
-                                        <MuleMentorMascot variant="avatar" width={46} height={46} />
+                                        <MuleMentorMascot variant="avatar" width={52} height={68} />
 
                                         <Box sx={{ flex: 1, minWidth: 0 }}>
                                             {solvedStars !== null ? (

@@ -13,6 +13,7 @@ import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 
 import { MiniChessBoard } from 'src/components/chess-board';
 import { Logo } from 'src/components/logo';
+import { RouterLink } from 'src/routes/components';
 import { useRouter } from 'src/routes/hooks';
 import { SessionStorage } from '../../../api';
 import { signIn } from '../../../api/auth';
@@ -27,17 +28,17 @@ const HIGHLIGHTS = [
     {
         icon: <AutoGraphRoundedIcon sx={{ fontSize: 18, color: '#38bdf8' }} />,
         title: 'Weaker Sides Diagnostics',
-        desc: 'Pinpoint the exact openings, game phases, and clock habits costing you rating.',
+        desc: 'Your Mule Chess Mentor pinpoints the openings, middlegame leaks, and endgame slips costing you rating.',
     },
     {
         icon: <MenuBookOutlinedIcon sx={{ fontSize: 18, color: '#fbbf24' }} />,
-        title: 'White & Black Repertoire',
-        desc: 'Sync your Chess.com games to see win rates and total games in every opening.',
+        title: 'Openings, Middlegame & Endgame',
+        desc: 'Sync your Chess.com games for White & Black win rates and personalized 10-tier mastery courses.',
     },
     {
         icon: <SchoolOutlinedIcon sx={{ fontSize: 18, color: '#34d399' }} />,
-        title: 'Interactive Learn Chess',
-        desc: 'Practice curated board exercises, earn XP, and build a daily streak.',
+        title: 'Learn Chess & Rated Puzzles',
+        desc: 'Master 85 interactive stages, climb your live Puzzle Elo, and build a daily streak.',
     },
 ];
 
@@ -122,12 +123,26 @@ export function SignInView() {
                     }}
                 />
 
-                {/* Top Inverted White Brand Lockup */}
+                {/* Top Inverted White Brand Lockup -> Public Landing Page */}
                 <Stack
+                    component="button"
+                    type="button"
                     direction="row"
                     alignItems="center"
                     spacing={1.5}
-                    sx={{ position: 'relative', zIndex: 1 }}
+                    onClick={() => router.push('/')}
+                    aria-label="Go to Mule Chess home"
+                    sx={{
+                        position: 'relative',
+                        zIndex: 1,
+                        alignSelf: 'flex-start',
+                        p: 0,
+                        border: 'none',
+                        bgcolor: 'transparent',
+                        cursor: 'pointer',
+                        transition: 'opacity 160ms ease',
+                        '&:hover': { opacity: 0.85 },
+                    }}
                 >
                     <Box
                         component="img"
@@ -311,7 +326,8 @@ export function SignInView() {
                             Welcome back
                         </Typography>
                         <Typography variant="body2" sx={{ color: '#64748b', lineHeight: 1.6 }}>
-                            Sign in to continue analyzing your games, openings, and lessons.
+                            Sign in to continue training openings, middlegame, endgame, puzzles,
+                            and interactive lessons.
                         </Typography>
                     </Box>
 
@@ -349,6 +365,7 @@ export function SignInView() {
                     >
                         Don&apos;t have an account?{' '}
                         <Link
+                            component={RouterLink}
                             href="/sign-up"
                             underline="hover"
                             sx={{ fontWeight: 800, color: BRAND_BLUE }}
@@ -356,6 +373,34 @@ export function SignInView() {
                             Create one
                         </Link>
                     </Typography>
+
+                    <Stack
+                        direction="row"
+                        spacing={1.5}
+                        justifyContent="center"
+                        alignItems="center"
+                        sx={{ mt: 2.5 }}
+                    >
+                        <Link
+                            component={RouterLink}
+                            href="/privacy"
+                            underline="hover"
+                            sx={{ fontSize: '0.75rem', fontWeight: 600, color: '#94a3b8' }}
+                        >
+                            Privacy Policy
+                        </Link>
+                        <Typography variant="caption" sx={{ color: '#cbd5e1' }}>
+                            ·
+                        </Typography>
+                        <Link
+                            component={RouterLink}
+                            href="/terms"
+                            underline="hover"
+                            sx={{ fontSize: '0.75rem', fontWeight: 600, color: '#94a3b8' }}
+                        >
+                            Terms of Service
+                        </Link>
+                    </Stack>
                 </Box>
             </Box>
         </Box>

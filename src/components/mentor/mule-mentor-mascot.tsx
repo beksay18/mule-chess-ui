@@ -110,7 +110,7 @@ export function MuleMentorMascot({
 
     const isAvatar = variant === 'avatar';
     const isPointing = !isAvatar && pointStep !== null && pointStep !== undefined;
-    const resolvedFacing = facing ?? (isPointing ? 'right' : 'left');
+    const resolvedFacing = facing ?? (isPointing || isAvatar ? 'right' : 'left');
     const mirrored = resolvedFacing === 'right';
 
     const clampedStep = isPointing
@@ -118,14 +118,15 @@ export function MuleMentorMascot({
         : 0;
     const stickAngle = isPointing ? STICK_POINT_ANGLES[clampedStep] : 0;
 
-    const viewBox = isAvatar ? '148 34 236 236' : '0 0 542 720';
+    // Always render full standing mascot (body + both animated hands + eyes)
+    const viewBox = '0 0 542 720';
 
     return (
         <Box
             sx={{
                 position: 'relative',
-                width: width ?? (isAvatar ? 46 : { xs: 128, sm: 156 }),
-                height: height ?? (isAvatar ? 46 : { xs: 168, sm: 204 }),
+                width: width ?? (isAvatar ? 52 : { xs: 128, sm: 156 }),
+                height: height ?? (isAvatar ? 68 : { xs: 168, sm: 204 }),
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -154,7 +155,7 @@ export function MuleMentorMascot({
                     overflow: 'visible',
                     display: 'block',
                     filter: isAvatar
-                        ? 'drop-shadow(0 2px 4px rgba(15, 23, 42, 0.16))'
+                        ? 'drop-shadow(0 3px 5px rgba(15, 23, 42, 0.16))'
                         : 'drop-shadow(0 8px 14px rgba(0, 0, 0, 0.28))',
                 }}
             >
@@ -190,72 +191,68 @@ export function MuleMentorMascot({
                         sx={{
                             transformBox: 'view-box',
                             transformOrigin: '271px 675px',
-                            animation: isAvatar ? 'none' : `${gentleBreathe} 3.6s ease-in-out infinite`,
+                            animation: `${gentleBreathe} 3.6s ease-in-out infinite`,
                         }}
                     >
-                        {/* LAYER 1: Stick arm (rotates smoothly to point at active To-Do step + subtle tap!) */}
-                        {!isAvatar && (
+                        {/* LAYER 1: Stick arm (rotates smoothly to point at active weakness + subtle tap!) */}
+                        <Box
+                            component="g"
+                            sx={{
+                                transformBox: 'view-box',
+                                transformOrigin: '198px 340px',
+                                transform: isPointing ? `rotate(${stickAngle}deg)` : undefined,
+                                transition: isPointing
+                                    ? 'transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1)'
+                                    : undefined,
+                                animation: isPointing
+                                    ? 'none'
+                                    : `${staffIdle} 4.2s ease-in-out infinite`,
+                            }}
+                        >
                             <Box
+                                key={isPointing ? `stick-present-${clampedStep}-${greetKey ?? ''}` : 'stick-idle'}
                                 component="g"
                                 sx={{
                                     transformBox: 'view-box',
                                     transformOrigin: '198px 340px',
-                                    transform: isPointing ? `rotate(${stickAngle}deg)` : undefined,
-                                    transition: isPointing
-                                        ? 'transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1)'
-                                        : undefined,
                                     animation: isPointing
-                                        ? 'none'
-                                        : `${staffIdle} 4.2s ease-in-out infinite`,
-                                }}
-                            >
-                                <Box
-                                    key={isPointing ? `stick-present-${clampedStep}-${greetKey ?? ''}` : 'stick-idle'}
-                                    component="g"
-                                    sx={{
-                                        transformBox: 'view-box',
-                                        transformOrigin: '198px 340px',
-                                        animation: isPointing
-                                            ? `${stickPresent} 1.05s ease-in-out 1, ${stickPointIdle} 3.6s ease-in-out 1.05s infinite`
-                                            : 'none',
-                                    }}
-                                >
-                                    <image
-                                        href="/assets/images/mule-mentor-arm-staff.png"
-                                        x="0"
-                                        y="0"
-                                        width="542"
-                                        height="720"
-                                    />
-                                </Box>
-                            </Box>
-                        )}
-
-                        {/* LAYER 2: Waving forearm + hoof (tucked inside cream sleeve cuff) */}
-                        {!isAvatar && (
-                            <Box
-                                key={`wave-${greetKey ?? 'init'}`}
-                                className="mule-wave-arm"
-                                component="g"
-                                sx={{
-                                    transformBox: 'view-box',
-                                    transformOrigin: '402px 332px',
-                                    animation: `${waveGreet} 0.9s ease-in-out 1, ${waveHand} 3.8s ease-in-out 0.9s infinite`,
+                                        ? `${stickPresent} 1.05s ease-in-out 1, ${stickPointIdle} 3.6s ease-in-out 1.05s infinite`
+                                        : 'none',
                                 }}
                             >
                                 <image
-                                    href="/assets/images/mule-mentor-arm-wave.png"
+                                    href="/assets/images/mule-mentor-arm-staff.png?v=2"
                                     x="0"
                                     y="0"
                                     width="542"
                                     height="720"
                                 />
                             </Box>
-                        )}
+                        </Box>
+
+                        {/* LAYER 2: Waving forearm + hoof (tucked inside cream sleeve cuff) */}
+                        <Box
+                            key={`wave-${greetKey ?? 'init'}`}
+                            className="mule-wave-arm"
+                            component="g"
+                            sx={{
+                                transformBox: 'view-box',
+                                transformOrigin: '402px 332px',
+                                animation: `${waveGreet} 0.9s ease-in-out 1, ${waveHand} 3.8s ease-in-out 0.9s infinite`,
+                            }}
+                        >
+                            <image
+                                href="/assets/images/mule-mentor-arm-wave.png?v=2"
+                                x="0"
+                                y="0"
+                                width="542"
+                                height="720"
+                            />
+                        </Box>
 
                         {/* LAYER 3: Torso, head, vest, hat, boots & clean white eye sclera */}
                         <image
-                            href="/assets/images/mule-mentor-body.png"
+                            href="/assets/images/mule-mentor-body.png?v=2"
                             x="0"
                             y="0"
                             width="542"

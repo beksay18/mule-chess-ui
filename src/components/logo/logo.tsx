@@ -6,7 +6,6 @@ import { styled } from '@mui/material/styles';
 import { mergeClasses } from 'minimal-shared/utils';
 
 import { RouterLink } from 'src/routes/components';
-import { getCurrentUser } from '../../api';
 import { logoClasses } from './classes';
 
 const LOGO_SRC = '/assets/images/mule-chess-logo.png';
@@ -18,14 +17,12 @@ export type LogoProps = LinkProps & {
 
 export function Logo({
     sx,
+    href = '/',
     disabled,
     className,
     isSingle = true,
     ...other
 }: LogoProps) {
-    const user = getCurrentUser();
-    const href = user ? '/dashboard' : '/';
-
     return (
         <LogoRoot
             component={RouterLink}

@@ -1,7 +1,7 @@
 import type { RouteObject } from 'react-router';
 
 import { lazy, Suspense } from 'react';
-import { Outlet, Navigate } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 import { varAlpha } from 'minimal-shared/utils';
 
 import Box from '@mui/material/Box';
@@ -13,6 +13,9 @@ import RoleGuard from './role-guard';
 
 // ----------------------------------------------------------------------
 
+export const LandingPage = lazy(() => import('src/pages/landing'));
+export const PrivacyPage = lazy(() => import('src/pages/privacy'));
+export const TermsPage = lazy(() => import('src/pages/terms'));
 export const DashboardPage = lazy(() => import('src/pages/dashboard'));
 export const OpeningsPage = lazy(() => import('src/pages/openings'));
 export const OpeningCoursePage = lazy(() => import('src/pages/opening-course'));
@@ -57,6 +60,29 @@ export const routesSection: RouteObject[] = [
     {
         path: '/',
         element: (
+            <Suspense fallback={renderFallback()}>
+                <LandingPage />
+            </Suspense>
+        ),
+    },
+    {
+        path: 'privacy',
+        element: (
+            <Suspense fallback={renderFallback()}>
+                <PrivacyPage />
+            </Suspense>
+        ),
+    },
+    {
+        path: 'terms',
+        element: (
+            <Suspense fallback={renderFallback()}>
+                <TermsPage />
+            </Suspense>
+        ),
+    },
+    {
+        element: (
             <AuthGuard>
                 <DashboardLayout>
                     <Suspense fallback={renderFallback()}>
@@ -66,10 +92,6 @@ export const routesSection: RouteObject[] = [
             </AuthGuard>
         ),
         children: [
-            {
-                index: true,
-                element: <Navigate to="/dashboard" replace />,
-            },
             {
                 path: 'dashboard',
                 element: (

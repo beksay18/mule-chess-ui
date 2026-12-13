@@ -1,0 +1,1578 @@
+import { useMemo, useState, useEffect } from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
+import Container from '@mui/material/Container';
+import InputBase from '@mui/material/InputBase';
+import Link from '@mui/material/Link';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { alpha, keyframes } from '@mui/material/styles';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
+import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
+import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
+import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
+import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
+import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
+import SpeedRoundedIcon from '@mui/icons-material/SpeedRounded';
+import TrackChangesOutlinedIcon from '@mui/icons-material/TrackChangesOutlined';
+
+import { SessionStorage } from 'src/api';
+import { fetchChessComProfile } from 'src/api/chess-com';
+import { ChessBoard, MiniChessBoard } from 'src/components/chess-board';
+import { Logo } from 'src/components/logo';
+import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
+import { RouterLink } from 'src/routes/components';
+import { useRouter } from 'src/routes/hooks';
+import {
+    parseFen,
+    applyUciMove,
+    type ChessPosition,
+} from 'src/utils/chess-engine';
+import { OPENING_TIERS } from 'src/utils/opening-curriculum';
+
+const BRAND_BLUE = '#175195';
+const DEEP_NAVY = '#0b1e38';
+const MID_NAVY = '#102a4c';
+const ACCENT_ORANGE = '#ea580c';
+const SUCCESS_GREEN = '#059669';
+const LOSS_RED = '#dc2626';
+
+const fadeUp = keyframes`
+    0% { opacity: 0; transform: translateY(8px); }
+    100% { opacity: 1; transform: translateY(0); }
+`;
+
+// Verified 1-move & 2-move interactive hero puzzles (visitors can play live!)
+const HERO_DEMO_PUZZLES = [
+    {
+        id: 'hero-1',
+        title: 'Morphy’s Opera Mate in 2',
+        subtitle: 'White to move · Sacrifice the queen to open the d-file!',
+        rating: 1380,
+        fen: '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16',
+        moves: ['b3b8', 'd7b8', 'd1d8'],
+        hint: 'Give up your queen on b8 to deflect the d7 knight, then mate on d8!',
+        explanation: '1. Qb8+!! Nxb8 2. Rd8# — Paul Morphy’s immortal checkmate!',
+    },
+    {
+        id: 'hero-2',
+        title: 'Philidor’s Smothered Mate',
+        subtitle: 'White to move · Seal Black’s king inside the corner!',
+        rating: 1680,
+        fen: 'r5rk/6pp/7N/8/8/1Q6/8/6K1 w - - 0 1',
+        moves: ['b3g8', 'a8g8', 'h6f7'],
+        hint: 'Sacrifice your queen on g8 so Black’s rook blocks the final escape square!',
+        explanation: '1. Qg8+!! Rxg8 2. Nf7# — textbook smothered checkmate!',
+    },
+    {
+        id: 'hero-3',
+        title: 'Back-Rank Deflection',
+        subtitle: 'White to move · Overload Black’s sole back-rank rook!',
+        rating: 1410,
+        fen: '2r3k1/5ppp/8/8/8/8/3Q1PPP/3R2K1 w - - 0 1',
+        moves: ['d2d8', 'c8d8', 'd1d8'],
+        hint: 'Sacrifice your queen on d8 to drag Black’s c8 rook off guard!',
+        explanation: '1. Qd8+! Rxd8 2. Rxd8# finishes cleanly on the 8th rank.',
+    },
+];
+
+const MENTOR_PREVIEW_INSIGHTS = [
+    {
+        id: 'm-1',
+        badge: '34% win · 18 games',
+        title: 'Struggling vs French Defense as White',
+        quote:
+            'You are dropping central space on move 5 in the French Defense. Tighten your e5 Advance setup and attack d5 early.',
+        steps: [
+            'Run the free Starter lessons in your French Defense (White) course.',
+            'Inspect your 11 losses in the Weak Lines tab to spot the turning move.',
+            'Play 2 focused Chess.com games applying the corrected first 6 moves.',
+        ],
+        cta: 'Train French Defense',
+    },
+    {
+        id: 'm-2',
+        badge: '41% win · 24 games',
+        title: 'Leaky Rook & Pawn Endgames',
+        quote:
+            'You enter endgames equal or better, but passive rooks and late king activation are costing you half-points.',
+        steps: [
+            'Place your rook behind passed pawns in every rook endgame.',
+            'Activate your king immediately once queens leave the board.',
+            'Complete Starter & Beginner drills in the Endgame section.',
+        ],
+        cta: 'Train Endgames',
+    },
+    {
+        id: 'm-3',
+        badge: '39% win · moves 12–24',
+        title: 'Tactical Oversights in Sharp Middlegames',
+        quote:
+            'Most quick losses come from missed knight forks and undefended back ranks during moves 12 to 24.',
+        steps: [
+            'Scan Checks, Captures, and Threats before every middlegame move.',
+            'Warm up with 5 Rated Puzzles before playing rated Blitz or Rapid.',
+            'Drill Tactical Skirmishes inside the Middlegame section.',
+        ],
+        cta: 'Train Tactics',
+    },
+];
+
+const FEATURE_CARDS = [
+    {
+        icon: <MenuBookOutlinedIcon sx={{ fontSize: 22 }} />,
+        accent: BRAND_BLUE,
+        title: 'Openings (White & Black)',
+        description:
+            'Auto-maps every opening from your Chess.com history with real win rates, total games, and personalized 10-tier courses.',
+        fen: 'r1bqkbnr/pp1ppppp/2n5/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+        tag: '10 Tiers',
+    },
+    {
+        icon: <TrackChangesOutlinedIcon sx={{ fontSize: 22 }} />,
+        accent: '#0284c7',
+        title: 'Middlegame Mastery',
+        description:
+            'Analyzes Kingside Attacks, Pawn Breaks, Outposts, Rook Lifts, and Opposite-Side Castling directly from your games.',
+        fen: 'r1bq1rk1/ppp2ppp/2np1n2/2b1p1N1/2B1P3/3P4/PPP2PPP/RNBQ1RK1 w - - 0 7',
+        tag: '8 Themes',
+    },
+    {
+        icon: <EmojiEventsOutlinedIcon sx={{ fontSize: 22 }} />,
+        accent: SUCCESS_GREEN,
+        title: 'Endgame Conversions',
+        description:
+            'Turn winning advantages into full points across Rook, Pawn, Queen, Bishop, and Knight endgames.',
+        fen: '8/3k1P2/8/3K4/8/8/r7/4R3 w - - 0 50',
+        tag: '8 Endgames',
+    },
+    {
+        icon: <SchoolOutlinedIcon sx={{ fontSize: 22 }} />,
+        accent: '#7c3aed',
+        title: 'Learn Chess & Practice',
+        description:
+            '25 interactive modules & 85 stages covering piece movement, tactical motifs, and checkmate patterns with Mule Gems.',
+        fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 4',
+        tag: '85 Stages',
+    },
+    {
+        icon: <ExtensionOutlinedIcon sx={{ fontSize: 22 }} />,
+        accent: ACCENT_ORANGE,
+        title: 'Rated Tactical Puzzles',
+        description:
+            'Climb your live Puzzle Elo with adaptive Rated Mix, Daily Puzzle challenges, and 7 focused tactical themes.',
+        fen: 'r5rk/6pp/7N/8/8/1Q6/8/6K1 w - - 0 1',
+        tag: 'Live Elo',
+    },
+    {
+        icon: <SpeedRoundedIcon sx={{ fontSize: 22 }} />,
+        accent: '#0f766e',
+        title: 'Weaker Sides Diagnostics',
+        description:
+            'Instant Chess.com game review showing color splits, Opening/Middlegame/Endgame accuracy, and timeout leaks.',
+        fen: 'r1bq1rk1/pp2bppp/2n1pn2/2pp4/3P4/2PBPN2/PP1N1PPP/R1BQR1K1 w - - 0 10',
+        tag: 'Chess.com Sync',
+    },
+];
+
+function checkLoggedIn(): boolean {
+    const token = SessionStorage.getJSONValue('access-token');
+    return Boolean(token?.['access-token']);
+}
+
+export function LandingView() {
+    const router = useRouter();
+    const isLoggedIn = useMemo(() => checkLoggedIn(), []);
+
+    const [chessComInput, setChessComInput] = useState('');
+    const [checkingHeroAccount, setCheckingHeroAccount] = useState(false);
+    const [heroAccountError, setHeroAccountError] = useState('');
+    const [billing, setBilling] = useState<'annual' | 'monthly'>('annual');
+
+    // Interactive Hero Mini-Puzzle state
+    const [demoIdx, setDemoIdx] = useState(0);
+    const activeDemo = HERO_DEMO_PUZZLES[demoIdx];
+    const [pos, setPos] = useState<ChessPosition>(() => parseFen(activeDemo.fen));
+    const [cursor, setCursor] = useState(0);
+    const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(null);
+    const [feedback, setFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
+    const [solved, setSolved] = useState(false);
+    const [showHint, setShowHint] = useState(false);
+
+    // Mentor Showcase rotating index (every 10 seconds, matching Dashboard!)
+    const [mentorIdx, setMentorIdx] = useState(0);
+
+    useEffect(() => {
+        const id = window.setInterval(() => {
+            setMentorIdx((prev) => (prev + 1) % MENTOR_PREVIEW_INSIGHTS.length);
+        }, 10000);
+        return () => window.clearInterval(id);
+    }, []);
+
+    const loadHeroPuzzle = (idx: number) => {
+        const next = HERO_DEMO_PUZZLES[idx % HERO_DEMO_PUZZLES.length];
+        setDemoIdx(idx % HERO_DEMO_PUZZLES.length);
+        setPos(parseFen(next.fen));
+        setCursor(0);
+        setLastMove(null);
+        setFeedback('idle');
+        setSolved(false);
+        setShowHint(false);
+    };
+
+    const handleHeroMove = (uci: string) => {
+        if (solved) return;
+        const expected = activeDemo.moves[cursor];
+        if (!expected) return;
+
+        if (uci.toLowerCase() !== expected.toLowerCase()) {
+            setFeedback('wrong');
+            window.setTimeout(() => setFeedback('idle'), 850);
+            return;
+        }
+
+        const nextPos = applyUciMove(pos, uci);
+        if (!nextPos) return;
+        setPos(nextPos);
+        setLastMove({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+        setShowHint(false);
+
+        const nextCursor = cursor + 1;
+        if (nextCursor >= activeDemo.moves.length) {
+            setFeedback('correct');
+            setSolved(true);
+            return;
+        }
+
+        setFeedback('correct');
+        const reply = activeDemo.moves[nextCursor];
+        window.setTimeout(() => {
+            const afterReply = applyUciMove(nextPos, reply);
+            if (afterReply) {
+                setPos(afterReply);
+                setLastMove({ from: reply.slice(0, 2), to: reply.slice(2, 4) });
+            }
+            setCursor(nextCursor + 1);
+            setFeedback('idle');
+        }, 360);
+    };
+
+    const handleStartWithUsername = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setHeroAccountError('');
+        if (isLoggedIn) {
+            router.push('/dashboard');
+            return;
+        }
+        const cleaned = chessComInput.trim();
+        if (!cleaned) {
+            router.push('/sign-up');
+            return;
+        }
+        if (!/^[a-zA-Z0-9_-]{3,40}$/.test(cleaned)) {
+            setHeroAccountError('Enter a valid Chess.com username (3–40 letters, numbers, _ or -).');
+            return;
+        }
+        setCheckingHeroAccount(true);
+        try {
+            const profile = await fetchChessComProfile(cleaned);
+            router.push(`/sign-up?chesscom=${encodeURIComponent(profile.username || cleaned)}`);
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : '';
+            setHeroAccountError(
+                msg === 'CHESS_COM_NOT_FOUND'
+                    ? `Chess.com account "${cleaned}" was not found. Please check the spelling.`
+                    : 'Could not verify with Chess.com right now. Please try again.'
+            );
+        } finally {
+            setCheckingHeroAccount(false);
+        }
+    };
+
+    const hintArrow = useMemo(() => {
+        if (!showHint || solved) return null;
+        const u = activeDemo.moves[cursor];
+        return u ? { from: u.slice(0, 2), to: u.slice(2, 4) } : null;
+    }, [showHint, solved, activeDemo, cursor]);
+
+    const activeMentor = MENTOR_PREVIEW_INSIGHTS[mentorIdx];
+
+    return (
+        <Box sx={{ bgcolor: '#f8fafc', minHeight: '100vh', color: '#0f172a' }}>
+            {/* =======================================================
+                1. STICKY FROSTED NAVBAR
+               ======================================================= */}
+            <Box
+                component="header"
+                sx={{
+                    position: 'sticky',
+                    top: 0,
+                    zIndex: 1100,
+                    bgcolor: alpha('#ffffff', 0.9),
+                    backdropFilter: 'blur(12px)',
+                    borderBottom: '1px solid #e5e9f0',
+                }}
+            >
+                <Container maxWidth="lg">
+                    <Stack
+                        direction="row"
+                        alignItems="center"
+                        justifyContent="space-between"
+                        sx={{ height: 70 }}
+                    >
+                        <Logo href="/" />
+
+                        <Stack
+                            direction="row"
+                            spacing={3.5}
+                            sx={{ display: { xs: 'none', md: 'flex' } }}
+                        >
+                            {[
+                                { label: 'Features', href: '#features' },
+                                { label: 'Mule Mentor', href: '#mentor' },
+                                { label: '10-Tier Path', href: '#tiers' },
+                                { label: 'Pricing', href: '#pricing' },
+                            ].map((link) => (
+                                <Typography
+                                    key={link.label}
+                                    component="a"
+                                    href={link.href}
+                                    variant="body2"
+                                    sx={{
+                                        fontWeight: 700,
+                                        color: '#475569',
+                                        textDecoration: 'none',
+                                        transition: 'color 150ms ease',
+                                        '&:hover': { color: BRAND_BLUE },
+                                    }}
+                                >
+                                    {link.label}
+                                </Typography>
+                            ))}
+                        </Stack>
+
+                        <Stack direction="row" spacing={1.25} alignItems="center">
+                            {isLoggedIn ? (
+                                <Button
+                                    variant="contained"
+                                    endIcon={<ArrowForwardRoundedIcon />}
+                                    onClick={() => router.push('/dashboard')}
+                                    sx={{
+                                        px: 2.5,
+                                        py: 0.95,
+                                        borderRadius: 2.25,
+                                        textTransform: 'none',
+                                        fontWeight: 800,
+                                        bgcolor: BRAND_BLUE,
+                                        '&:hover': { bgcolor: '#124578' },
+                                    }}
+                                >
+                                    Open Dashboard
+                                </Button>
+                            ) : (
+                                <>
+                                    <Button
+                                        variant="text"
+                                        onClick={() => router.push('/sign-in')}
+                                        sx={{
+                                            px: 1.75,
+                                            borderRadius: 2,
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            color: '#334155',
+                                            '&:hover': { bgcolor: alpha(BRAND_BLUE, 0.06) },
+                                        }}
+                                    >
+                                        Sign in
+                                    </Button>
+                                    <Button
+                                        variant="contained"
+                                        endIcon={<ArrowForwardRoundedIcon />}
+                                        onClick={() => router.push('/sign-up')}
+                                        sx={{
+                                            px: 2.25,
+                                            py: 0.9,
+                                            borderRadius: 2.25,
+                                            textTransform: 'none',
+                                            fontWeight: 800,
+                                            bgcolor: BRAND_BLUE,
+                                            boxShadow: `0 6px 18px -6px ${alpha(BRAND_BLUE, 0.55)}`,
+                                            '&:hover': { bgcolor: '#124578' },
+                                        }}
+                                    >
+                                        Start Free
+                                    </Button>
+                                </>
+                            )}
+                        </Stack>
+                    </Stack>
+                </Container>
+            </Box>
+
+            {/* =======================================================
+                2. HERO SECTION (Deep Navy + Live Playable Chessboard)
+               ======================================================= */}
+            <Box
+                sx={{
+                    position: 'relative',
+                    overflow: 'hidden',
+                    background: `linear-gradient(135deg, ${DEEP_NAVY} 0%, ${MID_NAVY} 52%, ${BRAND_BLUE} 100%)`,
+                    color: '#ffffff',
+                    pt: { xs: 6, md: 9 },
+                    pb: { xs: 7, md: 10 },
+                }}
+            >
+                {/* Signature Subtle Checkerboard Watermark */}
+                <Box
+                    aria-hidden="true"
+                    sx={{
+                        position: 'absolute',
+                        inset: 0,
+                        opacity: 0.08,
+                        backgroundImage:
+                            'linear-gradient(45deg, #ffffff 25%, transparent 25%), linear-gradient(-45deg, #ffffff 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ffffff 75%), linear-gradient(-45deg, transparent 75%, #ffffff 75%)',
+                        backgroundSize: '36px 36px',
+                        backgroundPosition: '0 0, 0 18px, 18px -18px, -18px 0',
+                        maskImage:
+                            'radial-gradient(circle at 80% 25%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 68%)',
+                        WebkitMaskImage:
+                            'radial-gradient(circle at 80% 25%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 68%)',
+                        pointerEvents: 'none',
+                    }}
+                />
+
+                <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 1 }}>
+                    <Box
+                        sx={{
+                            display: 'grid',
+                            gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.08fr) minmax(380px, 0.92fr)' },
+                            gap: { xs: 5, lg: 6 },
+                            alignItems: 'center',
+                        }}
+                    >
+                        {/* LEFT: Headline + Chess.com Quick-Start Input */}
+                        <Box sx={{ animation: `${fadeUp} 400ms ease` }}>
+                            <Chip
+                                icon={
+                                    <AutoAwesomeRoundedIcon
+                                        sx={{ fontSize: '15px !important', color: '#fbbf24 !important' }}
+                                    />
+                                }
+                                label="Chess.com Connected Analytics & Training"
+                                sx={{
+                                    mb: 2.5,
+                                    height: 30,
+                                    fontWeight: 800,
+                                    fontSize: '0.76rem',
+                                    bgcolor: alpha('#ffffff', 0.12),
+                                    color: '#ffffff',
+                                    border: `1px solid ${alpha('#ffffff', 0.18)}`,
+                                }}
+                            />
+
+                            <Typography
+                                variant="h1"
+                                sx={{
+                                    fontSize: { xs: '2.35rem', sm: '3.15rem', md: '3.55rem' },
+                                    fontWeight: 900,
+                                    lineHeight: 1.08,
+                                    letterSpacing: '-0.03em',
+                                    mb: 2.25,
+                                }}
+                            >
+                                Turn your games into a{' '}
+                                <Box component="span" sx={{ color: '#fbbf24' }}>
+                                    sharper repertoire.
+                                </Box>
+                            </Typography>
+
+                            <Typography
+                                variant="body1"
+                                sx={{
+                                    fontSize: { xs: '1rem', sm: '1.1rem' },
+                                    color: alpha('#ffffff', 0.84),
+                                    lineHeight: 1.65,
+                                    maxWidth: 540,
+                                    mb: 3.5,
+                                }}
+                            >
+                                Connect your Chess.com account in seconds. Your Mule Chess Mentor
+                                pinpoints your weaker openings, middlegame leaks, and endgame slips —
+                                then builds interactive 10-tier lessons straight from your own games.
+                            </Typography>
+
+                            {/* Quick-Start Chess.com Input Form */}
+                            <Paper
+                                component="form"
+                                onSubmit={handleStartWithUsername}
+                                elevation={0}
+                                sx={{
+                                    p: 0.75,
+                                    pl: 2,
+                                    borderRadius: 2.75,
+                                    bgcolor: '#ffffff',
+                                    maxWidth: 500,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 1,
+                                    boxShadow: '0 20px 44px -16px rgba(0, 0, 0, 0.45)',
+                                    mb: 2.5,
+                                }}
+                            >
+                                <InputBase
+                                    fullWidth
+                                    placeholder="Enter your Chess.com username…"
+                                    value={chessComInput}
+                                    onChange={(e) => {
+                                        setChessComInput(e.target.value);
+                                        if (heroAccountError) setHeroAccountError('');
+                                    }}
+                                    sx={{
+                                        fontSize: '0.95rem',
+                                        fontWeight: 600,
+                                        color: '#0f172a',
+                                    }}
+                                />
+                                <Button
+                                    type="submit"
+                                    variant="contained"
+                                    disabled={checkingHeroAccount}
+                                    endIcon={
+                                        checkingHeroAccount ? undefined : <ArrowForwardRoundedIcon />
+                                    }
+                                    sx={{
+                                        px: 2.5,
+                                        py: 1.25,
+                                        borderRadius: 2.25,
+                                        textTransform: 'none',
+                                        fontWeight: 800,
+                                        fontSize: '0.9rem',
+                                        bgcolor: ACCENT_ORANGE,
+                                        flexShrink: 0,
+                                        '&:hover': { bgcolor: '#c2410c' },
+                                    }}
+                                >
+                                    {checkingHeroAccount ? (
+                                        <CircularProgress size={18} sx={{ color: '#ffffff' }} />
+                                    ) : isLoggedIn ? (
+                                        'Dashboard'
+                                    ) : (
+                                        'Analyze Free'
+                                    )}
+                                </Button>
+                            </Paper>
+
+                            {heroAccountError && (
+                                <Typography
+                                    variant="caption"
+                                    sx={{
+                                        display: 'block',
+                                        mt: -1.5,
+                                        mb: 2,
+                                        color: '#fca5a5',
+                                        fontWeight: 700,
+                                    }}
+                                >
+                                    {heroAccountError}
+                                </Typography>
+                            )}
+
+                            {/* Trust Strip */}
+                            <Stack
+                                direction="row"
+                                spacing={2.5}
+                                flexWrap="wrap"
+                                useFlexGap
+                                sx={{ color: alpha('#ffffff', 0.8) }}
+                            >
+                                {[
+                                    'Free Starter lessons in every opening',
+                                    'No credit card required',
+                                    'All-Access Pro from $5.99/mo',
+                                ].map((item) => (
+                                    <Stack key={item} direction="row" spacing={0.75} alignItems="center">
+                                        <CheckRoundedIcon sx={{ fontSize: 16, color: '#34d399' }} />
+                                        <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.78rem' }}>
+                                            {item}
+                                        </Typography>
+                                    </Stack>
+                                ))}
+                            </Stack>
+                        </Box>
+
+                        {/* RIGHT: LIVE INTERACTIVE TRY-IT-NOW CHESSBOARD CARD */}
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                p: { xs: 2, sm: 2.5 },
+                                borderRadius: 3.5,
+                                bgcolor: '#ffffff',
+                                color: '#0f172a',
+                                boxShadow: '0 24px 60px -16px rgba(0, 0, 0, 0.45)',
+                            }}
+                        >
+                            <Stack
+                                direction="row"
+                                alignItems="center"
+                                justifyContent="space-between"
+                                spacing={1}
+                                mb={1.5}
+                            >
+                                <Box>
+                                    <Stack direction="row" spacing={0.75} alignItems="center" mb={0.25}>
+                                        <Chip
+                                            size="small"
+                                            label="TRY IT LIVE"
+                                            sx={{
+                                                height: 20,
+                                                fontSize: '0.64rem',
+                                                fontWeight: 900,
+                                                bgcolor: '#fff7ed',
+                                                color: ACCENT_ORANGE,
+                                            }}
+                                        />
+                                        <Typography
+                                            variant="caption"
+                                            sx={{ fontWeight: 800, color: BRAND_BLUE }}
+                                        >
+                                            Elo {activeDemo.rating}
+                                        </Typography>
+                                    </Stack>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                        {activeDemo.title}
+                                    </Typography>
+                                </Box>
+
+                                <Stack direction="row" spacing={0.5}>
+                                    <Button
+                                        size="small"
+                                        variant="outlined"
+                                        disabled={solved}
+                                        onClick={() => setShowHint((h) => !h)}
+                                        startIcon={<LightbulbOutlinedIcon sx={{ fontSize: 15 }} />}
+                                        sx={{
+                                            minWidth: 0,
+                                            px: 1.25,
+                                            borderRadius: 1.75,
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            fontSize: '0.75rem',
+                                            borderColor: '#cbd5e1',
+                                            color: '#334155',
+                                        }}
+                                    >
+                                        Hint
+                                    </Button>
+                                    <Button
+                                        size="small"
+                                        variant="outlined"
+                                        onClick={() => loadHeroPuzzle(demoIdx)}
+                                        sx={{
+                                            minWidth: 34,
+                                            px: 0.75,
+                                            borderRadius: 1.75,
+                                            borderColor: '#cbd5e1',
+                                            color: '#475569',
+                                        }}
+                                        aria-label="Reset demo puzzle"
+                                    >
+                                        <RestartAltRoundedIcon sx={{ fontSize: 16 }} />
+                                    </Button>
+                                </Stack>
+                            </Stack>
+
+                            {/* Sharp Square Interactive Chessboard */}
+                            <ChessBoard
+                                position={pos}
+                                orientation="w"
+                                interactive={!solved}
+                                boardTheme="walnut"
+                                lastMove={lastMove}
+                                hintArrow={hintArrow}
+                                feedback={feedback}
+                                onMove={handleHeroMove}
+                            />
+
+                            {/* Compact Mule Mentor Feedback Footer */}
+                            <Box
+                                sx={{
+                                    mt: 1.5,
+                                    p: 1.35,
+                                    borderRadius: 2.25,
+                                    bgcolor: solved
+                                        ? '#ecfdf5'
+                                        : feedback === 'wrong'
+                                          ? '#fff7ed'
+                                          : showHint
+                                            ? '#fefce8'
+                                            : '#f8fafc',
+                                    border: '1px solid',
+                                    borderColor: solved
+                                        ? '#a7f3d0'
+                                        : feedback === 'wrong'
+                                          ? '#fed7aa'
+                                          : showHint
+                                            ? '#fde68a'
+                                            : '#e5e9f0',
+                                }}
+                            >
+                                <Stack direction="row" spacing={1.25} alignItems="center">
+                                    <MuleMentorMascot variant="avatar" width={48} height={64} />
+                                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                                        <Typography
+                                            variant="caption"
+                                            sx={{
+                                                display: 'block',
+                                                fontWeight: 700,
+                                                color: solved ? '#047857' : '#334155',
+                                                lineHeight: 1.45,
+                                            }}
+                                        >
+                                            {solved
+                                                ? activeDemo.explanation
+                                                : feedback === 'wrong'
+                                                  ? 'Not quite! Look for a forcing check — or press Hint.'
+                                                  : showHint
+                                                    ? activeDemo.hint
+                                                    : activeDemo.subtitle}
+                                        </Typography>
+                                    </Box>
+                                    {solved && (
+                                        <Button
+                                            size="small"
+                                            variant="contained"
+                                            onClick={() => loadHeroPuzzle(demoIdx + 1)}
+                                            sx={{
+                                                px: 1.5,
+                                                borderRadius: 1.75,
+                                                textTransform: 'none',
+                                                fontWeight: 800,
+                                                fontSize: '0.74rem',
+                                                bgcolor: SUCCESS_GREEN,
+                                                flexShrink: 0,
+                                                '&:hover': { bgcolor: '#047857' },
+                                            }}
+                                        >
+                                            Next →
+                                        </Button>
+                                    )}
+                                </Stack>
+                            </Box>
+                        </Paper>
+                    </Box>
+                </Container>
+            </Box>
+
+            {/* =======================================================
+                3. MULE CHESS MENTOR SHOWCASE BAND
+               ======================================================= */}
+            <Box id="mentor" sx={{ py: { xs: 7, md: 10 }, bgcolor: '#ffffff', borderBottom: '1px solid #e5e9f0' }}>
+                <Container maxWidth="lg">
+                    <Box sx={{ textAlign: 'center', maxWidth: 660, mx: 'auto', mb: 5 }}>
+                        <Typography
+                            variant="caption"
+                            sx={{
+                                fontWeight: 800,
+                                letterSpacing: '0.09em',
+                                textTransform: 'uppercase',
+                                color: BRAND_BLUE,
+                            }}
+                        >
+                            Personal Game Diagnostics
+                        </Typography>
+                        <Typography
+                            variant="h3"
+                            sx={{
+                                fontWeight: 900,
+                                letterSpacing: '-0.025em',
+                                color: '#0f172a',
+                                mt: 0.75,
+                                mb: 1.25,
+                                fontSize: { xs: '1.85rem', md: '2.4rem' },
+                            }}
+                        >
+                            Meet your Mule Chess Mentor
+                        </Typography>
+                        <Typography variant="body1" sx={{ color: '#64748b', lineHeight: 1.65 }}>
+                            Instead of drowning you in raw engine lines, your mentor scans your recent
+                            Chess.com games, points straight to your biggest rating leaks, and tells you
+                            exactly what to train next.
+                        </Typography>
+                    </Box>
+
+                    {/* Live Interactive Mentor Card Preview */}
+                    <Paper
+                        elevation={0}
+                        sx={{
+                            maxWidth: 920,
+                            mx: 'auto',
+                            borderRadius: 4,
+                            overflow: 'hidden',
+                            background: `linear-gradient(135deg, ${DEEP_NAVY} 0%, ${BRAND_BLUE} 100%)`,
+                            p: { xs: 2.5, sm: 3.5 },
+                            color: '#ffffff',
+                            boxShadow: '0 20px 50px -20px rgba(15, 23, 42, 0.35)',
+                        }}
+                    >
+                        <Box
+                            sx={{
+                                display: 'grid',
+                                gridTemplateColumns: { xs: '1fr', sm: '170px minmax(0, 1fr)' },
+                                gap: { xs: 2.5, sm: 3.5 },
+                                alignItems: 'center',
+                            }}
+                        >
+                            <Stack alignItems="center" spacing={0.75}>
+                                <MuleMentorMascot
+                                    variant="full"
+                                    facing="right"
+                                    pointStep={mentorIdx}
+                                    greetKey={activeMentor.id}
+                                    width={{ xs: 136, sm: 168 }}
+                                    height={{ xs: 178, sm: 218 }}
+                                />
+                                <Chip
+                                    size="small"
+                                    label="Mule Chess Mentor"
+                                    sx={{
+                                        height: 22,
+                                        fontSize: '0.68rem',
+                                        fontWeight: 800,
+                                        bgcolor: alpha('#ffffff', 0.16),
+                                        color: '#fef3c7',
+                                        border: `1px solid ${alpha('#fbbf24', 0.35)}`,
+                                    }}
+                                />
+                            </Stack>
+
+                            <Paper
+                                key={activeMentor.id}
+                                elevation={0}
+                                sx={{
+                                    p: { xs: 2.25, sm: 2.75 },
+                                    borderRadius: 3,
+                                    bgcolor: '#ffffff',
+                                    color: '#0f172a',
+                                    animation: `${fadeUp} 240ms ease`,
+                                }}
+                            >
+                                <Stack
+                                    direction="row"
+                                    alignItems="center"
+                                    justifyContent="space-between"
+                                    spacing={1}
+                                    flexWrap="wrap"
+                                    useFlexGap
+                                    mb={0.75}
+                                >
+                                    <Typography variant="caption" sx={{ fontWeight: 800, color: BRAND_BLUE }}>
+                                        Here’s what I spotted in your last 60 Chess.com games:
+                                    </Typography>
+                                    <Chip
+                                        size="small"
+                                        label={activeMentor.badge}
+                                        sx={{
+                                            height: 22,
+                                            fontSize: '0.68rem',
+                                            fontWeight: 800,
+                                            bgcolor: '#fef2f2',
+                                            color: LOSS_RED,
+                                            border: '1px solid #fecaca',
+                                        }}
+                                    />
+                                </Stack>
+
+                                <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.6 }}>
+                                    {activeMentor.title}
+                                </Typography>
+                                <Typography variant="body2" sx={{ color: '#475569', mb: 1.5, lineHeight: 1.55 }}>
+                                    &ldquo;{activeMentor.quote}&rdquo;
+                                </Typography>
+
+                                <Box
+                                    sx={{
+                                        p: 1.5,
+                                        borderRadius: 2,
+                                        bgcolor: '#f8fafc',
+                                        border: '1px solid #e5e9f0',
+                                        mb: 1.75,
+                                    }}
+                                >
+                                    <Typography
+                                        variant="caption"
+                                        sx={{
+                                            fontWeight: 800,
+                                            color: '#334155',
+                                            textTransform: 'uppercase',
+                                            letterSpacing: '0.06em',
+                                            display: 'block',
+                                            mb: 0.75,
+                                        }}
+                                    >
+                                        What You Should Do
+                                    </Typography>
+                                    <Stack spacing={0.65}>
+                                        {activeMentor.steps.map((s) => (
+                                            <Stack key={s} direction="row" spacing={0.85} alignItems="flex-start">
+                                                <CheckCircleRoundedIcon
+                                                    sx={{ fontSize: 16, color: SUCCESS_GREEN, mt: '2px', flexShrink: 0 }}
+                                                />
+                                                <Typography variant="caption" sx={{ color: '#334155', fontWeight: 500 }}>
+                                                    {s}
+                                                </Typography>
+                                            </Stack>
+                                        ))}
+                                    </Stack>
+                                </Box>
+
+                                <Button
+                                    size="small"
+                                    variant="contained"
+                                    endIcon={<ArrowForwardRoundedIcon sx={{ fontSize: 16 }} />}
+                                    onClick={() => router.push(isLoggedIn ? '/dashboard' : '/sign-up')}
+                                    sx={{
+                                        px: 2.25,
+                                        py: 0.85,
+                                        borderRadius: 2,
+                                        textTransform: 'none',
+                                        fontWeight: 800,
+                                        bgcolor: ACCENT_ORANGE,
+                                        '&:hover': { bgcolor: '#c2410c' },
+                                    }}
+                                >
+                                    {activeMentor.cta}
+                                </Button>
+                            </Paper>
+                        </Box>
+
+                        {/* Interactive Switcher Pills */}
+                        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 2.5 }}>
+                            {MENTOR_PREVIEW_INSIGHTS.map((item, idx) => {
+                                const active = idx === mentorIdx;
+                                return (
+                                    <Box
+                                        key={item.id}
+                                        component="button"
+                                        type="button"
+                                        onClick={() => setMentorIdx(idx)}
+                                        sx={{
+                                            px: 1.5,
+                                            py: 0.65,
+                                            borderRadius: 2,
+                                            border: '1px solid',
+                                            borderColor: active ? '#fbbf24' : alpha('#ffffff', 0.2),
+                                            bgcolor: active ? alpha('#ffffff', 0.18) : alpha('#ffffff', 0.08),
+                                            color: '#ffffff',
+                                            fontWeight: active ? 800 : 600,
+                                            fontSize: '0.76rem',
+                                            cursor: 'pointer',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: 0.75,
+                                        }}
+                                    >
+                                        <Box
+                                            component="span"
+                                            sx={{
+                                                width: 18,
+                                                height: 18,
+                                                borderRadius: '50%',
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                fontSize: '0.68rem',
+                                                fontWeight: 800,
+                                                bgcolor: active ? '#fbbf24' : alpha('#ffffff', 0.18),
+                                                color: active ? '#0f172a' : '#ffffff',
+                                            }}
+                                        >
+                                            {idx + 1}
+                                        </Box>
+                                        <span>{item.title}</span>
+                                    </Box>
+                                );
+                            })}
+                        </Stack>
+                    </Paper>
+                </Container>
+            </Box>
+
+            {/* =======================================================
+                4. COMPLETE TRAINING SUITE (6-CARD GRID)
+               ======================================================= */}
+            <Box id="features" sx={{ py: { xs: 7, md: 10 } }}>
+                <Container maxWidth="lg">
+                    <Box sx={{ textAlign: 'center', maxWidth: 660, mx: 'auto', mb: 5.5 }}>
+                        <Typography
+                            variant="caption"
+                            sx={{
+                                fontWeight: 800,
+                                letterSpacing: '0.09em',
+                                textTransform: 'uppercase',
+                                color: BRAND_BLUE,
+                            }}
+                        >
+                            Complete Chess Ecosystem
+                        </Typography>
+                        <Typography
+                            variant="h3"
+                            sx={{
+                                fontWeight: 900,
+                                letterSpacing: '-0.025em',
+                                color: '#0f172a',
+                                mt: 0.75,
+                                mb: 1.25,
+                                fontSize: { xs: '1.85rem', md: '2.4rem' },
+                            }}
+                        >
+                            Train every phase of the game
+                        </Typography>
+                        <Typography variant="body1" sx={{ color: '#64748b', lineHeight: 1.65 }}>
+                            From move 1 to checkmate, Mule Chess turns your real games into structured,
+                            bite-sized board drills.
+                        </Typography>
+                    </Box>
+
+                    <Box
+                        sx={{
+                            display: 'grid',
+                            gridTemplateColumns: {
+                                xs: '1fr',
+                                sm: 'repeat(2, minmax(0, 1fr))',
+                                md: 'repeat(3, minmax(0, 1fr))',
+                            },
+                            gap: 2.5,
+                        }}
+                    >
+                        {FEATURE_CARDS.map((card) => (
+                            <Paper
+                                key={card.title}
+                                elevation={0}
+                                sx={{
+                                    p: 2.5,
+                                    borderRadius: 3.5,
+                                    bgcolor: '#ffffff',
+                                    border: '1px solid #e5e9f0',
+                                    boxShadow: '0 6px 24px -10px rgba(15, 23, 42, 0.06)',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    justifyContent: 'space-between',
+                                    gap: 2,
+                                    transition: 'transform 180ms ease, border-color 180ms ease',
+                                    '&:hover': {
+                                        transform: 'translateY(-4px)',
+                                        borderColor: alpha(BRAND_BLUE, 0.35),
+                                    },
+                                }}
+                            >
+                                <Box>
+                                    <Stack
+                                        direction="row"
+                                        alignItems="center"
+                                        justifyContent="space-between"
+                                        mb={1.5}
+                                    >
+                                        <Box
+                                            sx={{
+                                                width: 42,
+                                                height: 42,
+                                                borderRadius: 2.25,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                bgcolor: alpha(card.accent, 0.1),
+                                                color: card.accent,
+                                            }}
+                                        >
+                                            {card.icon}
+                                        </Box>
+                                        <Chip
+                                            size="small"
+                                            label={card.tag}
+                                            sx={{
+                                                height: 22,
+                                                fontSize: '0.68rem',
+                                                fontWeight: 800,
+                                                bgcolor: '#f1f5f9',
+                                                color: '#334155',
+                                            }}
+                                        />
+                                    </Stack>
+
+                                    <Typography
+                                        variant="subtitle1"
+                                        sx={{ fontWeight: 800, color: '#0f172a', mb: 0.75 }}
+                                    >
+                                        {card.title}
+                                    </Typography>
+                                    <Typography variant="body2" sx={{ color: '#64748b', lineHeight: 1.6 }}>
+                                        {card.description}
+                                    </Typography>
+                                </Box>
+
+                                <Box sx={{ maxWidth: 180, mx: 'auto', width: '100%' }}>
+                                    <MiniChessBoard
+                                        fen={card.fen}
+                                        orientation="w"
+                                        boardTheme="walnut"
+                                        size="100%"
+                                        borderRadius={0}
+                                    />
+                                </Box>
+                            </Paper>
+                        ))}
+                    </Box>
+                </Container>
+            </Box>
+
+            {/* =======================================================
+                5. 10-TIER MASTERY ROADMAP STRIP
+               ======================================================= */}
+            <Box id="tiers" sx={{ py: { xs: 6, md: 8 }, bgcolor: '#ffffff', borderY: '1px solid #e5e9f0' }}>
+                <Container maxWidth="lg">
+                    <Stack
+                        direction={{ xs: 'column', md: 'row' }}
+                        alignItems={{ xs: 'flex-start', md: 'flex-end' }}
+                        justifyContent="space-between"
+                        spacing={2}
+                        mb={3.5}
+                    >
+                        <Box>
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    fontWeight: 800,
+                                    letterSpacing: '0.09em',
+                                    textTransform: 'uppercase',
+                                    color: ACCENT_ORANGE,
+                                }}
+                            >
+                                Structured Progression
+                            </Typography>
+                            <Typography
+                                variant="h4"
+                                sx={{ fontWeight: 900, color: '#0f172a', mt: 0.5, letterSpacing: '-0.02em' }}
+                            >
+                                Climb from Starter to Legend in every course
+                            </Typography>
+                        </Box>
+                        <Typography variant="body2" sx={{ color: '#64748b', maxWidth: 420 }}>
+                            Starter lessons are always free in every Opening, Middlegame, and Endgame
+                            course. Unlock Beginner through Legend with All-Access Pro.
+                        </Typography>
+                    </Stack>
+
+                    <Box
+                        sx={{
+                            display: 'grid',
+                            gridTemplateColumns: {
+                                xs: 'repeat(2, minmax(0, 1fr))',
+                                sm: 'repeat(5, minmax(0, 1fr))',
+                            },
+                            gap: 1.5,
+                        }}
+                    >
+                        {OPENING_TIERS.map((tier, idx) => (
+                            <Paper
+                                key={tier.id}
+                                elevation={0}
+                                sx={{
+                                    p: 1.75,
+                                    borderRadius: 2.75,
+                                    bgcolor: !tier.isPro ? '#fff7ed' : '#f8fafc',
+                                    border: '1px solid',
+                                    borderColor: !tier.isPro ? '#fed7aa' : '#e5e9f0',
+                                }}
+                            >
+                                <Stack direction="row" alignItems="center" justifyContent="space-between" mb={0.5}>
+                                    <Typography
+                                        variant="caption"
+                                        sx={{ fontWeight: 900, color: tier.accent, fontSize: '0.72rem' }}
+                                    >
+                                        TIER {idx + 1}
+                                    </Typography>
+                                    <Chip
+                                        size="small"
+                                        label={tier.isPro ? 'PRO' : 'FREE'}
+                                        sx={{
+                                            height: 18,
+                                            fontSize: '0.6rem',
+                                            fontWeight: 900,
+                                            bgcolor: tier.isPro ? '#ffffff' : SUCCESS_GREEN,
+                                            color: tier.isPro ? '#64748b' : '#ffffff',
+                                            border: tier.isPro ? '1px solid #e2e8f0' : 'none',
+                                        }}
+                                    />
+                                </Stack>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                    {tier.name}
+                                </Typography>
+                                <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                                    {tier.tagline}
+                                </Typography>
+                            </Paper>
+                        ))}
+                    </Box>
+                </Container>
+            </Box>
+
+            {/* =======================================================
+                6. SIMPLE TRANSPARENT PRICING (Free vs All-Access Pro)
+               ======================================================= */}
+            <Box id="pricing" sx={{ py: { xs: 7, md: 10 } }}>
+                <Container maxWidth="md">
+                    <Box sx={{ textAlign: 'center', mb: 4 }}>
+                        <Typography
+                            variant="caption"
+                            sx={{
+                                fontWeight: 800,
+                                letterSpacing: '0.09em',
+                                textTransform: 'uppercase',
+                                color: BRAND_BLUE,
+                            }}
+                        >
+                            Simple Pricing
+                        </Typography>
+                        <Typography
+                            variant="h3"
+                            sx={{
+                                fontWeight: 900,
+                                letterSpacing: '-0.025em',
+                                color: '#0f172a',
+                                mt: 0.75,
+                                mb: 1.5,
+                                fontSize: { xs: '1.85rem', md: '2.4rem' },
+                            }}
+                        >
+                            Start free. Unlock everything with Pro.
+                        </Typography>
+
+                        {/* Monthly / Annual Billing Toggle */}
+                        <Stack
+                            direction="row"
+                            spacing={0.5}
+                            sx={{
+                                display: 'inline-flex',
+                                p: 0.5,
+                                borderRadius: 2.5,
+                                bgcolor: '#ffffff',
+                                border: '1px solid #e2e8f0',
+                            }}
+                        >
+                            {(
+                                [
+                                    { id: 'monthly', label: 'Monthly' },
+                                    { id: 'annual', label: 'Annual · Save 25%' },
+                                ] as const
+                            ).map((opt) => {
+                                const active = billing === opt.id;
+                                return (
+                                    <Box
+                                        key={opt.id}
+                                        component="button"
+                                        type="button"
+                                        onClick={() => setBilling(opt.id)}
+                                        sx={{
+                                            px: 2,
+                                            py: 0.8,
+                                            borderRadius: 2,
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                            bgcolor: active ? BRAND_BLUE : 'transparent',
+                                            color: active ? '#ffffff' : '#475569',
+                                            fontWeight: 800,
+                                            fontSize: '0.82rem',
+                                            transition: 'all 140ms ease',
+                                        }}
+                                    >
+                                        {opt.label}
+                                    </Box>
+                                );
+                            })}
+                        </Stack>
+                    </Box>
+
+                    <Box
+                        sx={{
+                            display: 'grid',
+                            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+                            gap: 3,
+                            alignItems: 'stretch',
+                        }}
+                    >
+                        {/* Free Plan */}
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                p: 3.5,
+                                borderRadius: 3.5,
+                                bgcolor: '#ffffff',
+                                border: '1px solid #e5e9f0',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                justifyContent: 'space-between',
+                            }}
+                        >
+                            <Box>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                    Free Starter
+                                </Typography>
+                                <Stack direction="row" alignItems="baseline" spacing={0.75} my={1.5}>
+                                    <Typography variant="h3" sx={{ fontWeight: 900, color: '#0f172a' }}>
+                                        $0
+                                    </Typography>
+                                    <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
+                                        / forever
+                                    </Typography>
+                                </Stack>
+                                <Typography variant="body2" sx={{ color: '#64748b', mb: 2.5 }}>
+                                    Everything you need to connect Chess.com and start improving today.
+                                </Typography>
+
+                                <Stack spacing={1.25} mb={3}>
+                                    {[
+                                        'Chess.com game sync & Dashboard',
+                                        'Mule Chess Mentor weakness diagnostics',
+                                        'Free Starter lessons in every Opening, Middlegame & Endgame',
+                                        'Full Learn Chess Basics & Practice (85 stages)',
+                                        '10 rated puzzles/day + Daily Puzzle',
+                                    ].map((f) => (
+                                        <Stack key={f} direction="row" spacing={1} alignItems="flex-start">
+                                            <CheckCircleRoundedIcon
+                                                sx={{ fontSize: 18, color: SUCCESS_GREEN, mt: '2px', flexShrink: 0 }}
+                                            />
+                                            <Typography variant="body2" sx={{ color: '#334155', fontWeight: 500 }}>
+                                                {f}
+                                            </Typography>
+                                        </Stack>
+                                    ))}
+                                </Stack>
+                            </Box>
+
+                            <Button
+                                fullWidth
+                                size="large"
+                                variant="outlined"
+                                onClick={() => router.push(isLoggedIn ? '/dashboard' : '/sign-up')}
+                                sx={{
+                                    py: 1.25,
+                                    borderRadius: 2.25,
+                                    textTransform: 'none',
+                                    fontWeight: 800,
+                                    borderColor: '#cbd5e1',
+                                    color: '#0f172a',
+                                    '&:hover': { borderColor: BRAND_BLUE, bgcolor: alpha(BRAND_BLUE, 0.04) },
+                                }}
+                            >
+                                {isLoggedIn ? 'Go to Dashboard' : 'Get Started Free'}
+                            </Button>
+                        </Paper>
+
+                        {/* All-Access Pro Plan */}
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                p: 3.5,
+                                borderRadius: 3.5,
+                                bgcolor: '#ffffff',
+                                border: `2px solid ${BRAND_BLUE}`,
+                                boxShadow: `0 18px 40px -18px ${alpha(BRAND_BLUE, 0.35)}`,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                justifyContent: 'space-between',
+                            }}
+                        >
+                            <Box>
+                                <Stack direction="row" alignItems="center" justifyContent="space-between">
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: BRAND_BLUE }}>
+                                        Mule Chess Pro
+                                    </Typography>
+                                    <Chip
+                                        size="small"
+                                        label={billing === 'annual' ? 'SAVE 25%' : 'ALL-ACCESS'}
+                                        sx={{
+                                            height: 22,
+                                            fontWeight: 900,
+                                            fontSize: '0.66rem',
+                                            bgcolor: '#fff7ed',
+                                            color: ACCENT_ORANGE,
+                                        }}
+                                    />
+                                </Stack>
+
+                                <Stack direction="row" alignItems="baseline" spacing={0.75} my={1.5}>
+                                    <Typography variant="h3" sx={{ fontWeight: 900, color: '#0f172a' }}>
+                                        {billing === 'annual' ? '$5.99' : '$7.99'}
+                                    </Typography>
+                                    <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
+                                        / month
+                                    </Typography>
+                                </Stack>
+                                <Typography variant="body2" sx={{ color: '#64748b', mb: 2.5 }}>
+                                    {billing === 'annual'
+                                        ? 'Billed $71.88 yearly (save $24/yr). Everything in Mule Chess unlocked.'
+                                        : 'Billed monthly. Cancel anytime. Everything in Mule Chess unlocked.'}
+                                </Typography>
+
+                                <Stack spacing={1.25} mb={3}>
+                                    {[
+                                        'Everything in the app is 100% unlocked — zero extra fees',
+                                        'All 10 mastery tiers (Starter → Legend) in Openings, Middlegame & Endgame',
+                                        'Personalized lessons built directly from your Chess.com losses',
+                                        'Unlimited Rated Puzzles + Hard (1600+) tactical bank',
+                                        'Full variation breakdown & deep weak-line recovery drills',
+                                    ].map((f) => (
+                                        <Stack key={f} direction="row" spacing={1} alignItems="flex-start">
+                                            <CheckCircleRoundedIcon
+                                                sx={{ fontSize: 18, color: BRAND_BLUE, mt: '2px', flexShrink: 0 }}
+                                            />
+                                            <Typography variant="body2" sx={{ color: '#0f172a', fontWeight: 600 }}>
+                                                {f}
+                                            </Typography>
+                                        </Stack>
+                                    ))}
+                                </Stack>
+                            </Box>
+
+                            <Button
+                                fullWidth
+                                size="large"
+                                variant="contained"
+                                endIcon={<ArrowForwardRoundedIcon />}
+                                onClick={() => router.push(isLoggedIn ? '/account/profile' : '/sign-up')}
+                                sx={{
+                                    py: 1.25,
+                                    borderRadius: 2.25,
+                                    textTransform: 'none',
+                                    fontWeight: 800,
+                                    bgcolor: ACCENT_ORANGE,
+                                    boxShadow: `0 10px 24px -8px ${alpha(ACCENT_ORANGE, 0.55)}`,
+                                    '&:hover': { bgcolor: '#c2410c' },
+                                }}
+                            >
+                                {isLoggedIn ? 'Manage Pro in Profile' : 'Start Free & Upgrade Anytime'}
+                            </Button>
+                        </Paper>
+                    </Box>
+                </Container>
+            </Box>
+
+            {/* =======================================================
+                7. FINAL CTA BANNER + FOOTER
+               ======================================================= */}
+            <Container maxWidth="lg" sx={{ pb: 8 }}>
+                <Paper
+                    elevation={0}
+                    sx={{
+                        p: { xs: 3.5, md: 5 },
+                        borderRadius: 4,
+                        background: `linear-gradient(135deg, ${DEEP_NAVY} 0%, ${BRAND_BLUE} 100%)`,
+                        color: '#ffffff',
+                        textAlign: 'center',
+                    }}
+                >
+                    <Typography
+                        variant="h3"
+                        sx={{
+                            fontWeight: 900,
+                            letterSpacing: '-0.025em',
+                            mb: 1.25,
+                            fontSize: { xs: '1.75rem', md: '2.35rem' },
+                        }}
+                    >
+                        Ready to plug your biggest chess leaks?
+                    </Typography>
+                    <Typography
+                        variant="body1"
+                        sx={{ color: alpha('#ffffff', 0.82), maxWidth: 520, mx: 'auto', mb: 3 }}
+                    >
+                        Sync your Chess.com profile in 10 seconds and let Mule Chess build your personal
+                        training roadmap.
+                    </Typography>
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} justifyContent="center">
+                        <Button
+                            size="large"
+                            variant="contained"
+                            endIcon={<ArrowForwardRoundedIcon />}
+                            onClick={() => router.push(isLoggedIn ? '/dashboard' : '/sign-up')}
+                            sx={{
+                                px: 3.5,
+                                py: 1.3,
+                                borderRadius: 2.5,
+                                textTransform: 'none',
+                                fontWeight: 800,
+                                bgcolor: ACCENT_ORANGE,
+                                '&:hover': { bgcolor: '#c2410c' },
+                            }}
+                        >
+                            {isLoggedIn ? 'Open Your Dashboard' : 'Create Free Account'}
+                        </Button>
+                        {!isLoggedIn && (
+                            <Button
+                                size="large"
+                                variant="outlined"
+                                onClick={() => router.push('/sign-in')}
+                                sx={{
+                                    px: 3,
+                                    py: 1.3,
+                                    borderRadius: 2.5,
+                                    textTransform: 'none',
+                                    fontWeight: 700,
+                                    borderColor: alpha('#ffffff', 0.35),
+                                    color: '#ffffff',
+                                    '&:hover': {
+                                        borderColor: '#ffffff',
+                                        bgcolor: alpha('#ffffff', 0.1),
+                                    },
+                                }}
+                            >
+                                Sign in
+                            </Button>
+                        )}
+                    </Stack>
+                </Paper>
+            </Container>
+
+            <Box component="footer" sx={{ borderTop: '1px solid #e5e9f0', bgcolor: '#ffffff', py: 3.5 }}>
+                <Container maxWidth="lg">
+                    <Stack
+                        direction={{ xs: 'column', sm: 'row' }}
+                        alignItems="center"
+                        justifyContent="space-between"
+                        spacing={2}
+                    >
+                        <Logo href="/" />
+                        <Stack direction="row" spacing={2.5} alignItems="center">
+                            <Link
+                                component={RouterLink}
+                                href="/privacy"
+                                underline="hover"
+                                sx={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b' }}
+                            >
+                                Privacy Policy
+                            </Link>
+                            <Link
+                                component={RouterLink}
+                                href="/terms"
+                                underline="hover"
+                                sx={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b' }}
+                            >
+                                Terms of Service
+                            </Link>
+                        </Stack>
+                        <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
+                            © {new Date().getFullYear()} Mule Chess · Built for ambitious chess players.
+                        </Typography>
+                    </Stack>
+                </Container>
+            </Box>
+        </Box>
+    );
+}

@@ -630,7 +630,7 @@ export function PhaseLessonView({
                                     }}
                                 >
                                     <Stack direction="row" spacing={1.5} alignItems="flex-start">
-                                        <MuleMentorMascot variant="avatar" width={48} height={48} />
+                                        <MuleMentorMascot variant="avatar" width={54} height={72} />
                                         <Box sx={{ flex: 1, minWidth: 0 }}>
                                             <Stack direction="row" alignItems="center" spacing={0.75} mb={0.5}>
                                                 {solved ? (

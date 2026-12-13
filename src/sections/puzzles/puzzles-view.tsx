@@ -1002,7 +1002,7 @@ export function PuzzlesView() {
                                         }}
                                     >
                                         <Stack direction="row" spacing={1.4} alignItems="flex-start">
-                                            <MuleMentorMascot variant="avatar" width={46} height={46} />
+                                            <MuleMentorMascot variant="avatar" width={54} height={72} />
                                             <Box sx={{ flex: 1, minWidth: 0 }}>
                                                 <Stack
                                                     direction="row"

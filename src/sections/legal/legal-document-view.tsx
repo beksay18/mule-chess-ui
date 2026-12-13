@@ -1,0 +1,453 @@
+import { useMemo } from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import Container from '@mui/material/Container';
+import Divider from '@mui/material/Divider';
+import Link from '@mui/material/Link';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import GavelRoundedIcon from '@mui/icons-material/GavelRounded';
+import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
+
+import { SessionStorage } from 'src/api';
+import { Logo } from 'src/components/logo';
+import { RouterLink } from 'src/routes/components';
+import { useRouter } from 'src/routes/hooks';
+
+const BRAND_BLUE = '#175195';
+const DEEP_NAVY = '#0b1e38';
+const MID_NAVY = '#102a4c';
+const EFFECTIVE_DATE = 'December 12, 2026';
+
+type LegalSection = {
+    id: string;
+    heading: string;
+    paragraphs: string[];
+    bullets?: string[];
+};
+
+const PRIVACY_SECTIONS: LegalSection[] = [
+    {
+        id: 'overview',
+        heading: '1. Overview',
+        paragraphs: [
+            'Mule Chess ("we", "our", or "us") respects your privacy and is committed to protecting the personal information you share when using our web application, training courses, tactical puzzles, and Chess.com game analytics.',
+            'This Privacy Policy explains what information we collect, how we use it, how we interact with third-party services such as Chess.com and Google Sign-In, and the choices available to you.',
+        ],
+    },
+    {
+        id: 'data-collected',
+        heading: '2. Information We Collect',
+        paragraphs: [
+            'We collect only the information needed to provide, personalize, and secure your Mule Chess training experience:',
+        ],
+        bullets: [
+            'Account Details: Your first name, last name, email address, phone number (if provided), and encrypted password hash when you create an account.',
+            'Google Sign-In Information: If you choose to sign in with Google, we receive your basic profile information (name and email address) via Google Identity Services to authenticate your account.',
+            'Chess.com Public Data: When you connect your Chess.com username, we fetch publicly available profile details, ratings, and archived PGN games from the Chess.com Public API (api.chess.com/pub) to generate your Dashboard, Opening/Middlegame/Endgame statistics, and Mule Chess Mentor recommendations.',
+            'Training Progress & Preferences: Completed lessons, Learn Chess stages and Mule Gems, Puzzle Elo rating, streaks, and preferred board theme stored in your account and browser localStorage.',
+            'Subscription Status: Your plan tier (Free Starter or Mule Chess Pro), billing interval (monthly or annual), and renewal timestamp.',
+        ],
+    },
+    {
+        id: 'how-we-use',
+        heading: '3. How We Use Your Information',
+        paragraphs: ['We use the information we collect strictly to operate and improve Mule Chess:'],
+        bullets: [
+            'Authenticate your account and protect access to your personal dashboard.',
+            'Analyze your public Chess.com games to identify weaker openings, middlegame themes, endgame conversions, and tactical patterns.',
+            'Generate personalized interactive lessons across our 10 mastery tiers (Starter through Legend).',
+            'Track your learning streaks, XP, Mule Gems, and Puzzle Rating across sessions.',
+            'Manage your Mule Chess Pro subscription status and respond to support inquiries.',
+        ],
+    },
+    {
+        id: 'third-parties',
+        heading: '4. Third-Party Services',
+        paragraphs: [
+            'Mule Chess integrates with the Chess.com Public API solely to retrieve publicly accessible game archives and player statistics for the username you enter. We never ask for or access your Chess.com password.',
+            'If you use Google Sign-In, authentication is processed directly by Google under Google’s Privacy Policy. We do not sell, rent, or trade your personal information to third-party advertisers or data brokers.',
+        ],
+    },
+    {
+        id: 'storage-security',
+        heading: '5. Storage, Cookies & Security',
+        paragraphs: [
+            'We use browser sessionStorage for authentication tokens and localStorage to persist non-sensitive UI preferences (such as board theme, lesson progress, and puzzle rating) for a fast experience. Passwords are stored using one-way cryptographic hashing and never in plaintext.',
+            'While no online service can guarantee 100% security, we apply industry-standard access controls, HTTPS encryption in transit, and strict server-side authorization checks.',
+        ],
+    },
+    {
+        id: 'your-rights',
+        heading: '6. Your Choices & Rights',
+        paragraphs: [
+            'You remain in control of your data at all times. You may update your personal profile, change your connected Chess.com username, reset lesson progress, or cancel a Pro subscription directly from your Profile page.',
+            'To request a copy of your account data or permanent deletion of your account and associated records, contact us at support@mulechess.com.',
+        ],
+    },
+    {
+        id: 'updates',
+        heading: '7. Updates to This Policy',
+        paragraphs: [
+            'We may update this Privacy Policy periodically to reflect new features or legal requirements. Any updates will be posted on this page with a revised Effective Date.',
+        ],
+    },
+];
+
+const TERMS_SECTIONS: LegalSection[] = [
+    {
+        id: 'acceptance',
+        heading: '1. Acceptance of Terms',
+        paragraphs: [
+            'By accessing or using Mule Chess (the "Service"), you agree to be bound by these Terms of Service ("Terms") and our Privacy Policy. If you do not agree to these Terms, please do not use the Service.',
+        ],
+    },
+    {
+        id: 'accounts',
+        heading: '2. Accounts & Eligibility',
+        paragraphs: [
+            'To access personalized training, Chess.com game analytics, and saved progress, you must register an account with accurate information and keep your login credentials secure. You are responsible for all activity occurring under your account.',
+            'You must connect a valid Chess.com username that belongs to you or that you are authorized to analyze via Chess.com’s public data endpoints.',
+        ],
+    },
+    {
+        id: 'subscriptions',
+        heading: '3. Free Plan & Mule Chess Pro Subscriptions',
+        paragraphs: [
+            'Mule Chess offers a Free Starter plan (including Chess.com sync, Mule Chess Mentor diagnostics, Starter lessons in every Opening, Middlegame, and Endgame course, Learn Chess Basics & Practice, and daily free rated puzzles) as well as an All-Access Pro subscription.',
+        ],
+        bullets: [
+            'Pro Pricing: Mule Chess Pro is available at $7.99 USD per month (billed monthly) or $71.88 USD per year ($5.99/month equivalent, saving 25% compared to monthly billing).',
+            'All-Access Scope: An active Pro plan unlocks every feature in Mule Chess, including all 10 mastery tiers (Starter through Legend), unlimited rated puzzles, Hard (1600+) tactics, and personalized loss-recovery drills with no hidden add-on fees.',
+            'Cancellation: You may cancel your Pro subscription at any time from your Profile page. When you cancel, you retain Pro access through the end of your current billing period and will not be billed again.',
+        ],
+    },
+    {
+        id: 'acceptable-use',
+        heading: '4. Acceptable Use',
+        paragraphs: [
+            'You agree to use Mule Chess fairly and lawfully. You may not:',
+        ],
+        bullets: [
+            'Attempt to bypass access controls, rate limits, subscription gates, or security protections.',
+            'Scrape, redistribute, or commercially resell Mule Chess lessons, puzzle sets, mascot artwork, or branding without written permission.',
+            'Use automated bots or abusive requests that overload Mule Chess servers or the Chess.com Public API.',
+            'Impersonate another person or provide false account registration information.',
+        ],
+    },
+    {
+        id: 'intellectual-property',
+        heading: '5. Intellectual Property & Trademarks',
+        paragraphs: [
+            'All Mule Chess software, curriculum design, original illustrations (including the Mule Chess logo and Mule Chess Mentor mascot), and UI components are the property of Mule Chess and protected by applicable intellectual property laws.',
+            'Mule Chess is an independent chess training platform and is not affiliated with, endorsed by, or officially connected to Chess.com. Chess.com and its trademarks belong to their respective owners.',
+        ],
+    },
+    {
+        id: 'disclaimers',
+        heading: '6. Disclaimers & Limitation of Liability',
+        paragraphs: [
+            'Mule Chess is provided on an "as is" and "as available" basis. Because game analytics depend on third-party public APIs (including Chess.com), temporary outages or delays may occur outside our control.',
+            'To the fullest extent permitted by law, Mule Chess shall not be liable for any indirect, incidental, special, or consequential damages arising from your use of the Service.',
+        ],
+    },
+    {
+        id: 'contact',
+        heading: '7. Changes & Contact',
+        paragraphs: [
+            'We may revise these Terms from time to time. Continued use of Mule Chess after updated Terms take effect constitutes acceptance of the changes.',
+            'Questions about these Terms? Reach our team anytime at support@mulechess.com.',
+        ],
+    },
+];
+
+type LegalDocumentViewProps = {
+    kind: 'privacy' | 'terms';
+};
+
+export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
+    const router = useRouter();
+    const isLoggedIn = useMemo(() => {
+        const token = SessionStorage.getJSONValue('access-token');
+        return Boolean(token?.['access-token']);
+    }, []);
+
+    const isPrivacy = kind === 'privacy';
+    const title = isPrivacy ? 'Privacy Policy' : 'Terms of Service';
+    const subtitle = isPrivacy
+        ? 'How Mule Chess collects, uses, and protects your account and Chess.com training data.'
+        : 'The rules, subscription terms, and fair-use guidelines for using Mule Chess.';
+    const sections = isPrivacy ? PRIVACY_SECTIONS : TERMS_SECTIONS;
+
+    return (
+        <Box sx={{ bgcolor: '#f8fafc', minHeight: '100vh', color: '#0f172a' }}>
+            {/* Sticky Top Navbar */}
+            <Box
+                component="header"
+                sx={{
+                    position: 'sticky',
+                    top: 0,
+                    zIndex: 1100,
+                    bgcolor: alpha('#ffffff', 0.92),
+                    backdropFilter: 'blur(12px)',
+                    borderBottom: '1px solid #e5e9f0',
+                }}
+            >
+                <Container maxWidth="lg">
+                    <Stack
+                        direction="row"
+                        alignItems="center"
+                        justifyContent="space-between"
+                        sx={{ height: 68 }}
+                    >
+                        <Logo href="/" />
+
+                        <Stack direction="row" spacing={1} alignItems="center">
+                            <Button
+                                size="small"
+                                startIcon={<ArrowBackRoundedIcon sx={{ fontSize: 16 }} />}
+                                onClick={() => router.push('/')}
+                                sx={{
+                                    px: 1.5,
+                                    borderRadius: 2,
+                                    textTransform: 'none',
+                                    fontWeight: 700,
+                                    color: '#475569',
+                                }}
+                            >
+                                Home
+                            </Button>
+                            <Button
+                                size="small"
+                                variant="contained"
+                                endIcon={<ArrowForwardRoundedIcon sx={{ fontSize: 16 }} />}
+                                onClick={() => router.push(isLoggedIn ? '/dashboard' : '/sign-up')}
+                                sx={{
+                                    px: 2,
+                                    py: 0.75,
+                                    borderRadius: 2,
+                                    textTransform: 'none',
+                                    fontWeight: 800,
+                                    bgcolor: BRAND_BLUE,
+                                    '&:hover': { bgcolor: '#124578' },
+                                }}
+                            >
+                                {isLoggedIn ? 'Dashboard' : 'Start Free'}
+                            </Button>
+                        </Stack>
+                    </Stack>
+                </Container>
+            </Box>
+
+            {/* Editorial Navy Hero Banner */}
+            <Box
+                sx={{
+                    background: `linear-gradient(135deg, ${DEEP_NAVY} 0%, ${MID_NAVY} 55%, ${BRAND_BLUE} 100%)`,
+                    color: '#ffffff',
+                    py: { xs: 5, md: 6.5 },
+                }}
+            >
+                <Container maxWidth="md">
+                    <Stack direction="row" spacing={1} alignItems="center" mb={1.75}>
+                        <Chip
+                            size="small"
+                            icon={
+                                isPrivacy ? (
+                                    <ShieldOutlinedIcon
+                                        sx={{ fontSize: '15px !important', color: '#34d399 !important' }}
+                                    />
+                                ) : (
+                                    <GavelRoundedIcon
+                                        sx={{ fontSize: '15px !important', color: '#fbbf24 !important' }}
+                                    />
+                                )
+                            }
+                            label={`Effective ${EFFECTIVE_DATE}`}
+                            sx={{
+                                height: 26,
+                                fontWeight: 800,
+                                fontSize: '0.72rem',
+                                bgcolor: alpha('#ffffff', 0.14),
+                                color: '#ffffff',
+                                border: `1px solid ${alpha('#ffffff', 0.2)}`,
+                            }}
+                        />
+                    </Stack>
+
+                    <Typography
+                        variant="h2"
+                        sx={{
+                            fontWeight: 900,
+                            letterSpacing: '-0.03em',
+                            fontSize: { xs: '2rem', md: '2.65rem' },
+                            mb: 1,
+                        }}
+                    >
+                        {title}
+                    </Typography>
+                    <Typography variant="body1" sx={{ color: alpha('#ffffff', 0.84), maxWidth: 620 }}>
+                        {subtitle}
+                    </Typography>
+
+                    {/* Quick Document Switcher */}
+                    <Stack direction="row" spacing={1} mt={3}>
+                        <Button
+                            component={RouterLink}
+                            href="/privacy"
+                            size="small"
+                            sx={{
+                                px: 2,
+                                py: 0.7,
+                                borderRadius: 2,
+                                textTransform: 'none',
+                                fontWeight: 800,
+                                bgcolor: isPrivacy ? '#ffffff' : alpha('#ffffff', 0.12),
+                                color: isPrivacy ? DEEP_NAVY : '#ffffff',
+                                '&:hover': {
+                                    bgcolor: isPrivacy ? '#f8fafc' : alpha('#ffffff', 0.2),
+                                },
+                            }}
+                        >
+                            Privacy Policy
+                        </Button>
+                        <Button
+                            component={RouterLink}
+                            href="/terms"
+                            size="small"
+                            sx={{
+                                px: 2,
+                                py: 0.7,
+                                borderRadius: 2,
+                                textTransform: 'none',
+                                fontWeight: 800,
+                                bgcolor: !isPrivacy ? '#ffffff' : alpha('#ffffff', 0.12),
+                                color: !isPrivacy ? DEEP_NAVY : '#ffffff',
+                                '&:hover': {
+                                    bgcolor: !isPrivacy ? '#f8fafc' : alpha('#ffffff', 0.2),
+                                },
+                            }}
+                        >
+                            Terms of Service
+                        </Button>
+                    </Stack>
+                </Container>
+            </Box>
+
+            {/* Legal Document Body */}
+            <Container maxWidth="md" sx={{ py: { xs: 4, md: 6 } }}>
+                <Paper
+                    elevation={0}
+                    sx={{
+                        p: { xs: 3, sm: 4.5 },
+                        borderRadius: 3.5,
+                        bgcolor: '#ffffff',
+                        border: '1px solid #e5e9f0',
+                        boxShadow: '0 8px 28px -12px rgba(15, 23, 42, 0.06)',
+                    }}
+                >
+                    <Stack spacing={4} divider={<Divider sx={{ borderColor: '#f1f5f9' }} />}>
+                        {sections.map((sec) => (
+                            <Box key={sec.id} id={sec.id}>
+                                <Typography
+                                    variant="h6"
+                                    sx={{ fontWeight: 800, color: '#0f172a', mb: 1.25 }}
+                                >
+                                    {sec.heading}
+                                </Typography>
+                                <Stack spacing={1.25}>
+                                    {sec.paragraphs.map((p, idx) => (
+                                        <Typography
+                                            key={idx}
+                                            variant="body2"
+                                            sx={{
+                                                color: '#475569',
+                                                lineHeight: 1.75,
+                                                fontSize: '0.94rem',
+                                            }}
+                                        >
+                                            {p}
+                                        </Typography>
+                                    ))}
+                                    {sec.bullets && (
+                                        <Box
+                                            component="ul"
+                                            sx={{
+                                                m: 0,
+                                                pl: 2.5,
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                gap: 0.85,
+                                            }}
+                                        >
+                                            {sec.bullets.map((b) => (
+                                                <Typography
+                                                    key={b}
+                                                    component="li"
+                                                    variant="body2"
+                                                    sx={{
+                                                        color: '#334155',
+                                                        lineHeight: 1.65,
+                                                        fontSize: '0.92rem',
+                                                    }}
+                                                >
+                                                    {b}
+                                                </Typography>
+                                            ))}
+                                        </Box>
+                                    )}
+                                </Stack>
+                            </Box>
+                        ))}
+                    </Stack>
+                </Paper>
+            </Container>
+
+            {/* Footer */}
+            <Box component="footer" sx={{ borderTop: '1px solid #e5e9f0', bgcolor: '#ffffff', py: 3.5 }}>
+                <Container maxWidth="md">
+                    <Stack
+                        direction={{ xs: 'column', sm: 'row' }}
+                        alignItems="center"
+                        justifyContent="space-between"
+                        spacing={2}
+                    >
+                        <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
+                            © {new Date().getFullYear()} Mule Chess · All rights reserved.
+                        </Typography>
+                        <Stack direction="row" spacing={2.5}>
+                            <Link
+                                component={RouterLink}
+                                href="/privacy"
+                                underline="hover"
+                                sx={{
+                                    fontSize: '0.78rem',
+                                    fontWeight: isPrivacy ? 800 : 600,
+                                    color: isPrivacy ? BRAND_BLUE : '#64748b',
+                                }}
+                            >
+                                Privacy Policy
+                            </Link>
+                            <Link
+                                component={RouterLink}
+                                href="/terms"
+                                underline="hover"
+                                sx={{
+                                    fontSize: '0.78rem',
+                                    fontWeight: !isPrivacy ? 800 : 600,
+                                    color: !isPrivacy ? BRAND_BLUE : '#64748b',
+                                }}
+                            >
+                                Terms of Service
+                            </Link>
+                        </Stack>
+                    </Stack>
+                </Container>
+            </Box>
+        </Box>
+    );
+}

@@ -15,6 +15,7 @@ import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 
 import { MiniChessBoard } from 'src/components/chess-board';
 import { Logo } from 'src/components/logo';
+import { RouterLink } from 'src/routes/components';
 import { useRouter } from 'src/routes/hooks';
 import { signUp } from '../../../../api/auth';
 import { SignUpForm } from '../sign-up-form';
@@ -28,17 +29,17 @@ const HIGHLIGHTS = [
     {
         icon: <AutoGraphRoundedIcon sx={{ fontSize: 18, color: '#38bdf8' }} />,
         title: 'Instant Chess.com Sync',
-        desc: 'Enter your Chess.com username once and get automatic game & weakness analysis.',
+        desc: 'Connect your Chess.com username once for automatic game, phase, and weakness diagnostics.',
     },
     {
         icon: <MenuBookOutlinedIcon sx={{ fontSize: 18, color: '#fbbf24' }} />,
-        title: 'White & Black Openings',
-        desc: 'See your win rate and total games played in every opening line.',
+        title: 'Openings, Middlegame & Endgame',
+        desc: 'Track White & Black win rates and climb 10 personalized mastery tiers in every phase.',
     },
     {
         icon: <SchoolOutlinedIcon sx={{ fontSize: 18, color: '#34d399' }} />,
-        title: 'Interactive Learn Chess',
-        desc: 'Sharpen your board vision with bite-sized interactive drills and streaks.',
+        title: 'Learn Chess & Rated Puzzles',
+        desc: 'Sharpen your board vision with 85 interactive stages, rated tactical puzzles, and daily streaks.',
     },
 ];
 
@@ -115,12 +116,26 @@ export function SignUpView() {
                     }}
                 />
 
-                {/* Top Inverted White Brand Lockup */}
+                {/* Top Inverted White Brand Lockup -> Public Landing Page */}
                 <Stack
+                    component="button"
+                    type="button"
                     direction="row"
                     alignItems="center"
                     spacing={1.5}
-                    sx={{ position: 'relative', zIndex: 1 }}
+                    onClick={() => router.push('/')}
+                    aria-label="Go to Mule Chess home"
+                    sx={{
+                        position: 'relative',
+                        zIndex: 1,
+                        alignSelf: 'flex-start',
+                        p: 0,
+                        border: 'none',
+                        bgcolor: 'transparent',
+                        cursor: 'pointer',
+                        transition: 'opacity 160ms ease',
+                        '&:hover': { opacity: 0.85 },
+                    }}
                 >
                     <Box
                         component="img"
@@ -354,8 +369,8 @@ export function SignUpView() {
                                     Create your account
                                 </Typography>
                                 <Typography variant="body2" sx={{ color: '#64748b', lineHeight: 1.6 }}>
-                                    Connect your Chess.com username to sync games, track openings,
-                                    and start learning.
+                                    Connect your Chess.com username to analyze your games and train
+                                    openings, middlegame, endgame, puzzles, and lessons.
                                 </Typography>
                             </Box>
 
@@ -368,11 +383,43 @@ export function SignUpView() {
                             <SignUpForm onSubmit={handleSignUp} isSubmitting={isSubmitting} />
 
                             <Typography
+                                variant="caption"
+                                sx={{
+                                    color: '#94a3b8',
+                                    textAlign: 'center',
+                                    display: 'block',
+                                    mt: 2,
+                                    lineHeight: 1.5,
+                                }}
+                            >
+                                By creating an account, you agree to our{' '}
+                                <Link
+                                    component={RouterLink}
+                                    href="/terms"
+                                    underline="hover"
+                                    sx={{ fontWeight: 700, color: '#64748b' }}
+                                >
+                                    Terms of Service
+                                </Link>{' '}
+                                and{' '}
+                                <Link
+                                    component={RouterLink}
+                                    href="/privacy"
+                                    underline="hover"
+                                    sx={{ fontWeight: 700, color: '#64748b' }}
+                                >
+                                    Privacy Policy
+                                </Link>
+                                .
+                            </Typography>
+
+                            <Typography
                                 variant="body2"
-                                sx={{ color: '#64748b', textAlign: 'center', mt: 3 }}
+                                sx={{ color: '#64748b', textAlign: 'center', mt: 2.5 }}
                             >
                                 Already have an account?{' '}
                                 <Link
+                                    component={RouterLink}
                                     href="/sign-in"
                                     underline="hover"
                                     sx={{ fontWeight: 800, color: BRAND_BLUE }}
