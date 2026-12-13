@@ -11,6 +11,7 @@ import {
     getStarModeLegalMoves,
     getLegalMovesForSquare,
 } from 'src/utils/chess-engine';
+import { MuleGemIcon } from 'src/components/gem';
 import { ChessPieceSvg } from './chess-pieces';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -442,49 +443,15 @@ export function ChessBoard({
                                                     }}
                                                 />
                                             )}
-                                            {/* Signature Mule Chess Faceted Gem Collectible */}
-                                            <svg
-                                                viewBox="0 0 64 64"
-                                                width="64%"
-                                                height="64%"
-                                                style={{
-                                                    filter: 'drop-shadow(0 3px 5px rgba(15, 23, 42, 0.28))',
+                                            {/* Signature Mule Chess Gem Collectible */}
+                                            <MuleGemIcon
+                                                size="72%"
+                                                sx={{
+                                                    filter: 'drop-shadow(0 3px 6px rgba(15, 23, 42, 0.32))',
                                                     position: 'relative',
                                                     zIndex: 1,
                                                 }}
-                                            >
-                                                <polygon
-                                                    points="32,6 54,26 32,58 10,26"
-                                                    fill="#f97316"
-                                                    stroke="#7c2d12"
-                                                    strokeWidth="3"
-                                                    strokeLinejoin="round"
-                                                />
-                                                <polygon
-                                                    points="32,6 44,26 32,26 20,26"
-                                                    fill="#fde68a"
-                                                    fillOpacity="0.92"
-                                                />
-                                                <polygon
-                                                    points="10,26 20,26 32,58"
-                                                    fill="#ea580c"
-                                                />
-                                                <polygon
-                                                    points="54,26 44,26 32,58"
-                                                    fill="#c2410c"
-                                                />
-                                                <polygon
-                                                    points="20,26 44,26 32,58"
-                                                    fill="#fb923c"
-                                                />
-                                                <polyline
-                                                    points="10,26 54,26"
-                                                    stroke="#fff7ed"
-                                                    strokeOpacity="0.65"
-                                                    strokeWidth="1.8"
-                                                    fill="none"
-                                                />
-                                            </svg>
+                                            />
                                         </Box>
                                     )}
 

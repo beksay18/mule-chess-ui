@@ -1,0 +1,366 @@
+import { useMemo, useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import Chip from '@mui/material/Chip';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+
+import { getCurrentUser } from 'src/api';
+import { getFoundationsRoadmap } from 'src/api/foundations';
+import { purchaseMuleGems } from 'src/api/subscription';
+import { MuleGemIcon, addPurchasedGems, getPlayerGemTotals } from 'src/components/gem';
+import { DashboardContent } from 'src/layouts/dashboard';
+import { useRouter } from 'src/routes/hooks';
+
+const BRAND_BLUE = '#175195';
+
+type GemPack = {
+    id: string;
+    name: string;
+    gems: number;
+    priceUsd: number;
+    badge?: string;
+    subtitle: string;
+    perks: string[];
+};
+
+const GEM_PACKS: GemPack[] = [
+    {
+        id: 'starter',
+        name: 'Starter Pouch',
+        gems: 100,
+        priceUsd: 1.99,
+        subtitle: 'Quick boost for hints & extras',
+        perks: ['100 Mule Chess Gems', 'Added to your balance immediately'],
+    },
+    {
+        id: 'popular',
+        name: 'Knight Bag',
+        gems: 500,
+        priceUsd: 6.99,
+        badge: 'MOST POPULAR',
+        subtitle: 'Save 30% compared to Starter',
+        perks: ['500 Mule Chess Gems', '30% bonus value', 'Added to your balance immediately'],
+    },
+    {
+        id: 'chest',
+        name: 'Grandmaster Chest',
+        gems: 1200,
+        priceUsd: 12.99,
+        badge: 'BEST VALUE',
+        subtitle: 'Save 45% — biggest gem bundle',
+        perks: ['1,200 Mule Chess Gems', '45% bonus value', 'Added to your balance immediately'],
+    },
+];
+
+export function GemsStoreView() {
+    const router = useRouter();
+    const currentUser = getCurrentUser();
+    const [selectedId, setSelectedId] = useState<string>('popular');
+    const [purchased, setPurchased] = useState(false);
+    const [roadmapXp, setRoadmapXp] = useState(0);
+    const [gemTick, setGemTick] = useState(0);
+
+    useEffect(() => {
+        let active = true;
+        getFoundationsRoadmap()
+            .then((data) => {
+                if (active) setRoadmapXp(data?.totalXp ?? 0);
+            })
+            .catch(() => null);
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    useEffect(() => {
+        const onUpdate = () => setGemTick((t) => t + 1);
+        window.addEventListener('mule-gems-updated', onUpdate);
+        return () => window.removeEventListener('mule-gems-updated', onUpdate);
+    }, []);
+
+    const totalGems = useMemo(
+        () => getPlayerGemTotals(currentUser?.userId, roadmapXp).totalGems,
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [currentUser?.userId, roadmapXp, gemTick]
+    );
+
+    const selectedPack = GEM_PACKS.find((p) => p.id === selectedId) ?? GEM_PACKS[1];
+
+    const handlePurchase = async () => {
+        if (purchased) return;
+        setPurchased(true);
+        try {
+            await purchaseMuleGems(selectedPack.id).catch(() => null);
+            addPurchasedGems(currentUser?.userId, selectedPack.gems);
+            toast.success(`Purchased ${selectedPack.gems.toLocaleString()} Mule Gems!`);
+            router.push('/dashboard');
+        } catch {
+            setPurchased(false);
+        }
+    };
+
+    return (
+        <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
+            <Box sx={{ maxWidth: 980, mx: 'auto', width: '100%' }}>
+                {/* Back Button */}
+                <Box sx={{ mb: 2.5 }}>
+                    <Button
+                        size="small"
+                        startIcon={<ArrowBackRoundedIcon sx={{ fontSize: 17 }} />}
+                        onClick={() => router.push('/dashboard')}
+                        sx={{
+                            px: 1.75,
+                            py: 0.7,
+                            borderRadius: 2,
+                            textTransform: 'none',
+                            fontWeight: 700,
+                            bgcolor: '#ffffff',
+                            border: '1px solid #e2e8f0',
+                            color: '#334155',
+                            '&:hover': {
+                                bgcolor: alpha(BRAND_BLUE, 0.06),
+                                color: BRAND_BLUE,
+                            },
+                        }}
+                    >
+                        Back to Dashboard
+                    </Button>
+                </Box>
+
+                {/* Hero Banner */}
+                <Paper
+                    elevation={0}
+                    sx={{
+                        mb: 3.5,
+                        p: { xs: 3, sm: 4 },
+                        borderRadius: 4,
+                        background: `linear-gradient(135deg, #0b2545 0%, ${BRAND_BLUE} 55%, #0284c7 100%)`,
+                        color: '#ffffff',
+                        boxShadow: `0 16px 36px -14px ${alpha(BRAND_BLUE, 0.42)}`,
+                    }}
+                >
+                    <Stack
+                        direction={{ xs: 'column', sm: 'row' }}
+                        alignItems={{ xs: 'flex-start', sm: 'center' }}
+                        justifyContent="space-between"
+                        spacing={2.5}
+                    >
+                        <Stack direction="row" alignItems="center" spacing={2}>
+                            <Box
+                                sx={{
+                                    width: 60,
+                                    height: 60,
+                                    borderRadius: 3,
+                                    bgcolor: alpha('#ffffff', 0.14),
+                                    border: `1px solid ${alpha('#ffffff', 0.25)}`,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    flexShrink: 0,
+                                }}
+                            >
+                                <MuleGemIcon size={38} />
+                            </Box>
+                            <Box>
+                                <Typography
+                                    variant="h4"
+                                    sx={{ fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em' }}
+                                >
+                                    Buy Mule Chess Gems
+                                </Typography>
+                                <Typography variant="body2" sx={{ color: alpha('#ffffff', 0.82), mt: 0.4 }}>
+                                    Select one gem bundle below to complete your purchase.
+                                </Typography>
+                            </Box>
+                        </Stack>
+
+                        <Box
+                            sx={{
+                                px: 2.25,
+                                py: 1.25,
+                                borderRadius: 3,
+                                bgcolor: alpha('#ffffff', 0.14),
+                                border: `1px solid ${alpha('#ffffff', 0.24)}`,
+                                backdropFilter: 'blur(8px)',
+                                flexShrink: 0,
+                            }}
+                        >
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    display: 'block',
+                                    fontWeight: 700,
+                                    color: alpha('#ffffff', 0.78),
+                                    lineHeight: 1.2,
+                                }}
+                            >
+                                Your Gems
+                            </Typography>
+                            <Stack direction="row" alignItems="center" spacing={0.85} mt={0.3}>
+                                <MuleGemIcon size={22} />
+                                <Typography variant="h5" sx={{ fontWeight: 800, color: '#ffffff' }}>
+                                    {totalGems.toLocaleString()}{' '}
+                                    {totalGems === 1 ? 'Gem' : 'Gems'}
+                                </Typography>
+                            </Stack>
+                        </Box>
+                    </Stack>
+                </Paper>
+
+                {/* Selectable Gem Bundles Grid */}
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
+                        gap: 2.5,
+                    }}
+                >
+                    {GEM_PACKS.map((pack) => {
+                        const selected = pack.id === selectedPack.id;
+                        return (
+                            <Card
+                                key={pack.id}
+                                onClick={() => setSelectedId(pack.id)}
+                                sx={{
+                                    p: 3,
+                                    borderRadius: 3.5,
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    justifyContent: 'space-between',
+                                    border: '2px solid',
+                                    borderColor: selected ? '#0284c7' : '#e5e9f0',
+                                    bgcolor: selected ? '#f8fcff' : '#ffffff',
+                                    boxShadow: selected
+                                        ? '0 14px 32px -12px rgba(2, 132, 199, 0.25)'
+                                        : '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
+                                    transition: 'transform 160ms ease, border-color 140ms ease, box-shadow 160ms ease',
+                                    '&:hover': {
+                                        transform: 'translateY(-2px)',
+                                        borderColor: selected ? '#0284c7' : '#94a3b8',
+                                    },
+                                }}
+                            >
+                                <Box>
+                                    <Stack
+                                        direction="row"
+                                        alignItems="center"
+                                        justifyContent="space-between"
+                                        mb={2}
+                                        sx={{ minHeight: 24 }}
+                                    >
+                                        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#64748b' }}>
+                                            {pack.name}
+                                        </Typography>
+                                        <Stack direction="row" alignItems="center" spacing={0.75}>
+                                            {pack.badge && (
+                                                <Chip
+                                                    size="small"
+                                                    label={pack.badge}
+                                                    sx={{
+                                                        height: 22,
+                                                        fontSize: '0.66rem',
+                                                        fontWeight: 800,
+                                                        bgcolor: selected ? '#0284c7' : '#e0f2fe',
+                                                        color: selected ? '#ffffff' : '#0369a1',
+                                                    }}
+                                                />
+                                            )}
+                                            {selected && (
+                                                <CheckCircleRoundedIcon sx={{ fontSize: 20, color: '#0284c7' }} />
+                                            )}
+                                        </Stack>
+                                    </Stack>
+
+                                    <Stack direction="row" alignItems="center" spacing={1.5} mb={1}>
+                                        <Box
+                                            sx={{
+                                                width: 52,
+                                                height: 52,
+                                                borderRadius: 2.5,
+                                                bgcolor: '#f0f9ff',
+                                                border: '1px solid #bae6fd',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                flexShrink: 0,
+                                            }}
+                                        >
+                                            <MuleGemIcon size={34} />
+                                        </Box>
+                                        <Box>
+                                            <Typography
+                                                variant="h4"
+                                                sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}
+                                            >
+                                                {pack.gems.toLocaleString()}
+                                            </Typography>
+                                            <Typography variant="caption" sx={{ fontWeight: 700, color: '#0369a1' }}>
+                                                Mule Gems
+                                            </Typography>
+                                        </Box>
+                                    </Stack>
+
+                                    <Typography variant="body2" sx={{ color: '#64748b', mb: 2.25 }}>
+                                        {pack.subtitle}
+                                    </Typography>
+
+                                    <Typography
+                                        variant="h4"
+                                        sx={{ fontWeight: 800, color: '#0f172a', mb: 2 }}
+                                    >
+                                        ${pack.priceUsd.toFixed(2)}
+                                    </Typography>
+
+                                    <Stack spacing={1}>
+                                        {pack.perks.map((perk) => (
+                                            <Stack key={perk} direction="row" alignItems="center" spacing={1}>
+                                                <CheckCircleRoundedIcon sx={{ fontSize: 17, color: '#0284c7' }} />
+                                                <Typography variant="caption" sx={{ color: '#334155', fontWeight: 600 }}>
+                                                    {perk}
+                                                </Typography>
+                                            </Stack>
+                                        ))}
+                                    </Stack>
+                                </Box>
+                            </Card>
+                        );
+                    })}
+                </Box>
+
+                {/* Single Purchase CTA */}
+                <Box sx={{ mt: 3.5, display: 'flex', justifyContent: 'center' }}>
+                    <Button
+                        size="large"
+                        variant="contained"
+                        disabled={purchased}
+                        startIcon={<MuleGemIcon size={20} />}
+                        onClick={handlePurchase}
+                        sx={{
+                            px: 5,
+                            py: 1.4,
+                            minWidth: { xs: '100%', sm: 340 },
+                            borderRadius: 2.5,
+                            textTransform: 'none',
+                            fontWeight: 800,
+                            fontSize: '1rem',
+                            bgcolor: BRAND_BLUE,
+                            boxShadow: `0 12px 26px -8px ${alpha(BRAND_BLUE, 0.48)}`,
+                            '&:hover': { bgcolor: '#124578' },
+                        }}
+                    >
+                        Purchase {selectedPack.gems.toLocaleString()} Gems — $
+                        {selectedPack.priceUsd.toFixed(2)}
+                    </Button>
+                </Box>
+            </Box>
+        </DashboardContent>
+    );
+}

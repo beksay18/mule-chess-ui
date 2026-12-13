@@ -28,6 +28,8 @@ export const ENDPOINTS = {
         STATUS: "/mule-chess/api/subscription/status",
         UPGRADE: "/mule-chess/api/subscription/upgrade",
         CANCEL: "/mule-chess/api/subscription/cancel",
+        RESUME: "/mule-chess/api/subscription/resume",
+        PURCHASE_GEMS: "/mule-chess/api/subscription/gems/purchase",
     },
     ADMIN: {
         ORDERS: "/mule-chess/api/admin/orders",

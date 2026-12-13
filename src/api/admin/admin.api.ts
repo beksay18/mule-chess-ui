@@ -10,7 +10,9 @@ export interface AdminOrderItem {
     phoneNumber?: string | null;
     chessComUsername: string | null;
     plan: string;
-    billingInterval: 'MONTHLY' | 'ANNUAL' | string;
+    billingInterval: 'MONTHLY' | 'ANNUAL' | 'ONE_TIME' | string;
+    gemsPurchased?: number | null;
+    itemName?: string | null;
     amountUsd: number;
     discountPercent: number;
     currency: string;
@@ -18,6 +20,9 @@ export interface AdminOrderItem {
     purchasedAt: number | null;
     renewsAt: number | null;
     currentlyPro: boolean;
+    cancelAtPeriodEnd?: boolean;
+    cancelReason?: string | null;
+    canceledAt?: number | null;
     userActive?: boolean;
 }
 
@@ -26,9 +31,12 @@ export interface AdminOrdersResponse {
     availableMonths?: string[];
     summary: {
         totalRevenueUsd: number;
+        gemRevenueUsd?: number;
         totalOrders: number;
         monthlyOrders: number;
         annualOrders: number;
+        gemOrders?: number;
+        totalGemsSold?: number;
         activeProUsers: number;
         freeUsers: number;
         estimatedMrrUsd: number;
@@ -49,6 +57,9 @@ export interface AdminMemberItem {
     subscriptionPlan: 'PRO' | 'FREE';
     billingInterval: 'MONTHLY' | 'ANNUAL' | null;
     subscriptionRenewsAt: number | null;
+    subscriptionCancelAtPeriodEnd?: boolean;
+    subscriptionCancelReason?: string | null;
+    subscriptionCanceledAt?: number | null;
     dateCreated: number | null;
     lastActivity: number | null;
     totalPaidUsd: number;
@@ -103,7 +114,7 @@ export interface CreateManagerPayload {
 
 export const getAdminOrders = (params?: {
     search?: string;
-    interval?: 'ALL' | 'MONTHLY' | 'ANNUAL';
+    interval?: 'ALL' | 'MONTHLY' | 'ANNUAL' | 'GEMS';
     month?: string;
 }): Promise<AdminOrdersResponse> => {
     const qs = new URLSearchParams();

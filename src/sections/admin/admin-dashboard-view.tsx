@@ -28,6 +28,7 @@ import {
     type AdminMembersResponse,
     type AdminManagersResponse,
 } from 'src/api/admin';
+import { MuleGemIcon } from 'src/components/gem';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 
@@ -119,7 +120,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
         {
             label: 'Total Revenue',
             value: formatMoney(orderSummary?.totalRevenueUsd ?? 0),
-            sub: `${orderSummary?.totalOrders ?? 0} total paid Pro orders`,
+            sub: `${orderSummary?.totalOrders ?? 0} total paid orders`,
             color: SUCCESS_GREEN,
             icon: <AttachMoneyRoundedIcon sx={{ fontSize: 22 }} />,
             onClick: () => router.push('/admin/orders'),
@@ -321,7 +322,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                             <Stack direction="row" alignItems="center" spacing={1}>
                                 <ReceiptLongOutlinedIcon sx={{ color: BRAND_BLUE, fontSize: 20 }} />
                                 <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
-                                    Recent Pro Orders
+                                    Recent Orders
                                 </Typography>
                             </Stack>
                             <Button
@@ -337,12 +338,16 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                         {recentOrders.length === 0 ? (
                             <Box sx={{ py: 5, textAlign: 'center' }}>
                                 <Typography variant="body2" sx={{ color: '#64748b' }}>
-                                    No Pro orders yet. Upgrades to Mule Chess Pro will appear here.
+                                    No orders yet. Pro upgrades and Mule Chess Gem purchases will appear here.
                                 </Typography>
                             </Box>
                         ) : (
                             <Stack spacing={1.25}>
                                 {recentOrders.map((order) => {
+                                    const isGems =
+                                        order.plan?.toUpperCase() === 'GEMS' ||
+                                        (typeof order.gemsPurchased === 'number' &&
+                                            order.gemsPurchased > 0);
                                     const isAnnual = order.billingInterval?.toUpperCase() === 'ANNUAL';
                                     return (
                                         <Stack
@@ -382,19 +387,36 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                             </Stack>
 
                                             <Stack direction="row" alignItems="center" spacing={1.25} sx={{ flexShrink: 0 }}>
-                                                <Chip
-                                                    size="small"
-                                                    label={isAnnual ? 'Annual' : 'Monthly'}
-                                                    sx={{
-                                                        height: 22,
-                                                        fontWeight: 800,
-                                                        fontSize: '0.7rem',
-                                                        bgcolor: isAnnual
-                                                            ? alpha(PURPLE, 0.12)
-                                                            : alpha(BRAND_BLUE, 0.1),
-                                                        color: isAnnual ? PURPLE : BRAND_BLUE,
-                                                    }}
-                                                />
+                                                {isGems ? (
+                                                    <Chip
+                                                        size="small"
+                                                        icon={<MuleGemIcon size={13} />}
+                                                        label={`${(order.gemsPurchased ?? 0).toLocaleString()} Gems`}
+                                                        sx={{
+                                                            height: 22,
+                                                            fontWeight: 800,
+                                                            fontSize: '0.7rem',
+                                                            bgcolor: '#f0f9ff',
+                                                            color: '#0369a1',
+                                                            border: '1px solid #bae6fd',
+                                                            '& .MuiChip-icon': { ml: 0.6 },
+                                                        }}
+                                                    />
+                                                ) : (
+                                                    <Chip
+                                                        size="small"
+                                                        label={isAnnual ? 'Annual' : 'Monthly'}
+                                                        sx={{
+                                                            height: 22,
+                                                            fontWeight: 800,
+                                                            fontSize: '0.7rem',
+                                                            bgcolor: isAnnual
+                                                                ? alpha(PURPLE, 0.12)
+                                                                : alpha(BRAND_BLUE, 0.1),
+                                                            color: isAnnual ? PURPLE : BRAND_BLUE,
+                                                        }}
+                                                    />
+                                                )}
                                                 <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
                                                     {formatMoney(order.amountUsd)}
                                                 </Typography>

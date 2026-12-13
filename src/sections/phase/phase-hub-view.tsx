@@ -637,8 +637,127 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                             )}
                         </Stack>
 
-                        {/* RIGHT SIDEBAR: Weakest, Strongest & Streak */}
-                        <Stack spacing={2.5}>
+                        {/* RIGHT STICKY SIDEBAR: Streak + Weakest & Strongest */}
+                        <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 88 } }}>
+                            {/* Daily Streak Card (On Top, matching Openings) */}
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    p: 2.5,
+                                    borderRadius: 3.5,
+                                    bgcolor: '#ffffff',
+                                    border: '1px solid #e5e9f0',
+                                    boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.06)',
+                                }}
+                            >
+                                <Stack
+                                    direction="row"
+                                    alignItems="center"
+                                    justifyContent="space-between"
+                                    spacing={1.5}
+                                    mb={2}
+                                >
+                                    <Box>
+                                        <Typography
+                                            variant="h6"
+                                            sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}
+                                        >
+                                            {roadmap?.currentStreak ?? 0}{' '}
+                                            {(roadmap?.currentStreak ?? 0) === 1 ? 'Day' : 'Days'} Streak
+                                        </Typography>
+                                        <Typography
+                                            variant="caption"
+                                            sx={{
+                                                color: '#64748b',
+                                                fontWeight: 600,
+                                                display: 'block',
+                                                mt: 0.35,
+                                            }}
+                                        >
+                                            {roadmap?.completedToday
+                                                ? 'Streak completed for today'
+                                                : `Practice a ${phaseLabel.toLowerCase()} lesson today!`}
+                                        </Typography>
+                                    </Box>
+                                    <Box
+                                        sx={{
+                                            width: 44,
+                                            height: 44,
+                                            borderRadius: 2.5,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            bgcolor:
+                                                (roadmap?.currentStreak ?? 0) > 0 ? '#fff7ed' : '#f1f5f9',
+                                            border: '1px solid',
+                                            borderColor:
+                                                (roadmap?.currentStreak ?? 0) > 0
+                                                    ? '#fed7aa'
+                                                    : '#e2e8f0',
+                                        }}
+                                    >
+                                        <LocalFireDepartmentRoundedIcon
+                                            sx={{
+                                                fontSize: 26,
+                                                color:
+                                                    (roadmap?.currentStreak ?? 0) > 0
+                                                        ? ACCENT_ORANGE
+                                                        : '#cbd5e1',
+                                            }}
+                                        />
+                                    </Box>
+                                </Stack>
+
+                                <Stack direction="row" justifyContent="space-between" spacing={0.5}>
+                                    {(roadmap?.weekDays ??
+                                        ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((label, idx) => ({
+                                            date: label,
+                                            label,
+                                            completed: false,
+                                            today: idx === (new Date().getDay() + 6) % 7,
+                                        }))
+                                    ).map((day) => (
+                                        <Stack key={day.date} alignItems="center" spacing={0.6}>
+                                            <Typography
+                                                variant="caption"
+                                                sx={{
+                                                    fontWeight: 700,
+                                                    fontSize: '0.7rem',
+                                                    color:
+                                                        day.today || day.completed
+                                                            ? ACCENT_ORANGE
+                                                            : '#64748b',
+                                                }}
+                                            >
+                                                {day.label}
+                                            </Typography>
+                                            <Box
+                                                sx={{
+                                                    width: 28,
+                                                    height: 28,
+                                                    borderRadius: '50%',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    bgcolor: day.completed
+                                                        ? ACCENT_ORANGE
+                                                        : '#f1f5f9',
+                                                    color: day.completed
+                                                        ? '#ffffff'
+                                                        : 'transparent',
+                                                    border:
+                                                        day.today && !day.completed
+                                                            ? `2px solid ${ACCENT_ORANGE}`
+                                                            : '1px solid transparent',
+                                                }}
+                                            >
+                                                <CheckRoundedIcon sx={{ fontSize: 15 }} />
+                                            </Box>
+                                        </Stack>
+                                    ))}
+                                </Stack>
+                            </Paper>
+
                             {/* Needs Attention Card */}
                             <Paper
                                 elevation={0}
@@ -794,74 +913,6 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                         ))}
                                     </Stack>
                                 )}
-                            </Paper>
-
-                            {/* Daily Streak Widget */}
-                            <Paper
-                                elevation={0}
-                                sx={{
-                                    p: 2.5,
-                                    borderRadius: 3.5,
-                                    bgcolor: '#ffffff',
-                                    border: '1px solid #e5e9f0',
-                                    boxShadow: '0 4px 18px -8px rgba(15, 23, 42, 0.05)',
-                                }}
-                            >
-                                <Stack
-                                    direction="row"
-                                    alignItems="center"
-                                    justifyContent="space-between"
-                                    mb={2}
-                                >
-                                    <Box>
-                                        <Typography
-                                            variant="subtitle1"
-                                            sx={{ fontWeight: 800, color: '#0f172a' }}
-                                        >
-                                            {roadmap?.currentStreak ?? 1} Day Streak
-                                        </Typography>
-                                        <Typography variant="caption" sx={{ color: '#64748b' }}>
-                                            Keep training every day
-                                        </Typography>
-                                    </Box>
-                                    <LocalFireDepartmentRoundedIcon
-                                        sx={{ fontSize: 28, color: ACCENT_ORANGE }}
-                                    />
-                                </Stack>
-
-                                <Stack direction="row" justifyContent="space-between">
-                                    {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((day, idx) => {
-                                        const active = idx === (new Date().getDay() + 6) % 7;
-                                        return (
-                                            <Stack key={day} alignItems="center" spacing={0.5}>
-                                                <Typography
-                                                    variant="caption"
-                                                    sx={{
-                                                        fontSize: '0.7rem',
-                                                        fontWeight: 700,
-                                                        color: active ? '#0f172a' : '#94a3b8',
-                                                    }}
-                                                >
-                                                    {day}
-                                                </Typography>
-                                                <Box
-                                                    sx={{
-                                                        width: 26,
-                                                        height: 26,
-                                                        borderRadius: '50%',
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        bgcolor: active ? ACCENT_ORANGE : '#f1f5f9',
-                                                        color: active ? '#ffffff' : 'transparent',
-                                                    }}
-                                                >
-                                                    <CheckRoundedIcon sx={{ fontSize: 15 }} />
-                                                </Box>
-                                            </Stack>
-                                        );
-                                    })}
-                                </Stack>
                             </Paper>
                         </Stack>
                     </Box>

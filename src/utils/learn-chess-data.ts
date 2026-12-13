@@ -1397,6 +1397,13 @@ export function getCategoriesForTab(tab: LearnTabId): LearnCategoryGroup[] {
     }));
 }
 
+export function getStageMaxGems(stage: LearnStage): number {
+    if (stage.mode === 'stars') {
+        return Math.max(1, stage.starSquares?.length ?? 1);
+    }
+    return 3;
+}
+
 export function getLearnModuleById(id: string): LearnModule | undefined {
     return LEARN_MODULES.find((m) => m.id === id);
 }
@@ -1422,15 +1429,19 @@ export function loadLearnProgress(userId?: number): LearnProgressMap {
 export function saveLearnStageStars(
     userId: number | undefined,
     stageId: string,
-    stars: number
+    stars: number,
+    maxGems = 3
 ): LearnProgressMap {
     const current = loadLearnProgress(userId);
+    const clamped = Math.min(maxGems, Math.max(1, stars));
+    const prev = Math.min(maxGems, current[stageId] || 0);
     const next: LearnProgressMap = {
         ...current,
-        [stageId]: Math.max(current[stageId] || 0, Math.min(3, Math.max(1, stars))),
+        [stageId]: Math.max(prev, clamped),
     };
     try {
         window.localStorage.setItem(progressKey(userId), JSON.stringify(next));
+        window.dispatchEvent(new Event('mule-gems-updated'));
     } catch {
         // Ignore storage restrictions
     }

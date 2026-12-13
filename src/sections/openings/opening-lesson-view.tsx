@@ -11,7 +11,6 @@ import Typography from '@mui/material/Typography';
 import { alpha, keyframes } from '@mui/material/styles';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -25,6 +24,11 @@ import {
     BOARD_THEMES,
     type BoardThemeKey,
 } from 'src/components/chess-board';
+import {
+    MuleGemIcon,
+    getTierUnlockState,
+    loadGemUnlockedTiers,
+} from 'src/components/gem';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import { ProSubscriptionDialog } from 'src/components/subscription/pro-subscription-dialog';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
@@ -119,11 +123,13 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
     );
 
     const found = useMemo(() => {
-        for (const tierEntry of course.tiers) {
+        for (let tIdx = 0; tIdx < course.tiers.length; tIdx += 1) {
+            const tierEntry = course.tiers[tIdx];
             const idx = tierEntry.lessons.findIndex((l) => l.id === lessonId);
             if (idx >= 0) {
                 return {
                     tier: tierEntry.meta,
+                    tierIdx: tIdx,
                     lesson: tierEntry.lessons[idx],
                     nextLesson: tierEntry.lessons[idx + 1] ?? null,
                 };
@@ -151,7 +157,29 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
     }, [found?.lesson, loadStep]);
 
     const currentStep = found?.lesson.steps[stepIdx] ?? null;
-    const isLocked = Boolean(found?.tier.isPro && !isPro);
+    const courseKey = `opening:${color}:${openingName}`;
+    const completedOpeningIds = useMemo(
+        () => loadCompletedOpeningLessons(user?.userId, color, openingName),
+        [user?.userId, color, openingName]
+    );
+    const gemUnlockedTiers = useMemo(
+        () => loadGemUnlockedTiers(user?.userId, courseKey),
+        [user?.userId, courseKey]
+    );
+    const tierUnlock = useMemo(
+        () =>
+            found
+                ? getTierUnlockState(
+                      course.tiers,
+                      found.tierIdx,
+                      completedOpeningIds,
+                      isPro,
+                      gemUnlockedTiers
+                  )
+                : null,
+        [course.tiers, found, completedOpeningIds, isPro, gemUnlockedTiers]
+    );
+    const isLocked = Boolean(tierUnlock?.isLocked);
 
     const hintArrow = useMemo(() => {
         if (!showHint || solved || !currentStep) return null;
@@ -421,25 +449,21 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 })}
                             </Stack>
 
-                            <Chip
-                                size="small"
-                                icon={
-                                    <BoltRoundedIcon
-                                        sx={{
-                                            fontSize: '15px !important',
-                                            color: `${AMBER_XP} !important`,
-                                        }}
-                                    />
-                                }
-                                label={`+${lesson.xpReward} XP`}
-                                sx={{
-                                    height: 28,
-                                    fontWeight: 800,
-                                    fontSize: '0.75rem',
-                                    bgcolor: '#fef3c7',
-                                    color: '#b45309',
-                                }}
-                            />
+                            {!completedOpeningIds.has(lesson.id) && (
+                                <Chip
+                                    size="small"
+                                    icon={<MuleGemIcon size={16} sx={{ ml: 0.75 }} />}
+                                    label={`+${lesson.xpReward} Gems`}
+                                    sx={{
+                                        height: 28,
+                                        fontWeight: 800,
+                                        fontSize: '0.75rem',
+                                        bgcolor: '#e0f2fe',
+                                        color: '#0369a1',
+                                        border: '1px solid #bae6fd',
+                                    }}
+                                />
+                            )}
                         </Stack>
                     </Stack>
                 </Paper>
@@ -460,29 +484,54 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                         }}
                     >
                         <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 1 }}>
-                            {tier.name} is a Mule Chess Pro Tier
+                            {tierUnlock?.needsPro
+                                ? `${tier.name} requires Mule Chess Pro`
+                                : `${tier.name} requires ${tierUnlock?.requiredGems ?? 85} Mule Gems`}
                         </Typography>
                         <Typography variant="body2" sx={{ color: '#64748b', mb: 3 }}>
-                            Starter lessons are free. Upgrade to Mule Chess Pro ($7.99/month) to
-                            unlock Beginner through Legend lessons tailored from your Chess.com games.
+                            {tierUnlock?.needsPro
+                                ? `Starter lessons are free. You need Mule Chess Pro plus ${tierUnlock.requiredGems} Mule Gems (${tierUnlock.earnedCourseGems}/${tierUnlock.requiredGems} collected) to unlock ${tier.name}.`
+                                : `You have ${tierUnlock?.earnedCourseGems ?? 0} / ${tierUnlock?.requiredGems ?? 85} Gems from previous tiers. Complete ${tierUnlock?.previousTierName || 'Starter'} lessons or unlock this tier with Mule Gems on the course page.`}
                         </Typography>
-                        <Button
-                            variant="contained"
-                            size="large"
-                            startIcon={<LockOpenRoundedIcon />}
-                            onClick={() => setUpgradeOpen(true)}
-                            sx={{
-                                px: 3.5,
-                                py: 1.25,
-                                borderRadius: 2.25,
-                                textTransform: 'none',
-                                fontWeight: 800,
-                                bgcolor: ACCENT_ORANGE,
-                                '&:hover': { bgcolor: '#c2410c' },
-                            }}
-                        >
-                            Unlock Pro — $7.99/mo
-                        </Button>
+                        {tierUnlock?.needsPro ? (
+                            <Button
+                                variant="contained"
+                                size="large"
+                                startIcon={<LockOpenRoundedIcon />}
+                                onClick={() => setUpgradeOpen(true)}
+                                sx={{
+                                    px: 3.5,
+                                    py: 1.25,
+                                    borderRadius: 2.25,
+                                    textTransform: 'none',
+                                    fontWeight: 800,
+                                    bgcolor: ACCENT_ORANGE,
+                                    '&:hover': { bgcolor: '#c2410c' },
+                                }}
+                            >
+                                Unlock Pro — $7.99/mo
+                            </Button>
+                        ) : (
+                            <Button
+                                variant="contained"
+                                size="large"
+                                startIcon={<ArrowBackRoundedIcon />}
+                                onClick={() =>
+                                    router.push(`/openings/${color}/${encodeURIComponent(openingName)}`)
+                                }
+                                sx={{
+                                    px: 3.5,
+                                    py: 1.25,
+                                    borderRadius: 2.25,
+                                    textTransform: 'none',
+                                    fontWeight: 800,
+                                    bgcolor: BRAND_BLUE,
+                                    '&:hover': { bgcolor: '#124578' },
+                                }}
+                            >
+                                Back to {openingName} Course
+                            </Button>
+                        )}
                     </Paper>
                 ) : (
                     /* Main Full-Page Two-Column Board + Coach Panel */
@@ -766,7 +815,9 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                               ? `Next Position (${stepIdx + 2}/${lesson.steps.length})`
                                               : nextLesson
                                                 ? `Complete & Next: ${nextLesson.title}`
-                                                : `Complete Lesson (+${lesson.xpReward} XP)`}
+                                                : completedOpeningIds.has(lesson.id)
+                                                  ? 'Finish Review'
+                                                  : `Complete Lesson (+${lesson.xpReward} Gems)`}
                                     </Button>
                                 </Stack>
                             </Box>

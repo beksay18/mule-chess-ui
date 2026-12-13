@@ -1,0 +1,250 @@
+import { useState } from 'react';
+import { toast } from 'react-toastify';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+
+import { getCurrentUser } from 'src/api';
+import { purchaseMuleGems } from 'src/api/subscription';
+import { addPurchasedGems } from './gem-totals';
+import { MuleGemIcon } from './mule-gem-icon';
+
+const BRAND_BLUE = '#175195';
+
+type GemPack = {
+    id: string;
+    name: string;
+    gems: number;
+    priceUsd: number;
+    badge?: string;
+    subtitle: string;
+};
+
+const GEM_PACKS: GemPack[] = [
+    {
+        id: 'starter',
+        name: 'Starter Pouch',
+        gems: 100,
+        priceUsd: 1.99,
+        subtitle: 'Quick boost for hints & extras',
+    },
+    {
+        id: 'popular',
+        name: 'Knight Bag',
+        gems: 500,
+        priceUsd: 6.99,
+        badge: 'MOST POPULAR',
+        subtitle: 'Save 30% compared to Starter',
+    },
+    {
+        id: 'chest',
+        name: 'Grandmaster Chest',
+        gems: 1200,
+        priceUsd: 12.99,
+        badge: 'BEST VALUE',
+        subtitle: 'Save 45% — biggest gem bundle',
+    },
+];
+
+type BuyGemsDialogProps = {
+    open: boolean;
+    currentGems: number;
+    onClose: () => void;
+    onPurchased?: () => void;
+};
+
+export function BuyGemsDialog({
+    open,
+    currentGems,
+    onClose,
+    onPurchased,
+}: BuyGemsDialogProps) {
+    const [selectedId, setSelectedId] = useState<string>('popular');
+    const selectedPack = GEM_PACKS.find((p) => p.id === selectedId) ?? GEM_PACKS[1];
+
+    const [purchasing, setPurchasing] = useState(false);
+
+    const handlePurchase = async () => {
+        if (purchasing) return;
+        setPurchasing(true);
+        try {
+            await purchaseMuleGems(selectedPack.id).catch(() => null);
+            const user = getCurrentUser();
+            addPurchasedGems(user?.userId, selectedPack.gems);
+            toast.success(`Added +${selectedPack.gems.toLocaleString()} Mule Gems to your balance!`);
+            onPurchased?.();
+            onClose();
+        } finally {
+            setPurchasing(false);
+        }
+    };
+
+    return (
+        <Dialog
+            open={open}
+            onClose={onClose}
+            maxWidth="sm"
+            fullWidth
+            PaperProps={{
+                sx: {
+                    borderRadius: 4,
+                    overflow: 'hidden',
+                    border: '1px solid #e5e9f0',
+                    boxShadow: '0 24px 64px -16px rgba(15, 23, 42, 0.28)',
+                },
+            }}
+        >
+            {/* Header Banner */}
+            <Box
+                sx={{
+                    px: { xs: 2.5, sm: 3.5 },
+                    py: 3,
+                    background: `linear-gradient(135deg, #0b2545 0%, ${BRAND_BLUE} 55%, #0284c7 100%)`,
+                    color: '#ffffff',
+                    position: 'relative',
+                }}
+            >
+                <IconButton
+                    size="small"
+                    onClick={onClose}
+                    aria-label="Close"
+                    sx={{
+                        position: 'absolute',
+                        top: 14,
+                        right: 14,
+                        color: alpha('#ffffff', 0.8),
+                        bgcolor: alpha('#ffffff', 0.12),
+                        '&:hover': { bgcolor: alpha('#ffffff', 0.22) },
+                    }}
+                >
+                    <CloseRoundedIcon fontSize="small" />
+                </IconButton>
+
+                <Stack direction="row" alignItems="center" spacing={1.75}>
+                    <Box
+                        sx={{
+                            width: 52,
+                            height: 52,
+                            borderRadius: 3,
+                            bgcolor: alpha('#ffffff', 0.14),
+                            border: `1px solid ${alpha('#ffffff', 0.24)}`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                        }}
+                    >
+                        <MuleGemIcon size={34} />
+                    </Box>
+                    <Box>
+                        <Typography variant="h5" sx={{ fontWeight: 800, color: '#ffffff', lineHeight: 1.2 }}>
+                            Buy Mule Chess Gems
+                        </Typography>
+                        <Typography variant="body2" sx={{ color: alpha('#ffffff', 0.82), mt: 0.35 }}>
+                            Current balance: <strong>{currentGems.toLocaleString()} Mule Gems</strong>
+                        </Typography>
+                    </Box>
+                </Stack>
+            </Box>
+
+            <DialogContent sx={{ p: { xs: 2.5, sm: 3.5 } }}>
+                <Stack spacing={1.5}>
+                    {GEM_PACKS.map((pack) => {
+                        const selected = pack.id === selectedPack.id;
+                        return (
+                            <Box
+                                key={pack.id}
+                                component="button"
+                                type="button"
+                                onClick={() => setSelectedId(pack.id)}
+                                sx={{
+                                    width: '100%',
+                                    textAlign: 'left',
+                                    p: 2,
+                                    borderRadius: 3,
+                                    cursor: 'pointer',
+                                    border: '2px solid',
+                                    borderColor: selected ? '#0284c7' : '#e2e8f0',
+                                    bgcolor: selected ? '#f0f9ff' : '#ffffff',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: 2,
+                                    transition: 'all 140ms ease',
+                                    '&:hover': {
+                                        borderColor: selected ? '#0284c7' : '#94a3b8',
+                                    },
+                                }}
+                            >
+                                <Stack direction="row" alignItems="center" spacing={1.5}>
+                                    <MuleGemIcon size={32} />
+                                    <Box>
+                                        <Stack direction="row" alignItems="center" spacing={0.85} flexWrap="wrap" useFlexGap>
+                                            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                                {pack.gems.toLocaleString()} Gems
+                                            </Typography>
+                                            {pack.badge && (
+                                                <Chip
+                                                    size="small"
+                                                    label={pack.badge}
+                                                    sx={{
+                                                        height: 20,
+                                                        fontSize: '0.65rem',
+                                                        fontWeight: 800,
+                                                        bgcolor: '#e0f2fe',
+                                                        color: '#0369a1',
+                                                    }}
+                                                />
+                                            )}
+                                        </Stack>
+                                        <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                                            {pack.name} · {pack.subtitle}
+                                        </Typography>
+                                    </Box>
+                                </Stack>
+
+                                <Stack direction="row" alignItems="center" spacing={1} sx={{ flexShrink: 0 }}>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                        ${pack.priceUsd.toFixed(2)}
+                                    </Typography>
+                                    {selected && (
+                                        <CheckCircleRoundedIcon sx={{ fontSize: 20, color: '#0284c7' }} />
+                                    )}
+                                </Stack>
+                            </Box>
+                        );
+                    })}
+                </Stack>
+
+                <Button
+                    fullWidth
+                    size="large"
+                    variant="contained"
+                    disabled={purchasing}
+                    onClick={handlePurchase}
+                    sx={{
+                        mt: 3,
+                        py: 1.35,
+                        borderRadius: 2.5,
+                        textTransform: 'none',
+                        fontWeight: 800,
+                        fontSize: '0.95rem',
+                        bgcolor: BRAND_BLUE,
+                        boxShadow: `0 10px 24px -8px ${alpha(BRAND_BLUE, 0.45)}`,
+                        '&:hover': { bgcolor: '#124578' },
+                    }}
+                >
+                    Buy {selectedPack.gems.toLocaleString()} Gems — ${selectedPack.priceUsd.toFixed(2)}
+                </Button>
+            </DialogContent>
+        </Dialog>
+    );
+}

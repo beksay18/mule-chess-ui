@@ -18,12 +18,14 @@ import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import RocketLaunchRoundedIcon from '@mui/icons-material/RocketLaunchRounded';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
 
+import { getCurrentUser } from 'src/api';
 import {
     getFoundationsRoadmap,
     type FoundationRoadmapResponse,
 } from 'src/api/foundations';
 import { MiniChessBoard } from 'src/components/chess-board';
 import { GameReviewDialog } from 'src/components/chess-com/game-review-dialog';
+import { MuleGemIcon, getPlayerGemTotals } from 'src/components/gem';
 import { MuleMentorCard } from 'src/components/mentor/mule-mentor-card';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -57,6 +59,20 @@ export function DashboardView() {
     const [filter, setFilter] = useState<GameFilter>('all');
     const [reviewGame, setReviewGame] = useState<AnalyzedGame | null>(null);
     const [visibleCount, setVisibleCount] = useState(12);
+    const [gemTick, setGemTick] = useState(0);
+    const currentUser = getCurrentUser();
+
+    useEffect(() => {
+        const onUpdate = () => setGemTick((t) => t + 1);
+        window.addEventListener('mule-gems-updated', onUpdate);
+        return () => window.removeEventListener('mule-gems-updated', onUpdate);
+    }, []);
+
+    const gemTotals = useMemo(
+        () => getPlayerGemTotals(currentUser?.userId, roadmap?.totalXp ?? 0),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [currentUser?.userId, roadmap?.totalXp, gemTick]
+    );
 
     useEffect(() => {
         let cancelled = false;
@@ -743,6 +759,80 @@ export function DashboardView() {
                                     </Stack>
                                 </Paper>
                             )}
+
+                            {/* My Mule Chess Gems Card */}
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    p: 2.5,
+                                    borderRadius: 3.5,
+                                    bgcolor: '#ffffff',
+                                    border: '1px solid #e5e9f0',
+                                    boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
+                                }}
+                            >
+                                <Stack
+                                    direction="row"
+                                    alignItems="center"
+                                    justifyContent="space-between"
+                                    spacing={1.5}
+                                >
+                                    <Box sx={{ minWidth: 0 }}>
+                                        <Typography
+                                            variant="h6"
+                                            sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}
+                                        >
+                                            {gemTotals.totalGems.toLocaleString()}{' '}
+                                            {gemTotals.totalGems === 1 ? 'Mule Gem' : 'Mule Gems'}
+                                        </Typography>
+                                        <Typography
+                                            variant="caption"
+                                            sx={{
+                                                color: '#64748b',
+                                                fontWeight: 600,
+                                                display: 'block',
+                                                mt: 0.35,
+                                            }}
+                                        >
+                                            Your total Mule Chess Gems
+                                        </Typography>
+                                    </Box>
+                                    <Box
+                                        sx={{
+                                            width: 44,
+                                            height: 44,
+                                            borderRadius: 2.5,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            bgcolor: '#f0f9ff',
+                                            border: '1px solid #bae6fd',
+                                            flexShrink: 0,
+                                        }}
+                                    >
+                                        <MuleGemIcon size={28} />
+                                    </Box>
+                                </Stack>
+
+                                <Button
+                                    fullWidth
+                                    size="small"
+                                    variant="contained"
+                                    onClick={() => router.push('/gems')}
+                                    startIcon={<MuleGemIcon size={16} />}
+                                    sx={{
+                                        mt: 2,
+                                        py: 0.9,
+                                        borderRadius: 2,
+                                        textTransform: 'none',
+                                        fontWeight: 700,
+                                        bgcolor: BRAND_BLUE,
+                                        '&:hover': { bgcolor: '#124578' },
+                                    }}
+                                >
+                                    Buy More Gems
+                                </Button>
+                            </Paper>
 
                             {/* Connected Chess.com Account Card */}
                             <Paper

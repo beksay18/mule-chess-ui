@@ -3,6 +3,21 @@ import type { CurrentUser } from './auth';
 const CHESS_COM_STORAGE_PREFIX = 'mule-chess:chesscom-user:';
 const SUBSCRIPTION_STORAGE_PREFIX = 'mule-chess:plan:';
 const BILLING_INTERVAL_STORAGE_PREFIX = 'mule-chess:interval:';
+const SUBSCRIPTION_RENEWS_AT_STORAGE_PREFIX = 'mule-chess:renews-at:';
+const SUBSCRIPTION_CANCEL_AT_PERIOD_END_STORAGE_PREFIX = 'mule-chess:cancel-at-period-end:';
+
+function parseTimestampMs(value?: number | string | null): number | null {
+    if (typeof value === 'number') {
+        return Number.isFinite(value) && value > 0 ? value : null;
+    }
+    if (typeof value === 'string' && value.trim()) {
+        const numeric = Number(value);
+        if (Number.isFinite(numeric) && numeric > 0) return numeric;
+        const parsed = Date.parse(value);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    }
+    return null;
+}
 
 export const SessionStorage = {
     getJSONValue: (key: string): Record<string, unknown> =>
@@ -77,17 +92,60 @@ export function saveStoredSubscriptionPlan(userId: number | undefined, plan: 'FR
     }
 }
 
+export function getStoredSubscriptionRenewsAt(user?: CurrentUser | null): number | null {
+    const target = user ?? getCurrentUser();
+    if (!target) return null;
+    if (target.person?.subscriptionRenewsAt !== undefined) {
+        return parseTimestampMs(target.person.subscriptionRenewsAt);
+    }
+    try {
+        const stored = window.localStorage.getItem(
+            `${SUBSCRIPTION_RENEWS_AT_STORAGE_PREFIX}${target.userId}`
+        );
+        return parseTimestampMs(stored);
+    } catch {
+        return null;
+    }
+}
+
+export function isSubscriptionCancelAtPeriodEnd(user?: CurrentUser | null): boolean {
+    const target = user ?? getCurrentUser();
+    if (!target) return false;
+    if (typeof target.person?.subscriptionCancelAtPeriodEnd === 'boolean') {
+        return target.person.subscriptionCancelAtPeriodEnd;
+    }
+    try {
+        return (
+            window.localStorage.getItem(
+                `${SUBSCRIPTION_CANCEL_AT_PERIOD_END_STORAGE_PREFIX}${target.userId}`
+            ) === 'true'
+        );
+    } catch {
+        return false;
+    }
+}
+
 export function isUserProSubscribed(user?: CurrentUser | null): boolean {
     const target = user ?? getCurrentUser();
     if (!target) return false;
     const serverPlan = target.person?.subscriptionPlan?.toUpperCase();
-    if (serverPlan === 'PRO') return true;
-    try {
-        const stored = window.localStorage.getItem(`${SUBSCRIPTION_STORAGE_PREFIX}${target.userId}`);
-        return stored === 'PRO';
-    } catch {
-        return false;
+    let isPro = serverPlan === 'PRO';
+    if (!isPro && serverPlan !== 'FREE') {
+        try {
+            const stored = window.localStorage.getItem(`${SUBSCRIPTION_STORAGE_PREFIX}${target.userId}`);
+            isPro = stored === 'PRO';
+        } catch {
+            isPro = false;
+        }
     }
+    if (!isPro) return false;
+    if (isSubscriptionCancelAtPeriodEnd(target)) {
+        const renewsAt = getStoredSubscriptionRenewsAt(target);
+        if (renewsAt !== null && renewsAt <= Date.now()) {
+            return false;
+        }
+    }
+    return true;
 }
 
 export function getStoredBillingInterval(user?: CurrentUser | null): 'MONTHLY' | 'ANNUAL' {
@@ -132,6 +190,39 @@ export function updateCurrentUserPerson(personPatch: Partial<CurrentUser['person
             } else {
                 window.localStorage.removeItem(
                     `${BILLING_INTERVAL_STORAGE_PREFIX}${current.userId}`
+                );
+            }
+        } catch {
+            // Ignore storage restrictions
+        }
+    }
+    if (personPatch.subscriptionRenewsAt !== undefined) {
+        try {
+            const ms = parseTimestampMs(personPatch.subscriptionRenewsAt);
+            if (ms) {
+                window.localStorage.setItem(
+                    `${SUBSCRIPTION_RENEWS_AT_STORAGE_PREFIX}${current.userId}`,
+                    String(ms)
+                );
+            } else {
+                window.localStorage.removeItem(
+                    `${SUBSCRIPTION_RENEWS_AT_STORAGE_PREFIX}${current.userId}`
+                );
+            }
+        } catch {
+            // Ignore storage restrictions
+        }
+    }
+    if (personPatch.subscriptionCancelAtPeriodEnd !== undefined) {
+        try {
+            if (personPatch.subscriptionCancelAtPeriodEnd === null) {
+                window.localStorage.removeItem(
+                    `${SUBSCRIPTION_CANCEL_AT_PERIOD_END_STORAGE_PREFIX}${current.userId}`
+                );
+            } else {
+                window.localStorage.setItem(
+                    `${SUBSCRIPTION_CANCEL_AT_PERIOD_END_STORAGE_PREFIX}${current.userId}`,
+                    String(Boolean(personPatch.subscriptionCancelAtPeriodEnd))
                 );
             }
         } catch {

@@ -116,12 +116,8 @@ export function NavContent({ data, slots, sx }: NavContentProps) {
       <Box
         sx={{
           mb: 3,
-          py: 1.5,
-          px: 2,
           borderRadius: 2.5,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
+          overflow: 'hidden',
           background: `linear-gradient(135deg, #ffffff 0%, ${alpha(BRAND_BLUE, 0.04)} 100%)`,
           border: `1px solid ${alpha(BRAND_BLUE, 0.1)}`,
           boxShadow: `0 4px 14px ${alpha(BRAND_BLUE, 0.06)}`,
@@ -133,7 +129,12 @@ export function NavContent({ data, slots, sx }: NavContentProps) {
         }}
       >
         <Logo
+          href="/dashboard"
           sx={{
+            width: 1,
+            py: 1.5,
+            px: 2,
+            justifyContent: 'center',
             gap: 0.25,
             '&:hover': {
               opacity: 1,

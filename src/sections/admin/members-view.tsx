@@ -397,7 +397,10 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                                         Subscription
                                                     </TableCell>
                                                     <TableCell sx={{ fontWeight: 700, color: '#475569' }}>
-                                                        Renews
+                                                        Renews / Expires
+                                                    </TableCell>
+                                                    <TableCell sx={{ fontWeight: 700, color: '#475569' }}>
+                                                        Cancel Reason
                                                     </TableCell>
                                                     <TableCell sx={{ fontWeight: 700, color: '#475569' }}>
                                                         Total Paid
@@ -477,7 +480,7 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                                     {isPro ? (
                                                         <>
                                                             <TableCell>
-                                                                <Stack direction="row" spacing={0.75} alignItems="center">
+                                                                <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
                                                                     <Chip
                                                                         size="small"
                                                                         label="PRO"
@@ -503,13 +506,71 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                                                             color: isAnnual ? '#6d28d9' : BRAND_BLUE,
                                                                         }}
                                                                     />
+                                                                    {member.subscriptionCancelAtPeriodEnd && (
+                                                                        <Chip
+                                                                            size="small"
+                                                                            label="EXPIRING"
+                                                                            sx={{
+                                                                                height: 22,
+                                                                                fontWeight: 800,
+                                                                                fontSize: '0.66rem',
+                                                                                bgcolor: '#fef3c7',
+                                                                                color: '#b45309',
+                                                                                border: '1px solid #fcd34d',
+                                                                            }}
+                                                                        />
+                                                                    )}
                                                                 </Stack>
                                                             </TableCell>
 
                                                             <TableCell>
-                                                                <Typography variant="body2" sx={{ color: '#334155' }}>
-                                                                    {formatDate(member.subscriptionRenewsAt)}
+                                                                <Typography
+                                                                    variant="body2"
+                                                                    sx={{
+                                                                        color: member.subscriptionCancelAtPeriodEnd
+                                                                            ? '#b45309'
+                                                                            : '#334155',
+                                                                        fontWeight: member.subscriptionCancelAtPeriodEnd
+                                                                            ? 700
+                                                                            : 400,
+                                                                    }}
+                                                                >
+                                                                    {member.subscriptionCancelAtPeriodEnd
+                                                                        ? `Expires ${formatDate(member.subscriptionRenewsAt)}`
+                                                                        : formatDate(member.subscriptionRenewsAt)}
                                                                 </Typography>
+                                                            </TableCell>
+
+                                                            <TableCell sx={{ maxWidth: 240 }}>
+                                                                {member.subscriptionCancelReason ? (
+                                                                    <Tooltip title={member.subscriptionCancelReason} arrow>
+                                                                        <Typography
+                                                                            variant="caption"
+                                                                            noWrap
+                                                                            sx={{
+                                                                                display: 'inline-block',
+                                                                                maxWidth: 220,
+                                                                                px: 1,
+                                                                                py: 0.35,
+                                                                                borderRadius: 1.5,
+                                                                                bgcolor: '#fffbeb',
+                                                                                border: '1px solid #fde68a',
+                                                                                color: '#92400e',
+                                                                                fontWeight: 600,
+                                                                            }}
+                                                                        >
+                                                                            {member.subscriptionCancelReason}
+                                                                        </Typography>
+                                                                    </Tooltip>
+                                                                ) : member.subscriptionCancelAtPeriodEnd ? (
+                                                                    <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                                                                        No reason provided
+                                                                    </Typography>
+                                                                ) : (
+                                                                    <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                                                                        —
+                                                                    </Typography>
+                                                                )}
                                                             </TableCell>
 
                                                             <TableCell>
@@ -541,6 +602,23 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                                                     color: '#475569',
                                                                 }}
                                                             />
+                                                            {member.subscriptionCancelReason && (
+                                                                <Tooltip title={member.subscriptionCancelReason} arrow>
+                                                                    <Typography
+                                                                        variant="caption"
+                                                                        noWrap
+                                                                        sx={{
+                                                                            display: 'block',
+                                                                            mt: 0.4,
+                                                                            maxWidth: 220,
+                                                                            color: '#92400e',
+                                                                            fontWeight: 600,
+                                                                        }}
+                                                                    >
+                                                                        Canceled: {member.subscriptionCancelReason}
+                                                                    </Typography>
+                                                                </Tooltip>
+                                                            )}
                                                         </TableCell>
                                                     )}
 

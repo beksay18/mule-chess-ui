@@ -11,6 +11,7 @@ export interface SubscriptionStatusResponse {
     annualDiscountPercent: number;
     renewsAt: number | null;
     active: boolean;
+    cancelAtPeriodEnd?: boolean;
 }
 
 export const getSubscriptionStatus = (): Promise<SubscriptionStatusResponse> =>
@@ -29,11 +30,39 @@ export const upgradeToProSubscription = (
         )
         .then(({ data }) => data);
 
-export const cancelProSubscription = (): Promise<SubscriptionStatusResponse> =>
+export const cancelProSubscription = (reason?: string): Promise<SubscriptionStatusResponse> =>
+    axios
+        .postWithRetries<SubscriptionStatusResponse, { reason?: string }>(
+            ENDPOINTS.SUBSCRIPTION.CANCEL,
+            reason ? { reason } : {},
+            undefined
+        )
+        .then(({ data }) => data);
+
+export interface GemPurchaseResponse {
+    orderNumber: string;
+    plan: 'GEMS';
+    itemName: string;
+    gemsPurchased: number;
+    amountPaidUsd: number;
+    currency: string;
+    purchasedAt: number;
+}
+
+export const resumeProSubscription = (): Promise<SubscriptionStatusResponse> =>
     axios
         .postWithRetries<SubscriptionStatusResponse, Record<string, never>>(
-            ENDPOINTS.SUBSCRIPTION.CANCEL,
+            ENDPOINTS.SUBSCRIPTION.RESUME,
             {},
+            undefined
+        )
+        .then(({ data }) => data);
+
+export const purchaseMuleGems = (packId: string): Promise<GemPurchaseResponse> =>
+    axios
+        .postWithRetries<GemPurchaseResponse, { packId: string }>(
+            ENDPOINTS.SUBSCRIPTION.PURCHASE_GEMS,
+            { packId },
             undefined
         )
         .then(({ data }) => data);

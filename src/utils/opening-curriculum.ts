@@ -588,6 +588,7 @@ export function saveCompletedOpeningLessons(
             progressStorageKey(userId, color, openingName),
             JSON.stringify(Array.from(completed))
         );
+        window.dispatchEvent(new Event('mule-gems-updated'));
     } catch {
         // Ignore storage restrictions
     }

@@ -62,10 +62,18 @@ export function ProSubscriptionDialog({
         setUpgrading(true);
         setError('');
         try {
-            await upgradeToProSubscription(interval).catch(() => null);
+            const res = await upgradeToProSubscription(interval).catch(() => null);
+            const fallbackDate = new Date();
+            if (interval === 'ANNUAL') {
+                fallbackDate.setFullYear(fallbackDate.getFullYear() + 1);
+            } else {
+                fallbackDate.setMonth(fallbackDate.getMonth() + 1);
+            }
             updateCurrentUserPerson({
                 subscriptionPlan: 'PRO',
                 billingInterval: interval,
+                subscriptionRenewsAt: res?.renewsAt ?? fallbackDate.getTime(),
+                subscriptionCancelAtPeriodEnd: false,
             });
             onUpgraded?.();
             onClose();

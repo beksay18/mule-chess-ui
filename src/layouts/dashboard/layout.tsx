@@ -23,7 +23,9 @@ import TrackChangesOutlinedIcon from '@mui/icons-material/TrackChangesOutlined';
 import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
 
 import { getCurrentUser, isUserProSubscribed, getEffectiveChessComUsername } from 'src/api';
+import { getFoundationsRoadmap } from 'src/api/foundations';
 import { ChessComOnboardingGate } from 'src/components/chess-com/chess-com-onboarding-gate';
+import { MuleGemIcon, getPlayerGemTotals } from 'src/components/gem';
 import { useRouter, usePathname } from 'src/routes/hooks';
 
 import { NavMobile, NavDesktop } from './nav';
@@ -108,6 +110,13 @@ function getPageMeta(path: string, role?: string | null): PageMeta | null {
             icon: <ExtensionOutlinedIcon sx={{ fontSize: 19 }} />,
         };
     }
+    if (path.startsWith('/gems')) {
+        return {
+            title: 'Mule Chess Gems',
+            subtitle: 'Top up your Mule Chess Gem balance',
+            icon: <MuleGemIcon size={21} />,
+        };
+    }
     if (path.startsWith('/account/profile')) {
         const isStaff = roleUpper === 'ROLE_ADMIN' || roleUpper === 'ROLE_MANAGER';
         return {
@@ -128,7 +137,7 @@ function getPageMeta(path: string, role?: string | null): PageMeta | null {
     if (path.startsWith('/admin/orders')) {
         return {
             title: 'Orders',
-            subtitle: 'Pro subscription purchases, amounts paid & customer info',
+            subtitle: 'Pro subscriptions & Mule Chess Gem purchases, amounts paid & customer info',
             icon: <ReceiptLongOutlinedIcon sx={{ fontSize: 19 }} />,
         };
     }
@@ -184,6 +193,8 @@ export function DashboardLayout({
         chessCom: getEffectiveChessComUsername(),
         isPro: isUserProSubscribed(),
     }));
+    const [roadmapXp, setRoadmapXp] = useState(0);
+    const [gemTick, setGemTick] = useState(0);
 
     useEffect(() => {
         const sync = () => {
@@ -192,9 +203,15 @@ export function DashboardLayout({
                 chessCom: getEffectiveChessComUsername(),
                 isPro: isUserProSubscribed(),
             });
+            setGemTick((t) => t + 1);
         };
+        const syncGems = () => setGemTick((t) => t + 1);
         window.addEventListener('current-user-updated', sync);
-        return () => window.removeEventListener('current-user-updated', sync);
+        window.addEventListener('mule-gems-updated', syncGems);
+        return () => {
+            window.removeEventListener('current-user-updated', sync);
+            window.removeEventListener('mule-gems-updated', syncGems);
+        };
     }, []);
 
     const pageMeta = getPageMeta(pathname, userSnapshot.user?.role);
@@ -203,6 +220,24 @@ export function DashboardLayout({
     const isStaff = roleUpper === 'ROLE_ADMIN' || roleUpper === 'ROLE_MANAGER';
     const roleBadgeLabel =
         roleUpper === 'ROLE_ADMIN' ? 'ADMIN' : roleUpper === 'ROLE_MANAGER' ? 'MANAGER' : null;
+
+    useEffect(() => {
+        if (isStaff || !userSnapshot.user) return undefined;
+        let active = true;
+        getFoundationsRoadmap()
+            .then((data) => {
+                if (active) setRoadmapXp(data?.totalXp ?? 0);
+            })
+            .catch(() => null);
+        return () => {
+            active = false;
+        };
+    }, [isStaff, userSnapshot.user, pathname]);
+
+    const totalGems = isStaff
+        ? 0
+        : getPlayerGemTotals(userSnapshot.user?.userId, roadmapXp).totalGems;
+    void gemTick;
 
     const firstName = userSnapshot.user?.person?.firstName || '';
     const lastName = userSnapshot.user?.person?.lastName || '';
@@ -301,6 +336,36 @@ export function DashboardLayout({
                         </Box>
                     )}
 
+                    {!isStaff && (
+                        <Box
+                            component="button"
+                            type="button"
+                            onClick={() => router.push('/gems')}
+                            sx={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 0.65,
+                                px: 1.35,
+                                py: 0.5,
+                                borderRadius: 999,
+                                border: '1px solid #bae6fd',
+                                bgcolor: '#f0f9ff',
+                                color: '#0369a1',
+                                fontWeight: 800,
+                                fontSize: '0.76rem',
+                                cursor: 'pointer',
+                                transition: 'all 150ms ease',
+                                '&:hover': {
+                                    borderColor: '#38bdf8',
+                                    bgcolor: '#e0f2fe',
+                                },
+                            }}
+                        >
+                            <MuleGemIcon size={16} />
+                            <span>{totalGems.toLocaleString()}</span>
+                        </Box>
+                    )}
+
                     {!isStaff && userSnapshot.isPro && (
                         <Box
                             component="button"
@@ -325,50 +390,7 @@ export function DashboardLayout({
                         </Box>
                     )}
 
-                    {/* Connected Chess.com Status Pill (players only) */}
-                    {!isStaff && userSnapshot.chessCom && (
-                        <Box
-                            component="button"
-                            type="button"
-                            onClick={() => router.push('/account/profile')}
-                            sx={{
-                                display: { xs: 'none', sm: 'inline-flex' },
-                                alignItems: 'center',
-                                gap: 0.85,
-                                px: 1.5,
-                                py: 0.65,
-                                borderRadius: 999,
-                                border: '1px solid #e2e8f0',
-                                bgcolor: '#f8fafc',
-                                color: '#334155',
-                                cursor: 'pointer',
-                                transition: 'all 150ms ease',
-                                '&:hover': {
-                                    borderColor: alpha(BRAND_BLUE, 0.3),
-                                    bgcolor: '#ffffff',
-                                },
-                            }}
-                        >
-                            <Box
-                                component="span"
-                                sx={{
-                                    width: 7,
-                                    height: 7,
-                                    borderRadius: '50%',
-                                    bgcolor: SUCCESS_GREEN,
-                                    boxShadow: `0 0 0 3px ${alpha(SUCCESS_GREEN, 0.2)}`,
-                                }}
-                            />
-                            <Typography
-                                variant="caption"
-                                sx={{ fontWeight: 700, color: '#0f172a', lineHeight: 1 }}
-                            >
-                                {userSnapshot.chessCom}
-                            </Typography>
-                        </Box>
-                    )}
-
-                    {/* Compact User Profile Pill */}
+                    {/* Compact User Profile Pill (with Chess.com username underneath for players) */}
                     <Box
                         component="button"
                         type="button"
@@ -377,13 +399,14 @@ export function DashboardLayout({
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: 1,
-                            pl: 0.6,
-                            pr: { xs: 0.6, sm: 1.5 },
+                            pl: 0.65,
+                            pr: { xs: 0.65, sm: 1.5 },
                             py: 0.5,
                             borderRadius: 999,
                             border: '1px solid #e2e8f0',
                             bgcolor: '#ffffff',
                             cursor: 'pointer',
+                            textAlign: 'left',
                             boxShadow: '0 1px 4px rgba(15, 23, 42, 0.04)',
                             transition: 'all 150ms ease',
                             '&:hover': {
@@ -394,28 +417,65 @@ export function DashboardLayout({
                     >
                         <Avatar
                             sx={{
-                                width: 30,
-                                height: 30,
+                                width: 32,
+                                height: 32,
                                 fontSize: '0.75rem',
                                 fontWeight: 800,
                                 bgcolor: BRAND_BLUE,
                                 color: '#ffffff',
+                                flexShrink: 0,
                             }}
                         >
                             {initials}
                         </Avatar>
-                        <Typography
-                            variant="caption"
-                            noWrap
+                        <Box
                             sx={{
-                                display: { xs: 'none', sm: 'block' },
-                                fontWeight: 700,
-                                color: '#0f172a',
-                                maxWidth: 130,
+                                display: { xs: 'none', sm: 'flex' },
+                                flexDirection: 'column',
+                                alignItems: 'flex-start',
+                                minWidth: 0,
+                                maxWidth: 145,
                             }}
                         >
-                            {displayName}
-                        </Typography>
+                            <Typography
+                                variant="caption"
+                                noWrap
+                                sx={{
+                                    fontWeight: 700,
+                                    color: '#0f172a',
+                                    lineHeight: 1.2,
+                                    width: '100%',
+                                }}
+                            >
+                                {displayName}
+                            </Typography>
+                            {!isStaff && userSnapshot.chessCom && (
+                                <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mt: 0.15 }}>
+                                    <Box
+                                        component="span"
+                                        sx={{
+                                            width: 6,
+                                            height: 6,
+                                            borderRadius: '50%',
+                                            bgcolor: SUCCESS_GREEN,
+                                            flexShrink: 0,
+                                        }}
+                                    />
+                                    <Typography
+                                        variant="caption"
+                                        noWrap
+                                        sx={{
+                                            fontSize: '0.68rem',
+                                            fontWeight: 600,
+                                            color: '#64748b',
+                                            lineHeight: 1.1,
+                                        }}
+                                    >
+                                        {userSnapshot.chessCom}
+                                    </Typography>
+                                </Stack>
+                            )}
+                        </Box>
                     </Box>
                 </Stack>
             ),

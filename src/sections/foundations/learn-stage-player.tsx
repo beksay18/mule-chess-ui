@@ -11,7 +11,6 @@ import { alpha, keyframes } from '@mui/material/styles';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
-import DiamondRoundedIcon from '@mui/icons-material/DiamondRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
@@ -23,6 +22,7 @@ import {
     BOARD_THEMES,
     type BoardThemeKey,
 } from 'src/components/chess-board';
+import { MuleGemIcon } from 'src/components/gem';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
@@ -40,6 +40,7 @@ import {
 import {
     LEARN_MODULES,
     type LearnStage,
+    getStageMaxGems,
     loadLearnProgress,
     getLearnModuleById,
     saveLearnStageStars,
@@ -49,7 +50,6 @@ import { LearnModuleIcon } from './learn-module-icon';
 
 const BRAND_BLUE = '#175195';
 const ACCENT_ORANGE = '#ea580c';
-const GEM_ORANGE = '#f97316';
 const SUCCESS_GREEN = '#059669';
 const BOARD_THEME_STORAGE_KEY = 'mule-chess:board-theme';
 const BOARD_THEME_KEYS: BoardThemeKey[] = ['walnut', 'nordic', 'emerald'];
@@ -140,9 +140,11 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
 
     const completeStage = useCallback(
         (stage: LearnStage, starsEarned: number) => {
-            setSolvedStars(starsEarned);
+            const maxGems = getStageMaxGems(stage);
+            const clamped = Math.min(maxGems, Math.max(1, starsEarned));
+            setSolvedStars(clamped);
             setFeedback('correct');
-            const updated = saveLearnStageStars(user?.userId, stage.id, starsEarned);
+            const updated = saveLearnStageStars(user?.userId, stage.id, clamped, maxGems);
             setProgress(updated);
         },
         [user?.userId]
@@ -168,10 +170,9 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
             setShowHint(false);
 
             if (nextStars.length === 0) {
-                const par = currentStage.parMoves || 1;
-                const earned =
-                    nextMoves <= par && !usedHint ? 3 : nextMoves <= par + 1 ? 2 : 1;
-                completeStage(currentStage, earned);
+                // Award the exact number of gems collected on the board
+                const collectedGems = getStageMaxGems(currentStage);
+                completeStage(currentStage, collectedGems);
             }
             return;
         }
@@ -643,7 +644,8 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                             >
                                 {module.stages.map((st, idx) => {
                                     const isActive = idx === stageIdx;
-                                    const earned = progress[st.id] || 0;
+                                    const stageMaxGems = getStageMaxGems(st);
+                                    const earned = Math.min(progress[st.id] || 0, stageMaxGems);
                                     return (
                                         <Box
                                             key={st.id}
@@ -674,20 +676,30 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                             }}
                                         >
                                             {earned > 0 && !isActive ? (
-                                                <Stack direction="row" spacing={0.2}>
-                                                    {[1, 2, 3].map((n) => (
-                                                        <DiamondRoundedIcon
-                                                            key={n}
-                                                            sx={{
-                                                                fontSize: 13,
-                                                                color:
-                                                                    n <= earned
-                                                                        ? GEM_ORANGE
-                                                                        : '#cbd5e1',
-                                                            }}
-                                                        />
-                                                    ))}
-                                                </Stack>
+                                                stageMaxGems <= 3 ? (
+                                                    <Stack direction="row" spacing={0.2}>
+                                                        {Array.from(
+                                                            { length: stageMaxGems },
+                                                            (_, i) => i + 1
+                                                        ).map((n) => (
+                                                            <MuleGemIcon
+                                                                key={n}
+                                                                size={14}
+                                                                dimmed={n > earned}
+                                                            />
+                                                        ))}
+                                                    </Stack>
+                                                ) : (
+                                                    <Stack direction="row" alignItems="center" spacing={0.3}>
+                                                        <MuleGemIcon size={14} />
+                                                        <Typography
+                                                            component="span"
+                                                            sx={{ fontSize: '0.72rem', fontWeight: 800, color: '#0369a1' }}
+                                                        >
+                                                            {earned}
+                                                        </Typography>
+                                                    </Stack>
+                                                )
                                             ) : (
                                                 <span>{idx + 1}</span>
                                             )}
@@ -786,16 +798,14 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                                             </Typography>
                                                         </Stack>
                                                         <Stack direction="row" spacing={0.25}>
-                                                            {[1, 2, 3].map((n) => (
-                                                                <DiamondRoundedIcon
+                                                            {Array.from(
+                                                                { length: getStageMaxGems(currentStage) },
+                                                                (_, i) => i + 1
+                                                            ).map((n) => (
+                                                                <MuleGemIcon
                                                                     key={n}
-                                                                    sx={{
-                                                                        fontSize: 16,
-                                                                        color:
-                                                                            n <= solvedStars
-                                                                                ? GEM_ORANGE
-                                                                                : '#cbd5e1',
-                                                                    }}
+                                                                    size={17}
+                                                                    dimmed={n > solvedStars}
                                                                 />
                                                             ))}
                                                         </Stack>
@@ -879,7 +889,9 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                                         sx={{ color: '#475569', lineHeight: 1.55, display: 'block' }}
                                                     >
                                                         {currentStage.mode === 'stars'
-                                                            ? 'Fewer moves earn more Mule Gems! Finish within Par moves for all 3 gems.'
+                                                            ? getStageMaxGems(currentStage) === 1
+                                                                ? 'Collect the gem on the board to earn 1 Mule Gem!'
+                                                                : `Collect all ${getStageMaxGems(currentStage)} gems on the board to earn ${getStageMaxGems(currentStage)} Mule Gems! Try to finish within Par (${currentStage.parMoves || getStageMaxGems(currentStage)} moves).`
                                                             : 'Solve on your first try without a hint to earn all 3 Mule Gems.'}
                                                     </Typography>
                                                 </Stack>

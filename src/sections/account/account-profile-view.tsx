@@ -1,4 +1,6 @@
+import dayjs from 'dayjs';
 import { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
 import Alert from '@mui/material/Alert';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
@@ -29,6 +31,8 @@ import {
     updateCurrentUserPerson,
     getStoredBillingInterval,
     getEffectiveChessComUsername,
+    getStoredSubscriptionRenewsAt,
+    isSubscriptionCancelAtPeriodEnd,
 } from 'src/api';
 import {
     clearChessComCache,
@@ -37,7 +41,12 @@ import {
     verifyChessComAccount,
 } from 'src/api/chess-com';
 import { updatePersonalInfo } from 'src/api/profile';
-import { cancelProSubscription } from 'src/api/subscription';
+import {
+    cancelProSubscription,
+    getSubscriptionStatus,
+    resumeProSubscription,
+} from 'src/api/subscription';
+import { CancelProSubscriptionDialog } from 'src/components/subscription/cancel-pro-subscription-dialog';
 import { ProSubscriptionDialog } from 'src/components/subscription/pro-subscription-dialog';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
@@ -94,26 +103,97 @@ export function AccountProfileView() {
     const [billingInterval, setBillingInterval] = useState<'MONTHLY' | 'ANNUAL'>(() =>
         getStoredBillingInterval()
     );
+    const [renewsAt, setRenewsAt] = useState<number | null>(() => getStoredSubscriptionRenewsAt());
+    const [cancelAtPeriodEnd, setCancelAtPeriodEnd] = useState<boolean>(() =>
+        isSubscriptionCancelAtPeriodEnd()
+    );
     const [upgradeOpen, setUpgradeOpen] = useState(false);
+    const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
     const [cancelingPro, setCancelingPro] = useState(false);
+    const [resumingPro, setResumingPro] = useState(false);
 
     useEffect(() => {
         const sync = () => {
             setIsPro(isUserProSubscribed());
             setBillingInterval(getStoredBillingInterval());
+            setRenewsAt(getStoredSubscriptionRenewsAt());
+            setCancelAtPeriodEnd(isSubscriptionCancelAtPeriodEnd());
         };
         window.addEventListener('current-user-updated', sync);
         return () => window.removeEventListener('current-user-updated', sync);
     }, []);
 
-    const handleCancelPro = async () => {
+    // Fetch fresh subscription status from backend (players only)
+    useEffect(() => {
+        if (initial.isStaff) return undefined;
+        let cancelled = false;
+        getSubscriptionStatus()
+            .then((status) => {
+                if (cancelled) return;
+                const nextPlan = status.plan === 'PRO' && status.active ? 'PRO' : 'FREE';
+                const nextInterval =
+                    status.billingInterval === 'ANNUAL' || status.billingInterval === 'MONTHLY'
+                        ? status.billingInterval
+                        : null;
+                const nextRenewsAt = status.renewsAt ?? null;
+                const nextCancelAtPeriodEnd = Boolean(status.cancelAtPeriodEnd);
+                updateCurrentUserPerson({
+                    subscriptionPlan: nextPlan,
+                    billingInterval: nextInterval,
+                    subscriptionRenewsAt: nextRenewsAt,
+                    subscriptionCancelAtPeriodEnd: nextCancelAtPeriodEnd,
+                });
+            })
+            .catch(() => {
+                // Keep cached subscription state if backend is unreachable
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [initial.isStaff]);
+
+    const handleCancelPro = async (reason?: string) => {
         setCancelingPro(true);
         try {
-            await cancelProSubscription().catch(() => null);
-            updateCurrentUserPerson({ subscriptionPlan: 'FREE', billingInterval: null });
-            setIsPro(false);
+            const res = await cancelProSubscription(reason).catch(() => null);
+            const fallbackDate = new Date();
+            if (billingInterval === 'ANNUAL') {
+                fallbackDate.setFullYear(fallbackDate.getFullYear() + 1);
+            } else {
+                fallbackDate.setMonth(fallbackDate.getMonth() + 1);
+            }
+            const nextRenewsAt = res?.renewsAt ?? renewsAt ?? fallbackDate.getTime();
+            const nextPlan = res ? (res.plan === 'PRO' && res.active ? 'PRO' : 'FREE') : 'PRO';
+            const nextCancelAtPeriodEnd = res ? Boolean(res.cancelAtPeriodEnd) : true;
+            updateCurrentUserPerson({
+                subscriptionPlan: nextPlan,
+                billingInterval: res?.billingInterval ?? billingInterval,
+                subscriptionRenewsAt: nextRenewsAt,
+                subscriptionCancelAtPeriodEnd: nextCancelAtPeriodEnd,
+            });
+            setCancelDialogOpen(false);
+            toast.info(
+                `Pro subscription canceled. You can keep using Pro until ${dayjs(nextRenewsAt).format('MMM D, YYYY')}.`
+            );
         } finally {
             setCancelingPro(false);
+        }
+    };
+
+    const handleResumePro = async () => {
+        setResumingPro(true);
+        try {
+            const res = await resumeProSubscription().catch(() => null);
+            const nextRenewsAt = res?.renewsAt ?? renewsAt;
+            updateCurrentUserPerson({
+                subscriptionPlan: 'PRO',
+                billingInterval: res?.billingInterval ?? billingInterval,
+                subscriptionRenewsAt: nextRenewsAt,
+                subscriptionCancelAtPeriodEnd: false,
+            });
+            toast.success('Pro subscription resumed. Auto-renewal is active again.');
+        } finally {
+            setResumingPro(false);
         }
     };
 
@@ -260,6 +340,7 @@ export function AccountProfileView() {
 
     const fullName = `${firstName} ${lastName}`.trim() || initial.email;
     const initials = `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() || 'MC';
+    const formattedRenewalDate = renewsAt ? dayjs(renewsAt).format('MMM D, YYYY') : null;
 
     const ratingCards = [
         {
@@ -883,62 +964,181 @@ export function AccountProfileView() {
                                     size="small"
                                     label={
                                         isPro
-                                            ? billingInterval === 'ANNUAL'
-                                                ? 'PRO · $71.88/yr'
-                                                : 'PRO · $7.99/mo'
+                                            ? cancelAtPeriodEnd
+                                                ? 'PRO · EXPIRING'
+                                                : billingInterval === 'ANNUAL'
+                                                  ? 'PRO · $71.88/yr'
+                                                  : 'PRO · $7.99/mo'
                                             : 'FREE'
                                     }
                                     sx={{
                                         height: 22,
                                         fontWeight: 800,
                                         fontSize: '0.68rem',
-                                        bgcolor: isPro ? ACCENT_ORANGE : '#eef2f7',
-                                        color: isPro ? '#ffffff' : '#475569',
+                                        bgcolor: isPro
+                                            ? cancelAtPeriodEnd
+                                                ? '#fef3c7'
+                                                : ACCENT_ORANGE
+                                            : '#eef2f7',
+                                        color: isPro
+                                            ? cancelAtPeriodEnd
+                                                ? '#b45309'
+                                                : '#ffffff'
+                                            : '#475569',
+                                        border:
+                                            isPro && cancelAtPeriodEnd
+                                                ? '1px solid #fcd34d'
+                                                : 'none',
                                     }}
                                 />
                             </Stack>
 
-                            <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 2, lineHeight: 1.5 }}>
-                                {isPro
-                                    ? `All-Access Pro (${billingInterval === 'ANNUAL' ? 'Annual — 25% off' : 'Monthly'}) is active — everything in Mule Chess is unlocked at no extra cost.`
-                                    : 'Starter opening lessons are free. Upgrade to Pro ($7.99/mo or $71.88/yr — save 25%) to unlock everything in the app.'}
-                            </Typography>
-
-                            {isPro ? (
-                                <Button
-                                    fullWidth
-                                    size="small"
-                                    variant="outlined"
-                                    disabled={cancelingPro}
-                                    onClick={handleCancelPro}
-                                    sx={{
-                                        py: 0.85,
-                                        borderRadius: 2,
-                                        textTransform: 'none',
-                                        fontWeight: 700,
-                                        borderColor: '#cbd5e1',
-                                        color: '#475569',
-                                    }}
-                                >
-                                    {cancelingPro ? 'Canceling…' : 'Switch to Free Plan'}
-                                </Button>
+                            {isPro && cancelAtPeriodEnd ? (
+                                <>
+                                    <Typography
+                                        variant="caption"
+                                        sx={{
+                                            color: '#64748b',
+                                            display: 'block',
+                                            mb: 1.5,
+                                            lineHeight: 1.5,
+                                        }}
+                                    >
+                                        Your Pro subscription is canceled, but you still have full
+                                        Pro access until the end of your current billing period.
+                                    </Typography>
+                                    <Box
+                                        sx={{
+                                            mb: 2,
+                                            px: 1.5,
+                                            py: 1.1,
+                                            borderRadius: 2,
+                                            bgcolor: '#fffbeb',
+                                            border: '1px solid #fde68a',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: 1,
+                                        }}
+                                    >
+                                        <TimerOutlinedIcon
+                                            sx={{ fontSize: 16, color: '#b45309', flexShrink: 0 }}
+                                        />
+                                        <Typography
+                                            variant="caption"
+                                            sx={{
+                                                color: '#92400e',
+                                                fontWeight: 700,
+                                                lineHeight: 1.4,
+                                            }}
+                                        >
+                                            {formattedRenewalDate
+                                                ? `Pro access expires on ${formattedRenewalDate}`
+                                                : 'Pro access ends after your current period'}
+                                        </Typography>
+                                    </Box>
+                                    <Button
+                                        fullWidth
+                                        variant="contained"
+                                        disabled={resumingPro}
+                                        onClick={handleResumePro}
+                                        sx={{
+                                            py: 1,
+                                            borderRadius: 2,
+                                            textTransform: 'none',
+                                            fontWeight: 800,
+                                            bgcolor: ACCENT_ORANGE,
+                                            boxShadow: `0 6px 16px ${alpha(ACCENT_ORANGE, 0.28)}`,
+                                            '&:hover': { bgcolor: '#c2410c' },
+                                        }}
+                                    >
+                                        {resumingPro ? 'Resuming…' : 'Resume Subscription'}
+                                    </Button>
+                                </>
+                            ) : isPro ? (
+                                <>
+                                    <Typography
+                                        variant="caption"
+                                        sx={{
+                                            color: '#64748b',
+                                            display: 'block',
+                                            mb: formattedRenewalDate ? 1 : 2,
+                                            lineHeight: 1.5,
+                                        }}
+                                    >
+                                        All-Access Pro (
+                                        {billingInterval === 'ANNUAL'
+                                            ? 'Annual — 25% off'
+                                            : 'Monthly'}
+                                        ) is active — everything in Mule Chess is unlocked at no
+                                        extra cost.
+                                    </Typography>
+                                    {formattedRenewalDate && (
+                                        <Typography
+                                            variant="caption"
+                                            sx={{
+                                                color: '#475569',
+                                                fontWeight: 600,
+                                                display: 'block',
+                                                mb: 2,
+                                            }}
+                                        >
+                                            Renews on {formattedRenewalDate}
+                                        </Typography>
+                                    )}
+                                    <Button
+                                        fullWidth
+                                        size="small"
+                                        variant="outlined"
+                                        disabled={cancelingPro}
+                                        onClick={() => setCancelDialogOpen(true)}
+                                        sx={{
+                                            py: 0.85,
+                                            borderRadius: 2,
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            borderColor: '#cbd5e1',
+                                            color: '#475569',
+                                            '&:hover': {
+                                                borderColor: '#ef4444',
+                                                color: '#dc2626',
+                                                bgcolor: '#fef2f2',
+                                            },
+                                        }}
+                                    >
+                                        {cancelingPro ? 'Canceling…' : 'Cancel Pro Subscription'}
+                                    </Button>
+                                </>
                             ) : (
-                                <Button
-                                    fullWidth
-                                    variant="contained"
-                                    onClick={() => setUpgradeOpen(true)}
-                                    sx={{
-                                        py: 1,
-                                        borderRadius: 2,
-                                        textTransform: 'none',
-                                        fontWeight: 800,
-                                        bgcolor: ACCENT_ORANGE,
-                                        boxShadow: `0 6px 16px ${alpha(ACCENT_ORANGE, 0.28)}`,
-                                        '&:hover': { bgcolor: '#c2410c' },
-                                    }}
-                                >
-                                    Upgrade to Pro — $7.99/mo
-                                </Button>
+                                <>
+                                    <Typography
+                                        variant="caption"
+                                        sx={{
+                                            color: '#64748b',
+                                            display: 'block',
+                                            mb: 2,
+                                            lineHeight: 1.5,
+                                        }}
+                                    >
+                                        Starter opening lessons are free. Upgrade to Pro ($7.99/mo
+                                        or $71.88/yr — save 25%) to unlock everything in the app.
+                                    </Typography>
+                                    <Button
+                                        fullWidth
+                                        variant="contained"
+                                        onClick={() => setUpgradeOpen(true)}
+                                        sx={{
+                                            py: 1,
+                                            borderRadius: 2,
+                                            textTransform: 'none',
+                                            fontWeight: 800,
+                                            bgcolor: ACCENT_ORANGE,
+                                            boxShadow: `0 6px 16px ${alpha(ACCENT_ORANGE, 0.28)}`,
+                                            '&:hover': { bgcolor: '#c2410c' },
+                                        }}
+                                    >
+                                        Upgrade to Pro — $7.99/mo
+                                    </Button>
+                                </>
                             )}
                         </Paper>
                         </>
@@ -1009,11 +1209,20 @@ export function AccountProfileView() {
             </Box>
 
             {!initial.isStaff && (
-                <ProSubscriptionDialog
-                    open={upgradeOpen}
-                    onClose={() => setUpgradeOpen(false)}
-                    onUpgraded={() => setIsPro(true)}
-                />
+                <>
+                    <ProSubscriptionDialog
+                        open={upgradeOpen}
+                        onClose={() => setUpgradeOpen(false)}
+                        onUpgraded={() => setIsPro(true)}
+                    />
+                    <CancelProSubscriptionDialog
+                        open={cancelDialogOpen}
+                        expiresAtLabel={formattedRenewalDate}
+                        canceling={cancelingPro}
+                        onClose={() => setCancelDialogOpen(false)}
+                        onConfirmCancel={handleCancelPro}
+                    />
+                </>
             )}
         </DashboardContent>
     );

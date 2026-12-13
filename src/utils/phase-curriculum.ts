@@ -1956,6 +1956,7 @@ export function saveCompletedPhaseLessons(
             progressKey(userId, phase, color, topicName),
             JSON.stringify(Array.from(completed))
         );
+        window.dispatchEvent(new Event('mule-gems-updated'));
     } catch {
         // Ignore storage quota issues
     }

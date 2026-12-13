@@ -260,49 +260,59 @@ export function OpeningsView() {
                                                     type="button"
                                                     onClick={() => handleColorChange(tab.color)}
                                                     sx={{
-                                                        flex: { xs: 1, sm: 'none' },
+                                                        flex: { xs: 1, sm: 'initial' },
                                                         px: 2,
                                                         py: 0.9,
                                                         borderRadius: 2,
                                                         border: 'none',
                                                         cursor: 'pointer',
-                                                        display: 'inline-flex',
+                                                        display: 'flex',
                                                         alignItems: 'center',
                                                         justifyContent: 'center',
                                                         gap: 1,
-                                                        fontWeight: 800,
-                                                        fontSize: '0.825rem',
                                                         bgcolor: active ? '#ffffff' : 'transparent',
                                                         color: active ? '#0f172a' : '#64748b',
+                                                        fontWeight: active ? 800 : 600,
+                                                        fontSize: '0.85rem',
                                                         boxShadow: active
                                                             ? '0 2px 8px rgba(15, 23, 42, 0.08)'
                                                             : 'none',
-                                                        transition: 'all 150ms ease',
+                                                        transition: 'all 140ms ease',
                                                     }}
                                                 >
                                                     <Box
-                                                        component="span"
                                                         sx={{
-                                                            width: 11,
-                                                            height: 11,
-                                                            borderRadius: '50%',
+                                                            width: 14,
+                                                            height: 14,
+                                                            borderRadius: 0.6,
                                                             bgcolor:
                                                                 tab.color === 'w'
                                                                     ? '#ffffff'
                                                                     : '#1e293b',
-                                                            border: '1.5px solid #475569',
+                                                            border: '1.5px solid',
+                                                            borderColor:
+                                                                tab.color === 'w'
+                                                                    ? '#94a3b8'
+                                                                    : '#0f172a',
+                                                            flexShrink: 0,
                                                         }}
                                                     />
                                                     <span>{tab.label}</span>
                                                     <Box
                                                         component="span"
                                                         sx={{
-                                                            fontSize: '0.72rem',
-                                                            fontWeight: 700,
-                                                            color: active ? BRAND_BLUE : '#94a3b8',
+                                                            px: 0.75,
+                                                            py: 0.15,
+                                                            borderRadius: 999,
+                                                            fontSize: '0.7rem',
+                                                            fontWeight: 800,
+                                                            bgcolor: active
+                                                                ? alpha(BRAND_BLUE, 0.1)
+                                                                : '#e2e8f0',
+                                                            color: active ? BRAND_BLUE : '#475569',
                                                         }}
                                                     >
-                                                        ({tab.count})
+                                                        {tab.count}
                                                     </Box>
                                                 </Box>
                                             );

@@ -15,6 +15,8 @@ export interface SignInResponse {
         chessComUsername?: string | null;
         subscriptionPlan?: 'FREE' | 'PRO' | string | null;
         billingInterval?: 'MONTHLY' | 'ANNUAL' | string | null;
+        subscriptionRenewsAt?: number | string | null;
+        subscriptionCancelAtPeriodEnd?: boolean | null;
     };
     accessToken: string;
     tokenType: string;
@@ -31,6 +33,8 @@ export interface CurrentUser {
         chessComUsername?: string | null;
         subscriptionPlan?: 'FREE' | 'PRO' | string | null;
         billingInterval?: 'MONTHLY' | 'ANNUAL' | string | null;
+        subscriptionRenewsAt?: number | string | null;
+        subscriptionCancelAtPeriodEnd?: boolean | null;
     };
 }
 

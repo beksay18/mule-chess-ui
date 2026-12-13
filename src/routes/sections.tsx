@@ -28,6 +28,7 @@ export const FoundationsPage = lazy(() => import('src/pages/foundations'));
 export const LearnModulePage = lazy(() => import('src/pages/learn-module'));
 export const FoundationLessonPage = lazy(() => import('src/pages/foundation-lesson'));
 export const PuzzlesPage = lazy(() => import('src/pages/puzzles'));
+export const GemsPage = lazy(() => import('src/pages/gems'));
 export const AccountProfilePage = lazy(() => import('src/pages/account-profile'));
 export const AccountSettingsPage = lazy(() => import('src/pages/account-settings'));
 export const UserPage = lazy(() => import('src/pages/user'));
@@ -205,6 +206,14 @@ export const routesSection: RouteObject[] = [
                 element: (
                     <RoleGuard allowedRoles={['ROLE_USER']}>
                         <PuzzlesPage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'gems',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
+                        <GemsPage />
                     </RoleGuard>
                 ),
             },

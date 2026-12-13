@@ -11,7 +11,6 @@ import Typography from '@mui/material/Typography';
 import { alpha, keyframes } from '@mui/material/styles';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
@@ -31,6 +30,7 @@ import {
     BOARD_THEMES,
     type BoardThemeKey,
 } from 'src/components/chess-board';
+import { MuleGemIcon } from 'src/components/gem';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import { parseFen, applyUciMove, type ChessPosition } from 'src/utils/chess-engine';
@@ -571,23 +571,17 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
 
                             {lesson && (
                                 <Chip
-                                    icon={
-                                        <BoltRoundedIcon
-                                            sx={{
-                                                fontSize: '16px !important',
-                                                color: `${ACCENT_ORANGE} !important`,
-                                            }}
-                                        />
-                                    }
-                                    label={`+${lesson.xpReward} XP`}
+                                    icon={<MuleGemIcon size={16} sx={{ ml: 0.75 }} />}
+                                    label={`+${lesson.xpReward} Gems`}
                                     size="small"
                                     sx={{
                                         fontWeight: 800,
                                         fontSize: '0.75rem',
                                         height: 28,
-                                        bgcolor: '#fef3c7',
-                                        color: '#b45309',
-                                        '& .MuiChip-label': { pl: 0.25, pr: 1.25 },
+                                        bgcolor: '#e0f2fe',
+                                        color: '#0369a1',
+                                        border: '1px solid #bae6fd',
+                                        '& .MuiChip-label': { pl: 0.5, pr: 1.25 },
                                     }}
                                 />
                             )}
@@ -698,18 +692,18 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                     py: 1.5,
                                     px: 2,
                                     borderRadius: 2.5,
-                                    bgcolor: '#fefce8',
-                                    border: '1px solid #fde68a',
+                                    bgcolor: '#f0f9ff',
+                                    border: '1px solid #bae6fd',
                                 }}
                             >
-                                <Stack direction="row" alignItems="center" justifyContent="center" spacing={0.5}>
-                                    <BoltRoundedIcon sx={{ fontSize: 18, color: ACCENT_ORANGE }} />
-                                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#b45309' }}>
-                                        +{lesson.xpReward} XP
+                                <Stack direction="row" alignItems="center" justifyContent="center" spacing={0.65}>
+                                    <MuleGemIcon size={20} />
+                                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#0369a1' }}>
+                                        +{lesson.xpReward} Gems
                                     </Typography>
                                 </Stack>
-                                <Typography variant="caption" sx={{ color: '#92400e', fontWeight: 600 }}>
-                                    XP Earned
+                                <Typography variant="caption" sx={{ color: '#0c4a6e', fontWeight: 600 }}>
+                                    Mule Gems Earned
                                 </Typography>
                             </Box>
 
@@ -1125,7 +1119,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                               ? 'Play the move to continue'
                                               : stepIndex + 1 < lesson.steps.length
                                                 ? `Continue to Exercise ${stepIndex + 2}`
-                                                : `Complete Lesson (+${lesson.xpReward} XP)`}
+                                                : `Complete Lesson (+${lesson.xpReward} Gems)`}
                                     </Button>
                                 </Stack>
                             </Box>

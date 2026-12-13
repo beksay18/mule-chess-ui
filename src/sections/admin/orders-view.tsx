@@ -43,14 +43,23 @@ import {
     type AdminOrderItem,
     type AdminOrdersResponse,
 } from 'src/api/admin';
+import { MuleGemIcon } from 'src/components/gem';
 import { Scrollbar } from 'src/components/scrollbar';
 import { DashboardContent } from 'src/layouts/dashboard';
 
 const BRAND_BLUE = '#175195';
 const SUCCESS_GREEN = '#059669';
 const PRO_ORANGE = '#ea580c';
+const GEM_CYAN = '#0284c7';
 
-type IntervalFilter = 'ALL' | 'MONTHLY' | 'ANNUAL';
+type IntervalFilter = 'ALL' | 'MONTHLY' | 'ANNUAL' | 'GEMS';
+
+function isGemOrder(order: AdminOrderItem): boolean {
+    return (
+        order.plan?.toUpperCase() === 'GEMS' ||
+        (typeof order.gemsPurchased === 'number' && order.gemsPurchased > 0)
+    );
+}
 
 function formatMoney(amount: number | null | undefined, currency = 'USD'): string {
     const val = typeof amount === 'number' ? amount : 0;
@@ -185,7 +194,10 @@ export function AdminOrdersView() {
         {
             label: 'Orders Breakdown',
             value: String(summary?.totalOrders ?? 0),
-            sub: `${summary?.monthlyOrders ?? 0} Monthly · ${summary?.annualOrders ?? 0} Annual`,
+            sub:
+                (summary?.gemOrders ?? 0) > 0
+                    ? `${summary?.monthlyOrders ?? 0} Monthly · ${summary?.annualOrders ?? 0} Annual · ${summary?.gemOrders ?? 0} Gems (${(summary?.totalGemsSold ?? 0).toLocaleString()} gems)`
+                    : `${summary?.monthlyOrders ?? 0} Monthly · ${summary?.annualOrders ?? 0} Annual · 0 Gems`,
             color: '#7c3aed',
             icon: <ReceiptLongOutlinedIcon sx={{ fontSize: 22 }} />,
         },
@@ -389,9 +401,10 @@ export function AdminOrdersView() {
 
                             {(
                                 [
-                                    { value: 'ALL', label: 'All Plans' },
+                                    { value: 'ALL', label: 'All Orders' },
                                     { value: 'MONTHLY', label: 'Monthly' },
                                     { value: 'ANNUAL', label: 'Annual' },
+                                    { value: 'GEMS', label: 'Mule Gems' },
                                 ] as const
                             ).map((option) => {
                                 const selected = interval === option.value;
@@ -452,12 +465,12 @@ export function AdminOrdersView() {
                                             ? selectedMonth !== 'ALL'
                                                 ? `No orders found for ${selectedMonthLabel}`
                                                 : 'No orders match your filter'
-                                            : 'No Pro orders recorded yet'}
+                                            : 'No orders recorded yet'}
                                     </Typography>
                                     <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
                                         {searchQuery || interval !== 'ALL' || selectedMonth !== 'ALL'
-                                            ? 'Try selecting another month, clearing the search, or switching the billing interval filter.'
-                                            : 'When players upgrade to Mule Chess Pro, their orders and payment details will appear here.'}
+                                            ? 'Try selecting another month, clearing the search, or switching the order filter.'
+                                            : 'When players upgrade to Mule Chess Pro or buy Mule Chess Gems, their orders and payment details will appear here.'}
                                     </Typography>
                                     {(searchQuery || interval !== 'ALL' || selectedMonth !== 'ALL') && (
                                         <Button
@@ -485,7 +498,7 @@ export function AdminOrdersView() {
                                             <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Order #</TableCell>
                                             <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Customer</TableCell>
                                             <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Chess.com / Phone</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Subscription</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Item / Plan</TableCell>
                                             <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Amount Paid</TableCell>
                                             <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Purchased</TableCell>
                                             <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Renews</TableCell>
@@ -496,6 +509,7 @@ export function AdminOrdersView() {
                                     </TableHead>
                                     <TableBody>
                                         {orders.map((order) => {
+                                            const isGems = isGemOrder(order);
                                             const isAnnual = order.billingInterval?.toUpperCase() === 'ANNUAL';
                                             return (
                                                 <TableRow
@@ -570,46 +584,124 @@ export function AdminOrdersView() {
                                                     </TableCell>
 
                                                     <TableCell>
-                                                        <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
-                                                            <Chip
-                                                                size="small"
-                                                                label={isAnnual ? 'Annual' : 'Monthly'}
-                                                                sx={{
-                                                                    height: 24,
-                                                                    fontWeight: 800,
-                                                                    fontSize: '0.72rem',
-                                                                    bgcolor: isAnnual
-                                                                        ? alpha('#7c3aed', 0.12)
-                                                                        : alpha(BRAND_BLUE, 0.1),
-                                                                    color: isAnnual ? '#6d28d9' : BRAND_BLUE,
-                                                                }}
-                                                            />
-                                                            {order.discountPercent > 0 && (
-                                                                <Chip
-                                                                    size="small"
-                                                                    label={`${order.discountPercent}% OFF`}
+                                                        {isGems ? (
+                                                            <>
+                                                                <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
+                                                                    <Chip
+                                                                        size="small"
+                                                                        icon={<MuleGemIcon size={14} />}
+                                                                        label={`${(order.gemsPurchased ?? 0).toLocaleString()} Mule Gems`}
+                                                                        sx={{
+                                                                            height: 24,
+                                                                            fontWeight: 800,
+                                                                            fontSize: '0.72rem',
+                                                                            bgcolor: '#f0f9ff',
+                                                                            color: '#0369a1',
+                                                                            border: `1px solid ${alpha(GEM_CYAN, 0.28)}`,
+                                                                            '& .MuiChip-icon': { ml: 0.75 },
+                                                                        }}
+                                                                    />
+                                                                </Stack>
+                                                                <Typography
+                                                                    variant="caption"
                                                                     sx={{
-                                                                        height: 22,
-                                                                        fontWeight: 700,
-                                                                        fontSize: '0.68rem',
-                                                                        bgcolor: '#fff7ed',
-                                                                        color: PRO_ORANGE,
-                                                                        border: '1px solid #fed7aa',
+                                                                        display: 'block',
+                                                                        mt: 0.4,
+                                                                        fontWeight: 600,
+                                                                        color: '#64748b',
                                                                     }}
-                                                                />
-                                                            )}
-                                                        </Stack>
-                                                        <Typography
-                                                            variant="caption"
-                                                            sx={{
-                                                                display: 'block',
-                                                                mt: 0.4,
-                                                                fontWeight: 600,
-                                                                color: order.currentlyPro ? SUCCESS_GREEN : '#94a3b8',
-                                                            }}
-                                                        >
-                                                            {order.currentlyPro ? 'Currently Pro' : 'No longer Pro'}
-                                                        </Typography>
+                                                                >
+                                                                    {order.itemName || 'Mule Gems Bundle'}
+                                                                </Typography>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
+                                                                    <Chip
+                                                                        size="small"
+                                                                        label={isAnnual ? 'Annual' : 'Monthly'}
+                                                                        sx={{
+                                                                            height: 24,
+                                                                            fontWeight: 800,
+                                                                            fontSize: '0.72rem',
+                                                                            bgcolor: isAnnual
+                                                                                ? alpha('#7c3aed', 0.12)
+                                                                                : alpha(BRAND_BLUE, 0.1),
+                                                                            color: isAnnual ? '#6d28d9' : BRAND_BLUE,
+                                                                        }}
+                                                                    />
+                                                                    {order.discountPercent > 0 && (
+                                                                        <Chip
+                                                                            size="small"
+                                                                            label={`${order.discountPercent}% OFF`}
+                                                                            sx={{
+                                                                                height: 22,
+                                                                                fontWeight: 700,
+                                                                                fontSize: '0.68rem',
+                                                                                bgcolor: '#fff7ed',
+                                                                                color: PRO_ORANGE,
+                                                                                border: '1px solid #fed7aa',
+                                                                            }}
+                                                                        />
+                                                                    )}
+                                                                    {order.cancelAtPeriodEnd && (
+                                                                        <Chip
+                                                                            size="small"
+                                                                            label="EXPIRING"
+                                                                            sx={{
+                                                                                height: 22,
+                                                                                fontWeight: 800,
+                                                                                fontSize: '0.66rem',
+                                                                                bgcolor: '#fef3c7',
+                                                                                color: '#b45309',
+                                                                                border: '1px solid #fcd34d',
+                                                                            }}
+                                                                        />
+                                                                    )}
+                                                                </Stack>
+                                                                <Typography
+                                                                    variant="caption"
+                                                                    sx={{
+                                                                        display: 'block',
+                                                                        mt: 0.4,
+                                                                        fontWeight: 600,
+                                                                        color: order.cancelAtPeriodEnd
+                                                                            ? '#b45309'
+                                                                            : order.currentlyPro
+                                                                              ? SUCCESS_GREEN
+                                                                              : '#94a3b8',
+                                                                    }}
+                                                                >
+                                                                    {order.cancelAtPeriodEnd
+                                                                        ? 'Canceled · Active until expiry'
+                                                                        : order.currentlyPro
+                                                                          ? 'Currently Pro'
+                                                                          : 'No longer Pro'}
+                                                                </Typography>
+                                                                {order.cancelReason && (
+                                                                    <Tooltip title={order.cancelReason} arrow>
+                                                                        <Typography
+                                                                            variant="caption"
+                                                                            noWrap
+                                                                            sx={{
+                                                                                display: 'block',
+                                                                                mt: 0.25,
+                                                                                maxWidth: 230,
+                                                                                color: '#92400e',
+                                                                                bgcolor: '#fffbeb',
+                                                                                border: '1px solid #fde68a',
+                                                                                borderRadius: 1,
+                                                                                px: 0.75,
+                                                                                py: 0.15,
+                                                                                fontWeight: 600,
+                                                                            }}
+                                                                        >
+                                                                            Reason: {order.cancelReason}
+                                                                        </Typography>
+                                                                    </Tooltip>
+                                                                )}
+                                                            </>
+                                                        )}
                                                     </TableCell>
 
                                                     <TableCell>
@@ -631,8 +723,11 @@ export function AdminOrdersView() {
                                                     </TableCell>
 
                                                     <TableCell>
-                                                        <Typography variant="body2" sx={{ color: '#334155' }}>
-                                                            {formatDate(order.renewsAt)}
+                                                        <Typography
+                                                            variant="body2"
+                                                            sx={{ color: isGems ? '#94a3b8' : '#334155' }}
+                                                        >
+                                                            {isGems ? 'One-time' : formatDate(order.renewsAt)}
                                                         </Typography>
                                                     </TableCell>
 
@@ -699,29 +794,55 @@ export function AdminOrdersView() {
                                     ['Email', selectedOrder.customerEmail || '—'],
                                     ['Phone Number', selectedOrder.phoneNumber || '—'],
                                     ['Chess.com Username', selectedOrder.chessComUsername || 'Not linked'],
-                                    ['Plan', selectedOrder.plan || 'PRO'],
-                                    [
-                                        'Billing Interval',
-                                        selectedOrder.billingInterval?.toUpperCase() === 'ANNUAL'
-                                            ? 'Annual (Yearly)'
-                                            : 'Monthly',
-                                    ],
-                                    [
-                                        'Amount Paid',
-                                        `${formatMoney(selectedOrder.amountUsd, selectedOrder.currency || 'USD')} ${selectedOrder.currency || 'USD'}`,
-                                    ],
-                                    [
-                                        'Discount',
-                                        selectedOrder.discountPercent > 0
-                                            ? `${selectedOrder.discountPercent}%`
-                                            : 'None',
-                                    ],
-                                    ['Purchased At', formatDateTime(selectedOrder.purchasedAt)],
-                                    ['Renews At', formatDate(selectedOrder.renewsAt)],
-                                    [
-                                        'Current Plan Status',
-                                        selectedOrder.currentlyPro ? 'Active Pro Subscriber' : 'Canceled / Free',
-                                    ],
+                                    ...(isGemOrder(selectedOrder)
+                                        ? [
+                                              ['Purchase Type', 'Mule Chess Gems (One-time)'],
+                                              ['Gem Bundle', selectedOrder.itemName || 'Mule Gems'],
+                                              [
+                                                  'Gems Purchased',
+                                                  `${(selectedOrder.gemsPurchased ?? 0).toLocaleString()} Mule Gems`,
+                                              ],
+                                              [
+                                                  'Amount Paid',
+                                                  `${formatMoney(selectedOrder.amountUsd, selectedOrder.currency || 'USD')} ${selectedOrder.currency || 'USD'}`,
+                                              ],
+                                              ['Purchased At', formatDateTime(selectedOrder.purchasedAt)],
+                                          ]
+                                        : [
+                                              ['Plan', selectedOrder.plan || 'PRO'],
+                                              [
+                                                  'Billing Interval',
+                                                  selectedOrder.billingInterval?.toUpperCase() === 'ANNUAL'
+                                                      ? 'Annual (Yearly)'
+                                                      : 'Monthly',
+                                              ],
+                                              [
+                                                  'Amount Paid',
+                                                  `${formatMoney(selectedOrder.amountUsd, selectedOrder.currency || 'USD')} ${selectedOrder.currency || 'USD'}`,
+                                              ],
+                                              [
+                                                  'Discount',
+                                                  selectedOrder.discountPercent > 0
+                                                      ? `${selectedOrder.discountPercent}%`
+                                                      : 'None',
+                                              ],
+                                              ['Purchased At', formatDateTime(selectedOrder.purchasedAt)],
+                                              ['Renews At', formatDate(selectedOrder.renewsAt)],
+                                              [
+                                                  'Current Plan Status',
+                                                  selectedOrder.cancelAtPeriodEnd
+                                                      ? 'Canceled · Active Pro until expiry'
+                                                      : selectedOrder.currentlyPro
+                                                        ? 'Active Pro Subscriber'
+                                                        : 'Canceled / Free',
+                                              ],
+                                              ...(selectedOrder.cancelReason
+                                                  ? [['Cancel Reason', selectedOrder.cancelReason]]
+                                                  : []),
+                                              ...(selectedOrder.canceledAt
+                                                  ? [['Canceled At', formatDateTime(selectedOrder.canceledAt)]]
+                                                  : []),
+                                          ]),
                                     [
                                         'Account Status',
                                         selectedOrder.userActive === false ? 'Inactive' : 'Active',

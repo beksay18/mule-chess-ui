@@ -62,7 +62,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
             'Authenticate your account and protect access to your personal dashboard.',
             'Analyze your public Chess.com games to identify weaker openings, middlegame themes, endgame conversions, and tactical patterns.',
             'Generate personalized interactive lessons across our 10 mastery tiers (Starter through Legend).',
-            'Track your learning streaks, XP, Mule Gems, and Puzzle Rating across sessions.',
+            'Track your learning streaks, Mule Gems, and Puzzle Rating across sessions.',
             'Manage your Mule Chess Pro subscription status and respond to support inquiries.',
         ],
     },

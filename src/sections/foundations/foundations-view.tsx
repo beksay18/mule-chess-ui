@@ -13,16 +13,17 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
-import DiamondRoundedIcon from '@mui/icons-material/DiamondRounded';
 import FitnessCenterRoundedIcon from '@mui/icons-material/FitnessCenterRounded';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
 
 import { getCurrentUser } from 'src/api';
+import { MuleGemIcon } from 'src/components/gem';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import {
     LEARN_MODULES,
     type LearnTabId,
+    getStageMaxGems,
     loadLearnProgress,
     clearLearnProgress,
     getCategoriesForTab,
@@ -34,7 +35,6 @@ const BRAND_BLUE = '#175195';
 const ACTIVE_BLUE = '#1d74d8';
 const PURPLE_TILE = '#7c3aed';
 const SUCCESS_GREEN = '#059669';
-const GEM_ORANGE = '#f97316';
 
 export function FoundationsView() {
     const router = useRouter();
@@ -69,11 +69,14 @@ export function FoundationsView() {
         let totalStages = 0;
         let completedStages = 0;
         let earnedStars = 0;
+        let maxStars = 0;
 
         for (const m of mods) {
             totalStages += m.stages.length;
             for (const s of m.stages) {
-                const stars = progress[s.id] || 0;
+                const stageMax = getStageMaxGems(s);
+                maxStars += stageMax;
+                const stars = Math.min(progress[s.id] || 0, stageMax);
                 if (stars > 0) {
                     completedStages += 1;
                     earnedStars += stars;
@@ -86,7 +89,7 @@ export function FoundationsView() {
             totalStages,
             completedStages,
             earnedStars,
-            maxStars: totalStages * 3,
+            maxStars,
             pct,
         };
     }, [activeTab, progress]);
@@ -287,7 +290,7 @@ export function FoundationsView() {
                             spacing={0.5}
                             mb={2}
                         >
-                            <DiamondRoundedIcon sx={{ fontSize: 17, color: GEM_ORANGE }} />
+                            <MuleGemIcon size={18} />
                             <Typography variant="caption" sx={{ fontWeight: 800, color: '#334155' }}>
                                 {tabStats.earnedStars} / {tabStats.maxStars} gems
                             </Typography>

@@ -10,7 +10,6 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
@@ -19,6 +18,7 @@ import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 
 import { ChessBoard } from 'src/components/chess-board';
+import { MuleGemIcon } from 'src/components/gem';
 import { parseFen, applyUciMove, type ChessPosition } from 'src/utils/chess-engine';
 import type { OpeningLessonItem } from 'src/utils/opening-curriculum';
 
@@ -173,18 +173,15 @@ export function OpeningLessonModal({
                         </Typography>
                         <Chip
                             size="small"
-                            icon={
-                                <BoltRoundedIcon
-                                    sx={{ fontSize: '14px !important', color: `${ACCENT_ORANGE} !important` }}
-                                />
-                            }
-                            label={`+${lesson.xpReward} XP`}
+                            icon={<MuleGemIcon size={14} sx={{ ml: 0.5 }} />}
+                            label={`+${lesson.xpReward} Gems`}
                             sx={{
                                 height: 22,
                                 fontWeight: 800,
                                 fontSize: '0.7rem',
-                                bgcolor: '#fef3c7',
-                                color: '#b45309',
+                                bgcolor: '#e0f2fe',
+                                color: '#0369a1',
+                                border: '1px solid #bae6fd',
                             }}
                         />
                     </Stack>
@@ -435,7 +432,7 @@ export function OpeningLessonModal({
                                         ? 'Play the move to continue'
                                         : stepIdx + 1 < lesson.steps.length
                                           ? `Next Position (${stepIdx + 2}/${lesson.steps.length})`
-                                          : `Complete Lesson (+${lesson.xpReward} XP)`}
+                                          : `Complete Lesson (+${lesson.xpReward} Gems)`}
                                 </Button>
                             </Stack>
                         </Box>

@@ -12,8 +12,6 @@ import Typography from '@mui/material/Typography';
 import { alpha, keyframes } from '@mui/material/styles';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
-import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
@@ -26,12 +24,22 @@ import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 
+import { toast } from 'react-toastify';
 import { getCurrentUser, isUserProSubscribed } from 'src/api';
 import {
     getFoundationsRoadmap,
     type FoundationRoadmapResponse,
 } from 'src/api/foundations';
 import { MiniChessBoard } from 'src/components/chess-board';
+import {
+    MuleGemIcon,
+    TierLockBanner,
+    getPlayerGemTotals,
+    getTierUnlockState,
+    unlockTierWithGems,
+    loadGemUnlockedTiers,
+    clearGemUnlockedTiers,
+} from 'src/components/gem';
 import { GameReviewDialog } from 'src/components/chess-com/game-review-dialog';
 import { ProSubscriptionDialog } from 'src/components/subscription/pro-subscription-dialog';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
@@ -77,19 +85,33 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
     const [reviewGame, setReviewGame] = useState<AnalyzedGame | null>(null);
     const [roadmap, setRoadmap] = useState<FoundationRoadmapResponse | null>(null);
 
+    const courseKey = `opening:${color}:${openingName}`;
     const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
         loadCompletedOpeningLessons(user?.userId, color, openingName)
     );
+    const [gemUnlockedTiers, setGemUnlockedTiers] = useState<Set<string>>(() =>
+        loadGemUnlockedTiers(user?.userId, courseKey)
+    );
+    const [gemTick, setGemTick] = useState(0);
 
     useEffect(() => {
         setCompletedIds(loadCompletedOpeningLessons(user?.userId, color, openingName));
-    }, [user?.userId, color, openingName]);
+        setGemUnlockedTiers(loadGemUnlockedTiers(user?.userId, courseKey));
+    }, [user?.userId, color, openingName, courseKey]);
 
     useEffect(() => {
-        const sync = () => setIsPro(isUserProSubscribed());
-        window.addEventListener('current-user-updated', sync);
-        return () => window.removeEventListener('current-user-updated', sync);
-    }, []);
+        const syncPro = () => setIsPro(isUserProSubscribed());
+        const syncGems = () => {
+            setGemUnlockedTiers(loadGemUnlockedTiers(user?.userId, courseKey));
+            setGemTick((t) => t + 1);
+        };
+        window.addEventListener('current-user-updated', syncPro);
+        window.addEventListener('mule-gems-updated', syncGems);
+        return () => {
+            window.removeEventListener('current-user-updated', syncPro);
+            window.removeEventListener('mule-gems-updated', syncGems);
+        };
+    }, [user?.userId, courseKey]);
 
     useEffect(() => {
         let cancelled = false;
@@ -121,7 +143,19 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
 
     const currentTierEntry = course.tiers[tierIdx] ?? course.tiers[0];
     const nextTierEntry = course.tiers[tierIdx + 1] ?? null;
-    const isTierLocked = currentTierEntry.meta.isPro && !isPro;
+    const currentUnlock = getTierUnlockState(
+        course.tiers,
+        tierIdx,
+        completedIds,
+        isPro,
+        gemUnlockedTiers
+    );
+    const isTierLocked = currentUnlock.isLocked;
+    const walletGems = useMemo(
+        () => getPlayerGemTotals(user?.userId, roadmap?.totalXp ?? 0).totalGems,
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [user?.userId, roadmap?.totalXp, gemTick, completedIds]
+    );
 
     const completedInTier = currentTierEntry.lessons.filter((l) => completedIds.has(l.id)).length;
     const totalInTier = currentTierEntry.lessons.length;
@@ -139,11 +173,37 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         const empty = new Set<string>();
         setCompletedIds(empty);
         saveCompletedOpeningLessons(user?.userId, color, openingName, empty);
+        setGemUnlockedTiers(clearGemUnlockedTiers(user?.userId, courseKey));
+    };
+
+    const handleUnlockWithGems = () => {
+        if (currentUnlock.needsPro) {
+            setUpgradeOpen(true);
+            return;
+        }
+        if (walletGems < currentUnlock.missingGems) {
+            router.push('/gems');
+            return;
+        }
+        const updated = unlockTierWithGems(
+            user?.userId,
+            courseKey,
+            currentUnlock.tierId,
+            currentUnlock.missingGems
+        );
+        setGemUnlockedTiers(updated);
+        toast.success(`Unlocked ${currentUnlock.tierName} with ${currentUnlock.missingGems} Mule Gems!`);
     };
 
     const handleLessonClick = (lesson: OpeningLessonItem) => {
-        if (isTierLocked) {
+        if (currentUnlock.needsPro) {
             setUpgradeOpen(true);
+            return;
+        }
+        if (currentUnlock.needsGems) {
+            toast.info(
+                `Collect ${currentUnlock.missingGems} more Mule Gems in ${currentUnlock.previousTierName || 'Starter'} (or unlock with Gems) to open ${currentUnlock.tierName}.`
+            );
             return;
         }
         router.push(
@@ -315,9 +375,17 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                     >
                         {OPENING_TIERS.map((tier, idx) => {
                             const selected = idx === tierIdx;
-                            const locked = tier.isPro && !isPro;
+                            const tierUnlock = getTierUnlockState(
+                                course.tiers,
+                                idx,
+                                completedIds,
+                                isPro,
+                                gemUnlockedTiers
+                            );
+                            const locked = tierUnlock.isLocked;
                             const tierLessons = course.tiers[idx]?.lessons ?? [];
                             const tierDone =
+                                !locked &&
                                 tierLessons.length > 0 &&
                                 tierLessons.every((l) => completedIds.has(l.id));
 
@@ -359,6 +427,28 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                         <StarRoundedIcon sx={{ fontSize: 15 }} />
                                     )}
                                     <span>{tier.name}</span>
+                                    {tierUnlock.needsGems && (
+                                        <Box
+                                            component="span"
+                                            sx={{
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: 0.35,
+                                                px: 0.65,
+                                                py: 0.15,
+                                                borderRadius: 1,
+                                                fontSize: '0.64rem',
+                                                fontWeight: 800,
+                                                bgcolor: selected
+                                                    ? alpha('#ffffff', 0.22)
+                                                    : '#f0f9ff',
+                                                color: selected ? '#ffffff' : '#0369a1',
+                                            }}
+                                        >
+                                            <MuleGemIcon size={11} />
+                                            {tierUnlock.requiredGems}
+                                        </Box>
+                                    )}
                                     {!isPro && (
                                         <Box
                                             component="span"
@@ -497,10 +587,38 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                             </Typography>
                                         </Box>
 
-                                        {isPro ? (
+                                        {currentUnlock.isLocked ? (
                                             <Chip
                                                 size="small"
-                                                label="PRO · ALL UNLOCKED"
+                                                icon={
+                                                    <LockRoundedIcon
+                                                        sx={{
+                                                            fontSize: '14px !important',
+                                                            color: '#ffffff !important',
+                                                        }}
+                                                    />
+                                                }
+                                                label={
+                                                    currentUnlock.needsPro && currentUnlock.needsGems
+                                                        ? `PRO · ${currentUnlock.earnedCourseGems}/${currentUnlock.requiredGems} GEMS`
+                                                        : currentUnlock.needsPro
+                                                          ? 'PRO REQUIRED'
+                                                          : `${currentUnlock.earnedCourseGems}/${currentUnlock.requiredGems} GEMS`
+                                                }
+                                                sx={{
+                                                    fontWeight: 800,
+                                                    fontSize: '0.7rem',
+                                                    letterSpacing: '0.05em',
+                                                    bgcolor: alpha('#ffffff', 0.2),
+                                                    color: '#ffffff',
+                                                    border: `1px solid ${alpha('#ffffff', 0.35)}`,
+                                                    flexShrink: 0,
+                                                }}
+                                            />
+                                        ) : currentTierEntry.meta.isPro ? (
+                                            <Chip
+                                                size="small"
+                                                label="PRO · UNLOCKED"
                                                 sx={{
                                                     fontWeight: 800,
                                                     fontSize: '0.7rem',
@@ -508,20 +626,6 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                     bgcolor: alpha('#ffffff', 0.2),
                                                     color: '#ffffff',
                                                     border: `1px solid ${alpha('#ffffff', 0.3)}`,
-                                                    flexShrink: 0,
-                                                }}
-                                            />
-                                        ) : currentTierEntry.meta.isPro ? (
-                                            <Chip
-                                                size="small"
-                                                label="PRO"
-                                                sx={{
-                                                    fontWeight: 800,
-                                                    fontSize: '0.72rem',
-                                                    letterSpacing: '0.06em',
-                                                    bgcolor: alpha(ACCENT_ORANGE, 0.22),
-                                                    color: '#fb923c',
-                                                    border: `1px solid ${alpha('#fb923c', 0.5)}`,
                                                     flexShrink: 0,
                                                 }}
                                             />
@@ -559,62 +663,16 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
 
                                 {/* Individual Lessons Track for This Category */}
                                 <Box sx={{ p: { xs: 2, sm: 3 } }}>
-                                    {isTierLocked && (
-                                        <Box
-                                            sx={{
-                                                mb: 2.5,
-                                                p: 2,
-                                                borderRadius: 2.5,
-                                                bgcolor: '#fffaf5',
-                                                border: `1px solid ${alpha(ACCENT_ORANGE, 0.35)}`,
-                                                display: 'flex',
-                                                flexDirection: { xs: 'column', sm: 'row' },
-                                                alignItems: { xs: 'stretch', sm: 'center' },
-                                                justifyContent: 'space-between',
-                                                gap: 2,
-                                            }}
-                                        >
-                                            <Stack direction="row" spacing={1.5} alignItems="center">
-                                                <AutoAwesomeRoundedIcon
-                                                    sx={{ color: ACCENT_ORANGE, fontSize: 22 }}
-                                                />
-                                                <Box>
-                                                    <Typography
-                                                        variant="subtitle2"
-                                                        sx={{ fontWeight: 800, color: '#0f172a' }}
-                                                    >
-                                                        Unlock {currentTierEntry.meta.name} + all 9
-                                                        Pro tiers
-                                                    </Typography>
-                                                    <Typography
-                                                        variant="caption"
-                                                        sx={{ color: '#64748b' }}
-                                                    >
-                                                        Personalized lessons analyzed from your
-                                                        Chess.com games — $7.99/month.
-                                                    </Typography>
-                                                </Box>
-                                            </Stack>
-                                            <Button
-                                                variant="contained"
-                                                size="small"
-                                                startIcon={<LockOpenRoundedIcon sx={{ fontSize: 16 }} />}
-                                                onClick={() => setUpgradeOpen(true)}
-                                                sx={{
-                                                    px: 2.25,
-                                                    py: 0.9,
-                                                    borderRadius: 2,
-                                                    textTransform: 'none',
-                                                    fontWeight: 800,
-                                                    flexShrink: 0,
-                                                    bgcolor: ACCENT_ORANGE,
-                                                    '&:hover': { bgcolor: '#c2410c' },
-                                                }}
-                                            >
-                                                Unlock · $7.99/mo
-                                            </Button>
-                                        </Box>
-                                    )}
+                                    <TierLockBanner
+                                        unlock={currentUnlock}
+                                        walletGems={walletGems}
+                                        onUpgradePro={() => setUpgradeOpen(true)}
+                                        onGoToPreviousTier={() =>
+                                            setTierIdx(currentUnlock.previousTierIdx)
+                                        }
+                                        onUnlockWithGems={handleUnlockWithGems}
+                                        onBuyMoreGems={() => router.push('/gems')}
+                                    />
 
                                     {currentTierEntry.lessons.map((lesson, idx) => {
                                         const isLast = idx === currentTierEntry.lessons.length - 1;
@@ -668,6 +726,9 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                     <Box
                                                         sx={{
                                                             position: 'relative',
+                                                            width: 50,
+                                                            height: 50,
+                                                            flexShrink: 0,
                                                             display: 'flex',
                                                             alignItems: 'center',
                                                             justifyContent: 'center',
@@ -677,8 +738,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                             <Box
                                                                 sx={{
                                                                     position: 'absolute',
-                                                                    width: 66,
-                                                                    height: 66,
+                                                                    inset: -7,
                                                                     borderRadius: '50%',
                                                                     border: `2.5px solid ${alpha(currentTierEntry.meta.accent, 0.45)}`,
                                                                     animation: `${pulseHalo} 2.2s ease-in-out infinite`,
@@ -695,6 +755,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                                 position: 'relative',
                                                                 width: 50,
                                                                 height: 50,
+                                                                p: 0,
                                                                 borderRadius: '50%',
                                                                 border: 'none',
                                                                 display: 'flex',
@@ -704,7 +765,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                                 color: nodeColor,
                                                                 cursor: 'pointer',
                                                                 boxShadow: isNext
-                                                                    ? `0 4px 0 ${alpha('#0f172a', 0.25)}, 0 10px 20px ${alpha(currentTierEntry.meta.accent, 0.28)}`
+                                                                    ? `0 6px 18px ${alpha(currentTierEntry.meta.accent, 0.34)}`
                                                                     : isDone
                                                                       ? `0 3px 0 #047857`
                                                                       : 'inset 0 0 0 1px #cbd5e1',
@@ -882,30 +943,32 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                             >
                                                                 {lesson.steps.length} positions
                                                             </Typography>
-                                                            <Box
-                                                                component="span"
-                                                                sx={{
-                                                                    width: 3,
-                                                                    height: 3,
-                                                                    borderRadius: '50%',
-                                                                    bgcolor: '#cbd5e1',
-                                                                }}
-                                                            />
-                                                            <Stack
-                                                                direction="row"
-                                                                alignItems="center"
-                                                                spacing={0.25}
-                                                            >
-                                                                <BoltRoundedIcon
-                                                                    sx={{ fontSize: 13, color: AMBER_XP }}
-                                                                />
-                                                                <Typography
-                                                                    variant="caption"
-                                                                    sx={{ fontWeight: 700, color: '#b45309' }}
-                                                                >
-                                                                    +{lesson.xpReward} XP
-                                                                </Typography>
-                                                            </Stack>
+                                                            {!isDone && (
+                                                                <>
+                                                                    <Box
+                                                                        component="span"
+                                                                        sx={{
+                                                                            width: 3,
+                                                                            height: 3,
+                                                                            borderRadius: '50%',
+                                                                            bgcolor: '#cbd5e1',
+                                                                        }}
+                                                                    />
+                                                                    <Stack
+                                                                        direction="row"
+                                                                        alignItems="center"
+                                                                        spacing={0.25}
+                                                                    >
+                                                                        <MuleGemIcon size={15} />
+                                                                        <Typography
+                                                                            variant="caption"
+                                                                            sx={{ fontWeight: 700, color: '#0369a1' }}
+                                                                        >
+                                                                            +{lesson.xpReward} Gems
+                                                                        </Typography>
+                                                                    </Stack>
+                                                                </>
+                                                            )}
                                                         </Stack>
                                                     </Box>
 
@@ -916,17 +979,28 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                                 <LockRoundedIcon
                                                                     sx={{
                                                                         fontSize: '13px !important',
-                                                                        color: `${ACCENT_ORANGE} !important`,
+                                                                        color: `${currentUnlock.needsPro ? ACCENT_ORANGE : '#0369a1'} !important`,
                                                                     }}
                                                                 />
                                                             }
-                                                            label="PRO"
+                                                            label={
+                                                                currentUnlock.needsPro
+                                                                    ? 'PRO'
+                                                                    : `${currentUnlock.missingGems} Gems`
+                                                            }
                                                             sx={{
                                                                 fontWeight: 800,
                                                                 fontSize: '0.7rem',
-                                                                bgcolor: '#fff7ed',
-                                                                color: ACCENT_ORANGE,
-                                                                border: '1px solid #fed7aa',
+                                                                bgcolor: currentUnlock.needsPro
+                                                                    ? '#fff7ed'
+                                                                    : '#f0f9ff',
+                                                                color: currentUnlock.needsPro
+                                                                    ? ACCENT_ORANGE
+                                                                    : '#0369a1',
+                                                                border: '1px solid',
+                                                                borderColor: currentUnlock.needsPro
+                                                                    ? '#fed7aa'
+                                                                    : '#bae6fd',
                                                                 flexShrink: 0,
                                                             }}
                                                         />
@@ -1367,7 +1441,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
 
                         {/* Primary Training / Unlock CTA */}
                         <Stack spacing={1} alignItems="center">
-                            {isTierLocked ? (
+                            {currentUnlock.needsPro ? (
                                 <Button
                                     fullWidth
                                     size="large"
@@ -1386,6 +1460,32 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                     }}
                                 >
                                     Unlock Pro · $7.99/mo
+                                </Button>
+                            ) : currentUnlock.needsGems ? (
+                                <Button
+                                    fullWidth
+                                    size="large"
+                                    variant="contained"
+                                    startIcon={<MuleGemIcon size={18} />}
+                                    onClick={
+                                        walletGems >= currentUnlock.missingGems
+                                            ? handleUnlockWithGems
+                                            : () => setTierIdx(currentUnlock.previousTierIdx)
+                                    }
+                                    sx={{
+                                        py: 1.35,
+                                        borderRadius: 2.5,
+                                        textTransform: 'none',
+                                        fontWeight: 800,
+                                        fontSize: '0.92rem',
+                                        bgcolor: BRAND_BLUE,
+                                        boxShadow: `0 10px 22px -8px ${alpha(BRAND_BLUE, 0.45)}`,
+                                        '&:hover': { bgcolor: '#124578' },
+                                    }}
+                                >
+                                    {walletGems >= currentUnlock.missingGems
+                                        ? `Unlock (${currentUnlock.missingGems} Gems)`
+                                        : `Earn Gems in ${currentUnlock.previousTierName}`}
                                 </Button>
                             ) : (
                                 <Button

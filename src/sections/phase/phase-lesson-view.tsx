@@ -11,7 +11,6 @@ import Typography from '@mui/material/Typography';
 import { alpha, keyframes } from '@mui/material/styles';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -25,6 +24,11 @@ import {
     BOARD_THEMES,
     type BoardThemeKey,
 } from 'src/components/chess-board';
+import {
+    MuleGemIcon,
+    getTierUnlockState,
+    loadGemUnlockedTiers,
+} from 'src/components/gem';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import { ProSubscriptionDialog } from 'src/components/subscription/pro-subscription-dialog';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
@@ -109,11 +113,13 @@ export function PhaseLessonView({
     );
 
     const found = useMemo(() => {
-        for (const tierEntry of course.tiers) {
+        for (let tIdx = 0; tIdx < course.tiers.length; tIdx += 1) {
+            const tierEntry = course.tiers[tIdx];
             const idx = tierEntry.lessons.findIndex((l) => l.id === lessonId);
             if (idx !== -1) {
                 return {
                     tier: tierEntry.meta,
+                    tierIdx: tIdx,
                     lesson: tierEntry.lessons[idx],
                     nextLesson: tierEntry.lessons[idx + 1] ?? null,
                 };
@@ -122,7 +128,29 @@ export function PhaseLessonView({
         return null;
     }, [course, lessonId]);
 
-    const isLocked = Boolean(found?.tier.isPro && !isPro);
+    const courseKey = `${phase}:${color}:${topicName}`;
+    const completedPhaseIds = useMemo(
+        () => loadCompletedPhaseLessons(user?.userId, phase, color, topicName),
+        [user?.userId, phase, color, topicName]
+    );
+    const gemUnlockedTiers = useMemo(
+        () => loadGemUnlockedTiers(user?.userId, courseKey),
+        [user?.userId, courseKey]
+    );
+    const tierUnlock = useMemo(
+        () =>
+            found
+                ? getTierUnlockState(
+                      course.tiers,
+                      found.tierIdx,
+                      completedPhaseIds,
+                      isPro,
+                      gemUnlockedTiers
+                  )
+                : null,
+        [course.tiers, found, completedPhaseIds, isPro, gemUnlockedTiers]
+    );
+    const isLocked = Boolean(tierUnlock?.isLocked);
     const currentStep = found?.lesson.steps[stepIdx] ?? null;
 
     const loadStep = useCallback((lesson: OpeningLessonItem, idx: number) => {
@@ -406,25 +434,21 @@ export function PhaseLessonView({
                                 })}
                             </Stack>
 
-                            <Chip
-                                size="small"
-                                icon={
-                                    <BoltRoundedIcon
-                                        sx={{
-                                            fontSize: '15px !important',
-                                            color: `${AMBER_XP} !important`,
-                                        }}
-                                    />
-                                }
-                                label={`+${lesson.xpReward} XP`}
-                                sx={{
-                                    height: 28,
-                                    fontWeight: 800,
-                                    fontSize: '0.75rem',
-                                    bgcolor: '#fef3c7',
-                                    color: '#b45309',
-                                }}
-                            />
+                            {!completedPhaseIds.has(lesson.id) && (
+                                <Chip
+                                    size="small"
+                                    icon={<MuleGemIcon size={16} sx={{ ml: 0.75 }} />}
+                                    label={`+${lesson.xpReward} Gems`}
+                                    sx={{
+                                        height: 28,
+                                        fontWeight: 800,
+                                        fontSize: '0.75rem',
+                                        bgcolor: '#e0f2fe',
+                                        color: '#0369a1',
+                                        border: '1px solid #bae6fd',
+                                    }}
+                                />
+                            )}
                         </Stack>
                     </Stack>
                 </Paper>
@@ -445,12 +469,14 @@ export function PhaseLessonView({
                         }}
                     >
                         <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 1 }}>
-                            {tier.name} Tier Requires Mule Chess Pro
+                            {tierUnlock?.needsPro
+                                ? `${tier.name} Tier Requires Mule Chess Pro`
+                                : `${tier.name} Tier Requires ${tierUnlock?.requiredGems ?? 85} Mule Gems`}
                         </Typography>
                         <Typography variant="body2" sx={{ color: '#64748b', mb: 3, lineHeight: 1.6 }}>
-                            Starter lessons are always free. Upgrade to Pro for $7.99/mo (or $5.99/mo
-                            billed annually) to unlock everything across Openings, Middlegame, Endgame,
-                            and all 10 mastery tiers.
+                            {tierUnlock?.needsPro
+                                ? `Starter lessons are always free. You need Mule Chess Pro plus ${tierUnlock.requiredGems} Mule Gems (${tierUnlock.earnedCourseGems}/${tierUnlock.requiredGems} collected) to unlock ${tier.name}.`
+                                : `You have ${tierUnlock?.earnedCourseGems ?? 0} / ${tierUnlock?.requiredGems ?? 85} Gems from previous tiers. Complete ${tierUnlock?.previousTierName || 'Starter'} lessons or unlock this tier with Mule Gems on the course page.`}
                         </Typography>
                         <Stack direction="row" spacing={1.5} justifyContent="center">
                             <Button
@@ -466,21 +492,23 @@ export function PhaseLessonView({
                             >
                                 Back to Course
                             </Button>
-                            <Button
-                                variant="contained"
-                                startIcon={<LockOpenRoundedIcon />}
-                                onClick={() => setUpgradeOpen(true)}
-                                sx={{
-                                    px: 2.5,
-                                    borderRadius: 2,
-                                    textTransform: 'none',
-                                    fontWeight: 800,
-                                    bgcolor: ACCENT_ORANGE,
-                                    '&:hover': { bgcolor: '#c2410c' },
-                                }}
-                            >
-                                Unlock All-Access Pro
-                            </Button>
+                            {tierUnlock?.needsPro && (
+                                <Button
+                                    variant="contained"
+                                    startIcon={<LockOpenRoundedIcon />}
+                                    onClick={() => setUpgradeOpen(true)}
+                                    sx={{
+                                        px: 2.5,
+                                        borderRadius: 2,
+                                        textTransform: 'none',
+                                        fontWeight: 800,
+                                        bgcolor: ACCENT_ORANGE,
+                                        '&:hover': { bgcolor: '#c2410c' },
+                                    }}
+                                >
+                                    Unlock All-Access Pro
+                                </Button>
+                            )}
                         </Stack>
                     </Paper>
                 ) : (
@@ -763,7 +791,9 @@ export function PhaseLessonView({
                                               ? `Next Position (${stepIdx + 2}/${lesson.steps.length})`
                                               : nextLesson
                                                 ? `Complete & Next: ${nextLesson.title}`
-                                                : `Finish Lesson (+${lesson.xpReward} XP)`}
+                                                : completedPhaseIds.has(lesson.id)
+                                                  ? 'Finish Review'
+                                                  : `Finish Lesson (+${lesson.xpReward} Gems)`}
                                     </Button>
                                 </Stack>
                             </Box>
