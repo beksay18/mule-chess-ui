@@ -22,6 +22,8 @@ export interface AdminOrderItem {
 }
 
 export interface AdminOrdersResponse {
+    selectedMonth?: string;
+    availableMonths?: string[];
     summary: {
         totalRevenueUsd: number;
         totalOrders: number;
@@ -102,10 +104,12 @@ export interface CreateManagerPayload {
 export const getAdminOrders = (params?: {
     search?: string;
     interval?: 'ALL' | 'MONTHLY' | 'ANNUAL';
+    month?: string;
 }): Promise<AdminOrdersResponse> => {
     const qs = new URLSearchParams();
     if (params?.search?.trim()) qs.set('search', params.search.trim());
     if (params?.interval && params.interval !== 'ALL') qs.set('interval', params.interval);
+    if (params?.month && params.month !== 'ALL') qs.set('month', params.month);
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return axios
         .getWithRetries<AdminOrdersResponse>(`${ENDPOINTS.ADMIN.ORDERS}${suffix}`)

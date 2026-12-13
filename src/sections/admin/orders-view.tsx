@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 import dayjs from 'dayjs';
 import Alert from '@mui/material/Alert';
 import Avatar from '@mui/material/Avatar';
@@ -12,9 +12,12 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import Divider from '@mui/material/Divider';
+import FormControl from '@mui/material/FormControl';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
+import MenuItem from '@mui/material/MenuItem';
 import OutlinedInput from '@mui/material/OutlinedInput';
+import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -26,6 +29,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import AttachMoneyRoundedIcon from '@mui/icons-material/AttachMoneyRounded';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
@@ -80,14 +84,49 @@ function initialsOf(name: string): string {
     return (name || 'MC').slice(0, 2).toUpperCase();
 }
 
+function formatMonthLabel(ym: string): string {
+    if (!ym || ym === 'ALL') return 'All Months';
+    const parsed = dayjs(`${ym}-01`);
+    return parsed.isValid() ? parsed.format('MMMM YYYY') : ym;
+}
+
+function extractOrderMonths(
+    availableMonths?: string[],
+    orders: AdminOrderItem[] = []
+): string[] {
+    const set = new Set<string>();
+    if (availableMonths && availableMonths.length > 0) {
+        for (const ym of availableMonths) {
+            if (/^\d{4}-\d{2}$/.test(ym)) set.add(ym);
+        }
+    } else {
+        for (const order of orders) {
+            if (order.purchasedAt) {
+                set.add(dayjs(order.purchasedAt).format('YYYY-MM'));
+            }
+        }
+    }
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+}
+
 export function AdminOrdersView() {
     const [interval, setInterval] = useState<IntervalFilter>('ALL');
+    const [selectedMonth, setSelectedMonth] = useState<string>('ALL');
+    const [knownMonths, setKnownMonths] = useState<string[]>([]);
     const [searchInput, setSearchInput] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
     const [data, setData] = useState<AdminOrdersResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [selectedOrder, setSelectedOrder] = useState<AdminOrderItem | null>(null);
+
+    const monthOptions = useMemo(() => {
+        if (data?.availableMonths) {
+            return extractOrderMonths(data.availableMonths);
+        }
+        return knownMonths;
+    }, [data?.availableMonths, knownMonths]);
+    const selectedMonthLabel = formatMonthLabel(selectedMonth);
 
     useEffect(() => {
         const timer = window.setTimeout(() => setSearchQuery(searchInput.trim()), 320);
@@ -101,15 +140,22 @@ export function AdminOrdersView() {
             const response = await getAdminOrders({
                 search: searchQuery || undefined,
                 interval,
+                month: selectedMonth,
             });
             setData(response);
+            const extracted = extractOrderMonths(response.availableMonths, response.orders);
+            if (response.availableMonths) {
+                setKnownMonths(extracted);
+            } else if (selectedMonth === 'ALL' && !searchQuery && interval === 'ALL') {
+                setKnownMonths(extracted);
+            }
         } catch (err) {
             console.error('Failed to load orders:', err);
             setError('Could not load Pro subscription orders. Please try again.');
         } finally {
             setLoading(false);
         }
-    }, [searchQuery, interval]);
+    }, [searchQuery, interval, selectedMonth]);
 
     useEffect(() => {
         void loadOrders();
@@ -120,9 +166,12 @@ export function AdminOrdersView() {
 
     const kpiCards = [
         {
-            label: 'Total Revenue',
+            label: selectedMonth === 'ALL' ? 'Total Revenue' : `Revenue · ${selectedMonthLabel}`,
             value: formatMoney(summary?.totalRevenueUsd ?? 0),
-            sub: `${summary?.totalOrders ?? 0} total paid orders`,
+            sub:
+                selectedMonth === 'ALL'
+                    ? `${summary?.totalOrders ?? 0} total paid orders`
+                    : `${summary?.totalOrders ?? 0} paid ${summary?.totalOrders === 1 ? 'order' : 'orders'} in ${selectedMonthLabel}`,
             color: SUCCESS_GREEN,
             icon: <AttachMoneyRoundedIcon sx={{ fontSize: 22 }} />,
         },
@@ -289,6 +338,55 @@ export function AdminOrdersView() {
                         />
 
                         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                            <FormControl size="small" sx={{ minWidth: 185 }}>
+                                <Select
+                                    value={selectedMonth}
+                                    onChange={(e) => setSelectedMonth(e.target.value)}
+                                    displayEmpty
+                                    startAdornment={
+                                        <InputAdornment position="start" sx={{ mr: 0.5 }}>
+                                            <CalendarMonthOutlinedIcon
+                                                sx={{ fontSize: 18, color: BRAND_BLUE }}
+                                            />
+                                        </InputAdornment>
+                                    }
+                                    inputProps={{ 'aria-label': 'Filter orders by month' }}
+                                    sx={{
+                                        bgcolor: '#ffffff',
+                                        borderRadius: 50,
+                                        fontSize: '0.82rem',
+                                        fontWeight: 700,
+                                        color: selectedMonth === 'ALL' ? '#334155' : BRAND_BLUE,
+                                        '& .MuiOutlinedInput-notchedOutline': {
+                                            borderColor:
+                                                selectedMonth === 'ALL'
+                                                    ? alpha(BRAND_BLUE, 0.2)
+                                                    : BRAND_BLUE,
+                                        },
+                                        '&:hover .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: BRAND_BLUE,
+                                        },
+                                        '& .MuiSelect-select': {
+                                            py: 0.65,
+                                            pl: 0.5,
+                                        },
+                                    }}
+                                >
+                                    <MenuItem value="ALL" sx={{ fontWeight: 700, fontSize: '0.85rem' }}>
+                                        All Months
+                                    </MenuItem>
+                                    {monthOptions.map((ym) => (
+                                        <MenuItem
+                                            key={ym}
+                                            value={ym}
+                                            sx={{ fontSize: '0.85rem', fontWeight: ym === selectedMonth ? 700 : 500 }}
+                                        >
+                                            {formatMonthLabel(ym)}
+                                        </MenuItem>
+                                    ))}
+                                </Select>
+                            </FormControl>
+
                             {(
                                 [
                                     { value: 'ALL', label: 'All Plans' },
@@ -350,15 +448,35 @@ export function AdminOrdersView() {
                                         sx={{ fontSize: 48, color: alpha(BRAND_BLUE, 0.25), mb: 1.5 }}
                                     />
                                     <Typography sx={{ fontWeight: 700, color: '#1e293b', mb: 0.5 }}>
-                                        {searchQuery || interval !== 'ALL'
-                                            ? 'No orders match your filter'
+                                        {searchQuery || interval !== 'ALL' || selectedMonth !== 'ALL'
+                                            ? selectedMonth !== 'ALL'
+                                                ? `No orders found for ${selectedMonthLabel}`
+                                                : 'No orders match your filter'
                                             : 'No Pro orders recorded yet'}
                                     </Typography>
-                                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                                        {searchQuery || interval !== 'ALL'
-                                            ? 'Try clearing the search or switching the billing interval filter.'
+                                    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+                                        {searchQuery || interval !== 'ALL' || selectedMonth !== 'ALL'
+                                            ? 'Try selecting another month, clearing the search, or switching the billing interval filter.'
                                             : 'When players upgrade to Mule Chess Pro, their orders and payment details will appear here.'}
                                     </Typography>
+                                    {(searchQuery || interval !== 'ALL' || selectedMonth !== 'ALL') && (
+                                        <Button
+                                            size="small"
+                                            onClick={() => {
+                                                setSearchInput('');
+                                                setSearchQuery('');
+                                                setInterval('ALL');
+                                                setSelectedMonth('ALL');
+                                            }}
+                                            sx={{
+                                                textTransform: 'none',
+                                                fontWeight: 700,
+                                                color: BRAND_BLUE,
+                                            }}
+                                        >
+                                            Show all orders
+                                        </Button>
+                                    )}
                                 </Box>
                             ) : (
                                 <Table sx={{ minWidth: 980 }}>
