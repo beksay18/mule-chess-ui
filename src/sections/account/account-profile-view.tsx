@@ -56,6 +56,7 @@ function roleLabel(role?: string) {
 
 function readUser() {
     const user = getCurrentUser();
+    const rawRole = (user?.role || '').toUpperCase();
     return {
         firstName: user?.person?.firstName || '',
         lastName: user?.person?.lastName || '',
@@ -63,6 +64,7 @@ function readUser() {
         chessComUsername: getEffectiveChessComUsername(user),
         email: user?.username || '',
         role: roleLabel(user?.role),
+        isStaff: rawRole === 'ROLE_ADMIN' || rawRole === 'ROLE_MANAGER',
         userId: user?.userId,
     };
 }
@@ -115,9 +117,9 @@ export function AccountProfileView() {
         }
     };
 
-    // Load live preview for already-connected Chess.com account
+    // Load live preview for already-connected Chess.com account (players only)
     useEffect(() => {
-        if (!savedChessComUsername) return undefined;
+        if (initial.isStaff || !savedChessComUsername) return undefined;
         let cancelled = false;
         verifyChessComAccount(savedChessComUsername)
             .then(({ profile, stats }) => {
@@ -132,7 +134,7 @@ export function AccountProfileView() {
         return () => {
             cancelled = true;
         };
-    }, [savedChessComUsername]);
+    }, [initial.isStaff, savedChessComUsername]);
 
     const handleVerifyChessCom = async (): Promise<{
         profile: ChessComProfile;
@@ -334,7 +336,7 @@ export function AccountProfileView() {
                         >
                             <Stack direction="row" alignItems="center" spacing={2.25} sx={{ minWidth: 0 }}>
                                 <Avatar
-                                    src={chessProfile?.avatar}
+                                    src={initial.isStaff ? undefined : chessProfile?.avatar}
                                     sx={{
                                         width: 68,
                                         height: 68,
@@ -394,72 +396,73 @@ export function AccountProfileView() {
                                 </Box>
                             </Stack>
 
-                            {savedChessComUsername ? (
-                                <Box
-                                    component={chessProfile?.url ? 'a' : 'div'}
-                                    href={chessProfile?.url}
-                                    target={chessProfile?.url ? '_blank' : undefined}
-                                    rel={chessProfile?.url ? 'noopener noreferrer' : undefined}
-                                    sx={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: 1,
-                                        px: 1.75,
-                                        py: 0.9,
-                                        borderRadius: 2.5,
-                                        bgcolor: alpha('#ffffff', 0.12),
-                                        border: `1px solid ${alpha('#ffffff', 0.22)}`,
-                                        backdropFilter: 'blur(8px)',
-                                        textDecoration: 'none',
-                                        color: '#ffffff',
-                                        flexShrink: 0,
-                                        transition: 'background-color 150ms ease',
-                                        ...(chessProfile?.url && {
-                                            '&:hover': { bgcolor: alpha('#ffffff', 0.2) },
-                                        }),
-                                    }}
-                                >
-                                    <CheckCircleRoundedIcon sx={{ fontSize: 18, color: '#34d399' }} />
-                                    <Box>
-                                        <Typography
-                                            variant="caption"
-                                            sx={{
-                                                display: 'block',
-                                                fontSize: '0.65rem',
-                                                fontWeight: 700,
-                                                textTransform: 'uppercase',
-                                                letterSpacing: '0.06em',
-                                                color: alpha('#ffffff', 0.7),
-                                                lineHeight: 1.1,
-                                            }}
-                                        >
-                                            Chess.com Connected
-                                        </Typography>
-                                        <Typography
-                                            variant="subtitle2"
-                                            sx={{ fontWeight: 800, color: '#ffffff', lineHeight: 1.25 }}
-                                        >
-                                            {savedChessComUsername}
-                                        </Typography>
+                            {!initial.isStaff &&
+                                (savedChessComUsername ? (
+                                    <Box
+                                        component={chessProfile?.url ? 'a' : 'div'}
+                                        href={chessProfile?.url}
+                                        target={chessProfile?.url ? '_blank' : undefined}
+                                        rel={chessProfile?.url ? 'noopener noreferrer' : undefined}
+                                        sx={{
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: 1,
+                                            px: 1.75,
+                                            py: 0.9,
+                                            borderRadius: 2.5,
+                                            bgcolor: alpha('#ffffff', 0.12),
+                                            border: `1px solid ${alpha('#ffffff', 0.22)}`,
+                                            backdropFilter: 'blur(8px)',
+                                            textDecoration: 'none',
+                                            color: '#ffffff',
+                                            flexShrink: 0,
+                                            transition: 'background-color 150ms ease',
+                                            ...(chessProfile?.url && {
+                                                '&:hover': { bgcolor: alpha('#ffffff', 0.2) },
+                                            }),
+                                        }}
+                                    >
+                                        <CheckCircleRoundedIcon sx={{ fontSize: 18, color: '#34d399' }} />
+                                        <Box>
+                                            <Typography
+                                                variant="caption"
+                                                sx={{
+                                                    display: 'block',
+                                                    fontSize: '0.65rem',
+                                                    fontWeight: 700,
+                                                    textTransform: 'uppercase',
+                                                    letterSpacing: '0.06em',
+                                                    color: alpha('#ffffff', 0.7),
+                                                    lineHeight: 1.1,
+                                                }}
+                                            >
+                                                Chess.com Connected
+                                            </Typography>
+                                            <Typography
+                                                variant="subtitle2"
+                                                sx={{ fontWeight: 800, color: '#ffffff', lineHeight: 1.25 }}
+                                            >
+                                                {savedChessComUsername}
+                                            </Typography>
+                                        </Box>
+                                        {chessProfile?.url && (
+                                            <OpenInNewRoundedIcon
+                                                sx={{ fontSize: 14, color: alpha('#ffffff', 0.75), ml: 0.25 }}
+                                            />
+                                        )}
                                     </Box>
-                                    {chessProfile?.url && (
-                                        <OpenInNewRoundedIcon
-                                            sx={{ fontSize: 14, color: alpha('#ffffff', 0.75), ml: 0.25 }}
-                                        />
-                                    )}
-                                </Box>
-                            ) : (
-                                <Chip
-                                    label="Chess.com not linked"
-                                    sx={{
-                                        fontWeight: 700,
-                                        fontSize: '0.78rem',
-                                        bgcolor: alpha('#f59e0b', 0.22),
-                                        color: '#fef3c7',
-                                        border: `1px solid ${alpha('#fbbf24', 0.4)}`,
-                                    }}
-                                />
-                            )}
+                                ) : (
+                                    <Chip
+                                        label="Chess.com not linked"
+                                        sx={{
+                                            fontWeight: 700,
+                                            fontSize: '0.78rem',
+                                            bgcolor: alpha('#f59e0b', 0.22),
+                                            color: '#fef3c7',
+                                            border: `1px solid ${alpha('#fbbf24', 0.4)}`,
+                                        }}
+                                    />
+                                ))}
                         </Stack>
                     </Box>
                 </Paper>
@@ -473,9 +476,10 @@ export function AccountProfileView() {
                         alignItems: 'start',
                     }}
                 >
-                    {/* LEFT COLUMN: Chess.com Connection + Personal Information */}
+                    {/* LEFT COLUMN: Chess.com Connection (players only) + Personal Information */}
                     <Stack spacing={3}>
-                        {/* Chess.com Account Card */}
+                        {/* Chess.com Account Card (players only) */}
+                        {!initial.isStaff && (
                         <Paper
                             elevation={0}
                             sx={{
@@ -639,6 +643,7 @@ export function AccountProfileView() {
                                 )}
                             </Stack>
                         </Paper>
+                        )}
 
                         {/* Personal Information Card */}
                         <Paper
@@ -748,8 +753,10 @@ export function AccountProfileView() {
                         </Paper>
                     </Stack>
 
-                    {/* RIGHT COLUMN: Live Chess.com Snapshot & Security Actions */}
+                    {/* RIGHT COLUMN: Live Chess.com Snapshot & Subscription (players only) + Security & Session */}
                     <Stack spacing={2.5} sx={{ position: { md: 'sticky' }, top: { md: 88 } }}>
+                        {!initial.isStaff && (
+                        <>
                         {/* Chess.com Ratings Snapshot */}
                         <Paper
                             elevation={0}
@@ -934,6 +941,8 @@ export function AccountProfileView() {
                                 </Button>
                             )}
                         </Paper>
+                        </>
+                        )}
 
                         {/* Security & Session Card */}
                         <Paper
@@ -999,11 +1008,13 @@ export function AccountProfileView() {
                 </Box>
             </Box>
 
-            <ProSubscriptionDialog
-                open={upgradeOpen}
-                onClose={() => setUpgradeOpen(false)}
-                onUpgraded={() => setIsPro(true)}
-            />
+            {!initial.isStaff && (
+                <ProSubscriptionDialog
+                    open={upgradeOpen}
+                    onClose={() => setUpgradeOpen(false)}
+                    onUpgraded={() => setIsPro(true)}
+                />
+            )}
         </DashboardContent>
     );
 }

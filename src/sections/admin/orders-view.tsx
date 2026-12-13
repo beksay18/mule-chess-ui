@@ -1,0 +1,655 @@
+import { useState, useEffect, useCallback } from 'react';
+import dayjs from 'dayjs';
+import Alert from '@mui/material/Alert';
+import Avatar from '@mui/material/Avatar';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import Divider from '@mui/material/Divider';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
+import OutlinedInput from '@mui/material/OutlinedInput';
+import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
+import AttachMoneyRoundedIcon from '@mui/icons-material/AttachMoneyRounded';
+import CloseIcon from '@mui/icons-material/Close';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
+import SearchIcon from '@mui/icons-material/Search';
+import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
+import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
+
+import {
+    getAdminOrders,
+    type AdminOrderItem,
+    type AdminOrdersResponse,
+} from 'src/api/admin';
+import { Scrollbar } from 'src/components/scrollbar';
+import { DashboardContent } from 'src/layouts/dashboard';
+
+const BRAND_BLUE = '#175195';
+const SUCCESS_GREEN = '#059669';
+const PRO_ORANGE = '#ea580c';
+
+type IntervalFilter = 'ALL' | 'MONTHLY' | 'ANNUAL';
+
+function formatMoney(amount: number | null | undefined, currency = 'USD'): string {
+    const val = typeof amount === 'number' ? amount : 0;
+    try {
+        return new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency,
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }).format(val);
+    } catch {
+        return `$${val.toFixed(2)}`;
+    }
+}
+
+function formatDateTime(ts: number | null | undefined): string {
+    if (!ts) return '—';
+    return dayjs(ts).format('MMM D, YYYY · h:mm A');
+}
+
+function formatDate(ts: number | null | undefined): string {
+    if (!ts) return '—';
+    return dayjs(ts).format('MMM D, YYYY');
+}
+
+function initialsOf(name: string): string {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+        return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return (name || 'MC').slice(0, 2).toUpperCase();
+}
+
+export function AdminOrdersView() {
+    const [interval, setInterval] = useState<IntervalFilter>('ALL');
+    const [searchInput, setSearchInput] = useState('');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [data, setData] = useState<AdminOrdersResponse | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [selectedOrder, setSelectedOrder] = useState<AdminOrderItem | null>(null);
+
+    useEffect(() => {
+        const timer = window.setTimeout(() => setSearchQuery(searchInput.trim()), 320);
+        return () => window.clearTimeout(timer);
+    }, [searchInput]);
+
+    const loadOrders = useCallback(async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const response = await getAdminOrders({
+                search: searchQuery || undefined,
+                interval,
+            });
+            setData(response);
+        } catch (err) {
+            console.error('Failed to load orders:', err);
+            setError('Could not load Pro subscription orders. Please try again.');
+        } finally {
+            setLoading(false);
+        }
+    }, [searchQuery, interval]);
+
+    useEffect(() => {
+        void loadOrders();
+    }, [loadOrders]);
+
+    const summary = data?.summary;
+    const orders = data?.orders ?? [];
+
+    const kpiCards = [
+        {
+            label: 'Total Revenue',
+            value: formatMoney(summary?.totalRevenueUsd ?? 0),
+            sub: `${summary?.totalOrders ?? 0} total paid orders`,
+            color: SUCCESS_GREEN,
+            icon: <AttachMoneyRoundedIcon sx={{ fontSize: 22 }} />,
+        },
+        {
+            label: 'Estimated MRR',
+            value: formatMoney(summary?.estimatedMrrUsd ?? 0),
+            sub: 'Active monthly recurring value',
+            color: BRAND_BLUE,
+            icon: <TrendingUpRoundedIcon sx={{ fontSize: 22 }} />,
+        },
+        {
+            label: 'Orders Breakdown',
+            value: String(summary?.totalOrders ?? 0),
+            sub: `${summary?.monthlyOrders ?? 0} Monthly · ${summary?.annualOrders ?? 0} Annual`,
+            color: '#7c3aed',
+            icon: <ReceiptLongOutlinedIcon sx={{ fontSize: 22 }} />,
+        },
+        {
+            label: 'Active Pro Users',
+            value: String(summary?.activeProUsers ?? 0),
+            sub: `${summary?.freeUsers ?? 0} Free users registered`,
+            color: PRO_ORANGE,
+            icon: <WorkspacePremiumOutlinedIcon sx={{ fontSize: 22 }} />,
+        },
+    ];
+
+    return (
+        <DashboardContent maxWidth="xl" sx={{ mb: 4 }}>
+            <Stack spacing={3}>
+                {/* Summary KPI Grid */}
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gridTemplateColumns: {
+                            xs: '1fr',
+                            sm: 'repeat(2, 1fr)',
+                            lg: 'repeat(4, 1fr)',
+                        },
+                        gap: 2,
+                    }}
+                >
+                    {kpiCards.map((card) => (
+                        <Card
+                            key={card.label}
+                            sx={{
+                                p: 2.5,
+                                borderRadius: 3,
+                                border: `1px solid ${alpha(BRAND_BLUE, 0.1)}`,
+                                boxShadow: `0 4px 20px ${alpha(BRAND_BLUE, 0.05)}`,
+                            }}
+                        >
+                            <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1.5}>
+                                <Box sx={{ minWidth: 0 }}>
+                                    <Typography
+                                        variant="caption"
+                                        sx={{
+                                            fontWeight: 700,
+                                            color: '#64748b',
+                                            textTransform: 'uppercase',
+                                            letterSpacing: '0.05em',
+                                        }}
+                                    >
+                                        {card.label}
+                                    </Typography>
+                                    <Typography
+                                        variant="h4"
+                                        sx={{
+                                            fontWeight: 800,
+                                            color: '#0f172a',
+                                            mt: 0.5,
+                                            letterSpacing: '-0.02em',
+                                        }}
+                                    >
+                                        {card.value}
+                                    </Typography>
+                                    <Typography
+                                        variant="caption"
+                                        sx={{ color: '#64748b', display: 'block', mt: 0.5 }}
+                                    >
+                                        {card.sub}
+                                    </Typography>
+                                </Box>
+                                <Box
+                                    sx={{
+                                        width: 42,
+                                        height: 42,
+                                        borderRadius: 2.5,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        bgcolor: alpha(card.color, 0.1),
+                                        color: card.color,
+                                        flexShrink: 0,
+                                    }}
+                                >
+                                    {card.icon}
+                                </Box>
+                            </Stack>
+                        </Card>
+                    ))}
+                </Box>
+
+                {error && (
+                    <Alert severity="error" sx={{ borderRadius: 2.5 }}>
+                        {error}
+                    </Alert>
+                )}
+
+                {/* Orders Table Card */}
+                <Card
+                    sx={{
+                        borderRadius: 3,
+                        border: `1px solid ${alpha(BRAND_BLUE, 0.12)}`,
+                        boxShadow: `0 4px 24px ${alpha(BRAND_BLUE, 0.06)}`,
+                        overflow: 'hidden',
+                    }}
+                >
+                    {/* Toolbar */}
+                    <Box
+                        sx={{
+                            px: { xs: 2, md: 2.5 },
+                            py: 2,
+                            display: 'flex',
+                            flexDirection: { xs: 'column', md: 'row' },
+                            alignItems: { md: 'center' },
+                            justifyContent: 'space-between',
+                            gap: 1.5,
+                            borderBottom: `1px solid ${alpha(BRAND_BLUE, 0.08)}`,
+                            bgcolor: alpha(BRAND_BLUE, 0.02),
+                        }}
+                    >
+                        <OutlinedInput
+                            value={searchInput}
+                            onChange={(e) => setSearchInput(e.target.value)}
+                            placeholder="Search order #, customer name, email, or Chess.com…"
+                            size="small"
+                            startAdornment={
+                                <InputAdornment position="start">
+                                    <SearchIcon sx={{ color: alpha(BRAND_BLUE, 0.55), fontSize: 20 }} />
+                                </InputAdornment>
+                            }
+                            endAdornment={
+                                searchInput ? (
+                                    <InputAdornment position="end">
+                                        <IconButton
+                                            size="small"
+                                            onClick={() => setSearchInput('')}
+                                            aria-label="Clear search"
+                                        >
+                                            <CloseIcon sx={{ fontSize: 16 }} />
+                                        </IconButton>
+                                    </InputAdornment>
+                                ) : null
+                            }
+                            sx={{
+                                width: '100%',
+                                maxWidth: { md: 420 },
+                                bgcolor: '#ffffff',
+                                borderRadius: 2,
+                                '& .MuiOutlinedInput-notchedOutline': {
+                                    borderColor: alpha(BRAND_BLUE, 0.2),
+                                },
+                            }}
+                        />
+
+                        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                            {(
+                                [
+                                    { value: 'ALL', label: 'All Plans' },
+                                    { value: 'MONTHLY', label: 'Monthly' },
+                                    { value: 'ANNUAL', label: 'Annual' },
+                                ] as const
+                            ).map((option) => {
+                                const selected = interval === option.value;
+                                return (
+                                    <Button
+                                        key={option.value}
+                                        size="small"
+                                        onClick={() => setInterval(option.value)}
+                                        sx={{
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            fontSize: '0.82rem',
+                                            borderRadius: 50,
+                                            px: 1.75,
+                                            py: 0.5,
+                                            bgcolor: selected ? BRAND_BLUE : '#ffffff',
+                                            color: selected ? '#ffffff' : '#334155',
+                                            border: `1px solid ${selected ? BRAND_BLUE : alpha(BRAND_BLUE, 0.2)}`,
+                                            '&:hover': {
+                                                bgcolor: selected ? '#124578' : alpha(BRAND_BLUE, 0.06),
+                                            },
+                                        }}
+                                    >
+                                        {option.label}
+                                    </Button>
+                                );
+                            })}
+
+                            <Tooltip title="Refresh orders">
+                                <IconButton
+                                    size="small"
+                                    onClick={() => void loadOrders()}
+                                    sx={{
+                                        border: `1px solid ${alpha(BRAND_BLUE, 0.2)}`,
+                                        bgcolor: '#ffffff',
+                                        color: BRAND_BLUE,
+                                    }}
+                                >
+                                    <RefreshRoundedIcon fontSize="small" />
+                                </IconButton>
+                            </Tooltip>
+                        </Stack>
+                    </Box>
+
+                    <Scrollbar>
+                        <TableContainer sx={{ overflow: 'unset' }}>
+                            {loading ? (
+                                <Box sx={{ py: 9, display: 'flex', justifyContent: 'center' }}>
+                                    <CircularProgress sx={{ color: BRAND_BLUE }} />
+                                </Box>
+                            ) : orders.length === 0 ? (
+                                <Box sx={{ py: 10, px: 3, textAlign: 'center' }}>
+                                    <ReceiptLongOutlinedIcon
+                                        sx={{ fontSize: 48, color: alpha(BRAND_BLUE, 0.25), mb: 1.5 }}
+                                    />
+                                    <Typography sx={{ fontWeight: 700, color: '#1e293b', mb: 0.5 }}>
+                                        {searchQuery || interval !== 'ALL'
+                                            ? 'No orders match your filter'
+                                            : 'No Pro orders recorded yet'}
+                                    </Typography>
+                                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                                        {searchQuery || interval !== 'ALL'
+                                            ? 'Try clearing the search or switching the billing interval filter.'
+                                            : 'When players upgrade to Mule Chess Pro, their orders and payment details will appear here.'}
+                                    </Typography>
+                                </Box>
+                            ) : (
+                                <Table sx={{ minWidth: 980 }}>
+                                    <TableHead>
+                                        <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Order #</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Customer</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Chess.com / Phone</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Subscription</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Amount Paid</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Purchased</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Renews</TableCell>
+                                            <TableCell align="right" sx={{ fontWeight: 700, color: '#475569' }}>
+                                                Details
+                                            </TableCell>
+                                        </TableRow>
+                                    </TableHead>
+                                    <TableBody>
+                                        {orders.map((order) => {
+                                            const isAnnual = order.billingInterval?.toUpperCase() === 'ANNUAL';
+                                            return (
+                                                <TableRow
+                                                    key={order.id}
+                                                    hover
+                                                    onClick={() => setSelectedOrder(order)}
+                                                    sx={{ cursor: 'pointer' }}
+                                                >
+                                                    <TableCell>
+                                                        <Typography
+                                                            variant="body2"
+                                                            sx={{ fontWeight: 800, color: '#0f172a', fontFamily: 'monospace' }}
+                                                        >
+                                                            {order.orderNumber}
+                                                        </Typography>
+                                                        <Chip
+                                                            size="small"
+                                                            label={order.status || 'PAID'}
+                                                            sx={{
+                                                                mt: 0.5,
+                                                                height: 20,
+                                                                fontSize: '0.68rem',
+                                                                fontWeight: 800,
+                                                                bgcolor: alpha(SUCCESS_GREEN, 0.12),
+                                                                color: SUCCESS_GREEN,
+                                                            }}
+                                                        />
+                                                    </TableCell>
+
+                                                    <TableCell>
+                                                        <Stack direction="row" alignItems="center" spacing={1.5}>
+                                                            <Avatar
+                                                                sx={{
+                                                                    width: 34,
+                                                                    height: 34,
+                                                                    fontSize: '0.78rem',
+                                                                    fontWeight: 800,
+                                                                    bgcolor: alpha(BRAND_BLUE, 0.12),
+                                                                    color: BRAND_BLUE,
+                                                                }}
+                                                            >
+                                                                {initialsOf(order.customerName || order.customerEmail)}
+                                                            </Avatar>
+                                                            <Box sx={{ minWidth: 0 }}>
+                                                                <Typography
+                                                                    variant="subtitle2"
+                                                                    noWrap
+                                                                    sx={{ fontWeight: 700, color: '#0f172a' }}
+                                                                >
+                                                                    {order.customerName || '—'}
+                                                                </Typography>
+                                                                <Typography
+                                                                    variant="caption"
+                                                                    noWrap
+                                                                    sx={{ color: '#64748b', display: 'block' }}
+                                                                >
+                                                                    {order.customerEmail}
+                                                                </Typography>
+                                                            </Box>
+                                                        </Stack>
+                                                    </TableCell>
+
+                                                    <TableCell>
+                                                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#1e293b' }}>
+                                                            {order.chessComUsername || '—'}
+                                                        </Typography>
+                                                        {order.phoneNumber && (
+                                                            <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                                                                {order.phoneNumber}
+                                                            </Typography>
+                                                        )}
+                                                    </TableCell>
+
+                                                    <TableCell>
+                                                        <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
+                                                            <Chip
+                                                                size="small"
+                                                                label={isAnnual ? 'Annual' : 'Monthly'}
+                                                                sx={{
+                                                                    height: 24,
+                                                                    fontWeight: 800,
+                                                                    fontSize: '0.72rem',
+                                                                    bgcolor: isAnnual
+                                                                        ? alpha('#7c3aed', 0.12)
+                                                                        : alpha(BRAND_BLUE, 0.1),
+                                                                    color: isAnnual ? '#6d28d9' : BRAND_BLUE,
+                                                                }}
+                                                            />
+                                                            {order.discountPercent > 0 && (
+                                                                <Chip
+                                                                    size="small"
+                                                                    label={`${order.discountPercent}% OFF`}
+                                                                    sx={{
+                                                                        height: 22,
+                                                                        fontWeight: 700,
+                                                                        fontSize: '0.68rem',
+                                                                        bgcolor: '#fff7ed',
+                                                                        color: PRO_ORANGE,
+                                                                        border: '1px solid #fed7aa',
+                                                                    }}
+                                                                />
+                                                            )}
+                                                        </Stack>
+                                                        <Typography
+                                                            variant="caption"
+                                                            sx={{
+                                                                display: 'block',
+                                                                mt: 0.4,
+                                                                fontWeight: 600,
+                                                                color: order.currentlyPro ? SUCCESS_GREEN : '#94a3b8',
+                                                            }}
+                                                        >
+                                                            {order.currentlyPro ? 'Currently Pro' : 'No longer Pro'}
+                                                        </Typography>
+                                                    </TableCell>
+
+                                                    <TableCell>
+                                                        <Typography
+                                                            variant="subtitle2"
+                                                            sx={{ fontWeight: 800, color: '#0f172a' }}
+                                                        >
+                                                            {formatMoney(order.amountUsd, order.currency || 'USD')}
+                                                        </Typography>
+                                                        <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                                            {order.currency || 'USD'}
+                                                        </Typography>
+                                                    </TableCell>
+
+                                                    <TableCell>
+                                                        <Typography variant="body2" sx={{ color: '#334155' }}>
+                                                            {formatDateTime(order.purchasedAt)}
+                                                        </Typography>
+                                                    </TableCell>
+
+                                                    <TableCell>
+                                                        <Typography variant="body2" sx={{ color: '#334155' }}>
+                                                            {formatDate(order.renewsAt)}
+                                                        </Typography>
+                                                    </TableCell>
+
+                                                    <TableCell align="right">
+                                                        <IconButton
+                                                            size="small"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setSelectedOrder(order);
+                                                            }}
+                                                            aria-label="View order details"
+                                                            sx={{ color: BRAND_BLUE }}
+                                                        >
+                                                            <InfoOutlinedIcon fontSize="small" />
+                                                        </IconButton>
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            )}
+                        </TableContainer>
+                    </Scrollbar>
+                </Card>
+            </Stack>
+
+            {/* Full Order Detail Modal */}
+            <Dialog
+                open={Boolean(selectedOrder)}
+                onClose={() => setSelectedOrder(null)}
+                maxWidth="sm"
+                fullWidth
+                PaperProps={{ sx: { borderRadius: 3 } }}
+            >
+                {selectedOrder && (
+                    <>
+                        <DialogTitle sx={{ pb: 1 }}>
+                            <Stack direction="row" alignItems="center" justifyContent="space-between">
+                                <Box>
+                                    <Typography variant="h6" sx={{ fontWeight: 800 }}>
+                                        Order {selectedOrder.orderNumber}
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                        Purchased {formatDateTime(selectedOrder.purchasedAt)}
+                                    </Typography>
+                                </Box>
+                                <Chip
+                                    label={selectedOrder.status || 'PAID'}
+                                    size="small"
+                                    sx={{
+                                        fontWeight: 800,
+                                        bgcolor: alpha(SUCCESS_GREEN, 0.12),
+                                        color: SUCCESS_GREEN,
+                                    }}
+                                />
+                            </Stack>
+                        </DialogTitle>
+                        <Divider />
+                        <DialogContent>
+                            <Stack spacing={1.75} sx={{ pt: 1 }}>
+                                {[
+                                    ['Customer Name', selectedOrder.customerName || '—'],
+                                    ['Email', selectedOrder.customerEmail || '—'],
+                                    ['Phone Number', selectedOrder.phoneNumber || '—'],
+                                    ['Chess.com Username', selectedOrder.chessComUsername || 'Not linked'],
+                                    ['Plan', selectedOrder.plan || 'PRO'],
+                                    [
+                                        'Billing Interval',
+                                        selectedOrder.billingInterval?.toUpperCase() === 'ANNUAL'
+                                            ? 'Annual (Yearly)'
+                                            : 'Monthly',
+                                    ],
+                                    [
+                                        'Amount Paid',
+                                        `${formatMoney(selectedOrder.amountUsd, selectedOrder.currency || 'USD')} ${selectedOrder.currency || 'USD'}`,
+                                    ],
+                                    [
+                                        'Discount',
+                                        selectedOrder.discountPercent > 0
+                                            ? `${selectedOrder.discountPercent}%`
+                                            : 'None',
+                                    ],
+                                    ['Purchased At', formatDateTime(selectedOrder.purchasedAt)],
+                                    ['Renews At', formatDate(selectedOrder.renewsAt)],
+                                    [
+                                        'Current Plan Status',
+                                        selectedOrder.currentlyPro ? 'Active Pro Subscriber' : 'Canceled / Free',
+                                    ],
+                                    [
+                                        'Account Status',
+                                        selectedOrder.userActive === false ? 'Inactive' : 'Active',
+                                    ],
+                                ].map(([label, value]) => (
+                                    <Stack
+                                        key={label}
+                                        direction="row"
+                                        justifyContent="space-between"
+                                        spacing={2}
+                                        sx={{
+                                            py: 0.75,
+                                            borderBottom: '1px dashed #e2e8f0',
+                                        }}
+                                    >
+                                        <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
+                                            {label}
+                                        </Typography>
+                                        <Typography
+                                            variant="body2"
+                                            sx={{ color: '#0f172a', fontWeight: 700, textAlign: 'right' }}
+                                        >
+                                            {value}
+                                        </Typography>
+                                    </Stack>
+                                ))}
+                            </Stack>
+                        </DialogContent>
+                        <DialogActions sx={{ px: 3, pb: 2 }}>
+                            <Button
+                                onClick={() => setSelectedOrder(null)}
+                                variant="contained"
+                                sx={{
+                                    textTransform: 'none',
+                                    fontWeight: 700,
+                                    borderRadius: 2,
+                                    bgcolor: BRAND_BLUE,
+                                    '&:hover': { bgcolor: '#124578' },
+                                }}
+                            >
+                                Close
+                            </Button>
+                        </DialogActions>
+                    </>
+                )}
+            </Dialog>
+        </DashboardContent>
+    );
+}

@@ -18,7 +18,8 @@ export default function RoleGuard({ children, allowedRoles }: Props) {
     const hasAccess = allowedRoles.includes(user.role);
 
     if (!hasAccess) {
-        return <Navigate to="/foundations" />;
+        const isStaff = user.role === 'ROLE_ADMIN' || user.role === 'ROLE_MANAGER';
+        return <Navigate to={isStaff ? '/dashboard' : '/foundations'} replace />;
     }
 
     return <>{children}</>;

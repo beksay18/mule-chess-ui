@@ -53,7 +53,9 @@ export function ChessComOnboardingGate() {
     }, []);
 
     const currentUser = getCurrentUser();
-    const open = Boolean(currentUser) && !linkedUsername;
+    const normalizedRole = (currentUser?.role || '').toUpperCase();
+    const isStaff = normalizedRole === 'ROLE_ADMIN' || normalizedRole === 'ROLE_MANAGER';
+    const open = Boolean(currentUser) && !isStaff && !linkedUsername;
 
     const handleVerifyAndContinue = async (e?: FormEvent) => {
         e?.preventDefault();

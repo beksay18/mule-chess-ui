@@ -31,6 +31,10 @@ export const PuzzlesPage = lazy(() => import('src/pages/puzzles'));
 export const AccountProfilePage = lazy(() => import('src/pages/account-profile'));
 export const AccountSettingsPage = lazy(() => import('src/pages/account-settings'));
 export const UserPage = lazy(() => import('src/pages/user'));
+export const AdminOrdersPage = lazy(() => import('src/pages/admin-orders'));
+export const AdminProUsersPage = lazy(() => import('src/pages/admin-pro-users'));
+export const AdminFreeUsersPage = lazy(() => import('src/pages/admin-free-users'));
+export const AdminManagersPage = lazy(() => import('src/pages/admin-managers'));
 export const SignInPage = lazy(() => import('src/pages/sign-in'));
 export const ForgotPasswordPage = lazy(() => import('src/pages/forgot-password'));
 export const SignUpPage = lazy(() => import('src/pages/sign-up'));
@@ -103,7 +107,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'openings',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
                         <OpeningsPage />
                     </RoleGuard>
                 ),
@@ -111,7 +115,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'openings/:color/:openingName',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
                         <OpeningCoursePage />
                     </RoleGuard>
                 ),
@@ -119,7 +123,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'openings/:color/:openingName/lesson/:lessonId',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
                         <OpeningLessonPage />
                     </RoleGuard>
                 ),
@@ -127,7 +131,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'middlegame',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
                         <MiddlegamePage />
                     </RoleGuard>
                 ),
@@ -135,7 +139,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'middlegame/:color/:topicName',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
                         <PhaseCoursePage phase="middlegame" />
                     </RoleGuard>
                 ),
@@ -143,7 +147,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'middlegame/:color/:topicName/lesson/:lessonId',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
                         <PhaseLessonPage phase="middlegame" />
                     </RoleGuard>
                 ),
@@ -151,7 +155,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'endgame',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
                         <EndgamePage />
                     </RoleGuard>
                 ),
@@ -159,7 +163,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'endgame/:color/:topicName',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
                         <PhaseCoursePage phase="endgame" />
                     </RoleGuard>
                 ),
@@ -167,7 +171,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'endgame/:color/:topicName/lesson/:lessonId',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
                         <PhaseLessonPage phase="endgame" />
                     </RoleGuard>
                 ),
@@ -175,7 +179,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'foundations',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
                         <FoundationsPage />
                     </RoleGuard>
                 ),
@@ -183,7 +187,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'foundations/learn/:moduleId',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
                         <LearnModulePage />
                     </RoleGuard>
                 ),
@@ -191,7 +195,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'foundations/lessons/:lessonId',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
                         <FoundationLessonPage />
                     </RoleGuard>
                 ),
@@ -199,7 +203,7 @@ export const routesSection: RouteObject[] = [
             {
                 path: 'puzzles',
                 element: (
-                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']}>
+                    <RoleGuard allowedRoles={['ROLE_USER']}>
                         <PuzzlesPage />
                     </RoleGuard>
                 ),
@@ -225,6 +229,38 @@ export const routesSection: RouteObject[] = [
                 element: (
                     <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
                         <UserPage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'admin/orders',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <AdminOrdersPage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'admin/pro-users',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <AdminProUsersPage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'admin/free-users',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <AdminFreeUsersPage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'admin/managers',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN']}>
+                        <AdminManagersPage />
                     </RoleGuard>
                 ),
             },

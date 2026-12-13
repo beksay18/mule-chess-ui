@@ -183,6 +183,10 @@ export function NavContent({ data, slots, sx }: NavContentProps) {
                 (item.path === '/foundations' && pathname.startsWith('/foundations')) ||
                 (item.path === '/puzzles' && pathname.startsWith('/puzzles')) ||
                 (item.path === '/user' && pathname.startsWith('/user')) ||
+                (item.path === '/admin/orders' && pathname.startsWith('/admin/orders')) ||
+                (item.path === '/admin/pro-users' && pathname.startsWith('/admin/pro-users')) ||
+                (item.path === '/admin/free-users' && pathname.startsWith('/admin/free-users')) ||
+                (item.path === '/admin/managers' && pathname.startsWith('/admin/managers')) ||
                 (item.path === '/account/profile' && pathname.startsWith('/account/'));
 
               return (

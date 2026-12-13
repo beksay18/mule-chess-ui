@@ -13,10 +13,14 @@ import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
+import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
+import PeopleOutlineOutlinedIcon from '@mui/icons-material/PeopleOutlineOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import TrackChangesOutlinedIcon from '@mui/icons-material/TrackChangesOutlined';
+import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
 
 import { getCurrentUser, isUserProSubscribed, getEffectiveChessComUsername } from 'src/api';
 import { ChessComOnboardingGate } from 'src/components/chess-com/chess-com-onboarding-gate';
@@ -46,8 +50,23 @@ type PageMeta = {
     icon: React.ReactNode;
 };
 
-function getPageMeta(path: string): PageMeta | null {
+function getPageMeta(path: string, role?: string | null): PageMeta | null {
+    const roleUpper = (role || '').toUpperCase();
     if (path.startsWith('/dashboard')) {
+        if (roleUpper === 'ROLE_ADMIN') {
+            return {
+                title: 'Admin Dashboard',
+                subtitle: 'Revenue, Pro & Free users, orders & manager overview',
+                icon: <DashboardOutlinedIcon sx={{ fontSize: 19 }} />,
+            };
+        }
+        if (roleUpper === 'ROLE_MANAGER') {
+            return {
+                title: 'Manager Dashboard',
+                subtitle: 'Revenue, Pro & Free users & subscription orders overview',
+                icon: <DashboardOutlinedIcon sx={{ fontSize: 19 }} />,
+            };
+        }
         return {
             title: 'Dashboard',
             subtitle: 'Recent games, ratings & weaker sides analysis',
@@ -90,9 +109,12 @@ function getPageMeta(path: string): PageMeta | null {
         };
     }
     if (path.startsWith('/account/profile')) {
+        const isStaff = roleUpper === 'ROLE_ADMIN' || roleUpper === 'ROLE_MANAGER';
         return {
             title: 'Profile',
-            subtitle: 'Personal info & Chess.com integration',
+            subtitle: isStaff
+                ? 'Personal information & security settings'
+                : 'Personal info & Chess.com integration',
             icon: <AccountCircleOutlinedIcon sx={{ fontSize: 19 }} />,
         };
     }
@@ -101,6 +123,34 @@ function getPageMeta(path: string): PageMeta | null {
             title: 'Security Settings',
             subtitle: 'Manage your password and account access',
             icon: <SettingsOutlinedIcon sx={{ fontSize: 19 }} />,
+        };
+    }
+    if (path.startsWith('/admin/orders')) {
+        return {
+            title: 'Orders',
+            subtitle: 'Pro subscription purchases, amounts paid & customer info',
+            icon: <ReceiptLongOutlinedIcon sx={{ fontSize: 19 }} />,
+        };
+    }
+    if (path.startsWith('/admin/pro-users')) {
+        return {
+            title: 'Mule Chess Pro Users',
+            subtitle: 'Active Pro subscribers, Monthly & Annual plans & spend',
+            icon: <WorkspacePremiumOutlinedIcon sx={{ fontSize: 19 }} />,
+        };
+    }
+    if (path.startsWith('/admin/free-users')) {
+        return {
+            title: 'Mule Chess Free Users',
+            subtitle: 'Registered Free plan players & account status',
+            icon: <PeopleOutlineOutlinedIcon sx={{ fontSize: 19 }} />,
+        };
+    }
+    if (path.startsWith('/admin/managers')) {
+        return {
+            title: 'Managers',
+            subtitle: 'Manage manager accounts and toggle Active / Inactive access',
+            icon: <ManageAccountsOutlinedIcon sx={{ fontSize: 19 }} />,
         };
     }
     return null;
@@ -147,8 +197,12 @@ export function DashboardLayout({
         return () => window.removeEventListener('current-user-updated', sync);
     }, []);
 
-    const pageMeta = getPageMeta(pathname);
-    const navData = getNavData();
+    const pageMeta = getPageMeta(pathname, userSnapshot.user?.role);
+    const navData = getNavData(userSnapshot.user?.role);
+    const roleUpper = (userSnapshot.user?.role || '').toUpperCase();
+    const isStaff = roleUpper === 'ROLE_ADMIN' || roleUpper === 'ROLE_MANAGER';
+    const roleBadgeLabel =
+        roleUpper === 'ROLE_ADMIN' ? 'ADMIN' : roleUpper === 'ROLE_MANAGER' ? 'MANAGER' : null;
 
     const firstName = userSnapshot.user?.person?.firstName || '';
     const lastName = userSnapshot.user?.person?.lastName || '';
@@ -227,7 +281,27 @@ export function DashboardLayout({
             ),
             rightArea: (
                 <Stack direction="row" alignItems="center" spacing={1.25} sx={{ flexShrink: 0 }}>
-                    {userSnapshot.isPro && (
+                    {roleBadgeLabel && (
+                        <Box
+                            sx={{
+                                display: { xs: 'none', sm: 'inline-flex' },
+                                alignItems: 'center',
+                                px: 1.25,
+                                py: 0.5,
+                                borderRadius: 999,
+                                border: `1px solid ${alpha(BRAND_BLUE, 0.25)}`,
+                                bgcolor: alpha(BRAND_BLUE, 0.08),
+                                color: BRAND_BLUE,
+                                fontWeight: 800,
+                                fontSize: '0.7rem',
+                                letterSpacing: '0.06em',
+                            }}
+                        >
+                            {roleBadgeLabel}
+                        </Box>
+                    )}
+
+                    {!isStaff && userSnapshot.isPro && (
                         <Box
                             component="button"
                             type="button"
@@ -251,8 +325,8 @@ export function DashboardLayout({
                         </Box>
                     )}
 
-                    {/* Connected Chess.com Status Pill */}
-                    {userSnapshot.chessCom && (
+                    {/* Connected Chess.com Status Pill (players only) */}
+                    {!isStaff && userSnapshot.chessCom && (
                         <Box
                             component="button"
                             type="button"
