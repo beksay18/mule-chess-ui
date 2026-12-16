@@ -122,8 +122,8 @@ const TERMS_SECTIONS: LegalSection[] = [
             'Mule Chess offers a Free Starter plan (including Chess.com sync, Mule Chess Mentor diagnostics, Starter lessons in every Opening, Middlegame, and Endgame course, Learn Chess Basics & Practice, and daily free rated puzzles) as well as an All-Access Pro subscription.',
         ],
         bullets: [
-            'Pro Pricing: Mule Chess Pro is available at $7.99 USD per month (billed monthly) or $71.88 USD per year ($5.99/month equivalent, saving 25% compared to monthly billing).',
-            'All-Access Scope: An active Pro plan unlocks every feature in Mule Chess, including all 10 mastery tiers (Starter through Legend), unlimited rated puzzles, Hard (1600+) tactics, and personalized loss-recovery drills with no hidden add-on fees.',
+            'Pro Pricing: Mule Chess Pro is available at $5.99 USD per month (billed monthly) or $53.88 USD per year ($4.49/month equivalent, saving 25% compared to monthly billing).',
+            'Pro Scope & Mule Gems: An active Pro plan unlocks Pro access across all 10 mastery tiers (Starter through Legend), unlimited rated puzzles, Hard (1600+) tactics, and personalized loss-recovery drills. Unlocking higher tiers also requires Mule Chess Gems, which can be earned by completing lessons or optionally purchased in Gem bundles.',
             'Cancellation: You may cancel your Pro subscription at any time from your Profile page. When you cancel, you retain Pro access through the end of your current billing period and will not be billed again.',
         ],
     },

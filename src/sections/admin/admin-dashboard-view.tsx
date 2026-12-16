@@ -497,7 +497,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                         }}
                                     />
                                     <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mt: 0.6 }}>
-                                        {annualPro} Annual ($71.88/yr) · {monthlyPro} Monthly ($7.99/mo)
+                                        {annualPro} Annual ($53.88/yr) · {monthlyPro} Monthly ($5.99/mo)
                                     </Typography>
                                 </Box>
                             </Stack>

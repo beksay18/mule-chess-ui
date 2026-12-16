@@ -25,16 +25,16 @@ const BRAND_BLUE = '#175195';
 const ACCENT_ORANGE = '#ea580c';
 const SUCCESS_GREEN = '#059669';
 
-const MONTHLY_PRICE = 7.99;
-const ANNUAL_PRICE = 71.88; // 25% off vs $95.88/yr ($5.99/mo)
+const MONTHLY_PRICE = 5.99;
+const ANNUAL_PRICE = 53.88; // 25% off vs $71.88/yr ($4.49/mo)
 const ANNUAL_MONTHLY_EQUIV = (ANNUAL_PRICE / 12).toFixed(2);
 const ANNUAL_SAVINGS = (MONTHLY_PRICE * 12 - ANNUAL_PRICE).toFixed(2);
 
 const PRO_BENEFITS = [
-    'All-access pass to the entire app — every White & Black opening, all 10 tiers (Starter through Legend), and every Practice drill included with no extra charges',
+    'Pro access across every White & Black opening, Middlegame, Endgame, and Practice drill',
+    'Advance through all 10 mastery tiers (Starter through Legend) as you earn or top up Mule Chess Gems',
     'Personalized individual lessons analyzed directly from your Chess.com games & losses across every opening',
-    'Unlimited interactive game reviews, variation breakdowns, and weaker-sides diagnostics',
-    'One simple plan — everything in Mule Chess unlocked, cancel anytime',
+    'Unlimited interactive game reviews, variation breakdowns, and weaker-sides diagnostics — cancel anytime',
 ];
 
 type ProSubscriptionDialogProps = {
@@ -157,12 +157,12 @@ export function ProSubscriptionDialog({
                 </Stack>
 
                 <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-0.02em' }}>
-                    Unlock Everything in Mule Chess
+                    Upgrade to Mule Chess Pro
                 </Typography>
                 <Typography variant="body2" sx={{ color: alpha('#ffffff', 0.84), mt: 0.6 }}>
-                    One Pro plan unlocks every opening
-                    {openingName ? ` (including ${openingName})` : ''}, all 10 mastery tiers, and
-                    every feature across the entire app — no per-course fees.
+                    Unlock Pro access across every opening
+                    {openingName ? ` (including ${openingName})` : ''}, unlimited rated puzzles,
+                    and all 10 mastery tiers as you earn or buy Mule Chess Gems.
                 </Typography>
             </Box>
 
@@ -349,7 +349,7 @@ export function ProSubscriptionDialog({
                             >
                                 {isAnnual
                                     ? `Billed $${ANNUAL_PRICE.toFixed(2)} once a year (25% off)`
-                                    : 'Everything in the app included · Cancel anytime'}
+                                    : 'Pro features & tier progression · Cancel anytime'}
                             </Typography>
                         </Box>
                     </Box>

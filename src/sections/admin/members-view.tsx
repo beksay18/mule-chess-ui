@@ -124,14 +124,14 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
               {
                   label: 'Monthly Plan',
                   value: String(summary?.monthlyCount ?? 0),
-                  sub: '$7.99 / month subscribers',
+                  sub: '$5.99 / month subscribers',
                   color: BRAND_BLUE,
                   icon: <EventRepeatOutlinedIcon sx={{ fontSize: 22 }} />,
               },
               {
                   label: 'Annual Plan',
                   value: String(summary?.annualCount ?? 0),
-                  sub: '$71.88 / year subscribers',
+                  sub: '$53.88 / year subscribers',
                   color: '#7c3aed',
                   icon: <CalendarMonthOutlinedIcon sx={{ fontSize: 22 }} />,
               },

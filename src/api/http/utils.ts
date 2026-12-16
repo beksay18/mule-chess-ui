@@ -14,12 +14,18 @@ export const fetchAndValidateAccessToken = (): string | null => {
 };
 
 export const isTokenExpired = (token?: string): boolean => {
-    if (isNil(token)) {
+    if (isNil(token) || !token.trim()) {
         return true;
     }
-    const decoded: { exp?: number } = jwtDecode(token);
-    if (!decoded.exp) {
-        return false;
+    try {
+        const decoded: { exp?: number } = jwtDecode(token);
+        if (!decoded.exp) {
+            return false;
+        }
+        return Date.now() >= decoded.exp * 1000 - 60000;
+    } catch {
+        return true;
     }
-    return new Date() > new Date(decoded.exp * 1000 - 60000);
 };
+
+export const hasValidAccessToken = (): boolean => fetchAndValidateAccessToken() !== null;

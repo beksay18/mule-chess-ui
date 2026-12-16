@@ -19,16 +19,57 @@ function parseTimestampMs(value?: number | string | null): number | null {
     return null;
 }
 
+const AUTH_STORAGE_KEYS = ['access-token', 'current-user'] as const;
+
 export const SessionStorage = {
-    getJSONValue: (key: string): Record<string, unknown> =>
-        JSON.parse(`${window.sessionStorage.getItem(key)}`),
+    getJSONValue: (key: string): Record<string, unknown> | null => {
+        try {
+            let raw = window.localStorage.getItem(key);
+            if (!raw) {
+                raw = window.sessionStorage.getItem(key);
+                if (raw) {
+                    window.localStorage.setItem(key, raw);
+                }
+            }
+            if (!raw) return null;
+            return JSON.parse(raw) as Record<string, unknown>;
+        } catch {
+            return null;
+        }
+    },
 
-    setJSONValue: (key: string, value: Record<string, unknown>): void =>
-        window.sessionStorage.setItem(key, JSON.stringify(value)),
+    setJSONValue: (key: string, value: Record<string, unknown>): void => {
+        const serialized = JSON.stringify(value);
+        try {
+            window.localStorage.setItem(key, serialized);
+        } catch {
+            // Fall back to sessionStorage if localStorage is restricted
+        }
+        try {
+            window.sessionStorage.setItem(key, serialized);
+        } catch {
+            // Ignore storage restrictions
+        }
+    },
 
-    removeItem: (key: string): void => window.sessionStorage.removeItem(key),
+    removeItem: (key: string): void => {
+        try {
+            window.localStorage.removeItem(key);
+        } catch {
+            // Ignore storage restrictions
+        }
+        try {
+            window.sessionStorage.removeItem(key);
+        } catch {
+            // Ignore storage restrictions
+        }
+    },
 
-    clear: (): void => window.sessionStorage.clear(),
+    clear: (): void => {
+        for (const key of AUTH_STORAGE_KEYS) {
+            SessionStorage.removeItem(key);
+        }
+    },
 };
 
 function readStoredChessComUsername(userId?: number): string {
@@ -230,13 +271,10 @@ export function updateCurrentUserPerson(personPatch: Partial<CurrentUser['person
         }
     }
 
-    window.sessionStorage.setItem(
-        'current-user',
-        JSON.stringify({
-            ...current,
-            person: nextPerson,
-        })
-    );
+    SessionStorage.setJSONValue('current-user', {
+        ...current,
+        person: nextPerson,
+    } as unknown as Record<string, unknown>);
     window.dispatchEvent(new Event('current-user-updated'));
 }
 

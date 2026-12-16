@@ -179,13 +179,18 @@ export function DashboardView() {
                         severity="error"
                         sx={{ borderRadius: 2.5, mb: 3 }}
                         action={
-                            <Button
-                                size="small"
-                                color="inherit"
-                                onClick={() => router.push('/account/profile')}
-                            >
-                                Update Profile
-                            </Button>
+                            <Stack direction="row" spacing={1}>
+                                <Button size="small" color="inherit" onClick={refresh}>
+                                    Retry
+                                </Button>
+                                <Button
+                                    size="small"
+                                    color="inherit"
+                                    onClick={() => router.push('/account/profile')}
+                                >
+                                    Update Profile
+                                </Button>
+                            </Stack>
                         }
                     >
                         {error}

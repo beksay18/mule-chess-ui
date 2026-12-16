@@ -595,7 +595,7 @@ export function LandingView() {
                                 {[
                                     'Free Starter lessons in every opening',
                                     'No credit card required',
-                                    'All-Access Pro from $5.99/mo',
+                                    'All-Access Pro from $4.49/mo',
                                 ].map((item) => (
                                     <Stack key={item} direction="row" spacing={0.75} alignItems="center">
                                         <CheckRoundedIcon sx={{ fontSize: 16, color: '#34d399' }} />
@@ -1409,7 +1409,7 @@ export function LandingView() {
 
                                 <Stack direction="row" alignItems="baseline" spacing={0.75} my={1.5}>
                                     <Typography variant="h3" sx={{ fontWeight: 900, color: '#0f172a' }}>
-                                        {billing === 'annual' ? '$5.99' : '$7.99'}
+                                        {billing === 'annual' ? '$4.49' : '$5.99'}
                                     </Typography>
                                     <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
                                         / month
@@ -1417,14 +1417,14 @@ export function LandingView() {
                                 </Stack>
                                 <Typography variant="body2" sx={{ color: '#64748b', mb: 2.5 }}>
                                     {billing === 'annual'
-                                        ? 'Billed $71.88 yearly (save $24/yr). Everything in Mule Chess unlocked.'
-                                        : 'Billed monthly. Cancel anytime. Everything in Mule Chess unlocked.'}
+                                        ? 'Billed $53.88 yearly (save $18/yr). Unlock Pro features & advance through all 10 tiers with Mule Gems.'
+                                        : 'Billed monthly. Cancel anytime. Unlock Pro features & advance through all 10 tiers with Mule Gems.'}
                                 </Typography>
 
                                 <Stack spacing={1.25} mb={3}>
                                     {[
-                                        'Everything in the app is 100% unlocked — zero extra fees',
-                                        'All 10 mastery tiers (Starter → Legend) in Openings, Middlegame & Endgame',
+                                        'Pro access across all courses & features — earn or buy Mule Chess Gems to unlock higher tiers',
+                                        'Progress through all 10 mastery tiers (Starter → Legend) in Openings, Middlegame & Endgame',
                                         'Personalized lessons built directly from your Chess.com losses',
                                         'Unlimited Rated Puzzles + Hard (1600+) tactical bank',
                                         'Full variation breakdown & deep weak-line recovery drills',

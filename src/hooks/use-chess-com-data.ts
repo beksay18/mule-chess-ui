@@ -41,6 +41,7 @@ export function useChessComData(): UseChessComDataResult {
         }
 
         let cancelled = false;
+        const controller = new AbortController();
         setLoading(true);
         setError('');
 
@@ -48,6 +49,7 @@ export function useChessComData(): UseChessComDataResult {
             forceRefresh: refreshTick > 0,
             maxArchives: 4,
             maxGames: 200,
+            signal: controller.signal,
         })
             .then((data) => {
                 if (!cancelled) {
@@ -55,10 +57,14 @@ export function useChessComData(): UseChessComDataResult {
                 }
             })
             .catch((err: Error) => {
-                if (cancelled) return;
+                if (cancelled || controller.signal.aborted) return;
                 if (err.message === 'CHESS_COM_NOT_FOUND') {
                     setError(
                         `We couldn't find a Chess.com account named "${chessComUsername}". Update it in Profile.`
+                    );
+                } else if (err.message === 'CHESS_COM_TIMEOUT') {
+                    setError(
+                        'Chess.com took too long to respond. Click Retry to try syncing again.'
                     );
                 } else {
                     setError(
@@ -72,6 +78,7 @@ export function useChessComData(): UseChessComDataResult {
 
         return () => {
             cancelled = true;
+            controller.abort();
         };
     }, [chessComUsername, refreshTick]);
 

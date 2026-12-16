@@ -1459,7 +1459,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                         '&:hover': { bgcolor: '#c2410c' },
                                     }}
                                 >
-                                    Unlock Pro · $7.99/mo
+                                    Unlock Pro · $5.99/mo
                                 </Button>
                             ) : currentUnlock.needsGems ? (
                                 <Button

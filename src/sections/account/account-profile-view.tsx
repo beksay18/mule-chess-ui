@@ -967,8 +967,8 @@ export function AccountProfileView() {
                                             ? cancelAtPeriodEnd
                                                 ? 'PRO · EXPIRING'
                                                 : billingInterval === 'ANNUAL'
-                                                  ? 'PRO · $71.88/yr'
-                                                  : 'PRO · $7.99/mo'
+                                                  ? 'PRO · $53.88/yr'
+                                                  : 'PRO · $5.99/mo'
                                             : 'FREE'
                                     }
                                     sx={{
@@ -1065,12 +1065,12 @@ export function AccountProfileView() {
                                             lineHeight: 1.5,
                                         }}
                                     >
-                                        All-Access Pro (
+                                        Mule Chess Pro (
                                         {billingInterval === 'ANNUAL'
                                             ? 'Annual — 25% off'
                                             : 'Monthly'}
-                                        ) is active — everything in Mule Chess is unlocked at no
-                                        extra cost.
+                                        ) is active — full Pro features are unlocked, and you can
+                                        advance through all 10 tiers with Mule Chess Gems.
                                     </Typography>
                                     {formattedRenewalDate && (
                                         <Typography
@@ -1119,8 +1119,9 @@ export function AccountProfileView() {
                                             lineHeight: 1.5,
                                         }}
                                     >
-                                        Starter opening lessons are free. Upgrade to Pro ($7.99/mo
-                                        or $71.88/yr — save 25%) to unlock everything in the app.
+                                        Starter lessons are free. Upgrade to Pro ($5.99/mo or
+                                        $53.88/yr — save 25%) for Pro features and higher-tier
+                                        progression with Mule Chess Gems.
                                     </Typography>
                                     <Button
                                         fullWidth
@@ -1136,7 +1137,7 @@ export function AccountProfileView() {
                                             '&:hover': { bgcolor: '#c2410c' },
                                         }}
                                     >
-                                        Upgrade to Pro — $7.99/mo
+                                        Upgrade to Pro — $5.99/mo
                                     </Button>
                                 </>
                             )}
