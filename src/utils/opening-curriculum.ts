@@ -562,6 +562,81 @@ function progressStorageKey(userId: number | undefined, color: PieceColor, openi
     return `mule-chess:opening-progress:${userId || 'guest'}:${color}:${openingName.toLowerCase()}`;
 }
 
+function startedStorageKey(userId: number | undefined, color: PieceColor, openingName: string) {
+    return `mule-chess:opening-started:${userId || 'guest'}:${color}:${openingName.toLowerCase()}`;
+}
+
+interface StoredOpeningStartedMeta {
+    openingName?: string;
+    tierId: OpeningTierId;
+    updatedAt: number;
+}
+
+export interface StartedOpeningSummary {
+    openingName: string;
+    color: PieceColor;
+    previewFen: string;
+    progress: OpeningTrainingProgress;
+}
+
+export interface OpeningTrainingProgress {
+    currentTier: OpeningTierMeta;
+    tierIndex: number;
+    completedInTier: number;
+    totalInTier: number;
+    totalCompleted: number;
+    totalLessons: number;
+    allCompleted: boolean;
+    updatedAt: number;
+}
+
+const LESSONS_PER_TIER = 4;
+
+function readStartedMeta(
+    userId: number | undefined,
+    color: PieceColor,
+    openingName: string
+): StoredOpeningStartedMeta | null {
+    try {
+        const raw = window.localStorage.getItem(startedStorageKey(userId, color, openingName));
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as Partial<StoredOpeningStartedMeta>;
+        if (!parsed || typeof parsed.tierId !== 'string') return null;
+        return {
+            openingName:
+                typeof parsed.openingName === 'string' && parsed.openingName.trim()
+                    ? parsed.openingName.trim()
+                    : undefined,
+            tierId: parsed.tierId as OpeningTierId,
+            updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0,
+        };
+    } catch {
+        return null;
+    }
+}
+
+export function markOpeningStarted(
+    userId: number | undefined,
+    color: PieceColor,
+    openingName: string,
+    tierId: OpeningTierId = 'starter'
+) {
+    try {
+        const payload: StoredOpeningStartedMeta = {
+            openingName,
+            tierId,
+            updatedAt: Date.now(),
+        };
+        window.localStorage.setItem(
+            startedStorageKey(userId, color, openingName),
+            JSON.stringify(payload)
+        );
+        window.dispatchEvent(new Event('mule-gems-updated'));
+    } catch {
+        // Ignore storage restrictions
+    }
+}
+
 export function loadCompletedOpeningLessons(
     userId: number | undefined,
     color: PieceColor,
@@ -588,8 +663,165 @@ export function saveCompletedOpeningLessons(
             progressStorageKey(userId, color, openingName),
             JSON.stringify(Array.from(completed))
         );
+        if (completed.size === 0) {
+            window.localStorage.removeItem(startedStorageKey(userId, color, openingName));
+        } else {
+            const existingMeta = readStartedMeta(userId, color, openingName);
+            const payload: StoredOpeningStartedMeta = {
+                openingName: existingMeta?.openingName ?? openingName,
+                tierId: existingMeta?.tierId ?? 'starter',
+                updatedAt: Date.now(),
+            };
+            window.localStorage.setItem(
+                startedStorageKey(userId, color, openingName),
+                JSON.stringify(payload)
+            );
+        }
         window.dispatchEvent(new Event('mule-gems-updated'));
     } catch {
         // Ignore storage restrictions
     }
+}
+
+export function getOpeningTrainingProgress(
+    userId: number | undefined,
+    color: PieceColor,
+    openingName: string
+): OpeningTrainingProgress | null {
+    const completed = loadCompletedOpeningLessons(userId, color, openingName);
+    const startedMeta = readStartedMeta(userId, color, openingName);
+
+    if (completed.size === 0 && !startedMeta) {
+        return null;
+    }
+
+    const slug = openingName.toLowerCase().replace(/\s+/g, '-');
+    const countsByTier = OPENING_TIERS.map((tier) => {
+        let count = 0;
+        for (let idx = 1; idx <= LESSONS_PER_TIER; idx += 1) {
+            const lessonId = `${color}-${slug}-${tier.id}-${idx}`;
+            if (completed.has(lessonId)) {
+                count += 1;
+            }
+        }
+        return count;
+    });
+
+    const totalLessons = OPENING_TIERS.length * LESSONS_PER_TIER;
+    const totalCompleted = countsByTier.reduce((sum, n) => sum + n, 0);
+
+    let activeTierIndex = 0;
+    if (totalCompleted > 0) {
+        let highestWithProgress = 0;
+        for (let i = 0; i < countsByTier.length; i += 1) {
+            if (countsByTier[i] > 0) {
+                highestWithProgress = i;
+            }
+        }
+        if (
+            countsByTier[highestWithProgress] >= LESSONS_PER_TIER &&
+            highestWithProgress + 1 < OPENING_TIERS.length
+        ) {
+            activeTierIndex = highestWithProgress + 1;
+        } else {
+            activeTierIndex = highestWithProgress;
+        }
+    } else if (startedMeta) {
+        const idx = OPENING_TIERS.findIndex((t) => t.id === startedMeta.tierId);
+        activeTierIndex = idx >= 0 ? idx : 0;
+    }
+
+    const currentTier = OPENING_TIERS[activeTierIndex];
+    const completedInTier = countsByTier[activeTierIndex];
+    const allCompleted = totalCompleted >= totalLessons;
+
+    return {
+        currentTier,
+        tierIndex: activeTierIndex,
+        completedInTier,
+        totalInTier: LESSONS_PER_TIER,
+        totalCompleted,
+        totalLessons,
+        allCompleted,
+        updatedAt: startedMeta?.updatedAt ?? 0,
+    };
+}
+
+function titleCaseOpeningName(raw: string): string {
+    return raw.replace(/(^|[\s-])([a-z])/g, (_, sep: string, ch: string) => `${sep}${ch.toUpperCase()}`);
+}
+
+export function getOpeningFallbackPreviewFen(openingName: string): string {
+    try {
+        const moves = getFallbackMoves(openingName).slice(0, 6);
+        const { positions } = replaySanMoves(moves);
+        if (positions.length > 0) {
+            return positionToFen(positions[positions.length - 1]);
+        }
+    } catch {
+        // Fall back to initial FEN
+    }
+    return INITIAL_FEN;
+}
+
+export function compareOpeningProgressDesc(
+    a: OpeningTrainingProgress,
+    b: OpeningTrainingProgress
+): number {
+    if (a.allCompleted !== b.allCompleted) {
+        return a.allCompleted ? -1 : 1;
+    }
+    return (
+        b.tierIndex - a.tierIndex ||
+        b.completedInTier - a.completedInTier ||
+        b.totalCompleted - a.totalCompleted ||
+        b.updatedAt - a.updatedAt
+    );
+}
+
+export function listStartedOpenings(
+    userId: number | undefined,
+    color: PieceColor
+): StartedOpeningSummary[] {
+    const uid = userId || 'guest';
+    const progressPrefix = `mule-chess:opening-progress:${uid}:${color}:`;
+    const startedPrefix = `mule-chess:opening-started:${uid}:${color}:`;
+    const openingKeys = new Set<string>();
+
+    try {
+        for (let i = 0; i < window.localStorage.length; i += 1) {
+            const key = window.localStorage.key(i);
+            if (!key) continue;
+            if (key.startsWith(progressPrefix)) {
+                const nameKey = key.slice(progressPrefix.length).trim();
+                if (nameKey) openingKeys.add(nameKey);
+            } else if (key.startsWith(startedPrefix)) {
+                const nameKey = key.slice(startedPrefix.length).trim();
+                if (nameKey) openingKeys.add(nameKey);
+            }
+        }
+    } catch {
+        return [];
+    }
+
+    const results: StartedOpeningSummary[] = [];
+    for (const nameKey of openingKeys) {
+        const meta = readStartedMeta(userId, color, nameKey);
+        const displayName = meta?.openingName || titleCaseOpeningName(nameKey);
+        const progress = getOpeningTrainingProgress(userId, color, displayName);
+        if (!progress) continue;
+        results.push({
+            openingName: displayName,
+            color,
+            previewFen: getOpeningFallbackPreviewFen(displayName),
+            progress,
+        });
+    }
+
+    results.sort(
+        (a, b) =>
+            compareOpeningProgressDesc(a.progress, b.progress) ||
+            a.openingName.localeCompare(b.openingName)
+    );
+    return results;
 }

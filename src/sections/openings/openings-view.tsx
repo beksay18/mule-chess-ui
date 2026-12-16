@@ -17,8 +17,10 @@ import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
 import LocalFireDepartmentRoundedIcon from '@mui/icons-material/LocalFireDepartmentRounded';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
+import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import TrendingDownRoundedIcon from '@mui/icons-material/TrendingDownRounded';
 
+import { getCurrentUser } from 'src/api';
 import {
     getFoundationsRoadmap,
     type FoundationRoadmapResponse,
@@ -29,6 +31,11 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import type { OpeningStat } from 'src/utils/chess-analysis';
 import type { PieceColor } from 'src/utils/chess-engine';
+import {
+    listStartedOpenings,
+    compareOpeningProgressDesc,
+    type OpeningTrainingProgress,
+} from 'src/utils/opening-curriculum';
 
 const BRAND_BLUE = '#175195';
 const ACCENT_ORANGE = '#ea580c';
@@ -36,7 +43,7 @@ const AMBER_XP = '#d97706';
 const SUCCESS_GREEN = '#059669';
 const LOSS_RED = '#dc2626';
 
-type SortKey = 'games' | 'weakest' | 'strongest';
+type SortKey = 'progress' | 'games' | 'weakest' | 'strongest';
 
 function winRateColor(rate: number): string {
     if (rate >= 55) return SUCCESS_GREEN;
@@ -51,13 +58,25 @@ export function OpeningsView() {
 
     const initialColor: PieceColor = searchParams.get('color') === 'b' ? 'b' : 'w';
     const [colorTab, setColorTab] = useState<PieceColor>(initialColor);
-    const [sortBy, setSortBy] = useState<SortKey>('games');
+    const [sortBy, setSortBy] = useState<SortKey>('progress');
     const [query, setQuery] = useState('');
     const [roadmap, setRoadmap] = useState<FoundationRoadmapResponse | null>(null);
+    const [progressTick, setProgressTick] = useState(0);
+    const currentUser = getCurrentUser();
 
     const openCourse = (op: OpeningStat) => {
         router.push(`/openings/${op.color}/${encodeURIComponent(op.name)}`);
     };
+
+    useEffect(() => {
+        const onProgressChange = () => setProgressTick((t) => t + 1);
+        window.addEventListener('mule-gems-updated', onProgressChange);
+        window.addEventListener('focus', onProgressChange);
+        return () => {
+            window.removeEventListener('mule-gems-updated', onProgressChange);
+            window.removeEventListener('focus', onProgressChange);
+        };
+    }, []);
 
     useEffect(() => {
         const paramColor = searchParams.get('color');
@@ -85,27 +104,92 @@ export function OpeningsView() {
         setSearchParams({ color: next }, { replace: true });
     };
 
+    const startedCatalog = useMemo(
+        () => listStartedOpenings(currentUser?.userId, colorTab),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [currentUser?.userId, colorTab, progressTick]
+    );
+
+    const progressByOpening = useMemo(() => {
+        const map = new Map<string, OpeningTrainingProgress>();
+        for (const item of startedCatalog) {
+            map.set(item.openingName.toLowerCase(), item.progress);
+        }
+        return map;
+    }, [startedCatalog]);
+
+    const mergedColorOpenings = useMemo(() => {
+        const base = analysis
+            ? colorTab === 'w'
+                ? analysis.whiteOpenings
+                : analysis.blackOpenings
+            : [];
+        const seen = new Set(base.map((o) => o.name.toLowerCase()));
+        const combined: OpeningStat[] = [...base];
+
+        for (const started of startedCatalog) {
+            const key = started.openingName.toLowerCase();
+            if (seen.has(key)) continue;
+            seen.add(key);
+            combined.push({
+                name: started.openingName,
+                ecoCode: '',
+                color: started.color,
+                games: 0,
+                wins: 0,
+                draws: 0,
+                losses: 0,
+                winRate: 0,
+                drawRate: 0,
+                lossRate: 0,
+                sharePct: 0,
+                avgAccuracy: null,
+                previewFen: started.previewFen,
+                recentGames: [],
+            });
+        }
+        return combined;
+    }, [analysis, colorTab, startedCatalog]);
+
     const currentOpenings = useMemo(() => {
-        if (!analysis) return [];
-        const base = colorTab === 'w' ? analysis.whiteOpenings : analysis.blackOpenings;
         const filtered = query.trim()
-            ? base.filter(
+            ? mergedColorOpenings.filter(
                   (o) =>
                       o.name.toLowerCase().includes(query.trim().toLowerCase()) ||
                       o.ecoCode.toLowerCase().includes(query.trim().toLowerCase())
               )
-            : base;
+            : mergedColorOpenings;
 
         const copy = [...filtered];
-        if (sortBy === 'weakest') {
-            copy.sort((a, b) => a.winRate - b.winRate || b.games - a.games);
+        if (sortBy === 'progress') {
+            copy.sort((a, b) => {
+                const progA = progressByOpening.get(a.name.toLowerCase());
+                const progB = progressByOpening.get(b.name.toLowerCase());
+                if (progA && !progB) return -1;
+                if (!progA && progB) return 1;
+                if (progA && progB) {
+                    const diff = compareOpeningProgressDesc(progA, progB);
+                    if (diff !== 0) return diff;
+                }
+                return b.games - a.games || b.winRate - a.winRate;
+            });
+        } else if (sortBy === 'weakest') {
+            copy.sort((a, b) => {
+                if (a.games === 0 && b.games > 0) return 1;
+                if (b.games === 0 && a.games > 0) return -1;
+                return a.winRate - b.winRate || b.games - a.games;
+            });
         } else if (sortBy === 'strongest') {
-            copy.sort((a, b) => b.winRate - a.winRate || b.games - a.games);
+            copy.sort((a, b) => {
+                if (a.games === 0 && b.games > 0) return 1;
+                if (b.games === 0 && a.games > 0) return -1;
+                return b.winRate - a.winRate || b.games - a.games;
+            });
         } else {
             copy.sort((a, b) => b.games - a.games || b.winRate - a.winRate);
         }
         return copy;
-    }, [analysis, colorTab, query, sortBy]);
+    }, [mergedColorOpenings, progressByOpening, query, sortBy]);
 
     const weakerOpenings = useMemo(() => {
         if (!analysis) return [];
@@ -384,9 +468,10 @@ export function OpeningsView() {
                                         % overall win rate
                                     </Typography>
 
-                                    <Stack direction="row" spacing={0.75}>
+                                    <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
                                         {(
                                             [
+                                                { key: 'progress', label: 'In Progress' },
                                                 { key: 'games', label: 'Most Played' },
                                                 { key: 'weakest', label: 'Weakest First' },
                                                 { key: 'strongest', label: 'Strongest First' },
@@ -448,10 +533,23 @@ export function OpeningsView() {
                                     }}
                                 >
                                     {currentOpenings.map((opening) => {
-                                        const rateColor = winRateColor(opening.winRate);
-                                        const winPct = (opening.wins / opening.games) * 100;
-                                        const drawPct = (opening.draws / opening.games) * 100;
-                                        const lossPct = (opening.losses / opening.games) * 100;
+                                        const hasRecentGames = opening.games > 0;
+                                        const rateColor = hasRecentGames
+                                            ? winRateColor(opening.winRate)
+                                            : '#64748b';
+                                        const winPct = hasRecentGames
+                                            ? (opening.wins / opening.games) * 100
+                                            : 0;
+                                        const drawPct = hasRecentGames
+                                            ? (opening.draws / opening.games) * 100
+                                            : 0;
+                                        const lossPct = hasRecentGames
+                                            ? (opening.losses / opening.games) * 100
+                                            : 0;
+                                        const trainingProgress = progressByOpening.get(
+                                            opening.name.toLowerCase()
+                                        );
+                                        const tierAccent = trainingProgress?.currentTier.accent;
 
                                         return (
                                             <Paper
@@ -462,7 +560,10 @@ export function OpeningsView() {
                                                     p: 2,
                                                     borderRadius: 3.25,
                                                     bgcolor: '#ffffff',
-                                                    border: '1px solid #e5e9f0',
+                                                    border: '1px solid',
+                                                    borderColor: tierAccent
+                                                        ? alpha(tierAccent, 0.35)
+                                                        : '#e5e9f0',
                                                     boxShadow:
                                                         '0 4px 18px -8px rgba(15, 23, 42, 0.06)',
                                                     cursor: 'pointer',
@@ -473,7 +574,9 @@ export function OpeningsView() {
                                                     gap: 1.25,
                                                     '&:hover': {
                                                         transform: 'translateY(-3px)',
-                                                        borderColor: alpha(BRAND_BLUE, 0.4),
+                                                        borderColor: tierAccent
+                                                            ? tierAccent
+                                                            : alpha(BRAND_BLUE, 0.4),
                                                         boxShadow:
                                                             '0 14px 28px -12px rgba(15, 23, 42, 0.14)',
                                                     },
@@ -509,7 +612,9 @@ export function OpeningsView() {
                                                             fontSize: '0.76rem',
                                                         }}
                                                     >
-                                                        Win rate: {opening.winRate}%
+                                                        {hasRecentGames
+                                                            ? `Win rate: ${opening.winRate}%`
+                                                            : 'In training'}
                                                     </Typography>
                                                     <Typography
                                                         variant="caption"
@@ -519,9 +624,9 @@ export function OpeningsView() {
                                                             fontSize: '0.76rem',
                                                         }}
                                                     >
-                                                        {opening.games}{' '}
-                                                        {opening.games === 1 ? 'game' : 'games'} (
-                                                        {opening.sharePct}%)
+                                                        {hasRecentGames
+                                                            ? `${opening.games} ${opening.games === 1 ? 'game' : 'games'} (${opening.sharePct}%)`
+                                                            : '0 recent games'}
                                                     </Typography>
                                                 </Stack>
 
@@ -564,6 +669,90 @@ export function OpeningsView() {
                                                     borderRadius={1.75}
                                                 />
 
+                                                {/* Training Stage Badge (only shown if started) */}
+                                                {trainingProgress && tierAccent && (
+                                                    <Box
+                                                        sx={{
+                                                            px: 1.15,
+                                                            py: 0.75,
+                                                            borderRadius: 2,
+                                                            bgcolor: alpha(tierAccent, 0.08),
+                                                            border: `1px solid ${alpha(tierAccent, 0.25)}`,
+                                                        }}
+                                                    >
+                                                        <Stack
+                                                            direction="row"
+                                                            alignItems="center"
+                                                            justifyContent="space-between"
+                                                            spacing={0.75}
+                                                            mb={0.5}
+                                                        >
+                                                            <Stack
+                                                                direction="row"
+                                                                alignItems="center"
+                                                                spacing={0.45}
+                                                                sx={{ minWidth: 0 }}
+                                                            >
+                                                                <StarRoundedIcon
+                                                                    sx={{
+                                                                        fontSize: 14,
+                                                                        color: tierAccent,
+                                                                        flexShrink: 0,
+                                                                    }}
+                                                                />
+                                                                <Typography
+                                                                    variant="caption"
+                                                                    noWrap
+                                                                    sx={{
+                                                                        fontWeight: 800,
+                                                                        color: tierAccent,
+                                                                        fontSize: '0.72rem',
+                                                                    }}
+                                                                >
+                                                                    {trainingProgress.currentTier.name}
+                                                                </Typography>
+                                                            </Stack>
+                                                            <Typography
+                                                                variant="caption"
+                                                                sx={{
+                                                                    fontWeight: 800,
+                                                                    color: '#475569',
+                                                                    fontSize: '0.68rem',
+                                                                    flexShrink: 0,
+                                                                }}
+                                                            >
+                                                                {trainingProgress.allCompleted
+                                                                    ? 'Mastered'
+                                                                    : `${trainingProgress.completedInTier}/${trainingProgress.totalInTier}`}
+                                                            </Typography>
+                                                        </Stack>
+                                                        <Box
+                                                            sx={{
+                                                                height: 4,
+                                                                borderRadius: 999,
+                                                                overflow: 'hidden',
+                                                                bgcolor: alpha(tierAccent, 0.18),
+                                                            }}
+                                                        >
+                                                            <Box
+                                                                sx={{
+                                                                    height: '100%',
+                                                                    width: trainingProgress.allCompleted
+                                                                        ? '100%'
+                                                                        : `${Math.max(
+                                                                              10,
+                                                                              (trainingProgress.completedInTier /
+                                                                                  trainingProgress.totalInTier) *
+                                                                                  100
+                                                                          )}%`,
+                                                                    bgcolor: tierAccent,
+                                                                    borderRadius: 999,
+                                                                }}
+                                                            />
+                                                        </Box>
+                                                    </Box>
+                                                )}
+
                                                 {/* Subtle W-D-L Footer */}
                                                 <Stack
                                                     direction="row"
@@ -578,8 +767,9 @@ export function OpeningsView() {
                                                             fontSize: '0.72rem',
                                                         }}
                                                     >
-                                                        {opening.wins}W · {opening.draws}D ·{' '}
-                                                        {opening.losses}L
+                                                        {hasRecentGames
+                                                            ? `${opening.wins}W · ${opening.draws}D · ${opening.losses}L`
+                                                            : 'Saved from your training'}
                                                     </Typography>
                                                     {opening.ecoCode && (
                                                         <Typography

@@ -6,7 +6,14 @@ import {
     type ChessPosition,
 } from './chess-engine';
 import type { AnalyzedGame } from './chess-analysis';
-import type { OpeningTierId, OpeningTierMeta, OpeningLessonStep, OpeningLessonItem } from './opening-curriculum';
+import {
+    type OpeningTierId,
+    type OpeningTierMeta,
+    type OpeningLessonStep,
+    type OpeningLessonItem,
+    compareOpeningProgressDesc,
+    type OpeningTrainingProgress,
+} from './opening-curriculum';
 
 export type PhaseKind = 'middlegame' | 'endgame';
 
@@ -1928,6 +1935,78 @@ function progressKey(
     return `mule-chess:${phase}-progress:${uid}:${color}:${topicName.toLowerCase()}`;
 }
 
+function startedPhaseKey(
+    userId: number | string | undefined,
+    phase: PhaseKind,
+    color: PieceColor,
+    topicName: string
+): string {
+    const uid = userId ?? 'guest';
+    return `mule-chess:${phase}-started:${uid}:${color}:${topicName.toLowerCase()}`;
+}
+
+interface StoredPhaseStartedMeta {
+    topicName?: string;
+    tierId: OpeningTierId;
+    updatedAt: number;
+}
+
+export interface StartedPhaseTopicSummary {
+    topicName: string;
+    phase: PhaseKind;
+    color: PieceColor;
+    progress: OpeningTrainingProgress;
+}
+
+const PHASE_LESSON_SUFFIXES = ['core', 'critical', 'precision', 'mastery'] as const;
+
+function readPhaseStartedMeta(
+    userId: number | string | undefined,
+    phase: PhaseKind,
+    color: PieceColor,
+    topicName: string
+): StoredPhaseStartedMeta | null {
+    try {
+        const raw = window.localStorage.getItem(startedPhaseKey(userId, phase, color, topicName));
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as Partial<StoredPhaseStartedMeta>;
+        if (!parsed || typeof parsed.tierId !== 'string') return null;
+        return {
+            topicName:
+                typeof parsed.topicName === 'string' && parsed.topicName.trim()
+                    ? parsed.topicName.trim()
+                    : undefined,
+            tierId: parsed.tierId as OpeningTierId,
+            updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0,
+        };
+    } catch {
+        return null;
+    }
+}
+
+export function markPhaseTopicStarted(
+    userId: number | string | undefined,
+    phase: PhaseKind,
+    color: PieceColor,
+    topicName: string,
+    tierId: OpeningTierId = 'starter'
+): void {
+    try {
+        const payload: StoredPhaseStartedMeta = {
+            topicName,
+            tierId,
+            updatedAt: Date.now(),
+        };
+        window.localStorage.setItem(
+            startedPhaseKey(userId, phase, color, topicName),
+            JSON.stringify(payload)
+        );
+        window.dispatchEvent(new Event('mule-gems-updated'));
+    } catch {
+        // Ignore storage quota issues
+    }
+}
+
 export function loadCompletedPhaseLessons(
     userId: number | string | undefined,
     phase: PhaseKind,
@@ -1956,8 +2035,139 @@ export function saveCompletedPhaseLessons(
             progressKey(userId, phase, color, topicName),
             JSON.stringify(Array.from(completed))
         );
+        if (completed.size === 0) {
+            window.localStorage.removeItem(startedPhaseKey(userId, phase, color, topicName));
+        } else {
+            const existingMeta = readPhaseStartedMeta(userId, phase, color, topicName);
+            const payload: StoredPhaseStartedMeta = {
+                topicName: existingMeta?.topicName ?? topicName,
+                tierId: existingMeta?.tierId ?? 'starter',
+                updatedAt: Date.now(),
+            };
+            window.localStorage.setItem(
+                startedPhaseKey(userId, phase, color, topicName),
+                JSON.stringify(payload)
+            );
+        }
         window.dispatchEvent(new Event('mule-gems-updated'));
     } catch {
         // Ignore storage quota issues
     }
+}
+
+export function getPhaseTrainingProgress(
+    userId: number | string | undefined,
+    phase: PhaseKind,
+    color: PieceColor,
+    topicName: string
+): OpeningTrainingProgress | null {
+    const completed = loadCompletedPhaseLessons(userId, phase, color, topicName);
+    const startedMeta = readPhaseStartedMeta(userId, phase, color, topicName);
+
+    if (completed.size === 0 && !startedMeta) {
+        return null;
+    }
+
+    const tiersMeta = getPhaseTiers(phase);
+    const lessonsPerTier = PHASE_LESSON_SUFFIXES.length;
+    const countsByTier = tiersMeta.map((tier) => {
+        let count = 0;
+        for (const suffix of PHASE_LESSON_SUFFIXES) {
+            if (completed.has(`${phase}-${tier.id}-${suffix}`)) {
+                count += 1;
+            }
+        }
+        return count;
+    });
+
+    const totalLessons = tiersMeta.length * lessonsPerTier;
+    const totalCompleted = countsByTier.reduce((sum, n) => sum + n, 0);
+
+    let activeTierIndex = 0;
+    if (totalCompleted > 0) {
+        let highestWithProgress = 0;
+        for (let i = 0; i < countsByTier.length; i += 1) {
+            if (countsByTier[i] > 0) {
+                highestWithProgress = i;
+            }
+        }
+        if (
+            countsByTier[highestWithProgress] >= lessonsPerTier &&
+            highestWithProgress + 1 < tiersMeta.length
+        ) {
+            activeTierIndex = highestWithProgress + 1;
+        } else {
+            activeTierIndex = highestWithProgress;
+        }
+    } else if (startedMeta) {
+        const idx = tiersMeta.findIndex((t) => t.id === startedMeta.tierId);
+        activeTierIndex = idx >= 0 ? idx : 0;
+    }
+
+    const currentTier = tiersMeta[activeTierIndex];
+    const completedInTier = countsByTier[activeTierIndex];
+    const allCompleted = totalCompleted >= totalLessons;
+
+    return {
+        currentTier,
+        tierIndex: activeTierIndex,
+        completedInTier,
+        totalInTier: lessonsPerTier,
+        totalCompleted,
+        totalLessons,
+        allCompleted,
+        updatedAt: startedMeta?.updatedAt ?? 0,
+    };
+}
+
+function titleCaseTopicName(raw: string): string {
+    return raw.replace(/(^|[\s-])([a-z])/g, (_, sep: string, ch: string) => `${sep}${ch.toUpperCase()}`);
+}
+
+export function listStartedPhaseTopics(
+    userId: number | string | undefined,
+    phase: PhaseKind,
+    color: PieceColor
+): StartedPhaseTopicSummary[] {
+    const uid = userId ?? 'guest';
+    const progressPrefix = `mule-chess:${phase}-progress:${uid}:${color}:`;
+    const startedPrefix = `mule-chess:${phase}-started:${uid}:${color}:`;
+    const topicKeys = new Set<string>();
+
+    try {
+        for (let i = 0; i < window.localStorage.length; i += 1) {
+            const key = window.localStorage.key(i);
+            if (!key) continue;
+            if (key.startsWith(progressPrefix)) {
+                const nameKey = key.slice(progressPrefix.length).trim();
+                if (nameKey) topicKeys.add(nameKey);
+            } else if (key.startsWith(startedPrefix)) {
+                const nameKey = key.slice(startedPrefix.length).trim();
+                if (nameKey) topicKeys.add(nameKey);
+            }
+        }
+    } catch {
+        return [];
+    }
+
+    const results: StartedPhaseTopicSummary[] = [];
+    for (const nameKey of topicKeys) {
+        const meta = readPhaseStartedMeta(userId, phase, color, nameKey);
+        const displayName = meta?.topicName || titleCaseTopicName(nameKey);
+        const progress = getPhaseTrainingProgress(userId, phase, color, displayName);
+        if (!progress) continue;
+        results.push({
+            topicName: displayName,
+            phase,
+            color,
+            progress,
+        });
+    }
+
+    results.sort(
+        (a, b) =>
+            compareOpeningProgressDesc(a.progress, b.progress) ||
+            a.topicName.localeCompare(b.topicName)
+    );
+    return results;
 }

@@ -44,6 +44,7 @@ import type { OpeningLessonItem } from 'src/utils/opening-curriculum';
 import {
     type PhaseKind,
     buildPhaseCoursePlan,
+    markPhaseTopicStarted,
     loadCompletedPhaseLessons,
     saveCompletedPhaseLessons,
 } from 'src/utils/phase-curriculum';
@@ -152,6 +153,12 @@ export function PhaseLessonView({
     );
     const isLocked = Boolean(tierUnlock?.isLocked);
     const currentStep = found?.lesson.steps[stepIdx] ?? null;
+
+    useEffect(() => {
+        if (found && !isLocked) {
+            markPhaseTopicStarted(user?.userId, phase, color, topicName, found.tier.id);
+        }
+    }, [found, isLocked, user?.userId, phase, color, topicName]);
 
     const loadStep = useCallback((lesson: OpeningLessonItem, idx: number) => {
         if (timerRef.current) {

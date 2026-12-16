@@ -41,6 +41,7 @@ import {
     type ChessPosition,
 } from 'src/utils/chess-engine';
 import {
+    markOpeningStarted,
     type OpeningLessonItem,
     buildOpeningCoursePlan,
     loadCompletedOpeningLessons,
@@ -180,6 +181,12 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         [course.tiers, found, completedOpeningIds, isPro, gemUnlockedTiers]
     );
     const isLocked = Boolean(tierUnlock?.isLocked);
+
+    useEffect(() => {
+        if (found && !isLocked) {
+            markOpeningStarted(user?.userId, color, openingName, found.tier.id);
+        }
+    }, [found, isLocked, user?.userId, color, openingName]);
 
     const hintArrow = useMemo(() => {
         if (!showHint || solved || !currentStep) return null;
