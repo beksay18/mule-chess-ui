@@ -144,7 +144,7 @@ export function NavContent({ data, slots, sx }: NavContentProps) {
               width: 'auto',
               filter: `drop-shadow(0 2px 4px ${alpha(BRAND_BLUE, 0.15)})`,
             },
-            '& span': {
+            '& .mule-logo-title': {
               fontSize: '1.2rem',
               letterSpacing: '-0.025em',
             },

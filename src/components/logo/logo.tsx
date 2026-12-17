@@ -54,15 +54,41 @@ export function Logo({
                 component="span"
                 sx={{
                     ml: 1.25,
-                    color: '#0f294a',
-                    fontWeight: 800,
-                    fontSize: isSingle ? '1.1rem' : '1.2rem',
-                    letterSpacing: '-0.03em',
-                    lineHeight: 1,
-                    whiteSpace: 'nowrap',
+                    display: 'inline-flex',
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
                 }}
             >
-                Mule Chess
+                <Box
+                    component="span"
+                    className="mule-logo-title"
+                    sx={{
+                        color: '#0f294a',
+                        fontWeight: 800,
+                        fontSize: isSingle ? '1.1rem' : '1.2rem',
+                        letterSpacing: '-0.03em',
+                        lineHeight: 1.05,
+                        whiteSpace: 'nowrap',
+                    }}
+                >
+                    Mule Chess
+                </Box>
+                <Box
+                    component="small"
+                    className="mule-logo-beta"
+                    sx={{
+                        mt: '2px',
+                        color: '#64748b',
+                        fontSize: '7px',
+                        fontWeight: 700,
+                        letterSpacing: '0.14em',
+                        lineHeight: 1,
+                        textTransform: 'uppercase',
+                        whiteSpace: 'nowrap',
+                    }}
+                >
+                    Beta
+                </Box>
             </Box>
         </LogoRoot>
     );

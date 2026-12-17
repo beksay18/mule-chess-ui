@@ -155,16 +155,33 @@ export function SignInView() {
                             filter: 'brightness(0) invert(1)',
                         }}
                     />
-                    <Typography
-                        variant="h6"
-                        sx={{
-                            fontWeight: 800,
-                            letterSpacing: '-0.025em',
-                            color: '#ffffff',
-                        }}
-                    >
-                        Mule Chess
-                    </Typography>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+                        <Typography
+                            variant="h6"
+                            sx={{
+                                fontWeight: 800,
+                                letterSpacing: '-0.025em',
+                                lineHeight: 1.05,
+                                color: '#ffffff',
+                            }}
+                        >
+                            Mule Chess
+                        </Typography>
+                        <Box
+                            component="span"
+                            sx={{
+                                mt: 0.25,
+                                color: 'rgba(255, 255, 255, 0.72)',
+                                fontSize: '0.55rem',
+                                fontWeight: 700,
+                                letterSpacing: '0.14em',
+                                lineHeight: 1,
+                                textTransform: 'uppercase',
+                            }}
+                        >
+                            Beta
+                        </Box>
+                    </Box>
                 </Stack>
 
                 {/* Center Editorial Copy + Live Board Preview Card */}
