@@ -113,6 +113,16 @@ export async function verifyChessComAccount(
     return { profile, stats };
 }
 
+export function getCachedChessComOverview(username: string): ChessComOverviewData | null {
+    const normalized = normalizeUsername(username);
+    if (!normalized) return null;
+    const cachedMemory = memoryCache.get(normalized);
+    if (cachedMemory && Date.now() - cachedMemory.fetchedAt < CACHE_TTL_MS) {
+        return cachedMemory;
+    }
+    return null;
+}
+
 export function clearChessComCache(username?: string) {
     if (username) {
         const normalized = normalizeUsername(username);

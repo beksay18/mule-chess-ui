@@ -1,5 +1,6 @@
 import type { BoardArrow, SquareHighlight } from 'src/components/chess-board';
 import {
+    parseFen,
     isOnBoard,
     applyUciMove,
     isKingInCheck,
@@ -1897,61 +1898,142 @@ export interface BetterMoveEvaluation {
     gain: number;
 }
 
+function evaluateAfterOpponentReply(
+    afterMovePos: ChessPosition,
+    moverSign: number
+): number {
+    const oppLegal = getAllLegalMoves(afterMovePos);
+    if (oppLegal.length === 0) {
+        // Checkmate vs stalemate
+        return isKingInCheck(afterMovePos, afterMovePos.turn) ? moverSign * 9.9 : 0;
+    }
+
+    // Fast 1-ply opponent reply scan: evaluate all captures, checks, and top positional replies
+    // so we immediately detect recaptures, hanging pieces, and tactical refutations.
+    let worstForMover = scorePositionNumeric(afterMovePos);
+    const oppSign = -moverSign;
+
+    // Prioritize captures and checks first
+    const prioritized: ChessMove[] = [];
+    const quiet: ChessMove[] = [];
+    for (const m of oppLegal) {
+        const target = getPieceAt(afterMovePos, m.to);
+        if (target || m.promotion) {
+            prioritized.push(m);
+        } else {
+            quiet.push(m);
+        }
+    }
+
+    // Check all captures/promotions + up to 8 quiet moves for fast 2-ply accuracy
+    const sample =
+        prioritized.length >= 12
+            ? prioritized.slice(0, 14)
+            : [...prioritized, ...quiet.slice(0, Math.min(8, quiet.length))];
+
+    let bestOppScore = -Infinity;
+    let bestOppRaw = worstForMover;
+
+    for (const reply of sample) {
+        const afterReply = applyUciMove(afterMovePos, reply.uci);
+        if (!afterReply) continue;
+        const sc = scorePositionNumeric(afterReply);
+        if (sc * oppSign > bestOppScore) {
+            bestOppScore = sc * oppSign;
+            bestOppRaw = sc;
+        }
+    }
+
+    worstForMover = bestOppRaw;
+    return worstForMover;
+}
+
 export function findBetterMoveInPosition(params: {
     position: ChessPosition;
     playedUci: string;
     bookMoveSan?: string;
     upgradeThreshold?: number;
 }): BetterMoveEvaluation | null {
-    const { position, playedUci, bookMoveSan, upgradeThreshold = 0.32 } = params;
+    const { position, playedUci, bookMoveSan, upgradeThreshold = 0.4 } = params;
     const legal = getAllLegalMoves(position);
     if (legal.length === 0) return null;
 
     const moverSign = position.turn === 'w' ? 1 : -1;
     const enemyColor: PieceColor = position.turn === 'w' ? 'b' : 'w';
 
-    const evaluateCandidate = (move: ChessMove): number => {
+    // Stage 1: Fast 1-ply ranking across all legal moves
+    const quickScored = legal.map((move) => {
         const after = applyUciMove(position, move.uci);
-        if (!after) return -99;
-        // Immediate checkmate detection
+        if (!after) return { move, after: null, quick: -99 * moverSign };
         if (isKingInCheck(after, enemyColor) && getAllLegalMoves(after).length === 0) {
-            return moverSign * 9.9;
+            return { move, after, quick: moverSign * 9.9 };
         }
-        return scorePositionNumeric(after);
-    };
+        return { move, after, quick: scorePositionNumeric(after) };
+    });
 
     const playedClean = playedUci.slice(0, 4).toLowerCase();
-    const playedMove =
-        legal.find((m) => m.uci.slice(0, 4).toLowerCase() === playedClean) ?? legal[0];
-    const playedScore = evaluateCandidate(playedMove);
-    const playedSan = formatUciToSan(position, playedMove.uci);
+    const playedEntry =
+        quickScored.find((e) => e.move.uci.slice(0, 4).toLowerCase() === playedClean) ??
+        quickScored[0];
 
     // Check if a curated master book move is legal in this exact position
-    let bookMove: ChessMove | null = null;
+    let bookEntry: (typeof quickScored)[number] | null = null;
     if (bookMoveSan) {
         const cleanBook = bookMoveSan.replace(/[+#!?]+$/g, '');
-        bookMove =
-            legal.find(
-                (m) => formatUciToSan(position, m.uci).replace(/[+#!?]+$/g, '') === cleanBook
+        bookEntry =
+            quickScored.find(
+                (e) =>
+                    formatUciToSan(position, e.move.uci).replace(/[+#!?]+$/g, '') === cleanBook
             ) ?? null;
     }
 
-    let bestMove = playedMove;
+    // Stage 2: True 2-ply minimax check on the top 5 candidates + playedMove + bookMove
+    const topCandidates = [...quickScored]
+        .sort((a, b) => b.quick * moverSign - a.quick * moverSign)
+        .slice(0, 5);
+
+    if (!topCandidates.some((c) => c.move.uci === playedEntry.move.uci)) {
+        topCandidates.push(playedEntry);
+    }
+    if (bookEntry && !topCandidates.some((c) => c.move.uci === bookEntry.move.uci)) {
+        topCandidates.push(bookEntry);
+    }
+
+    const evalCache = new Map<string, number>();
+    const evaluate2Ply = (entry: (typeof quickScored)[number]): number => {
+        const cached = evalCache.get(entry.move.uci);
+        if (cached !== undefined) return cached;
+        let score: number;
+        if (!entry.after) {
+            score = -99 * moverSign;
+        } else if (Math.abs(entry.quick) >= 9.8) {
+            score = entry.quick;
+        } else {
+            score = evaluateAfterOpponentReply(entry.after, moverSign);
+        }
+        evalCache.set(entry.move.uci, score);
+        return score;
+    };
+
+    const playedScore = evaluate2Ply(playedEntry);
+    const playedSan = formatUciToSan(position, playedEntry.move.uci);
+
+    let bestMove = playedEntry.move;
     let bestScore = playedScore;
 
-    for (const m of legal) {
-        const sc = evaluateCandidate(m);
+    for (const cand of topCandidates) {
+        const sc = evaluate2Ply(cand);
         if (sc * moverSign > bestScore * moverSign + 0.001) {
             bestScore = sc;
-            bestMove = m;
+            bestMove = cand.move;
         }
     }
 
-    // Prefer the master book move in opening positions when it's competitive with the top heuristic move
-    if (bookMove) {
-        const bookScore = evaluateCandidate(bookMove);
+    // Prefer the master book move in opening positions when it's competitive with the top 2-ply move
+    if (bookEntry) {
+        const bookScore = evaluate2Ply(bookEntry);
         if (bookScore * moverSign >= bestScore * moverSign - 0.22) {
-            bestMove = bookMove;
+            bestMove = bookEntry.move;
             bestScore = bookScore;
         }
     }
@@ -1959,14 +2041,11 @@ export function findBetterMoveInPosition(params: {
     const gain = (bestScore - playedScore) * moverSign;
     const isDifferent = bestMove.uci.slice(0, 4).toLowerCase() !== playedClean;
     const isBookUpgrade = Boolean(
-        bookMove &&
-            bestMove.uci === bookMove.uci &&
-            isDifferent &&
-            gain >= 0.08
+        bookEntry && bestMove.uci === bookEntry.move.uci && isDifferent && gain >= 0.08
     );
     const isUpgrade = isDifferent && (gain >= upgradeThreshold || isBookUpgrade);
 
-    const chosenMove = isUpgrade ? bestMove : playedMove;
+    const chosenMove = isUpgrade ? bestMove : playedEntry.move;
     const chosenScore = isUpgrade ? bestScore : playedScore;
 
     return {
@@ -2131,12 +2210,10 @@ export function buildImprovedGameWalkthrough(params: {
 
         if (isUpgrade && playedInGameSan && playedInGameMove) {
             explanation = `In your game (${sourceLabel}), you played ${playedInGameSan} (${playedEvalStr ?? evaluation}). ${chosenSan} (${evaluation}) is stronger: ${explanation}`;
-            arrows = [
-                { from: chosenMove.from, to: chosenMove.to, color: 'green' },
-                ...arrows.filter(
-                    (a) => !(a.from === chosenMove.from && a.to === chosenMove.to)
-                ),
-            ];
+            // Keep clean tactical/plan arrows from dynamic analysis (lastMove already highlights the played squares)
+            if (arrows.length === 0) {
+                arrows = [{ from: chosenMove.from, to: chosenMove.to, color: 'green' }];
+            }
             hint = `Instead of ${playedInGameSan} from your game, play the stronger ${chosenSan} (${chosenMove.from} → ${chosenMove.to}).`;
         }
 
@@ -2222,6 +2299,149 @@ export function buildImprovedGameWalkthrough(params: {
     }
 
     return { steps, upgradeCount };
+}
+
+/**
+ * Builds a continuous 5+ player-move walkthrough starting from any arbitrary FEN position
+ * (used for curated Middlegame & Endgame drill fallbacks when the user has few real games).
+ */
+export function buildContinuationWalkthroughFromFen(params: {
+    startFen: string;
+    firstMoveUci: string;
+    firstExplanation: string;
+    firstHint: string;
+    desiredPlayerMoves: number;
+    playerColor: PieceColor;
+    topicName: string;
+    idPrefix: string;
+}): WalkthroughStep[] {
+    const {
+        startFen,
+        firstMoveUci,
+        firstExplanation,
+        firstHint,
+        desiredPlayerMoves,
+        playerColor,
+        topicName,
+        idPrefix,
+    } = params;
+
+    let currentPos = parseFen(startFen);
+    const steps: WalkthroughStep[] = [];
+    let playerMovesCollected = 0;
+    let ply = (currentPos.fullmove - 1) * 2 + (currentPos.turn === 'b' ? 1 : 0);
+    const maxPlies = desiredPlayerMoves * 2 + 2;
+
+    while (playerMovesCollected < desiredPlayerMoves && steps.length < maxPlies) {
+        const legal = getAllLegalMoves(currentPos);
+        if (legal.length === 0) break;
+
+        const moverColor = currentPos.turn;
+        const isPlayer = moverColor === playerColor;
+        let chosenMove: ChessMove | null = null;
+        let evalText: string | undefined;
+
+        if (steps.length === 0) {
+            const cleanFirst = firstMoveUci.slice(0, 4).toLowerCase();
+            chosenMove =
+                legal.find((m) => m.uci.slice(0, 4).toLowerCase() === cleanFirst) ?? legal[0];
+        } else {
+            const evalRes = findBetterMoveInPosition({
+                position: currentPos,
+                playedUci: legal[0].uci,
+                upgradeThreshold: 0.01,
+            });
+            if (!evalRes) break;
+            chosenMove = evalRes.bestMove;
+            evalText = evalRes.bestEval;
+        }
+
+        const afterPos = applyUciMove(currentPos, chosenMove.uci);
+        if (!afterPos) break;
+
+        const san = formatUciToSan(currentPos, chosenMove.uci);
+        const dynamic = generateDynamicCoaching({
+            beforePos: currentPos,
+            afterPos,
+            move: chosenMove,
+            san,
+            moverColor,
+            playerColor,
+            openingName: topicName,
+        });
+
+        steps.push({
+            id: `${idPrefix}-ply-${ply}`,
+            plyIndex: ply,
+            moveNumber: Math.floor(ply / 2) + 1,
+            moverColor,
+            isPlayerMove: isPlayer,
+            beforeFen: positionToFen(currentPos),
+            afterFen: positionToFen(afterPos),
+            from: chosenMove.from,
+            to: chosenMove.to,
+            uci: chosenMove.uci,
+            san,
+            evaluation: evalText ?? dynamic.evaluation,
+            explanation: steps.length === 0 && firstExplanation ? firstExplanation : dynamic.explanation,
+            arrows: dynamic.arrows,
+            hint: steps.length === 0 && firstHint ? firstHint : dynamic.hint,
+        });
+
+        if (isPlayer) playerMovesCollected += 1;
+        currentPos = afterPos;
+        ply += 1;
+    }
+
+    if (steps.length > 0) {
+        const lastStep = steps[steps.length - 1];
+        const planCards = buildDynamicPlanCards(currentPos, playerColor, topicName);
+
+        steps.push({
+            id: `${idPrefix}-plan-intro`,
+            plyIndex: lastStep.plyIndex,
+            moveNumber: lastStep.moveNumber,
+            moverColor: playerColor,
+            isPlayerMove: false,
+            isPlanStep: true,
+            planHeading: true,
+            beforeFen: lastStep.afterFen,
+            afterFen: lastStep.afterFen,
+            from: '',
+            to: '',
+            uci: '',
+            san: 'Plan',
+            evaluation: lastStep.evaluation,
+            explanation: 'The plan',
+            arrows: [],
+            squareHighlights: [],
+            hint: '',
+        });
+
+        planCards.forEach((card, idx) => {
+            steps.push({
+                id: `${idPrefix}-plan-${idx + 1}`,
+                plyIndex: lastStep.plyIndex,
+                moveNumber: lastStep.moveNumber,
+                moverColor: playerColor,
+                isPlayerMove: false,
+                isPlanStep: true,
+                beforeFen: lastStep.afterFen,
+                afterFen: lastStep.afterFen,
+                from: '',
+                to: '',
+                uci: '',
+                san: `Plan ${idx + 1}`,
+                evaluation: lastStep.evaluation,
+                explanation: card.text,
+                arrows: card.arrows ?? [],
+                squareHighlights: card.squareHighlights ?? [],
+                hint: '',
+            });
+        });
+    }
+
+    return steps;
 }
 
 /**

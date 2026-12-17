@@ -2,9 +2,25 @@ import { useMemo, useState, useEffect, useCallback } from 'react';
 import { getEffectiveChessComUsername } from 'src/api';
 import {
     fetchChessComOverview,
+    getCachedChessComOverview,
     type ChessComOverviewData,
 } from 'src/api/chess-com';
 import { analyzePlayerGames, type PlayerAnalysisSummary } from 'src/utils/chess-analysis';
+
+// Cache parsed game analysis per fetched overview object so navigating across
+// Openings, Middlegame, Endgame, and Lesson routes reuses the exact analysis in 0ms.
+const analysisByOverviewCache = new WeakMap<ChessComOverviewData, PlayerAnalysisSummary>();
+
+function getMemoizedAnalysis(
+    overview: ChessComOverviewData,
+    username: string
+): PlayerAnalysisSummary {
+    const cached = analysisByOverviewCache.get(overview);
+    if (cached) return cached;
+    const computed = analyzePlayerGames(overview.games, overview.profile.username || username);
+    analysisByOverviewCache.set(overview, computed);
+    return computed;
+}
 
 export interface UseChessComDataResult {
     chessComUsername: string;
@@ -19,8 +35,13 @@ export function useChessComData(): UseChessComDataResult {
     const [chessComUsername, setChessComUsername] = useState<string>(() =>
         getEffectiveChessComUsername()
     );
-    const [overview, setOverview] = useState<ChessComOverviewData | null>(null);
-    const [loading, setLoading] = useState(false);
+    const [overview, setOverview] = useState<ChessComOverviewData | null>(() =>
+        getCachedChessComOverview(getEffectiveChessComUsername())
+    );
+    const [loading, setLoading] = useState<boolean>(() => {
+        const name = getEffectiveChessComUsername();
+        return Boolean(name) && !getCachedChessComOverview(name);
+    });
     const [error, setError] = useState('');
     const [refreshTick, setRefreshTick] = useState(0);
 
@@ -38,6 +59,16 @@ export function useChessComData(): UseChessComDataResult {
             setLoading(false);
             setError('');
             return undefined;
+        }
+
+        if (refreshTick === 0) {
+            const cached = getCachedChessComOverview(chessComUsername);
+            if (cached) {
+                setOverview(cached);
+                setLoading(false);
+                setError('');
+                return undefined;
+            }
         }
 
         let cancelled = false;
@@ -84,7 +115,7 @@ export function useChessComData(): UseChessComDataResult {
 
     const analysis = useMemo(() => {
         if (!overview || !chessComUsername) return null;
-        return analyzePlayerGames(overview.games, overview.profile.username || chessComUsername);
+        return getMemoizedAnalysis(overview, chessComUsername);
     }, [overview, chessComUsername]);
 
     const refresh = useCallback(() => {

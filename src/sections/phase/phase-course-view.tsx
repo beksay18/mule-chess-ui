@@ -17,7 +17,6 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
-import LocalFireDepartmentRoundedIcon from '@mui/icons-material/LocalFireDepartmentRounded';
 import LockOpenRoundedIcon from '@mui/icons-material/LockOpenRounded';
 import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
@@ -1088,138 +1087,8 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                             </Paper>
                         </Box>
 
-                        {/* RIGHT SIDEBAR: Streak on top, then Tier Goal */}
+                        {/* RIGHT SIDEBAR: Tier Goal + Training CTA */}
                         <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 88 } }}>
-                            {/* Streak Card (On Top) */}
-                            <Paper
-                                elevation={0}
-                                sx={{
-                                    p: 2.5,
-                                    borderRadius: 3.5,
-                                    bgcolor: '#ffffff',
-                                    border: '1px solid #e5e9f0',
-                                    boxShadow: '0 4px 18px -8px rgba(15, 23, 42, 0.05)',
-                                }}
-                            >
-                                <Stack
-                                    direction="row"
-                                    alignItems="center"
-                                    justifyContent="space-between"
-                                    mb={1.5}
-                                >
-                                    <Box>
-                                        <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
-                                            {roadmap?.currentStreak ?? 0}{' '}
-                                            {(roadmap?.currentStreak ?? 0) === 1 ? 'Day' : 'Days'} Streak
-                                        </Typography>
-                                        <Typography variant="caption" sx={{ color: '#64748b' }}>
-                                            {roadmap?.completedToday
-                                                ? 'Streak completed for today'
-                                                : 'Train daily to lock in patterns'}
-                                        </Typography>
-                                    </Box>
-                                    <Box
-                                        sx={{
-                                            width: 42,
-                                            height: 42,
-                                            borderRadius: 2.5,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            bgcolor:
-                                                (roadmap?.currentStreak ?? 0) > 0 ? '#fff7ed' : '#f1f5f9',
-                                            border: '1px solid',
-                                            borderColor:
-                                                (roadmap?.currentStreak ?? 0) > 0
-                                                    ? '#fed7aa'
-                                                    : '#e2e8f0',
-                                        }}
-                                    >
-                                        <LocalFireDepartmentRoundedIcon
-                                            sx={{
-                                                fontSize: 24,
-                                                color:
-                                                    (roadmap?.currentStreak ?? 0) > 0
-                                                        ? ACCENT_ORANGE
-                                                        : '#cbd5e1',
-                                            }}
-                                        />
-                                    </Box>
-                                </Stack>
-
-                                <Button
-                                    fullWidth
-                                    variant="contained"
-                                    size="large"
-                                    startIcon={
-                                        currentUnlock.needsGems && !currentUnlock.needsPro ? (
-                                            <MuleGemIcon size={18} />
-                                        ) : undefined
-                                    }
-                                    endIcon={
-                                        currentUnlock.needsPro ? (
-                                            <LockOpenRoundedIcon />
-                                        ) : currentUnlock.needsGems ? undefined : (
-                                            <ArrowForwardRoundedIcon />
-                                        )
-                                    }
-                                    onClick={() => {
-                                        if (currentUnlock.needsPro) {
-                                            setUpgradeOpen(true);
-                                        } else if (currentUnlock.needsGems) {
-                                            if (walletGems >= currentUnlock.missingGems) {
-                                                handleUnlockWithGems();
-                                            } else {
-                                                setTierIdx(currentUnlock.previousTierIdx);
-                                            }
-                                        } else if (nextPlayableLesson) {
-                                            handleLessonClick(nextPlayableLesson);
-                                        }
-                                    }}
-                                    sx={{
-                                        py: 1.2,
-                                        borderRadius: 2.25,
-                                        textTransform: 'none',
-                                        fontWeight: 800,
-                                        bgcolor:
-                                            currentUnlock.needsGems && !currentUnlock.needsPro
-                                                ? BRAND_BLUE
-                                                : ACCENT_ORANGE,
-                                        '&:hover': {
-                                            bgcolor:
-                                                currentUnlock.needsGems && !currentUnlock.needsPro
-                                                    ? '#124578'
-                                                    : '#c2410c',
-                                        },
-                                    }}
-                                >
-                                    {currentUnlock.needsPro
-                                        ? 'Unlock All-Access Pro'
-                                        : currentUnlock.needsGems
-                                          ? walletGems >= currentUnlock.missingGems
-                                              ? `Unlock (${currentUnlock.missingGems} Gems)`
-                                              : `Earn Gems in ${currentUnlock.previousTierName}`
-                                          : 'Start Training'}
-                                </Button>
-
-                                {completedIds.size > 0 && (
-                                    <Button
-                                        fullWidth
-                                        size="small"
-                                        startIcon={<ReplayRoundedIcon sx={{ fontSize: 15 }} />}
-                                        onClick={handleResetProgress}
-                                        sx={{
-                                            mt: 1,
-                                            textTransform: 'none',
-                                            fontWeight: 700,
-                                            color: '#64748b',
-                                        }}
-                                    >
-                                        Reset Progress
-                                    </Button>
-                                )}
-                            </Paper>
-
                             <Paper
                                 elevation={0}
                                 sx={{
@@ -1295,6 +1164,79 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                     }}
                                 />
                             </Paper>
+
+                            <Stack spacing={1} alignItems="center">
+                                <Button
+                                    fullWidth
+                                    variant="contained"
+                                    size="large"
+                                    startIcon={
+                                        currentUnlock.needsGems && !currentUnlock.needsPro ? (
+                                            <MuleGemIcon size={18} />
+                                        ) : undefined
+                                    }
+                                    endIcon={
+                                        currentUnlock.needsPro ? (
+                                            <LockOpenRoundedIcon />
+                                        ) : currentUnlock.needsGems ? undefined : (
+                                            <ArrowForwardRoundedIcon />
+                                        )
+                                    }
+                                    onClick={() => {
+                                        if (currentUnlock.needsPro) {
+                                            setUpgradeOpen(true);
+                                        } else if (currentUnlock.needsGems) {
+                                            if (walletGems >= currentUnlock.missingGems) {
+                                                handleUnlockWithGems();
+                                            } else {
+                                                setTierIdx(currentUnlock.previousTierIdx);
+                                            }
+                                        } else if (nextPlayableLesson) {
+                                            handleLessonClick(nextPlayableLesson);
+                                        }
+                                    }}
+                                    sx={{
+                                        py: 1.2,
+                                        borderRadius: 2.25,
+                                        textTransform: 'none',
+                                        fontWeight: 800,
+                                        bgcolor:
+                                            currentUnlock.needsGems && !currentUnlock.needsPro
+                                                ? BRAND_BLUE
+                                                : ACCENT_ORANGE,
+                                        '&:hover': {
+                                            bgcolor:
+                                                currentUnlock.needsGems && !currentUnlock.needsPro
+                                                    ? '#124578'
+                                                    : '#c2410c',
+                                        },
+                                    }}
+                                >
+                                    {currentUnlock.needsPro
+                                        ? 'Unlock All-Access Pro'
+                                        : currentUnlock.needsGems
+                                          ? walletGems >= currentUnlock.missingGems
+                                              ? `Unlock (${currentUnlock.missingGems} Gems)`
+                                              : `Earn Gems in ${currentUnlock.previousTierName}`
+                                          : 'Start Training'}
+                                </Button>
+
+                                {completedIds.size > 0 && (
+                                    <Button
+                                        fullWidth
+                                        size="small"
+                                        startIcon={<ReplayRoundedIcon sx={{ fontSize: 15 }} />}
+                                        onClick={handleResetProgress}
+                                        sx={{
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            color: '#64748b',
+                                        }}
+                                    >
+                                        Reset Progress
+                                    </Button>
+                                )}
+                            </Stack>
                         </Stack>
                     </Box>
                 )}

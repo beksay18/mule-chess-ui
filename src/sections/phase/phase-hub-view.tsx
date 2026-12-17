@@ -12,19 +12,13 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
-import LocalFireDepartmentRoundedIcon from '@mui/icons-material/LocalFireDepartmentRounded';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import TrendingDownRoundedIcon from '@mui/icons-material/TrendingDownRounded';
 
 import { getCurrentUser } from 'src/api';
-import {
-    getFoundationsRoadmap,
-    type FoundationRoadmapResponse,
-} from 'src/api/foundations';
 import { MiniChessBoard } from 'src/components/chess-board';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -42,7 +36,6 @@ import {
 } from 'src/utils/phase-curriculum';
 
 const BRAND_BLUE = '#175195';
-const ACCENT_ORANGE = '#ea580c';
 const AMBER_XP = '#d97706';
 const SUCCESS_GREEN = '#059669';
 const LOSS_RED = '#dc2626';
@@ -69,7 +62,6 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
     const [colorTab, setColorTab] = useState<PieceColor>(initialColor);
     const [sortBy, setSortBy] = useState<SortKey>('progress');
     const [query, setQuery] = useState('');
-    const [roadmap, setRoadmap] = useState<FoundationRoadmapResponse | null>(null);
     const [progressTick, setProgressTick] = useState(0);
     const currentUser = getCurrentUser();
 
@@ -97,25 +89,6 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
             setColorTab(paramColor);
         }
     }, [searchParams]);
-
-    useEffect(() => {
-        let cancelled = false;
-        const loadRoadmap = () => {
-            getFoundationsRoadmap()
-                .then((data) => {
-                    if (!cancelled) setRoadmap(data);
-                })
-                .catch(() => {
-                    // Optional streak widget
-                });
-        };
-        loadRoadmap();
-        window.addEventListener('mule-streak-updated', loadRoadmap);
-        return () => {
-            cancelled = true;
-            window.removeEventListener('mule-streak-updated', loadRoadmap);
-        };
-    }, []);
 
     const handleColorChange = (next: PieceColor) => {
         setColorTab(next);
@@ -812,127 +785,8 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                             )}
                         </Stack>
 
-                        {/* RIGHT STICKY SIDEBAR: Streak + Weakest & Strongest */}
+                        {/* RIGHT STICKY SIDEBAR: Weakest & Strongest */}
                         <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 88 } }}>
-                            {/* Daily Streak Card (On Top, matching Openings) */}
-                            <Paper
-                                elevation={0}
-                                sx={{
-                                    p: 2.5,
-                                    borderRadius: 3.5,
-                                    bgcolor: '#ffffff',
-                                    border: '1px solid #e5e9f0',
-                                    boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.06)',
-                                }}
-                            >
-                                <Stack
-                                    direction="row"
-                                    alignItems="center"
-                                    justifyContent="space-between"
-                                    spacing={1.5}
-                                    mb={2}
-                                >
-                                    <Box>
-                                        <Typography
-                                            variant="h6"
-                                            sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}
-                                        >
-                                            {roadmap?.currentStreak ?? 0}{' '}
-                                            {(roadmap?.currentStreak ?? 0) === 1 ? 'Day' : 'Days'} Streak
-                                        </Typography>
-                                        <Typography
-                                            variant="caption"
-                                            sx={{
-                                                color: '#64748b',
-                                                fontWeight: 600,
-                                                display: 'block',
-                                                mt: 0.35,
-                                            }}
-                                        >
-                                            {roadmap?.completedToday
-                                                ? 'Streak completed for today'
-                                                : `Practice a ${phaseLabel.toLowerCase()} lesson today!`}
-                                        </Typography>
-                                    </Box>
-                                    <Box
-                                        sx={{
-                                            width: 44,
-                                            height: 44,
-                                            borderRadius: 2.5,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            bgcolor:
-                                                (roadmap?.currentStreak ?? 0) > 0 ? '#fff7ed' : '#f1f5f9',
-                                            border: '1px solid',
-                                            borderColor:
-                                                (roadmap?.currentStreak ?? 0) > 0
-                                                    ? '#fed7aa'
-                                                    : '#e2e8f0',
-                                        }}
-                                    >
-                                        <LocalFireDepartmentRoundedIcon
-                                            sx={{
-                                                fontSize: 26,
-                                                color:
-                                                    (roadmap?.currentStreak ?? 0) > 0
-                                                        ? ACCENT_ORANGE
-                                                        : '#cbd5e1',
-                                            }}
-                                        />
-                                    </Box>
-                                </Stack>
-
-                                <Stack direction="row" justifyContent="space-between" spacing={0.5}>
-                                    {(roadmap?.weekDays ??
-                                        ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((label, idx) => ({
-                                            date: label,
-                                            label,
-                                            completed: false,
-                                            today: idx === (new Date().getDay() + 6) % 7,
-                                        }))
-                                    ).map((day) => (
-                                        <Stack key={day.date} alignItems="center" spacing={0.6}>
-                                            <Typography
-                                                variant="caption"
-                                                sx={{
-                                                    fontWeight: 700,
-                                                    fontSize: '0.7rem',
-                                                    color:
-                                                        day.today || day.completed
-                                                            ? ACCENT_ORANGE
-                                                            : '#64748b',
-                                                }}
-                                            >
-                                                {day.label}
-                                            </Typography>
-                                            <Box
-                                                sx={{
-                                                    width: 28,
-                                                    height: 28,
-                                                    borderRadius: '50%',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    bgcolor: day.completed
-                                                        ? ACCENT_ORANGE
-                                                        : '#f1f5f9',
-                                                    color: day.completed
-                                                        ? '#ffffff'
-                                                        : 'transparent',
-                                                    border:
-                                                        day.today && !day.completed
-                                                            ? `2px solid ${ACCENT_ORANGE}`
-                                                            : '1px solid transparent',
-                                                }}
-                                            >
-                                                <CheckRoundedIcon sx={{ fontSize: 15 }} />
-                                            </Box>
-                                        </Stack>
-                                    ))}
-                                </Stack>
-                            </Paper>
-
                             {/* Needs Attention Card */}
                             <Paper
                                 elevation={0}

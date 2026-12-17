@@ -17,7 +17,6 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
-import LocalFireDepartmentRoundedIcon from '@mui/icons-material/LocalFireDepartmentRounded';
 import LockOpenRoundedIcon from '@mui/icons-material/LockOpenRounded';
 import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
@@ -1384,83 +1383,6 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                 </Stack>
                             </Box>
                         </Paper>
-
-                        {/* Daily Streak Card */}
-                        {roadmap && (
-                            <Paper
-                                elevation={0}
-                                sx={{
-                                    p: 2.5,
-                                    borderRadius: 3.5,
-                                    bgcolor: '#ffffff',
-                                    border: '1px solid #e5e9f0',
-                                    boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.06)',
-                                }}
-                            >
-                                <Stack
-                                    direction="row"
-                                    alignItems="center"
-                                    justifyContent="space-between"
-                                    mb={2}
-                                >
-                                    <Box>
-                                        <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
-                                            {roadmap.currentStreak}{' '}
-                                            {roadmap.currentStreak === 1 ? 'Day' : 'Days'} Streak
-                                        </Typography>
-                                        <Typography variant="caption" sx={{ color: '#64748b' }}>
-                                            {roadmap.completedToday
-                                                ? 'Streak completed for today'
-                                                : 'Learn a new line to keep going!'}
-                                        </Typography>
-                                    </Box>
-                                    <LocalFireDepartmentRoundedIcon
-                                        sx={{
-                                            fontSize: 32,
-                                            color:
-                                                roadmap.currentStreak > 0
-                                                    ? ACCENT_ORANGE
-                                                    : '#cbd5e1',
-                                        }}
-                                    />
-                                </Stack>
-                                <Stack direction="row" justifyContent="space-between" spacing={0.5}>
-                                    {roadmap.weekDays.map((day) => (
-                                        <Stack key={day.date} alignItems="center" spacing={0.6}>
-                                            <Typography
-                                                variant="caption"
-                                                sx={{
-                                                    fontWeight: 700,
-                                                    fontSize: '0.7rem',
-                                                    color:
-                                                        day.today || day.completed
-                                                            ? ACCENT_ORANGE
-                                                            : '#64748b',
-                                                }}
-                                            >
-                                                {day.label}
-                                            </Typography>
-                                            <Box
-                                                sx={{
-                                                    width: 28,
-                                                    height: 28,
-                                                    borderRadius: '50%',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    bgcolor: day.completed
-                                                        ? ACCENT_ORANGE
-                                                        : '#f1f5f9',
-                                                    color: day.completed ? '#ffffff' : 'transparent',
-                                                }}
-                                            >
-                                                <CheckRoundedIcon sx={{ fontSize: 15 }} />
-                                            </Box>
-                                        </Stack>
-                                    ))}
-                                </Stack>
-                            </Paper>
-                        )}
 
                         {/* Primary Training / Unlock CTA */}
                         <Stack spacing={1} alignItems="center">
