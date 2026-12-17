@@ -23,6 +23,7 @@ import TrackChangesOutlinedIcon from '@mui/icons-material/TrackChangesOutlined';
 import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
 
 import { getCurrentUser, isUserProSubscribed, getEffectiveChessComUsername } from 'src/api';
+import { hydrateAndSyncCourseProgress } from 'src/api/course-progress';
 import { getFoundationsRoadmap } from 'src/api/foundations';
 import { ChessComOnboardingGate } from 'src/components/chess-com/chess-com-onboarding-gate';
 import { MuleGemIcon, getPlayerGemTotals } from 'src/components/gem';
@@ -233,6 +234,11 @@ export function DashboardLayout({
             active = false;
         };
     }, [isStaff, userSnapshot.user, pathname]);
+
+    useEffect(() => {
+        if (isStaff || !userSnapshot.user?.userId) return;
+        void hydrateAndSyncCourseProgress(userSnapshot.user.userId);
+    }, [isStaff, userSnapshot.user?.userId]);
 
     const totalGems = isStaff
         ? 0

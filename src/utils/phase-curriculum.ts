@@ -1,4 +1,8 @@
 import {
+    upsertCourseProgress,
+    deleteCourseProgress,
+} from 'src/api/course-progress';
+import {
     INITIAL_FEN,
     positionToFen,
     replaySanMoves,
@@ -14,6 +18,7 @@ import {
     compareOpeningProgressDesc,
     type OpeningTrainingProgress,
 } from './opening-curriculum';
+import { buildBetterPlayPhaseStep } from './opening-explanations';
 
 export type PhaseKind = 'middlegame' | 'endgame';
 
@@ -1668,43 +1673,18 @@ export function buildPhaseStats(
 }
 
 // ----------------------------------------------------------------------
-// Build Full 10-Tier Phase Course Plan (Real Chess.com Games + Curated Drills)
+// Build Full 10-Tier Phase Course Plan (Master Curated Drills + Game Stats)
 // ----------------------------------------------------------------------
 
-function buildStepFromGame(params: {
-    id: string;
-    game: AnalyzedGame;
-    plyIndex: number;
-    playerColor: PieceColor;
-    topicName: string;
-    tier: OpeningTierMeta;
-    lessonTitle: string;
-}): OpeningLessonStep | null {
-    const { id, game, plyIndex, playerColor, topicName, tier, lessonTitle } = params;
-    const replayed = replaySanMoves(game.sanMoves, plyIndex + 1);
-    if (replayed.positions.length <= plyIndex + 1 || !replayed.moves[plyIndex]) return null;
-
-    const beforePos = replayed.positions[plyIndex];
-    const targetMove = replayed.moves[plyIndex];
-    const expectedSan = game.sanMoves[plyIndex];
-    if (beforePos.turn !== playerColor) return null;
-
-    const moveNum = Math.floor(plyIndex / 2) + 1;
-    const colorWord = playerColor === 'w' ? 'White' : 'Black';
-
-    return {
-        id,
-        title: `${lessonTitle} · Move ${moveNum}`,
-        instruction: `Find ${colorWord}'s key continuation on move ${moveNum} in ${topicName} (vs ${game.opponentName} (${game.opponentRating})).`,
-        hint: `Consider moving the piece on ${targetMove.from} to ${targetMove.to} (${expectedSan}).`,
-        explanation: `${moveNum}${playerColor === 'w' ? '.' : '...'} ${expectedSan} keeps your position active and reinforces ${tier.tagline.toLowerCase()} in ${topicName}.`,
-        fen: positionToFen(beforePos),
-        playerColor,
-        solutionUci: targetMove.uci,
-        expectedSan,
-        highlightSquares: [targetMove.from, targetMove.to],
-        sourceLabel: `vs ${game.opponentName} (${game.opponentRating})`,
-    };
+interface TaggedPhaseDrill {
+    title: string;
+    instruction: string;
+    hint: string;
+    explanation: string;
+    fen: string;
+    solutionUci: string;
+    expectedSan: string;
+    sourceTopic: string;
 }
 
 export function buildPhaseCoursePlan(
@@ -1728,133 +1708,226 @@ export function buildPhaseCoursePlan(
     const losses = topicStat?.losses ?? 0;
     const winRate = topicStat?.winRate ?? 0;
 
-    const drills = color === 'w' ? meta.whiteDrills : meta.blackDrills;
-    const winGames = matchingGames.filter((g) => g.outcome === 'win');
-    const lossGames = matchingGames.filter((g) => g.outcome === 'loss');
-    const topRatedGames = [...matchingGames].sort((a, b) => b.opponentRating - a.opponentRating);
-    const deepGames = [...matchingGames].sort((a, b) => b.moveCount - a.moveCount);
+    // Primary signature master drills for this exact topic
+    const primaryDrills: TaggedPhaseDrill[] = (
+        color === 'w' ? meta.whiteDrills : meta.blackDrills
+    ).map((d) => ({ ...d, sourceTopic: meta.name }));
 
-    const getPoolForTier = (tierId: OpeningTierId): AnalyzedGame[] => {
-        switch (tierId) {
-            case 'starter':
-                return winGames.length > 0 ? [...winGames, ...matchingGames] : matchingGames;
-            case 'beginner':
-                return lossGames.length > 0 ? [...lossGames, ...matchingGames] : matchingGames;
-            case 'expert':
-            case 'legend':
-                return topRatedGames;
-            case 'grandmaster':
-            case 'master':
-                return deepGames;
-            default:
-                return matchingGames;
+    // Complementary master drills from sibling topics in the same phase (interleaved by drill index
+    // so every lesson pairs distinct patterns without repeating the same positions across a tier)
+    const siblingTopics = catalog.filter((t) => t.name !== meta.name);
+    const siblingDrills: TaggedPhaseDrill[] = [];
+    for (let slot = 0; slot < 3; slot += 1) {
+        for (const sibling of siblingTopics) {
+            const list = color === 'w' ? sibling.whiteDrills : sibling.blackDrills;
+            if (list[slot]) {
+                siblingDrills.push({ ...list[slot], sourceTopic: sibling.name });
+            }
         }
-    };
+    }
+
+    const toLessonStep = (
+        drill: TaggedPhaseDrill,
+        id: string,
+        tierName: string
+    ): OpeningLessonStep => ({
+        id,
+        title: drill.title,
+        instruction: drill.instruction,
+        hint: drill.hint,
+        explanation: drill.explanation,
+        fen: drill.fen,
+        playerColor: color,
+        solutionUci: drill.solutionUci,
+        expectedSan: drill.expectedSan,
+        highlightSquares: [drill.solutionUci.slice(0, 2), drill.solutionUci.slice(2, 4)],
+        sourceLabel: `${drill.sourceTopic} · ${tierName} Master Drill`,
+    });
 
     const lessonTemplates: Array<{
         suffix: string;
-        titlePrefix: string;
+        titleLabel: string;
         kind: 'lesson' | 'drill' | 'boss';
         stepCount: number;
         xp: number;
     }> = [
-        { suffix: 'core', titlePrefix: 'Core Pattern', kind: 'lesson', stepCount: 2, xp: 15 },
-        { suffix: 'critical', titlePrefix: 'Critical Decision', kind: 'drill', stepCount: 2, xp: 20 },
-        { suffix: 'precision', titlePrefix: 'Precision Drill', kind: 'drill', stepCount: 2, xp: 25 },
-        { suffix: 'mastery', titlePrefix: 'Mastery Check', kind: 'boss', stepCount: 3, xp: 35 },
+        { suffix: 'core', titleLabel: 'Game Review & Better Play', kind: 'lesson', stepCount: 5, xp: 15 },
+        { suffix: 'critical', titleLabel: 'Critical Turning Points', kind: 'drill', stepCount: 5, xp: 20 },
+        { suffix: 'precision', titleLabel: 'Fix Your Tough Games', kind: 'drill', stepCount: 5, xp: 25 },
+        { suffix: 'mastery', titleLabel: 'Mastery Check', kind: 'boss', stepCount: 6, xp: 35 },
     ];
+
+    // Build ordered game pools from user's real Chess.com games (preferring this topic,
+    // then falling back to other games in the same color that reached this phase)
+    const minPhasePlies = phase === 'middlegame' ? 20 : 40;
+    const otherColorGames = allGames.filter(
+        (g) =>
+            g.playerColor === color &&
+            g.sanMoves.length >= minPhasePlies &&
+            !matchingGames.some((m) => m.id === g.id)
+    );
+    const allPhaseGames = [...matchingGames, ...otherColorGames];
+    const lossGames = allPhaseGames.filter((g) => g.outcome === 'loss');
+    const winGames = allPhaseGames.filter((g) => g.outcome === 'win');
+    const topRatedGames = [...allPhaseGames].sort((a, b) => b.opponentRating - a.opponentRating);
+    const deepGames = [...allPhaseGames].sort((a, b) => b.moveCount - a.moveCount);
+
+    const getPoolForSlot = (tierId: OpeningTierId, lIdx: number): AnalyzedGame[] => {
+        if (lIdx === 2 && lossGames.length > 0) {
+            return [...lossGames, ...allPhaseGames];
+        }
+        switch (tierId) {
+            case 'starter':
+                return allPhaseGames;
+            case 'beginner':
+                return lossGames.length > 0 ? [...lossGames, ...allPhaseGames] : allPhaseGames;
+            case 'expert':
+            case 'legend':
+                return topRatedGames;
+            case 'graduate':
+            case 'grandmaster':
+                return deepGames;
+            case 'master':
+                return winGames.length > 0 ? [...winGames, ...topRatedGames] : topRatedGames;
+            default:
+                return allPhaseGames;
+        }
+    };
 
     const targetParity = color === 'w' ? 0 : 1;
 
     const tiers = tiersMeta.map((tier, tierIdx) => {
-        const pool = getPoolForTier(tier.id);
+        const usedFensInTier = new Set<string>();
+        const usedFallbackInTier = new Set<string>();
+        const tierSiblingOffset = (tierIdx * 5) % Math.max(1, siblingDrills.length);
+
+        const pickFallbackDrills = (count: number, excludeFens: Set<string>): TaggedPhaseDrill[] => {
+            const combined = [...primaryDrills, ...siblingDrills];
+            const picked: TaggedPhaseDrill[] = [];
+            for (let pass = 0; pass < 2 && picked.length < count; pass += 1) {
+                for (let i = 0; i < combined.length && picked.length < count; i += 1) {
+                    const cand = combined[(tierSiblingOffset + i) % combined.length];
+                    if (excludeFens.has(cand.fen)) continue;
+                    if (pass === 0 && usedFallbackInTier.has(cand.fen)) continue;
+                    excludeFens.add(cand.fen);
+                    usedFallbackInTier.add(cand.fen);
+                    picked.push(cand);
+                }
+            }
+            return picked;
+        };
+
         const lessons: OpeningLessonItem[] = lessonTemplates.map((tpl, lIdx) => {
             const lessonId = `${phase}-${tier.id}-${tpl.suffix}`;
-            const lessonTitle =
-                lIdx === 0
-                    ? `${tier.name} Foundations`
-                    : lIdx === 3
-                      ? `${tier.name} Mastery Check`
-                      : `${tpl.titlePrefix} · ${tier.tagline.split(' ')[0]}`;
-
+            const pool = getPoolForSlot(tier.id, lIdx);
             const steps: OpeningLessonStep[] = [];
-            const seenFens = new Set<string>();
-            let isPersonalized = false;
-            let sourceGameId: string | undefined;
+            const seenFensInLesson = new Set<string>();
+            let gameStepCount = 0;
+            let upgradeCount = 0;
+            let firstSourceGameId: string | undefined;
 
-            // 1. Extract real positions from the user's Chess.com games in this phase & theme
-            for (let gIdx = 0; gIdx < pool.length && steps.length < tpl.stepCount; gIdx++) {
-                const game = pool[(gIdx + tierIdx + lIdx) % pool.length];
-                if (!game || game.sanMoves.length < 18) continue;
+            // 1. Extract real positions from the user's Chess.com games, evaluating each
+            //    position to teach BETTER play (prioritizing positions where a stronger move exists!)
+            if (pool.length > 0) {
+                const slotPlyShift = lIdx * 4;
+                const maxCandidatesToScan = Math.min(pool.length * 2, 24);
 
-                const maxPly = Math.min(tier.maxPly, game.sanMoves.length - 1);
-                const minPly = Math.min(tier.minPly, Math.max(14, maxPly - 6));
+                for (let scan = 0; scan < maxCandidatesToScan && steps.length < tpl.stepCount; scan += 1) {
+                    const game = pool[(scan + tierIdx * 4 + lIdx * 3) % pool.length];
+                    if (!game || game.sanMoves.length < minPhasePlies) continue;
 
-                for (let offset = 0; offset <= maxPly - minPly; offset += 2) {
-                    let ply = minPly + offset;
-                    if (ply % 2 !== targetParity) ply += 1;
-                    if (ply > maxPly || ply >= game.sanMoves.length) continue;
+                    const maxPly = Math.min(tier.maxPly + slotPlyShift, game.sanMoves.length - 1);
+                    const minPly = Math.min(
+                        tier.minPly + slotPlyShift,
+                        Math.max(phase === 'middlegame' ? 16 : 34, maxPly - 8)
+                    );
+                    if (maxPly <= minPly) continue;
 
-                    const step = buildStepFromGame({
-                        id: `${lessonId}-g-${gIdx}-${ply}`,
-                        game,
-                        plyIndex: ply,
-                        playerColor: color,
-                        topicName: meta.name,
-                        tier,
-                        lessonTitle,
-                    });
-                    if (step && !seenFens.has(step.fen)) {
-                        seenFens.add(step.fen);
-                        steps.push(step);
-                        isPersonalized = true;
-                        if (!sourceGameId) sourceGameId = game.id;
-                        break;
+                    // Pick up to 2 candidate plies in this game and prefer one where we find a better move!
+                    const candidatePlies: number[] = [];
+                    const baseOffset = (Math.floor(scan / Math.max(1, pool.length)) * 6) % Math.max(2, maxPly - minPly);
+                    for (let stepOffset = 0; stepOffset <= maxPly - minPly && candidatePlies.length < 3; stepOffset += 4) {
+                        let ply = minPly + ((baseOffset + stepOffset) % Math.max(1, maxPly - minPly + 1));
+                        if (ply % 2 !== targetParity) ply += 1;
+                        if (ply <= maxPly && ply < game.sanMoves.length && !candidatePlies.includes(ply)) {
+                            candidatePlies.push(ply);
+                        }
+                    }
+
+                    if (candidatePlies.length === 0) continue;
+                    const highestPly = Math.max(...candidatePlies);
+                    const replayed = replaySanMoves(game.sanMoves, highestPly + 1);
+
+                    let bestStepForGame: ReturnType<typeof buildBetterPlayPhaseStep> = null;
+                    for (const ply of candidatePlies) {
+                        const beforePos = replayed.positions[ply];
+                        const playedMove = replayed.moves[ply];
+                        if (!beforePos || !playedMove || beforePos.turn !== color) continue;
+
+                        const fen = positionToFen(beforePos);
+                        if (seenFensInLesson.has(fen) || usedFensInTier.has(fen)) continue;
+
+                        const evaluated = buildBetterPlayPhaseStep({
+                            id: `${lessonId}-g-${game.id}-${ply}`,
+                            beforePos,
+                            playedMove,
+                            moveNumber: Math.floor(ply / 2) + 1,
+                            playerColor: color,
+                            topicName: meta.name,
+                            sourceLabel: `vs ${game.opponentName} (${game.opponentRating})`,
+                        });
+                        if (!evaluated) continue;
+
+                        if (!bestStepForGame || (evaluated.isUpgrade && !bestStepForGame.isUpgrade)) {
+                            bestStepForGame = evaluated;
+                        }
+                        if (bestStepForGame.isUpgrade) break;
+                    }
+
+                    if (bestStepForGame) {
+                        seenFensInLesson.add(bestStepForGame.fen);
+                        usedFensInTier.add(bestStepForGame.fen);
+                        steps.push({
+                            id: bestStepForGame.id,
+                            title: bestStepForGame.title,
+                            instruction: bestStepForGame.instruction,
+                            hint: bestStepForGame.hint,
+                            explanation: bestStepForGame.explanation,
+                            fen: bestStepForGame.fen,
+                            playerColor: color,
+                            solutionUci: bestStepForGame.solutionUci,
+                            expectedSan: bestStepForGame.expectedSan,
+                            highlightSquares: bestStepForGame.highlightSquares,
+                            sourceLabel: bestStepForGame.sourceLabel,
+                            playedInGameSan: bestStepForGame.playedInGameSan,
+                            isUpgrade: bestStepForGame.isUpgrade,
+                        });
+                        gameStepCount += 1;
+                        if (bestStepForGame.isUpgrade) upgradeCount += 1;
+                        if (!firstSourceGameId) firstSourceGameId = game.id;
                     }
                 }
             }
 
-            // 2. Fill remaining positions from curated verified drills for this topic & color
-            for (let dIdx = 0; dIdx < drills.length && steps.length < tpl.stepCount; dIdx++) {
-                const drill = drills[(dIdx + tierIdx + lIdx) % drills.length];
-                if (seenFens.has(drill.fen)) continue;
-                seenFens.add(drill.fen);
-                steps.push({
-                    id: `${lessonId}-d-${dIdx}`,
-                    title: drill.title,
-                    instruction: drill.instruction,
-                    hint: drill.hint,
-                    explanation: drill.explanation,
-                    fen: drill.fen,
-                    playerColor: color,
-                    solutionUci: drill.solutionUci,
-                    expectedSan: drill.expectedSan,
-                    highlightSquares: [drill.solutionUci.slice(0, 2), drill.solutionUci.slice(2, 4)],
-                    sourceLabel: `${meta.name} · ${tier.name} Drill`,
+            // 2. Pad any remaining slots up to at least 5 positions (6 for Mastery) with verified curated drills
+            if (steps.length < tpl.stepCount) {
+                const fillers = pickFallbackDrills(tpl.stepCount - steps.length, seenFensInLesson);
+                fillers.forEach((d, dIdx) => {
+                    steps.push(toLessonStep(d, `${lessonId}-m-${dIdx}`, tier.name));
                 });
             }
 
-            // Guarantee at least 1 step
-            if (steps.length === 0 && drills[0]) {
-                const drill = drills[0];
-                steps.push({
-                    id: `${lessonId}-fallback`,
-                    title: drill.title,
-                    instruction: drill.instruction,
-                    hint: drill.hint,
-                    explanation: drill.explanation,
-                    fen: drill.fen,
-                    playerColor: color,
-                    solutionUci: drill.solutionUci,
-                    expectedSan: drill.expectedSan,
-                    highlightSquares: [drill.solutionUci.slice(0, 2), drill.solutionUci.slice(2, 4)],
-                    sourceLabel: `${meta.name} Core Drill`,
-                });
-            }
+            const lessonTitle =
+                lIdx === 3
+                    ? `${tier.name} Mastery Check`
+                    : `${tier.name} · ${tpl.titleLabel}`;
 
-            const subtitle = isPersonalized
-                ? `Personalized from your Chess.com ${phase} games · ${steps.length} positions`
-                : `Curated ${meta.name.toLowerCase()} drill · ${steps.length} positions`;
+            const subtitle =
+                gameStepCount > 0
+                    ? upgradeCount > 0
+                        ? `From your Chess.com ${phase} games · Coach improves ${upgradeCount} ${upgradeCount === 1 ? 'position' : 'positions'} with better play`
+                        : `From your Chess.com ${phase} games · Reinforces your strongest ${meta.name.toLowerCase()} moves`
+                    : `Curated ${meta.name.toLowerCase()} master drills · ${steps.length} positions`;
 
             return {
                 id: lessonId,
@@ -1864,8 +1937,12 @@ export function buildPhaseCoursePlan(
                 subtitle,
                 kind: tpl.kind,
                 xpReward: tpl.xp,
-                isPersonalized,
-                sourceGameId,
+                isPersonalized: gameStepCount > 0,
+                sourceGameId: firstSourceGameId,
+                sourceLabel:
+                    gameStepCount > 0
+                        ? `Your Chess.com Games · ${meta.name}`
+                        : `${meta.name} · Master Curriculum`,
                 steps,
             };
         });
@@ -1991,11 +2068,12 @@ export function markPhaseTopicStarted(
     topicName: string,
     tierId: OpeningTierId = 'starter'
 ): void {
+    const now = Date.now();
     try {
         const payload: StoredPhaseStartedMeta = {
             topicName,
             tierId,
-            updatedAt: Date.now(),
+            updatedAt: now,
         };
         window.localStorage.setItem(
             startedPhaseKey(userId, phase, color, topicName),
@@ -2004,6 +2082,15 @@ export function markPhaseTopicStarted(
         window.dispatchEvent(new Event('mule-gems-updated'));
     } catch {
         // Ignore storage quota issues
+    }
+    if (userId) {
+        void upsertCourseProgress({
+            courseType: phase,
+            color,
+            topicName,
+            startedTierId: tierId,
+            updatedAt: now,
+        }).catch(() => null);
     }
 }
 
@@ -2030,6 +2117,8 @@ export function saveCompletedPhaseLessons(
     topicName: string,
     completed: Set<string>
 ): void {
+    const now = Date.now();
+    const existingMeta = readPhaseStartedMeta(userId, phase, color, topicName);
     try {
         window.localStorage.setItem(
             progressKey(userId, phase, color, topicName),
@@ -2038,11 +2127,10 @@ export function saveCompletedPhaseLessons(
         if (completed.size === 0) {
             window.localStorage.removeItem(startedPhaseKey(userId, phase, color, topicName));
         } else {
-            const existingMeta = readPhaseStartedMeta(userId, phase, color, topicName);
             const payload: StoredPhaseStartedMeta = {
                 topicName: existingMeta?.topicName ?? topicName,
                 tierId: existingMeta?.tierId ?? 'starter',
-                updatedAt: Date.now(),
+                updatedAt: now,
             };
             window.localStorage.setItem(
                 startedPhaseKey(userId, phase, color, topicName),
@@ -2052,6 +2140,24 @@ export function saveCompletedPhaseLessons(
         window.dispatchEvent(new Event('mule-gems-updated'));
     } catch {
         // Ignore storage quota issues
+    }
+    if (userId) {
+        if (completed.size === 0) {
+            void deleteCourseProgress(phase, color, topicName).catch(() => null);
+        } else {
+            void upsertCourseProgress({
+                courseType: phase,
+                color,
+                topicName: existingMeta?.topicName ?? topicName,
+                startedTierId: existingMeta?.tierId ?? 'starter',
+                completedLessons: Array.from(completed),
+                updatedAt: now,
+            })
+                .then(() => {
+                    window.dispatchEvent(new Event('mule-streak-updated'));
+                })
+                .catch(() => null);
+        }
     }
 }
 

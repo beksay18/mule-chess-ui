@@ -34,9 +34,10 @@ export function TierLockBanner({
 
     const gemPct =
         unlock.requiredGems > 0
-            ? Math.min(100, Math.round((unlock.earnedCourseGems / unlock.requiredGems) * 100))
+            ? Math.min(100, Math.round((walletGems / unlock.requiredGems) * 100))
             : 100;
     const canAffordWithWallet = walletGems >= unlock.missingGems;
+    const remainingToBuy = Math.max(0, unlock.missingGems - walletGems);
 
     return (
         <Box
@@ -85,12 +86,14 @@ export function TierLockBanner({
                                     ? `Requires Pro + ${unlock.requiredGems} Mule Gems to unlock ${unlock.tierName}`
                                     : unlock.needsPro
                                       ? `Upgrade to Pro to unlock ${unlock.tierName}`
-                                      : `Collect ${unlock.requiredGems} Mule Gems to unlock ${unlock.tierName}`}
+                                      : `Unlock ${unlock.tierName} with ${unlock.requiredGems} Mule Gems`}
                             </Typography>
                             <Typography variant="caption" sx={{ color: '#475569', display: 'block', mt: 0.2 }}>
                                 {unlock.needsGems
-                                    ? `Progress: ${unlock.earnedCourseGems} / ${unlock.requiredGems} Gems (${unlock.missingGems} more needed). Complete ${unlock.previousTierName || 'Starter'} lessons or use your Mule Gems.`
-                                    : `You already collected ${unlock.earnedCourseGems}/${unlock.requiredGems} Gems! Activate Pro to access ${unlock.tierName} → Legend.`}
+                                    ? canAffordWithWallet
+                                        ? `You have ${walletGems} Mule Gems available. Spend ${unlock.missingGems} Gems to unlock ${unlock.tierName}.`
+                                        : `Your Mule Gems: ${walletGems} / ${unlock.requiredGems} (${remainingToBuy} more needed). Earn Gems in ${unlock.previousTierName || 'Starter'} or buy Mule Gems to unlock.`
+                                    : `You already unlocked ${unlock.tierName} with Gems! Activate Pro to access ${unlock.tierName} → Legend.`}
                             </Typography>
                         </Box>
                     </Stack>
@@ -186,10 +189,10 @@ export function TierLockBanner({
                     <Box>
                         <Stack direction="row" justifyContent="space-between" mb={0.5}>
                             <Typography variant="caption" sx={{ fontWeight: 700, color: '#0369a1' }}>
-                                {unlock.tierName} Gem Requirement
+                                Your Mule Gems
                             </Typography>
                             <Typography variant="caption" sx={{ fontWeight: 800, color: '#0369a1' }}>
-                                {unlock.earnedCourseGems} / {unlock.requiredGems} Gems
+                                {walletGems} / {unlock.requiredGems} Gems
                             </Typography>
                         </Stack>
                         <LinearProgress

@@ -54,7 +54,10 @@ export function FoundationsView() {
     }, [searchParams]);
 
     useEffect(() => {
-        setProgress(loadLearnProgress(user?.userId));
+        const refreshProgress = () => setProgress(loadLearnProgress(user?.userId));
+        refreshProgress();
+        window.addEventListener('mule-gems-updated', refreshProgress);
+        return () => window.removeEventListener('mule-gems-updated', refreshProgress);
     }, [user?.userId]);
 
     const handleTabChange = (next: LearnTabId) => {

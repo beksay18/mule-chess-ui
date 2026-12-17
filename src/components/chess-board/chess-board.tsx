@@ -95,6 +95,26 @@ const pulseHintAnimation = keyframes`
     50% { transform: scale(1.01); opacity: 0.45; }
 `;
 
+export type BoardArrowColor = 'orange' | 'red' | 'green' | 'blue';
+
+export type BoardArrow = {
+    from: string;
+    to: string;
+    color?: BoardArrowColor;
+};
+
+export type SquareHighlight = {
+    square: string;
+    color?: BoardArrowColor;
+};
+
+const ARROW_COLOR_HEX: Record<BoardArrowColor, string> = {
+    orange: '#f97316',
+    red: '#ef4444',
+    green: '#22c55e',
+    blue: '#2563eb',
+};
+
 export type ChessBoardProps = {
     position: ChessPosition;
     orientation?: PieceColor;
@@ -102,6 +122,8 @@ export type ChessBoardProps = {
     lastMove?: { from: string; to: string } | null;
     hintSquares?: string[];
     hintArrow?: { from: string; to: string } | null;
+    arrows?: BoardArrow[];
+    squareHighlights?: SquareHighlight[];
     starSquares?: string[];
     starMode?: boolean;
     feedback?: 'idle' | 'correct' | 'wrong';
@@ -129,6 +151,8 @@ export function ChessBoard({
     lastMove = null,
     hintSquares = [],
     hintArrow = null,
+    arrows = [],
+    squareHighlights = [],
     starSquares = [],
     starMode = false,
     feedback = 'idle',
@@ -171,6 +195,15 @@ export function ChessBoard({
 
     const hintSet = useMemo(() => new Set(hintSquares), [hintSquares]);
 
+    const squareHighlightMap = useMemo(() => {
+        const map = new Map<string, string>();
+        squareHighlights.forEach((h) => {
+            const colorKey: BoardArrowColor = h.color ?? 'orange';
+            map.set(h.square, ARROW_COLOR_HEX[colorKey]);
+        });
+        return map;
+    }, [squareHighlights]);
+
     const ranksOrder = orientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
     const filesOrder = orientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
 
@@ -208,24 +241,67 @@ export function ChessBoard({
         }
     };
 
-    const arrowCoords = useMemo(() => {
-        if (!hintArrow) return null;
-        const fromPt = squareToSvgCenter(hintArrow.from, orientation);
-        const toPt = squareToSvgCenter(hintArrow.to, orientation);
-        if (!fromPt || !toPt) return null;
-        const dx = toPt.x - fromPt.x;
-        const dy = toPt.y - fromPt.y;
-        const len = Math.hypot(dx, dy);
-        if (len < 1) return null;
-        const ux = dx / len;
-        const uy = dy / len;
-        return {
-            x1: fromPt.x + ux * 24,
-            y1: fromPt.y + uy * 24,
-            x2: toPt.x - ux * 26,
-            y2: toPt.y - uy * 26,
+    const renderedArrows = useMemo(() => {
+        const list: Array<{
+            key: string;
+            x1: number;
+            y1: number;
+            x2: number;
+            y2: number;
+            stroke: string;
+            markerId: string;
+        }> = [];
+
+        const pushArrow = (
+            from: string,
+            to: string,
+            stroke: string,
+            markerId: string,
+            key: string
+        ) => {
+            const fromPt = squareToSvgCenter(from, orientation);
+            const toPt = squareToSvgCenter(to, orientation);
+            if (!fromPt || !toPt) return;
+            const dx = toPt.x - fromPt.x;
+            const dy = toPt.y - fromPt.y;
+            const len = Math.hypot(dx, dy);
+            if (len < 1) return;
+            const ux = dx / len;
+            const uy = dy / len;
+            list.push({
+                key,
+                x1: fromPt.x + ux * 16,
+                y1: fromPt.y + uy * 16,
+                x2: toPt.x - ux * 28,
+                y2: toPt.y - uy * 28,
+                stroke,
+                markerId,
+            });
         };
-    }, [hintArrow, orientation]);
+
+        arrows.forEach((arrow, idx) => {
+            const colorKey: BoardArrowColor = arrow.color ?? 'orange';
+            pushArrow(
+                arrow.from,
+                arrow.to,
+                ARROW_COLOR_HEX[colorKey],
+                `chess-arrowhead-${colorKey}`,
+                `arrow-${idx}-${arrow.from}-${arrow.to}-${colorKey}`
+            );
+        });
+
+        if (hintArrow) {
+            pushArrow(
+                hintArrow.from,
+                hintArrow.to,
+                palette.arrowColor,
+                'chess-hint-arrowhead',
+                `hint-${hintArrow.from}-${hintArrow.to}`
+            );
+        }
+
+        return list;
+    }, [arrows, hintArrow, orientation, palette.arrowColor]);
 
     const frameRing =
         feedback === 'correct'
@@ -275,6 +351,7 @@ export function ChessBoard({
                             const isLastMove = lastMove?.from === square || lastMove?.to === square;
                             const isLegalTarget = legalTargetSet.has(square);
                             const isHint = hintSet.has(square);
+                            const highlightOutlineColor = squareHighlightMap.get(square);
                             const isCheck = checkedKingSquare === square;
                             const isClickable =
                                 interactive && ((piece && piece.color === position.turn) || isLegalTarget);
@@ -369,6 +446,20 @@ export function ChessBoard({
                                         >
                                             {FILES[fileIdx]}
                                         </Box>
+                                    )}
+
+                                    {highlightOutlineColor && (
+                                        <Box
+                                            sx={{
+                                                position: 'absolute',
+                                                inset: '3%',
+                                                borderRadius: '14%',
+                                                border: `4px solid ${highlightOutlineColor}`,
+                                                boxShadow: `inset 0 0 0 1px ${alpha('#ffffff', 0.25)}`,
+                                                pointerEvents: 'none',
+                                                zIndex: 3,
+                                            }}
+                                        />
                                     )}
 
                                     {isHint && (
@@ -490,7 +581,7 @@ export function ChessBoard({
                     )}
                 </Box>
 
-                {arrowCoords && (
+                {renderedArrows.length > 0 && (
                     <Box
                         component="svg"
                         viewBox="0 0 800 800"
@@ -515,21 +606,41 @@ export function ChessBoard({
                                 <polygon
                                     points="0 0.35, 4.2 2.2, 0 4.05"
                                     fill={palette.arrowColor}
-                                    fillOpacity="0.88"
+                                    fillOpacity="0.9"
                                 />
                             </marker>
+                            {(Object.keys(ARROW_COLOR_HEX) as BoardArrowColor[]).map((colorKey) => (
+                                <marker
+                                    key={colorKey}
+                                    id={`chess-arrowhead-${colorKey}`}
+                                    markerWidth="4.4"
+                                    markerHeight="4.4"
+                                    refX="2.1"
+                                    refY="2.2"
+                                    orient="auto"
+                                >
+                                    <polygon
+                                        points="0 0.35, 4.2 2.2, 0 4.05"
+                                        fill={ARROW_COLOR_HEX[colorKey]}
+                                        fillOpacity="0.94"
+                                    />
+                                </marker>
+                            ))}
                         </defs>
-                        <line
-                            x1={arrowCoords.x1}
-                            y1={arrowCoords.y1}
-                            x2={arrowCoords.x2}
-                            y2={arrowCoords.y2}
-                            stroke={palette.arrowColor}
-                            strokeWidth="11"
-                            strokeLinecap="round"
-                            strokeOpacity="0.82"
-                            markerEnd="url(#chess-hint-arrowhead)"
-                        />
+                        {renderedArrows.map((arrow) => (
+                            <line
+                                key={arrow.key}
+                                x1={arrow.x1}
+                                y1={arrow.y1}
+                                x2={arrow.x2}
+                                y2={arrow.y2}
+                                stroke={arrow.stroke}
+                                strokeWidth="12"
+                                strokeLinecap="round"
+                                strokeOpacity="0.9"
+                                markerEnd={`url(#${arrow.markerId})`}
+                            />
+                        ))}
                     </Box>
                 )}
             </Box>

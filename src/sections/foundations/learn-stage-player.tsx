@@ -104,6 +104,12 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
 
     useEffect(() => () => clearTimer(), []);
 
+    useEffect(() => {
+        const refreshProgress = () => setProgress(loadLearnProgress(user?.userId));
+        window.addEventListener('mule-gems-updated', refreshProgress);
+        return () => window.removeEventListener('mule-gems-updated', refreshProgress);
+    }, [user?.userId]);
+
     const initStage = useCallback((st: LearnStage, idx: number) => {
         clearTimer();
         setStageIdx(idx);

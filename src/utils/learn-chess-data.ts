@@ -1,3 +1,4 @@
+import { saveLearnProgressRemote } from 'src/api/course-progress';
 import type { PieceColor } from './chess-engine';
 
 export type LearnTabId = 'basics' | 'practice';
@@ -1445,14 +1446,25 @@ export function saveLearnStageStars(
     } catch {
         // Ignore storage restrictions
     }
+    if (userId) {
+        void saveLearnProgressRemote(next, false)
+            .then(() => {
+                window.dispatchEvent(new Event('mule-streak-updated'));
+            })
+            .catch(() => null);
+    }
     return next;
 }
 
 export function clearLearnProgress(userId?: number): LearnProgressMap {
     try {
         window.localStorage.removeItem(progressKey(userId));
+        window.dispatchEvent(new Event('mule-gems-updated'));
     } catch {
         // Ignore storage restrictions
+    }
+    if (userId) {
+        void saveLearnProgressRemote({}, true).catch(() => null);
     }
     return {};
 }

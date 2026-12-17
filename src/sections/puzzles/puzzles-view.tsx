@@ -151,9 +151,14 @@ export function PuzzlesView() {
 
     useEffect(() => {
         const sync = () => setIsPro(isUserProSubscribed());
+        const syncProgress = () => setProfile(loadPuzzleState(user?.userId));
         window.addEventListener('current-user-updated', sync);
-        return () => window.removeEventListener('current-user-updated', sync);
-    }, []);
+        window.addEventListener('mule-gems-updated', syncProgress);
+        return () => {
+            window.removeEventListener('current-user-updated', sync);
+            window.removeEventListener('mule-gems-updated', syncProgress);
+        };
+    }, [user?.userId]);
 
     const loadPuzzle = useCallback((puzzle: ChessPuzzle) => {
         if (timerRef.current) {

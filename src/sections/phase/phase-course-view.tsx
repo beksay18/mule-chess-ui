@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -76,11 +77,28 @@ type PhaseCourseViewProps = {
 
 export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProps) {
     const router = useRouter();
+    const [searchParams] = useSearchParams();
     const user = getCurrentUser();
     const { analysis, loading, error } = useChessComData();
 
+    const phaseLabel = phase === 'middlegame' ? 'Middlegame' : 'Endgame';
+    const phaseBase = `/${phase}`;
+    const phaseTiers = getPhaseTiers(phase);
+
+    const tierParam = searchParams.get('tier');
     const [activeTab, setActiveTab] = useState<CourseTab>('course');
-    const [tierIdx, setTierIdx] = useState(0);
+    const [tierIdx, setTierIdx] = useState(() => {
+        if (!tierParam) return 0;
+        const idx = phaseTiers.findIndex((t) => t.id === tierParam);
+        return idx >= 0 ? idx : 0;
+    });
+
+    useEffect(() => {
+        if (!tierParam) return;
+        const idx = phaseTiers.findIndex((t) => t.id === tierParam);
+        if (idx >= 0) setTierIdx(idx);
+    }, [tierParam, phaseTiers]);
+
     const [isPro, setIsPro] = useState<boolean>(() => isUserProSubscribed());
     const [upgradeOpen, setUpgradeOpen] = useState(false);
     const [reviewGame, setReviewGame] = useState<AnalyzedGame | null>(null);
@@ -95,10 +113,6 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
     );
     const [gemTick, setGemTick] = useState(0);
 
-    const phaseLabel = phase === 'middlegame' ? 'Middlegame' : 'Endgame';
-    const phaseBase = `/${phase}`;
-    const phaseTiers = getPhaseTiers(phase);
-
     useEffect(() => {
         setCompletedIds(loadCompletedPhaseLessons(user?.userId, phase, color, topicName));
         setGemUnlockedTiers(loadGemUnlockedTiers(user?.userId, courseKey));
@@ -107,6 +121,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
     useEffect(() => {
         const syncPro = () => setIsPro(isUserProSubscribed());
         const syncGems = () => {
+            setCompletedIds(loadCompletedPhaseLessons(user?.userId, phase, color, topicName));
             setGemUnlockedTiers(loadGemUnlockedTiers(user?.userId, courseKey));
             setGemTick((t) => t + 1);
         };
@@ -116,19 +131,24 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
             window.removeEventListener('current-user-updated', syncPro);
             window.removeEventListener('mule-gems-updated', syncGems);
         };
-    }, [user?.userId, courseKey]);
+    }, [user?.userId, phase, color, topicName, courseKey]);
 
     useEffect(() => {
         let cancelled = false;
-        getFoundationsRoadmap()
-            .then((data) => {
-                if (!cancelled) setRoadmap(data);
-            })
-            .catch(() => {
-                // Optional streak card
-            });
+        const loadRoadmap = () => {
+            getFoundationsRoadmap()
+                .then((data) => {
+                    if (!cancelled) setRoadmap(data);
+                })
+                .catch(() => {
+                    // Optional streak card
+                });
+        };
+        loadRoadmap();
+        window.addEventListener('mule-streak-updated', loadRoadmap);
         return () => {
             cancelled = true;
+            window.removeEventListener('mule-streak-updated', loadRoadmap);
         };
     }, []);
 
@@ -153,13 +173,18 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
         [user?.userId, roadmap?.totalXp, gemTick, completedIds]
     );
 
-    const completedInTier = currentTierEntry.lessons.filter((l) => completedIds.has(l.id)).length;
-    const totalInTier = currentTierEntry.lessons.length;
-    const tierPct = totalInTier > 0 ? Math.round((completedInTier / totalInTier) * 100) : 0;
-
-    const discoveredPositions = Math.round(
-        (completedInTier / Math.max(totalInTier, 1)) * currentTierEntry.meta.goalPositions
+    const totalPositionsInTier = currentTierEntry.lessons.reduce(
+        (sum, l) => sum + l.steps.length,
+        0
     );
+    const discoveredPositions = currentTierEntry.lessons.reduce(
+        (sum, l) => (completedIds.has(l.id) ? sum + l.steps.length : sum),
+        0
+    );
+    const tierPct =
+        totalPositionsInTier > 0
+            ? Math.round((discoveredPositions / totalPositionsInTier) * 100)
+            : 0;
 
     const nextPlayableLesson =
         currentTierEntry.lessons.find((l) => !completedIds.has(l.id)) ??
@@ -198,7 +223,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
         }
         if (currentUnlock.needsGems) {
             toast.info(
-                `Collect ${currentUnlock.missingGems} more Mule Gems in ${currentUnlock.previousTierName || 'Starter'} (or unlock with Gems) to open ${currentUnlock.tierName}.`
+                `Unlock ${currentUnlock.tierName} using ${currentUnlock.missingGems} Mule Gems from your balance.`
             );
             return;
         }
@@ -568,7 +593,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                                 variant="h5"
                                                 sx={{ fontWeight: 800, color: '#ffffff', mt: 0.35 }}
                                             >
-                                                Learn the top {currentTierEntry.meta.goalPositions} positions
+                                                Learn the top {totalPositionsInTier} positions
                                             </Typography>
                                             <Typography
                                                 variant="body2"
@@ -596,10 +621,10 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                                 }
                                                 label={
                                                     currentUnlock.needsPro && currentUnlock.needsGems
-                                                        ? `PRO · ${currentUnlock.earnedCourseGems}/${currentUnlock.requiredGems} GEMS`
+                                                        ? `PRO · ${currentUnlock.requiredGems} GEMS`
                                                         : currentUnlock.needsPro
                                                           ? 'PRO REQUIRED'
-                                                          : `${currentUnlock.earnedCourseGems}/${currentUnlock.requiredGems} GEMS`
+                                                          : `${currentUnlock.requiredGems} GEMS`
                                                 }
                                                 sx={{
                                                     fontWeight: 800,
@@ -1237,7 +1262,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                 </Stack>
 
                                 <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 1 }}>
-                                    Goal: Discover {currentTierEntry.meta.goalPositions} positions
+                                    Goal: Discover {totalPositionsInTier} positions
                                 </Typography>
 
                                 <Stack
@@ -1253,7 +1278,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                         variant="caption"
                                         sx={{ fontWeight: 800, color: currentTierEntry.meta.accent }}
                                     >
-                                        {discoveredPositions}/{currentTierEntry.meta.goalPositions}
+                                        {discoveredPositions}/{totalPositionsInTier}
                                     </Typography>
                                 </Stack>
                                 <LinearProgress

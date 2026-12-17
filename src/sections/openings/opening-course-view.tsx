@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -75,11 +76,23 @@ type OpeningCourseViewProps = {
 
 export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps) {
     const router = useRouter();
+    const [searchParams] = useSearchParams();
     const user = getCurrentUser();
     const { analysis, loading, error } = useChessComData();
 
+    const tierParam = searchParams.get('tier');
     const [activeTab, setActiveTab] = useState<CourseTab>('course');
-    const [tierIdx, setTierIdx] = useState(0);
+    const [tierIdx, setTierIdx] = useState(() => {
+        if (!tierParam) return 0;
+        const idx = OPENING_TIERS.findIndex((t) => t.id === tierParam);
+        return idx >= 0 ? idx : 0;
+    });
+
+    useEffect(() => {
+        if (!tierParam) return;
+        const idx = OPENING_TIERS.findIndex((t) => t.id === tierParam);
+        if (idx >= 0) setTierIdx(idx);
+    }, [tierParam]);
     const [isPro, setIsPro] = useState<boolean>(() => isUserProSubscribed());
     const [upgradeOpen, setUpgradeOpen] = useState(false);
     const [reviewGame, setReviewGame] = useState<AnalyzedGame | null>(null);
@@ -102,6 +115,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
     useEffect(() => {
         const syncPro = () => setIsPro(isUserProSubscribed());
         const syncGems = () => {
+            setCompletedIds(loadCompletedOpeningLessons(user?.userId, color, openingName));
             setGemUnlockedTiers(loadGemUnlockedTiers(user?.userId, courseKey));
             setGemTick((t) => t + 1);
         };
@@ -111,19 +125,24 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
             window.removeEventListener('current-user-updated', syncPro);
             window.removeEventListener('mule-gems-updated', syncGems);
         };
-    }, [user?.userId, courseKey]);
+    }, [user?.userId, color, openingName, courseKey]);
 
     useEffect(() => {
         let cancelled = false;
-        getFoundationsRoadmap()
-            .then((data) => {
-                if (!cancelled) setRoadmap(data);
-            })
-            .catch(() => {
-                // Optional streak card
-            });
+        const loadRoadmap = () => {
+            getFoundationsRoadmap()
+                .then((data) => {
+                    if (!cancelled) setRoadmap(data);
+                })
+                .catch(() => {
+                    // Optional streak card
+                });
+        };
+        loadRoadmap();
+        window.addEventListener('mule-streak-updated', loadRoadmap);
         return () => {
             cancelled = true;
+            window.removeEventListener('mule-streak-updated', loadRoadmap);
         };
     }, []);
 
@@ -157,13 +176,18 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         [user?.userId, roadmap?.totalXp, gemTick, completedIds]
     );
 
-    const completedInTier = currentTierEntry.lessons.filter((l) => completedIds.has(l.id)).length;
-    const totalInTier = currentTierEntry.lessons.length;
-    const tierPct = totalInTier > 0 ? Math.round((completedInTier / totalInTier) * 100) : 0;
-
-    const discoveredPositions = Math.round(
-        (completedInTier / Math.max(totalInTier, 1)) * currentTierEntry.meta.goalPositions
+    const totalPositionsInTier = currentTierEntry.lessons.reduce(
+        (sum, l) => sum + l.steps.length,
+        0
     );
+    const discoveredPositions = currentTierEntry.lessons.reduce(
+        (sum, l) => (completedIds.has(l.id) ? sum + l.steps.length : sum),
+        0
+    );
+    const tierPct =
+        totalPositionsInTier > 0
+            ? Math.round((discoveredPositions / totalPositionsInTier) * 100)
+            : 0;
 
     const nextPlayableLesson =
         currentTierEntry.lessons.find((l) => !completedIds.has(l.id)) ??
@@ -202,7 +226,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         }
         if (currentUnlock.needsGems) {
             toast.info(
-                `Collect ${currentUnlock.missingGems} more Mule Gems in ${currentUnlock.previousTierName || 'Starter'} (or unlock with Gems) to open ${currentUnlock.tierName}.`
+                `Unlock ${currentUnlock.tierName} using ${currentUnlock.missingGems} Mule Gems from your balance.`
             );
             return;
         }
@@ -572,8 +596,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                     letterSpacing: '-0.02em',
                                                 }}
                                             >
-                                                Learn the top {currentTierEntry.meta.goalPositions}{' '}
-                                                positions
+                                                Learn the top {totalPositionsInTier} positions
                                             </Typography>
                                             <Typography
                                                 variant="body2"
@@ -600,10 +623,10 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                 }
                                                 label={
                                                     currentUnlock.needsPro && currentUnlock.needsGems
-                                                        ? `PRO · ${currentUnlock.earnedCourseGems}/${currentUnlock.requiredGems} GEMS`
+                                                        ? `PRO · ${currentUnlock.requiredGems} GEMS`
                                                         : currentUnlock.needsPro
                                                           ? 'PRO REQUIRED'
-                                                          : `${currentUnlock.earnedCourseGems}/${currentUnlock.requiredGems} GEMS`
+                                                          : `${currentUnlock.requiredGems} GEMS`
                                                 }
                                                 sx={{
                                                     fontWeight: 800,
@@ -1335,13 +1358,13 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                 variant="caption"
                                                 sx={{ fontWeight: 700, color: '#334155' }}
                                             >
-                                                Discover {currentTierEntry.meta.goalPositions} positions
+                                                Discover {totalPositionsInTier} positions
                                             </Typography>
                                             <Typography
                                                 variant="caption"
                                                 sx={{ fontWeight: 800, color: '#64748b' }}
                                             >
-                                                {discoveredPositions}/{currentTierEntry.meta.goalPositions}
+                                                {discoveredPositions}/{totalPositionsInTier}
                                             </Typography>
                                         </Stack>
                                         <LinearProgress

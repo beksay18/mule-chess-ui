@@ -1,10 +1,25 @@
 import {
+    upsertCourseProgress,
+    deleteCourseProgress,
+} from 'src/api/course-progress';
+import {
     INITIAL_FEN,
     positionToFen,
     replaySanMoves,
     type PieceColor,
 } from './chess-engine';
 import type { AnalyzedGame } from './chess-analysis';
+import {
+    type WalkthroughStep,
+    buildWalkthroughFromSanSequence,
+} from './opening-explanations';
+import {
+    getBookLinesForOpening,
+    getBookVariationsForTier,
+    type RepertoireVariation,
+} from './opening-repertoire-book';
+
+export type { WalkthroughStep };
 
 export type OpeningTierId =
     | 'starter'
@@ -155,6 +170,8 @@ export interface OpeningLessonStep {
     expectedSan: string;
     highlightSquares: string[];
     sourceLabel: string;
+    playedInGameSan?: string;
+    isUpgrade?: boolean;
 }
 
 export interface OpeningLessonItem {
@@ -167,6 +184,8 @@ export interface OpeningLessonItem {
     xpReward: number;
     isPersonalized: boolean;
     sourceGameId?: string;
+    sourceLabel?: string;
+    walkthrough?: WalkthroughStep[];
     steps: OpeningLessonStep[];
 }
 
@@ -198,63 +217,8 @@ export interface OpeningCoursePlan {
     variations: OpeningVariationGroup[];
 }
 
-// Curated fallback lines so even low-sample openings have rich, legal playable exercises
-const FALLBACK_OPENING_LINES: Array<{ match: RegExp; moves: string[] }> = [
-    {
-        match: /sicilian/i,
-        moves: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6', 'Be3', 'e5', 'Nb3', 'Be6', 'f3', 'Be7', 'Qd2', 'O-O', 'O-O-O', 'Nbd7'],
-    },
-    {
-        match: /french/i,
-        moves: ['e4', 'e6', 'd4', 'd5', 'Nc3', 'Nf6', 'e5', 'Nfd7', 'f4', 'c5', 'Nf3', 'Nc6', 'Be3', 'Qb6', 'Na4', 'Qa5+', 'c3', 'cxd4', 'b4', 'Qc7'],
-    },
-    {
-        match: /caro/i,
-        moves: ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4', 'Nxe4', 'Bf5', 'Ng3', 'Bg6', 'h4', 'h6', 'Nf3', 'Nd7', 'h5', 'Bh7', 'Bd3', 'Bxd3', 'Qxd3', 'e6'],
-    },
-    {
-        match: /scandinavian/i,
-        moves: ['e4', 'd5', 'exd5', 'Qxd5', 'Nc3', 'Qa5', 'd4', 'Nf6', 'Nf3', 'Bf5', 'Bc4', 'e6', 'Bd2', 'c6', 'Qe2', 'Bb4', 'O-O-O', 'Nbd7'],
-    },
-    {
-        match: /italian|bishop/i,
-        moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6', 'd3', 'd6', 'O-O', 'O-O', 'Re1', 'a6', 'Bb3', 'Ba7', 'h3', 'h6', 'Nbd2', 'Re8'],
-    },
-    {
-        match: /ruy lopez|spanish/i,
-        moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6', 'O-O', 'Be7', 'Re1', 'b5', 'Bb3', 'd6', 'c3', 'O-O', 'h3', 'Na5', 'Bc2', 'c5'],
-    },
-    {
-        match: /vienna/i,
-        moves: ['e4', 'e5', 'Nc3', 'Nf6', 'f4', 'd5', 'fxe5', 'Nxe4', 'Nf3', 'Be7', 'd4', 'O-O', 'Bd3', 'f5', 'exf6', 'Nxf6', 'O-O', 'Nc6'],
-    },
-    {
-        match: /london/i,
-        moves: ['d4', 'd5', 'Bf4', 'Nf6', 'e3', 'e6', 'Nf3', 'c5', 'c3', 'Nc6', 'Nbd2', 'Bd6', 'Bg3', 'O-O', 'Bd3', 'b6', 'Ne5', 'Bb7'],
-    },
-    {
-        match: /queen'?s gambit|slav/i,
-        moves: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Be7', 'e3', 'O-O', 'Nf3', 'h6', 'Bh4', 'b6', 'Rc1', 'Bb7', 'cxd5', 'exd5'],
-    },
-    {
-        match: /indian|modern|pirc|benoni/i,
-        moves: ['d4', 'Nf6', 'c4', 'g6', 'Nc3', 'Bg7', 'e4', 'd6', 'Nf3', 'O-O', 'Be2', 'e5', 'O-O', 'Nc6', 'd5', 'Ne7', 'Ne1', 'Nd7'],
-    },
-    {
-        match: /scotch|four knights|petrov|philidor/i,
-        moves: ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'exd4', 'Nxd4', 'Nf6', 'Nxc6', 'bxc6', 'e5', 'Qe7', 'Qe2', 'Nd5', 'c4', 'Ba6', 'b3', 'g6'],
-    },
-];
-
-const DEFAULT_FALLBACK_MOVES = [
-    'e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'd3', 'Bc5', 'c3', 'd6', 'O-O', 'O-O', 'Re1', 'a6', 'Bb3', 'Ba7',
-];
-
 function getFallbackMoves(openingName: string): string[] {
-    for (const entry of FALLBACK_OPENING_LINES) {
-        if (entry.match.test(openingName)) return entry.moves;
-    }
-    return DEFAULT_FALLBACK_MOVES;
+    return getBookLinesForOpening(openingName)[0].moves;
 }
 
 function buildStepFromSequence(params: {
@@ -297,95 +261,141 @@ function buildStepFromSequence(params: {
     };
 }
 
-function extractStepsForRange(
-    gamesPool: AnalyzedGame[],
-    fallbackMoves: string[],
-    playerColor: PieceColor,
-    openingName: string,
-    tier: OpeningTierMeta,
-    lessonTitle: string,
-    lessonIdPrefix: string,
-    desiredSteps: number,
-    seedOffset: number
-): { steps: OpeningLessonStep[]; isPersonalized: boolean; sourceGameId?: string } {
-    const steps: OpeningLessonStep[] = [];
-    const seenFens = new Set<string>();
-    let isPersonalized = false;
-    let sourceGameId: string | undefined;
+function buildBookOpeningLesson(params: {
+    variation: RepertoireVariation;
+    gamesInOpening: AnalyzedGame[];
+    playerColor: PieceColor;
+    openingName: string;
+    tier: OpeningTierMeta;
+    tierIdx: number;
+    desiredPlayerMoves: number;
+    lessonIdPrefix: string;
+}): {
+    steps: OpeningLessonStep[];
+    walkthrough: WalkthroughStep[];
+    isPersonalized: boolean;
+    sourceLabel: string;
+    lessonTitle: string;
+    lessonSubtitle: string;
+} {
+    const {
+        variation,
+        gamesInOpening,
+        playerColor,
+        openingName,
+        tier,
+        tierIdx,
+        desiredPlayerMoves,
+        lessonIdPrefix,
+    } = params;
 
     const targetParity = playerColor === 'w' ? 0 : 1;
+    const minMovesNeeded = Math.max(5, desiredPlayerMoves);
+    const sanMoves = variation.moves;
+    const colorWord = playerColor === 'w' ? 'White' : 'Black';
 
-    // 1. Prioritize real user games in this opening
-    for (let gIdx = 0; gIdx < gamesPool.length && steps.length < desiredSteps; gIdx++) {
-        const game = gamesPool[(gIdx + seedOffset) % gamesPool.length];
-        if (!game || game.sanMoves.length < 4) continue;
+    // Count how many of the user's Chess.com games share this book variation's early signature
+    const sigLen = Math.min(4, sanMoves.length);
+    const matchedGameCount = gamesInOpening.filter(
+        (g) =>
+            g.sanMoves.length >= sigLen &&
+            sanMoves.slice(0, sigLen).every((m, idx) => g.sanMoves[idx] === m)
+    ).length;
 
-        const maxAvailable = Math.min(tier.maxPly, game.sanMoves.length - 1);
-        const minStart = Math.min(tier.minPly, Math.max(0, maxAvailable - 4));
+    // Choose startPly and endPly from this tier's dedicated Opening Book chapter,
+    // always guaranteeing >= 5 player moves and shifting deeper on repeat bank cycles.
+    const desiredPlies = minMovesNeeded * 2;
+    const maxStart = Math.max(0, sanMoves.length - desiredPlies);
+    const totalChaptersInBank = Math.max(1, Math.floor(getBookLinesForOpening(openingName).length / 4));
+    const bankCycle = Math.floor(tierIdx / totalChaptersInBank);
+    const baseStart = (variation.startPly ?? 0) + bankCycle * 2;
 
-        for (let offset = 0; offset <= maxAvailable - minStart; offset += 2) {
-            let ply = minStart + offset;
-            if (ply % 2 !== targetParity) ply += 1;
-            if (ply > maxAvailable || ply >= game.sanMoves.length) continue;
+    let startPly = Math.min(baseStart, maxStart);
+    if (startPly % 2 === 1) startPly -= 1;
 
-            const step = buildStepFromSequence({
-                id: `${lessonIdPrefix}-g-${gIdx}-${ply}`,
-                sanMoves: game.sanMoves,
-                plyIndex: ply,
-                playerColor,
-                openingName,
-                tier,
-                sourceLabel: `vs ${game.opponentName} (${game.opponentRating})`,
-                lessonTitle,
-            });
+    let endPly = Math.min(
+        sanMoves.length - 1,
+        Math.max(
+            variation.endPly !== undefined ? variation.endPly + bankCycle * 2 : startPly + desiredPlies - 1,
+            startPly + desiredPlies - 1
+        )
+    );
 
-            if (step && !seenFens.has(step.fen)) {
-                seenFens.add(step.fen);
-                steps.push(step);
-                isPersonalized = true;
-                if (!sourceGameId) sourceGameId = game.id;
-                break;
-            }
+    // Ensure at least `minMovesNeeded` player moves inside [startPly, endPly]
+    const countPlayerMoves = (s: number, e: number) => {
+        let count = 0;
+        for (let p = s; p <= e; p += 1) {
+            if (p % 2 === targetParity) count += 1;
         }
+        return count;
+    };
+
+    while (countPlayerMoves(startPly, endPly) < minMovesNeeded && endPly + 1 < sanMoves.length) {
+        endPly += 1;
+    }
+    while (countPlayerMoves(startPly, endPly) < minMovesNeeded && startPly > 0) {
+        startPly -= 1;
+    }
+    if (startPly % 2 === 1 && startPly > 0) {
+        startPly -= 1;
     }
 
-    // 2. Fill remaining exercises from classical reference line if needed
-    if (steps.length < desiredSteps) {
-        for (let ply = targetParity; ply < fallbackMoves.length && steps.length < desiredSteps; ply += 2) {
-            if (ply < Math.min(tier.minPly, fallbackMoves.length - 2)) continue;
-            const step = buildStepFromSequence({
-                id: `${lessonIdPrefix}-ref-${ply}`,
-                sanMoves: fallbackMoves,
-                plyIndex: ply,
-                playerColor,
-                openingName,
-                tier,
-                sourceLabel: `${openingName} Main Line`,
-                lessonTitle,
-            });
-            if (step && !seenFens.has(step.fen)) {
-                seenFens.add(step.fen);
-                steps.push(step);
-            }
-        }
-    }
+    const walkthrough = buildWalkthroughFromSanSequence({
+        sanMoves,
+        startPly,
+        endPly,
+        playerColor,
+        openingName,
+        idPrefix: lessonIdPrefix,
+    });
 
-    // 3. Final safety fallback from move 1 of reference line
+    const sourceLabel = `${variation.name} · Opening Book`;
+    const moveSteps = walkthrough.filter((w) => !w.isPlanStep);
+    const steps: OpeningLessonStep[] = moveSteps
+        .filter((w) => w.isPlayerMove)
+        .map((w) => ({
+            id: w.id,
+            title: `${variation.name} · Move ${w.moveNumber}`,
+            instruction: `Play ${colorWord}'s book move on move ${w.moveNumber} in the ${openingName} (${variation.name}).`,
+            hint: w.hint,
+            explanation: w.explanation,
+            fen: w.beforeFen,
+            playerColor,
+            solutionUci: w.uci,
+            expectedSan: w.san,
+            highlightSquares: [w.from, w.to],
+            sourceLabel,
+        }));
+
     if (steps.length === 0) {
-        const step = buildStepFromSequence({
+        const fallbackStep = buildStepFromSequence({
             id: `${lessonIdPrefix}-base`,
-            sanMoves: fallbackMoves,
+            sanMoves,
             plyIndex: targetParity,
             playerColor,
             openingName,
             tier,
-            sourceLabel: `${openingName} Core Line`,
-            lessonTitle,
+            sourceLabel,
+            lessonTitle: variation.name,
         });
-        if (step) steps.push(step);
+        if (fallbackStep) steps.push(fallbackStep);
     }
 
-    return { steps, isPersonalized, sourceGameId };
+    const firstMoveNum = moveSteps[0]?.moveNumber ?? 1;
+    const lastMoveNum = moveSteps[moveSteps.length - 1]?.moveNumber ?? firstMoveNum;
+    const matchTag =
+        matchedGameCount > 0
+            ? `Appeared in ${matchedGameCount} of your Chess.com ${matchedGameCount === 1 ? 'game' : 'games'}`
+            : 'Opening Book Repertoire';
+
+    return {
+        steps,
+        walkthrough,
+        isPersonalized: matchedGameCount > 0,
+        sourceLabel,
+        lessonTitle: bankCycle === 0 ? variation.name : `${variation.name} · ${tier.name}`,
+        lessonSubtitle: `${variation.subtitle} · Moves ${firstMoveNum}–${lastMoveNum} · ${matchTag}`,
+    };
 }
 
 export function buildOpeningCoursePlan(
@@ -398,8 +408,6 @@ export function buildOpeningCoursePlan(
     const draws = gamesInOpening.filter((g) => g.outcome === 'draw').length;
     const losses = gamesInOpening.filter((g) => g.outcome === 'loss').length;
     const winRate = totalGames > 0 ? Math.round((wins / totalGames) * 100) : 0;
-
-    const fallbackMoves = getFallbackMoves(openingName);
 
     // Group sub-variations
     const varMap = new Map<string, AnalyzedGame[]>();
@@ -433,102 +441,46 @@ export function buildOpeningCoursePlan(
         .filter((v) => v.winRate < 50 || v.losses > v.wins)
         .sort((a, b) => a.winRate - b.winRate || b.games - a.games);
 
-    // Specialized game pools tailored to each tier's coaching goal
-    const winGames = gamesInOpening.filter((g) => g.outcome === 'win');
-    const lossGames = gamesInOpening.filter((g) => g.outcome === 'loss');
-    const topRatedGames = [...gamesInOpening].sort((a, b) => b.opponentRating - a.opponentRating);
-    const deepGames = [...gamesInOpening].sort((a, b) => b.moveCount - a.moveCount);
-
-    const getPoolForTier = (tierId: OpeningTierId): AnalyzedGame[] => {
-        switch (tierId) {
-            case 'starter':
-                return winGames.length > 0 ? [...winGames, ...gamesInOpening] : gamesInOpening;
-            case 'beginner':
-                return lossGames.length > 0 ? [...lossGames, ...gamesInOpening] : gamesInOpening;
-            case 'novice':
-                return gamesInOpening;
-            case 'apprentice':
-                return lossGames.length > 0 ? [...lossGames, ...winGames] : gamesInOpening;
-            case 'adept':
-                return [...gamesInOpening].reverse();
-            case 'graduate':
-                return deepGames;
-            case 'expert':
-                return topRatedGames;
-            case 'master':
-                return winGames.length > 0 ? [...winGames, ...topRatedGames] : topRatedGames;
-            case 'grandmaster':
-                return deepGames;
-            case 'legend':
-                return topRatedGames.length > 0 ? topRatedGames : gamesInOpening;
-            default:
-                return gamesInOpening;
-        }
-    };
-
-    const lessonTemplatesForTier = (
-        tier: OpeningTierMeta
-    ): Array<{ title: string; subtitle: string; kind: 'lesson' | 'drill' | 'boss'; xp: number }> => [
-        {
-            title: `${tier.name} Foundations`,
-            subtitle: `Key ${openingName} positions from your games`,
-            kind: 'lesson',
-            xp: 15,
-        },
-        {
-            title: `${tier.tagline} Drill`,
-            subtitle: tier.focusDescription,
-            kind: 'drill',
-            xp: 20,
-        },
-        {
-            title: `Critical Responses`,
-            subtitle:
-                lossGames.length > 0
-                    ? `Built from ${lossGames.length} tough games in your history`
-                    : `Sharpen accuracy against common replies`,
-            kind: 'lesson',
-            xp: 20,
-        },
-        {
-            title: `${tier.name} Mastery Check`,
-            subtitle: `Complete this boss check to advance past ${tier.name}`,
-            kind: 'boss',
-            xp: 30,
-        },
+    const lessonMetaSlots: Array<{
+        kind: 'lesson' | 'drill' | 'boss';
+        desiredPlayerMoves: number;
+        xp: number;
+    }> = [
+        { kind: 'lesson', desiredPlayerMoves: 5, xp: 15 },
+        { kind: 'drill', desiredPlayerMoves: 5, xp: 20 },
+        { kind: 'lesson', desiredPlayerMoves: 5, xp: 20 },
+        { kind: 'boss', desiredPlayerMoves: 6, xp: 30 },
     ];
 
     const tiers = OPENING_TIERS.map((tier, tierIdx) => {
-        const pool = getPoolForTier(tier.id);
-        const templates = lessonTemplatesForTier(tier);
-
-        const lessons: OpeningLessonItem[] = templates.map((tpl, lIdx) => {
+        const tierVariations = getBookVariationsForTier(openingName, tierIdx);
+        const lessons: OpeningLessonItem[] = lessonMetaSlots.map((slot, lIdx) => {
             const lessonId = `${color}-${openingName.toLowerCase().replace(/\s+/g, '-')}-${tier.id}-${lIdx + 1}`;
-            const { steps, isPersonalized, sourceGameId } = extractStepsForRange(
-                pool,
-                fallbackMoves,
-                color,
+            const variation = tierVariations[lIdx % tierVariations.length];
+
+            const built = buildBookOpeningLesson({
+                variation,
+                gamesInOpening,
+                playerColor: color,
                 openingName,
                 tier,
-                tpl.title,
-                lessonId,
-                tpl.kind === 'boss' ? 3 : 2,
-                tierIdx * 2 + lIdx
-            );
+                tierIdx,
+                desiredPlayerMoves: slot.desiredPlayerMoves,
+                lessonIdPrefix: lessonId,
+            });
 
             return {
                 id: lessonId,
                 tierId: tier.id,
                 order: lIdx + 1,
-                title: tpl.title,
-                subtitle: isPersonalized
-                    ? `${tpl.subtitle} · Personalized from your Chess.com games`
-                    : tpl.subtitle,
-                kind: tpl.kind,
-                xpReward: tpl.xp,
-                isPersonalized,
-                sourceGameId,
-                steps,
+                title: built.lessonTitle,
+                subtitle: built.lessonSubtitle,
+                kind: slot.kind,
+                xpReward: slot.xp,
+                isPersonalized: built.isPersonalized,
+                sourceLabel: built.sourceLabel,
+                walkthrough: built.walkthrough,
+                steps: built.steps,
             };
         });
 
@@ -621,11 +573,12 @@ export function markOpeningStarted(
     openingName: string,
     tierId: OpeningTierId = 'starter'
 ) {
+    const now = Date.now();
     try {
         const payload: StoredOpeningStartedMeta = {
             openingName,
             tierId,
-            updatedAt: Date.now(),
+            updatedAt: now,
         };
         window.localStorage.setItem(
             startedStorageKey(userId, color, openingName),
@@ -634,6 +587,15 @@ export function markOpeningStarted(
         window.dispatchEvent(new Event('mule-gems-updated'));
     } catch {
         // Ignore storage restrictions
+    }
+    if (userId) {
+        void upsertCourseProgress({
+            courseType: 'opening',
+            color,
+            topicName: openingName,
+            startedTierId: tierId,
+            updatedAt: now,
+        }).catch(() => null);
     }
 }
 
@@ -658,6 +620,8 @@ export function saveCompletedOpeningLessons(
     openingName: string,
     completed: Set<string>
 ) {
+    const now = Date.now();
+    const existingMeta = readStartedMeta(userId, color, openingName);
     try {
         window.localStorage.setItem(
             progressStorageKey(userId, color, openingName),
@@ -666,11 +630,10 @@ export function saveCompletedOpeningLessons(
         if (completed.size === 0) {
             window.localStorage.removeItem(startedStorageKey(userId, color, openingName));
         } else {
-            const existingMeta = readStartedMeta(userId, color, openingName);
             const payload: StoredOpeningStartedMeta = {
                 openingName: existingMeta?.openingName ?? openingName,
                 tierId: existingMeta?.tierId ?? 'starter',
-                updatedAt: Date.now(),
+                updatedAt: now,
             };
             window.localStorage.setItem(
                 startedStorageKey(userId, color, openingName),
@@ -680,6 +643,24 @@ export function saveCompletedOpeningLessons(
         window.dispatchEvent(new Event('mule-gems-updated'));
     } catch {
         // Ignore storage restrictions
+    }
+    if (userId) {
+        if (completed.size === 0) {
+            void deleteCourseProgress('opening', color, openingName).catch(() => null);
+        } else {
+            void upsertCourseProgress({
+                courseType: 'opening',
+                color,
+                topicName: existingMeta?.openingName ?? openingName,
+                startedTierId: existingMeta?.tierId ?? 'starter',
+                completedLessons: Array.from(completed),
+                updatedAt: now,
+            })
+                .then(() => {
+                    window.dispatchEvent(new Event('mule-streak-updated'));
+                })
+                .catch(() => null);
+        }
     }
 }
 

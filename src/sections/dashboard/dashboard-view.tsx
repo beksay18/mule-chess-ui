@@ -76,15 +76,20 @@ export function DashboardView() {
 
     useEffect(() => {
         let cancelled = false;
-        getFoundationsRoadmap()
-            .then((data) => {
-                if (!cancelled) setRoadmap(data);
-            })
-            .catch(() => {
-                // Streak card gracefully falls back
-            });
+        const loadRoadmap = () => {
+            getFoundationsRoadmap()
+                .then((data) => {
+                    if (!cancelled) setRoadmap(data);
+                })
+                .catch(() => {
+                    // Streak card gracefully falls back
+                });
+        };
+        loadRoadmap();
+        window.addEventListener('mule-streak-updated', loadRoadmap);
         return () => {
             cancelled = true;
+            window.removeEventListener('mule-streak-updated', loadRoadmap);
         };
     }, []);
 

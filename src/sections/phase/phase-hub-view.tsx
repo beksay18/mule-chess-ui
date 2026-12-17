@@ -100,15 +100,20 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
 
     useEffect(() => {
         let cancelled = false;
-        getFoundationsRoadmap()
-            .then((data) => {
-                if (!cancelled) setRoadmap(data);
-            })
-            .catch(() => {
-                // Optional streak widget
-            });
+        const loadRoadmap = () => {
+            getFoundationsRoadmap()
+                .then((data) => {
+                    if (!cancelled) setRoadmap(data);
+                })
+                .catch(() => {
+                    // Optional streak widget
+                });
+        };
+        loadRoadmap();
+        window.addEventListener('mule-streak-updated', loadRoadmap);
         return () => {
             cancelled = true;
+            window.removeEventListener('mule-streak-updated', loadRoadmap);
         };
     }, []);
 

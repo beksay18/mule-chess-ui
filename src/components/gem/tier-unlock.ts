@@ -1,3 +1,4 @@
+import { type CourseType, upsertCourseProgress } from 'src/api/course-progress';
 import { addSpentGems } from './gem-totals';
 
 export type TierLike = {
@@ -52,6 +53,26 @@ export function loadGemUnlockedTiers(
     }
 }
 
+function parseCourseKey(
+    courseKey: string
+): { courseType: CourseType; color: 'w' | 'b'; topicName: string } | null {
+    const firstSep = courseKey.indexOf(':');
+    if (firstSep < 0) return null;
+    const secondSep = courseKey.indexOf(':', firstSep + 1);
+    if (secondSep < 0) return null;
+    const rawType = courseKey.slice(0, firstSep).trim().toLowerCase();
+    const rawColor = courseKey.slice(firstSep + 1, secondSep).trim().toLowerCase();
+    const topicName = courseKey.slice(secondSep + 1).trim();
+    if (
+        (rawType !== 'opening' && rawType !== 'middlegame' && rawType !== 'endgame') ||
+        (rawColor !== 'w' && rawColor !== 'b') ||
+        !topicName
+    ) {
+        return null;
+    }
+    return { courseType: rawType, color: rawColor, topicName };
+}
+
 export function unlockTierWithGems(
     userId: number | undefined,
     courseKey: string,
@@ -73,6 +94,17 @@ export function unlockTierWithGems(
             addSpentGems(userId, gemCost);
         } else {
             window.dispatchEvent(new Event('mule-gems-updated'));
+        }
+        if (userId) {
+            const parsed = parseCourseKey(courseKey);
+            if (parsed) {
+                void upsertCourseProgress({
+                    courseType: parsed.courseType,
+                    color: parsed.color,
+                    topicName: parsed.topicName,
+                    gemUnlockedTiers: Array.from(current),
+                }).catch(() => null);
+            }
         }
     }
     return new Set(current);
@@ -128,8 +160,8 @@ export function getTierUnlockState(
     }
 
     const unlockedBySpend = tier ? gemUnlockedTiers.has(tier.meta.id) : false;
-    const missingGems = unlockedBySpend ? 0 : Math.max(0, requiredGems - earnedCourseGems);
-    const needsGems = tierIdx > 0 && !unlockedBySpend && missingGems > 0;
+    const missingGems = tierIdx > 0 && !unlockedBySpend ? requiredGems : 0;
+    const needsGems = tierIdx > 0 && !unlockedBySpend;
 
     return {
         tierIdx,

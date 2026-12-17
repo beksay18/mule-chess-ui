@@ -1,3 +1,4 @@
+import { saveGemWalletRemote } from 'src/api/course-progress';
 import {
     LEARN_MODULES,
     getStageMaxGems,
@@ -56,6 +57,9 @@ export function addSpentGems(userId: number | undefined, amount: number): number
         // Ignore storage restrictions
     }
     window.dispatchEvent(new Event('mule-gems-updated'));
+    if (userId) {
+        void saveGemWalletRemote({ spentGems: next }).catch(() => null);
+    }
     return next;
 }
 
@@ -67,6 +71,9 @@ export function addPurchasedGems(userId: number | undefined, amount: number): nu
         // Ignore storage restrictions
     }
     window.dispatchEvent(new Event('mule-gems-updated'));
+    if (userId) {
+        void saveGemWalletRemote({ purchasedGems: next }).catch(() => null);
+    }
     return next;
 }
 

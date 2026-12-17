@@ -1,3 +1,4 @@
+import { savePuzzleStateRemote } from 'src/api/course-progress';
 import type { PieceColor } from './chess-engine';
 
 export type PuzzleTheme =
@@ -542,6 +543,13 @@ export function savePuzzleState(
         window.localStorage.setItem(storageKey(userId), JSON.stringify(state));
     } catch {
         // Ignore storage quota errors
+    }
+    if (userId) {
+        void savePuzzleStateRemote(state)
+            .then(() => {
+                window.dispatchEvent(new Event('mule-streak-updated'));
+            })
+            .catch(() => null);
     }
 }
 
