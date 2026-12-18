@@ -15,7 +15,7 @@ import FirstPageRoundedIcon from '@mui/icons-material/FirstPageRounded';
 import LastPageRoundedIcon from '@mui/icons-material/LastPageRounded';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 
-import { ChessBoard } from 'src/components/chess-board';
+import { ChessBoard, ChessSoundToggle } from 'src/components/chess-board';
 import {
     type AnalyzedGame,
     formatRelativeTime,
@@ -89,7 +89,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
         <Dialog
             open={Boolean(game)}
             onClose={onClose}
-            maxWidth="md"
+            maxWidth="lg"
             fullWidth
             PaperProps={{
                 sx: {
@@ -134,16 +134,19 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                     </Box>
                 </Stack>
 
-                <IconButton onClick={onClose} size="small" aria-label="Close review">
-                    <CloseRoundedIcon />
-                </IconButton>
+                <Stack direction="row" spacing={1} alignItems="center">
+                    <ChessSoundToggle />
+                    <IconButton onClick={onClose} size="small" aria-label="Close review">
+                        <CloseRoundedIcon />
+                    </IconButton>
+                </Stack>
             </Box>
 
             <DialogContent sx={{ p: { xs: 2.5, sm: 3 } }}>
                 <Box
                     sx={{
                         display: 'grid',
-                        gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 420px) minmax(0, 1fr)' },
+                        gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 540px) minmax(0, 1fr)' },
                         gap: 3,
                         alignItems: 'stretch',
                     }}
@@ -155,6 +158,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                             orientation={game.playerColor}
                             interactive={false}
                             boardTheme="walnut"
+                            maxWidth={540}
                             lastMove={
                                 currentMove
                                     ? { from: currentMove.from, to: currentMove.to }

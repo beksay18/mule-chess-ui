@@ -28,6 +28,7 @@ import {
 import {
     ChessBoard,
     BOARD_THEMES,
+    ChessSoundToggle,
     type BoardThemeKey,
 } from 'src/components/chess-board';
 import { MuleGemIcon } from 'src/components/gem';
@@ -378,8 +379,8 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
     }, [stepSolved, currentStep, feedback, waitingReply, showHint, selectedSquare, playerMovesTotal, playerMoveNumber]);
 
     return (
-        <DashboardContent maxWidth="lg" sx={{ pt: { xs: 1.5, lg: 3 }, pb: 6 }}>
-            <Box sx={{ maxWidth: 940, mx: 'auto', width: '100%' }}>
+        <DashboardContent maxWidth="xl" sx={{ pt: { xs: 1.5, lg: 2.5 }, pb: 6 }}>
+            <Box sx={{ maxWidth: 1220, mx: 'auto', width: '100%' }}>
                 {/* Unified Lesson Top Bar */}
                 <Paper
                     elevation={0}
@@ -780,20 +781,20 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                     </Paper>
                 )}
 
-                {/* Main Two-Column Lesson Stage */}
+                {/* Main Two-Column Lesson Stage (Chess.com board proportions) */}
                 {!loading && !error && !finished && lesson && currentStep && position && (
                     <Box
                         sx={{
                             display: 'grid',
                             gridTemplateColumns: {
                                 xs: '1fr',
-                                md: 'minmax(0, 516px) minmax(0, 1fr)',
+                                md: 'minmax(0, 1.38fr) minmax(350px, 430px)',
                             },
                             gap: { xs: 3, md: 3.5 },
                             alignItems: 'stretch',
                         }}
                     >
-                        {/* LEFT COLUMN: Hero Chessboard + Subtle Footer Strip */}
+                        {/* LEFT COLUMN: Large Chess.com-style Board + Subtle Footer Strip */}
                         <Box
                             sx={{
                                 display: 'flex',
@@ -801,18 +802,21 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                 alignItems: 'center',
                             }}
                         >
-                            <ChessBoard
-                                position={position}
-                                orientation={currentStep.playerColor}
-                                interactive={!stepSolved && !waitingReply}
-                                lastMove={lastMove}
-                                hintSquares={showHint && !stepSolved ? currentStep.highlightSquares : []}
-                                hintArrow={hintArrow}
-                                feedback={feedback}
-                                boardTheme={boardTheme}
-                                onMove={handlePlayerMove}
-                                onSelectionChange={setSelectedSquare}
-                            />
+                            <Box sx={{ width: '100%', maxWidth: 'min(660px, calc(100vh - 175px))' }}>
+                                <ChessBoard
+                                    position={position}
+                                    orientation={currentStep.playerColor}
+                                    interactive={!stepSolved && !waitingReply}
+                                    lastMove={lastMove}
+                                    hintSquares={showHint && !stepSolved ? currentStep.highlightSquares : []}
+                                    hintArrow={hintArrow}
+                                    feedback={feedback}
+                                    boardTheme={boardTheme}
+                                    maxWidth="100%"
+                                    onMove={handlePlayerMove}
+                                    onSelectionChange={setSelectedSquare}
+                                />
+                            </Box>
 
                             {/* Board Meta Strip */}
                             <Stack
@@ -821,12 +825,13 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                 justifyContent="space-between"
                                 sx={{
                                     width: '100%',
-                                    maxWidth: 516,
+                                    maxWidth: 'min(660px, calc(100vh - 175px))',
                                     mt: 1.5,
                                     px: 0.75,
                                 }}
                             >
                                 <Stack direction="row" alignItems="center" spacing={0.75}>
+                                    <ChessSoundToggle />
                                     <Box
                                         sx={{
                                             width: 10,

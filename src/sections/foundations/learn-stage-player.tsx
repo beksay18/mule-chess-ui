@@ -20,6 +20,7 @@ import { getCurrentUser } from 'src/api';
 import {
     ChessBoard,
     BOARD_THEMES,
+    ChessSoundToggle,
     type BoardThemeKey,
 } from 'src/components/chess-board';
 import { MuleGemIcon } from 'src/components/gem';
@@ -413,8 +414,8 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
     const accentColor = module.tab === 'practice' ? '#7c3aed' : BRAND_BLUE;
 
     return (
-        <DashboardContent maxWidth="lg" sx={{ pt: { xs: 1.5, lg: 3 }, pb: 6 }}>
-            <Box sx={{ maxWidth: 980, mx: 'auto', width: '100%' }}>
+        <DashboardContent maxWidth="xl" sx={{ pt: { xs: 1.5, lg: 2.5 }, pb: 6 }}>
+            <Box sx={{ maxWidth: 1220, mx: 'auto', width: '100%' }}>
                 {/* Top Strip: Back + Breadcrumb + Board Theme Swatches */}
                 <Paper
                     elevation={0}
@@ -478,18 +479,20 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                             </Box>
                         </Stack>
 
-                        <Stack
-                            direction="row"
-                            alignItems="center"
-                            spacing={0.5}
-                            sx={{
-                                px: 0.75,
-                                py: 0.5,
-                                borderRadius: 999,
-                                bgcolor: '#f8fafc',
-                                border: '1px solid #e2e8f0',
-                            }}
-                        >
+                        <Stack direction="row" alignItems="center" spacing={1}>
+                            <ChessSoundToggle />
+                            <Stack
+                                direction="row"
+                                alignItems="center"
+                                spacing={0.5}
+                                sx={{
+                                    px: 0.75,
+                                    py: 0.5,
+                                    borderRadius: 999,
+                                    bgcolor: '#f8fafc',
+                                    border: '1px solid #e2e8f0',
+                                }}
+                            >
                             {BOARD_THEME_KEYS.map((key) => {
                                 const themeItem = BOARD_THEMES[key];
                                 const active = boardTheme === key;
@@ -527,44 +530,56 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                     </Tooltip>
                                 );
                             })}
+                            </Stack>
                         </Stack>
                     </Stack>
                 </Paper>
 
-                {/* Main Two-Column Lichess-Inspired Stage Arena */}
+                {/* Main Two-Column Stage Arena (Chess.com board proportions) */}
                 <Box
                     sx={{
                         display: 'grid',
-                        gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 520px) minmax(0, 1fr)' },
+                        gridTemplateColumns: {
+                            xs: '1fr',
+                            md: 'minmax(0, 1.38fr) minmax(350px, 430px)',
+                        },
                         gap: { xs: 3, md: 3.5 },
                         alignItems: 'stretch',
                     }}
                 >
-                    {/* LEFT: Interactive Board (with Golden Stars in Star Mode!) */}
+                    {/* LEFT: Large Chess.com-style Board */}
                     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                        <ChessBoard
-                            position={position}
-                            orientation={currentStage.playerColor}
-                            interactive={solvedStars === null && !waitingReply}
-                            lastMove={lastMove}
-                            hintArrow={hintArrow}
-                            hintSquares={
-                                showHint && solvedStars === null && currentStage.mode === 'stars'
-                                    ? remainingStars.slice(0, 1)
-                                    : []
-                            }
-                            starSquares={currentStage.mode === 'stars' ? remainingStars : []}
-                            starMode={currentStage.mode === 'stars'}
-                            feedback={feedback}
-                            boardTheme={boardTheme}
-                            onMove={handleMove}
-                        />
+                        <Box sx={{ width: '100%', maxWidth: 'min(660px, calc(100vh - 175px))' }}>
+                            <ChessBoard
+                                position={position}
+                                orientation={currentStage.playerColor}
+                                interactive={solvedStars === null && !waitingReply}
+                                lastMove={lastMove}
+                                hintArrow={hintArrow}
+                                hintSquares={
+                                    showHint && solvedStars === null && currentStage.mode === 'stars'
+                                        ? remainingStars.slice(0, 1)
+                                        : []
+                                }
+                                starSquares={currentStage.mode === 'stars' ? remainingStars : []}
+                                starMode={currentStage.mode === 'stars'}
+                                feedback={feedback}
+                                boardTheme={boardTheme}
+                                maxWidth="100%"
+                                onMove={handleMove}
+                            />
+                        </Box>
 
                         <Stack
                             direction="row"
                             alignItems="center"
                             justifyContent="space-between"
-                            sx={{ width: '100%', maxWidth: 516, mt: 1.5, px: 0.75 }}
+                            sx={{
+                                width: '100%',
+                                maxWidth: 'min(660px, calc(100vh - 175px))',
+                                mt: 1.5,
+                                px: 0.75,
+                            }}
                         >
                             <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
                                 {currentStage.mode === 'stars'

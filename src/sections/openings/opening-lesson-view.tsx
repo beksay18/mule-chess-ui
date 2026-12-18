@@ -32,6 +32,7 @@ import {
     ChessBoard,
     BOARD_THEMES,
     type BoardArrow,
+    ChessSoundToggle,
     type BoardThemeKey,
     type SquareHighlight,
 } from 'src/components/chess-board';
@@ -51,6 +52,7 @@ import {
     type PieceColor,
     type ChessPosition,
 } from 'src/utils/chess-engine';
+import { playChessSound } from 'src/utils/chess-sounds';
 import {
     markOpeningStarted,
     type WalkthroughStep,
@@ -221,12 +223,12 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         () =>
             found
                 ? getTierUnlockState(
-                      course.tiers,
-                      found.tierIdx,
-                      completedOpeningIds,
-                      isPro,
-                      gemUnlockedTiers
-                  )
+                    course.tiers,
+                    found.tierIdx,
+                    completedOpeningIds,
+                    isPro,
+                    gemUnlockedTiers
+                )
                 : null,
         [course.tiers, found, completedOpeningIds, isPro, gemUnlockedTiers]
     );
@@ -356,9 +358,9 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         mode === 'training' && !lineCompleted ? (practiceSteps[practicePlyIdx] ?? null) : null;
     const isPlayerTurnInTraining = Boolean(
         mode === 'training' &&
-            !lineCompleted &&
-            !exploredAlternativeSan &&
-            currentTrainingStep?.isPlayerMove
+        !lineCompleted &&
+        !exploredAlternativeSan &&
+        currentTrainingStep?.isPlayerMove
     );
 
     // Execute the exact learned move (used both when the user plays it on the board or clicks the orange recommended button)
@@ -379,6 +381,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                 timerRef.current = window.setTimeout(() => {
                     setPracticePlyIdx(practiceSteps.length);
                     setLineCompleted(true);
+                    playChessSound('complete');
                     persistCompletion();
                 }, 420);
             } else {
@@ -409,6 +412,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
             recommendedSan: currentTrainingStep.san,
             recommendedEval: currentTrainingStep.evaluation,
         });
+        playChessSound('illegal');
         setPendingComparison(comparison);
         setShowHint(false);
         setFeedback('idle');
@@ -475,9 +479,9 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         const lastMoveObj =
             clamped > 0
                 ? {
-                      from: practiceSteps[clamped - 1].from,
-                      to: practiceSteps[clamped - 1].to,
-                  }
+                    from: practiceSteps[clamped - 1].from,
+                    to: practiceSteps[clamped - 1].to,
+                }
                 : null;
         const nextStep = !isAtEnd ? practiceSteps[clamped] : undefined;
         const upcomingSans = !isAtEnd
@@ -601,8 +605,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                 pendingComparison.quality === 'good'
                     ? 'blue'
                     : pendingComparison.quality === 'mistake'
-                      ? 'red'
-                      : 'orange';
+                        ? 'red'
+                        : 'orange';
             return [
                 {
                     from: pendingComparison.playedFrom,
@@ -689,12 +693,12 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         mode === 'explain'
             ? Math.round(((explainIdx + 1) / walkthrough.length) * 100)
             : totalPlayerMoves > 0
-              ? Math.round((completedPlayerMoves / totalPlayerMoves) * 100)
-              : 100;
+                ? Math.round((completedPlayerMoves / totalPlayerMoves) * 100)
+                : 100;
 
     return (
-        <DashboardContent maxWidth="lg" sx={{ pt: { xs: 1.5, lg: 3 }, pb: 6 }}>
-            <Box sx={{ maxWidth: 980, mx: 'auto', width: '100%' }}>
+        <DashboardContent maxWidth="xl" sx={{ pt: { xs: 1.5, lg: 2.5 }, pb: 6 }}>
+            <Box sx={{ maxWidth: 1220, mx: 'auto', width: '100%' }}>
                 {/* Unified Top Lesson Bar */}
                 <Paper
                     elevation={0}
@@ -717,8 +721,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     mode === 'analysis'
                                         ? closeAnalysis()
                                         : router.push(
-                                              `/openings/${color}/${encodeURIComponent(openingName)}?tier=${encodeURIComponent(tier.id)}`
-                                          )
+                                            `/openings/${color}/${encodeURIComponent(openingName)}?tier=${encodeURIComponent(tier.id)}`
+                                        )
                                 }
                                 sx={{
                                     px: 1.5,
@@ -841,8 +845,9 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                             </Button>
                         </Stack>
 
-                        {/* Right: Theme Swatches + Gems Pill */}
-                        <Stack direction="row" alignItems="center" spacing={1.25} sx={{ flexShrink: 0 }}>
+                        {/* Right: Sound Toggle + Theme Swatches + Gems Pill */}
+                        <Stack direction="row" alignItems="center" spacing={1} sx={{ flexShrink: 0 }}>
+                            <ChessSoundToggle />
                             <Stack
                                 direction="row"
                                 alignItems="center"
@@ -977,26 +982,31 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                         </Stack>
                     </Paper>
                 ) : (
-                    /* Clean 2-Column Interactive Lesson Workspace */
+                    /* Clean 2-Column Interactive Lesson Workspace (Chess.com board proportions) */
                     <Box
                         sx={{
                             display: 'grid',
                             gridTemplateColumns: {
                                 xs: '1fr',
-                                md: 'minmax(0, 1.08fr) minmax(340px, 0.92fr)',
+                                md: 'minmax(0, 1.38fr) minmax(350px, 430px)',
                             },
                             gap: { xs: 3, md: 3.5 },
                             alignItems: 'stretch',
                         }}
                     >
-                        {/* LEFT: Chessboard + Quick Mode Header */}
+                        {/* LEFT: Large Chess.com-style Board + Quick Mode Header */}
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                             {/* Compact Mode Strip above board (Explanations / Training with orange book icon / Analysis) */}
                             <Stack
                                 direction="row"
                                 alignItems="center"
                                 justifyContent="space-between"
-                                sx={{ width: '100%', maxWidth: 520, mb: 1.1, px: 0.25 }}
+                                sx={{
+                                    width: '100%',
+                                    maxWidth: 'min(660px, calc(100vh - 175px))',
+                                    mb: 1,
+                                    px: 0.25,
+                                }}
                             >
                                 <Typography
                                     variant="subtitle1"
@@ -1005,8 +1015,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     {mode === 'explain'
                                         ? 'Explanations'
                                         : mode === 'analysis'
-                                          ? 'Analysis'
-                                          : 'Training'}
+                                            ? 'Analysis'
+                                            : 'Training'}
                                 </Typography>
 
                                 {mode === 'training' && (
@@ -1051,12 +1061,13 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 )}
                             </Stack>
 
-                            <Box sx={{ width: '100%', maxWidth: 520 }}>
+                            <Box sx={{ width: '100%', maxWidth: 'min(660px, calc(100vh - 175px))' }}>
                                 <ChessBoard
                                     position={boardPosition}
                                     orientation={boardOrientation}
                                     interactive={isPlayerTurnInTraining}
                                     boardTheme={boardTheme}
+                                    maxWidth="100%"
                                     lastMove={boardLastMove}
                                     arrows={boardArrows}
                                     squareHighlights={boardSquareHighlights}
@@ -1070,20 +1081,25 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 direction="row"
                                 alignItems="center"
                                 justifyContent="space-between"
-                                sx={{ width: '100%', maxWidth: 520, mt: 1.25, px: 0.5 }}
+                                sx={{
+                                    width: '100%',
+                                    maxWidth: 'min(660px, calc(100vh - 175px))',
+                                    mt: 1.25,
+                                    px: 0.5,
+                                }}
                             >
                                 <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
                                     {mode === 'explain'
                                         ? `Explanations · ${explainIdx + 1} of ${walkthrough.length}`
                                         : mode === 'analysis'
-                                          ? `Ply ${analysisState?.clamped ?? 0} of ${practiceSteps.length}`
-                                          : lineCompleted
-                                            ? 'Training complete!'
-                                            : isPlayerTurnInTraining
-                                              ? `Your turn (${color === 'w' ? 'White' : 'Black'})`
-                                              : exploredAlternativeSan
-                                                ? `Exploring ${exploredAlternativeSan}`
-                                                : 'Opponent replying...'}
+                                            ? `Ply ${analysisState?.clamped ?? 0} of ${practiceSteps.length}`
+                                            : lineCompleted
+                                                ? 'Training complete!'
+                                                : isPlayerTurnInTraining
+                                                    ? `Your turn (${color === 'w' ? 'White' : 'Black'})`
+                                                    : exploredAlternativeSan
+                                                        ? `Exploring ${exploredAlternativeSan}`
+                                                        : 'Opponent replying...'}
                                 </Typography>
                                 <Typography
                                     variant="caption"
@@ -1096,8 +1112,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     {mode === 'explain'
                                         ? '← Back · → Continue'
                                         : mode === 'analysis'
-                                          ? '← / → step · Esc close'
-                                          : 'H hint · R restart'}
+                                            ? '← / → step · Esc close'
+                                            : 'H hint · R restart'}
                                 </Typography>
                             </Stack>
                         </Box>
@@ -1320,13 +1336,13 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         bgcolor: currentExplainStep.isPlanStep
                                                             ? alpha(PLAN_GREEN, 0.16)
                                                             : currentExplainStep.isPlayerMove
-                                                              ? alpha(ACCENT_ORANGE, 0.12)
-                                                              : '#f1f5f9',
+                                                                ? alpha(ACCENT_ORANGE, 0.12)
+                                                                : '#f1f5f9',
                                                         color: currentExplainStep.isPlanStep
                                                             ? '#15803d'
                                                             : currentExplainStep.isPlayerMove
-                                                              ? '#c2410c'
-                                                              : '#334155',
+                                                                ? '#c2410c'
+                                                                : '#334155',
                                                     }}
                                                 />
                                                 {!currentExplainStep.isPlanStep && (
@@ -1337,15 +1353,15 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                             color: currentExplainStep.isBetterMoveUpgrade
                                                                 ? SUCCESS_GREEN
                                                                 : currentExplainStep.isPlayerMove
-                                                                  ? ACCENT_ORANGE
-                                                                  : '#64748b',
+                                                                    ? ACCENT_ORANGE
+                                                                    : '#64748b',
                                                         }}
                                                     >
                                                         {currentExplainStep.isBetterMoveUpgrade
                                                             ? `Better play (vs ${currentExplainStep.playedInGameSan})`
                                                             : currentExplainStep.isPlayerMove
-                                                              ? 'Your move'
-                                                              : 'Reply'}
+                                                                ? 'Your move'
+                                                                : 'Reply'}
                                                     </Typography>
                                                 )}
                                             </Stack>
@@ -1432,26 +1448,26 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                 border: active
                                                                     ? `1.5px solid ${pillAccent}`
                                                                     : isPlan
-                                                                      ? `1px solid ${alpha(PLAN_GREEN, 0.4)}`
-                                                                      : '1px solid #e2e8f0',
+                                                                        ? `1px solid ${alpha(PLAN_GREEN, 0.4)}`
+                                                                        : '1px solid #e2e8f0',
                                                                 bgcolor: active
                                                                     ? isPlan
                                                                         ? PLAN_GREEN
                                                                         : alpha(ACCENT_ORANGE, 0.12)
                                                                     : isPlan
-                                                                      ? alpha(PLAN_GREEN, 0.08)
-                                                                      : visited
-                                                                        ? '#f8fafc'
-                                                                        : '#ffffff',
+                                                                        ? alpha(PLAN_GREEN, 0.08)
+                                                                        : visited
+                                                                            ? '#f8fafc'
+                                                                            : '#ffffff',
                                                                 color: active
                                                                     ? isPlan
                                                                         ? '#ffffff'
                                                                         : '#c2410c'
                                                                     : isPlan
-                                                                      ? '#15803d'
-                                                                      : visited
-                                                                        ? '#334155'
-                                                                        : '#94a3b8',
+                                                                        ? '#15803d'
+                                                                        : visited
+                                                                            ? '#334155'
+                                                                            : '#94a3b8',
                                                                 fontFamily: isPlan
                                                                     ? 'inherit'
                                                                     : 'ui-monospace, SFMono-Regular, Menlo, monospace',
@@ -1646,13 +1662,13 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                             borderColor: isSelected
                                                                 ? '#22c55e'
                                                                 : idx === 0
-                                                                  ? alpha('#22c55e', 0.35)
-                                                                  : '#e2e8f0',
+                                                                    ? alpha('#22c55e', 0.35)
+                                                                    : '#e2e8f0',
                                                             bgcolor: isSelected
                                                                 ? alpha('#22c55e', 0.08)
                                                                 : idx === 0
-                                                                  ? '#f8fafc'
-                                                                  : '#ffffff',
+                                                                    ? '#f8fafc'
+                                                                    : '#ffffff',
                                                             cursor: 'pointer',
                                                             transition: 'all 0.14s ease',
                                                             '&:hover': {
@@ -1934,8 +1950,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                 ? '#16a34a'
                                                                 : pendingComparison.quality ===
                                                                     'mistake'
-                                                                  ? '#dc2626'
-                                                                  : '#d97706',
+                                                                    ? '#dc2626'
+                                                                    : '#d97706',
                                                     }}
                                                 >
                                                     {pendingComparison.playedSan}
@@ -1943,8 +1959,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                 {pendingComparison.quality === 'good'
                                                     ? 'is a good move – do you want to switch?'
                                                     : pendingComparison.quality === 'mistake'
-                                                      ? 'is a mistake. Do you still want to play it?'
-                                                      : 'is a slight mistake. Do you still want to play it?'}
+                                                        ? 'is a mistake. Do you still want to play it?'
+                                                        : 'is a slight mistake. Do you still want to play it?'}
                                             </Typography>
                                         ) : exploredAlternativeSan && currentTrainingStep ? (
                                             <Typography

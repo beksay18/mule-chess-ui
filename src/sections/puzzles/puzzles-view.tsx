@@ -26,6 +26,7 @@ import { getCurrentUser, isUserProSubscribed } from 'src/api';
 import {
     ChessBoard,
     BOARD_THEMES,
+    ChessSoundToggle,
     type BoardThemeKey,
 } from 'src/components/chess-board';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
@@ -381,8 +382,8 @@ export function PuzzlesView() {
     const dailyDone = isDailyPuzzleSolvedToday(profile);
 
     return (
-        <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
-            <Box sx={{ maxWidth: 1080, mx: 'auto', width: '100%' }}>
+        <DashboardContent maxWidth="xl" sx={{ pb: 8 }}>
+            <Box sx={{ maxWidth: 1220, mx: 'auto', width: '100%' }}>
                 {/* Top Mode & Filter Control Bar */}
                 <Paper
                     elevation={0}
@@ -674,13 +675,13 @@ export function PuzzlesView() {
                         </Stack>
                     </Paper>
                 ) : (
-                    /* Main 2-Column Puzzle Trainer */
+                    /* Main 2-Column Puzzle Trainer (Chess.com board proportions) */
                     <Box
                         sx={{
                             display: 'grid',
                             gridTemplateColumns: {
                                 xs: '1fr',
-                                md: 'minmax(0, 1.08fr) minmax(330px, 0.92fr)',
+                                md: 'minmax(0, 1.38fr) minmax(350px, 430px)',
                             },
                             gap: { xs: 3, md: 3.5 },
                             alignItems: 'start',
@@ -688,12 +689,13 @@ export function PuzzlesView() {
                     >
                         {/* LEFT: Square Interactive Chessboard */}
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                            <Box sx={{ width: '100%', maxWidth: 530 }}>
+                            <Box sx={{ width: '100%', maxWidth: 'min(660px, calc(100vh - 185px))' }}>
                                 <ChessBoard
                                     position={position}
                                     orientation={currentPuzzle.playerColor}
                                     interactive={status === 'playing' && !waitingReply}
                                     boardTheme={boardTheme}
+                                    maxWidth="100%"
                                     lastMove={lastMove}
                                     hintArrow={hintArrow}
                                     feedback={feedback}
@@ -705,9 +707,15 @@ export function PuzzlesView() {
                                 direction="row"
                                 alignItems="center"
                                 justifyContent="space-between"
-                                sx={{ width: '100%', maxWidth: 530, mt: 1.25, px: 0.5 }}
+                                sx={{
+                                    width: '100%',
+                                    maxWidth: 'min(660px, calc(100vh - 185px))',
+                                    mt: 1.25,
+                                    px: 0.5,
+                                }}
                             >
                                 <Stack direction="row" alignItems="center" spacing={0.85}>
+                                    <ChessSoundToggle />
                                     <Box
                                         sx={{
                                             width: 12,

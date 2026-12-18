@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useRef, useMemo, useState, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import { alpha, keyframes } from '@mui/material/styles';
 import {
@@ -11,6 +11,7 @@ import {
     getStarModeLegalMoves,
     getLegalMovesForSquare,
 } from 'src/utils/chess-engine';
+import { playChessSound } from 'src/utils/chess-sounds';
 import { MuleGemIcon } from 'src/components/gem';
 import { ChessPieceSvg } from './chess-pieces';
 
@@ -128,9 +129,26 @@ export type ChessBoardProps = {
     starMode?: boolean;
     feedback?: 'idle' | 'correct' | 'wrong';
     boardTheme?: BoardThemeKey;
+    maxWidth?: number | string;
+    soundEnabled?: boolean;
     onMove?: (uci: string) => void;
     onSelectionChange?: (square: string | null) => void;
 };
+
+function countBoardPieces(pos: ChessPosition): { total: number; pawns: number } {
+    let total = 0;
+    let pawns = 0;
+    for (let r = 0; r < 8; r += 1) {
+        for (let f = 0; f < 8; f += 1) {
+            const p = pos.board[r][f];
+            if (p) {
+                total += 1;
+                if (p.type === 'p') pawns += 1;
+            }
+        }
+    }
+    return { total, pawns };
+}
 
 function squareToSvgCenter(square: string, orientation: PieceColor): { x: number; y: number } | null {
     if (!square || square.length < 2) return null;
@@ -157,13 +175,77 @@ export function ChessBoard({
     starMode = false,
     feedback = 'idle',
     boardTheme = 'nordic',
+    maxWidth = 680,
+    soundEnabled = true,
     onMove,
     onSelectionChange,
 }: ChessBoardProps) {
     const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
     const [dragFrom, setDragFrom] = useState<string | null>(null);
+    const prevSnapshotRef = useRef<{
+        position: ChessPosition;
+        lastMoveKey: string;
+        starCount: number;
+    } | null>(null);
+    const prevFeedbackRef = useRef<'idle' | 'correct' | 'wrong'>(feedback);
 
     const palette = BOARD_THEMES[boardTheme] ?? BOARD_THEMES.nordic;
+
+    // Play Chess.com-style sounds automatically whenever a move is made on the board
+    useEffect(() => {
+        const lastMoveKey = lastMove ? `${lastMove.from}-${lastMove.to}` : '';
+        const prev = prevSnapshotRef.current;
+        prevSnapshotRef.current = {
+            position,
+            lastMoveKey,
+            starCount: starSquares.length,
+        };
+
+        if (!soundEnabled || !prev || prev.position === position) {
+            return;
+        }
+        // Only play sound when an actual move occurred (avoid sounding on pure board resets with no lastMove)
+        if (!lastMove || lastMoveKey === prev.lastMoveKey) {
+            return;
+        }
+
+        const prevCounts = countBoardPieces(prev.position);
+        const curCounts = countBoardPieces(position);
+        const [toRank, toFile] = squareToCoords(lastMove.to);
+        const [, fromFile] = squareToCoords(lastMove.from);
+        const movedPiece =
+            toRank >= 0 && toRank < 8 && toFile >= 0 && toFile < 8
+                ? position.board[toRank][toFile]
+                : null;
+
+        const isCheck = isKingInCheck(position, position.turn);
+        const isCastle = Boolean(movedPiece && movedPiece.type === 'k' && Math.abs(toFile - fromFile) === 2);
+        const isPromote =
+            prevCounts.pawns > curCounts.pawns &&
+            curCounts.total - curCounts.pawns > prevCounts.total - prevCounts.pawns;
+        const isCapture =
+            curCounts.total < prevCounts.total || starSquares.length < prev.starCount;
+
+        if (isCheck) {
+            playChessSound('check');
+        } else if (isCastle) {
+            playChessSound('castle');
+        } else if (isPromote) {
+            playChessSound('promote');
+        } else if (isCapture) {
+            playChessSound('capture');
+        } else {
+            playChessSound('move');
+        }
+    }, [position, lastMove, starSquares.length, soundEnabled]);
+
+    useEffect(() => {
+        const prev = prevFeedbackRef.current;
+        prevFeedbackRef.current = feedback;
+        if (soundEnabled && feedback === 'wrong' && prev !== 'wrong') {
+            playChessSound('illegal');
+        }
+    }, [feedback, soundEnabled]);
 
     useEffect(() => {
         setSelectedSquare(null);
@@ -314,9 +396,9 @@ export function ChessBoard({
         <Box
             sx={{
                 width: '100%',
-                maxWidth: 516,
-                p: { xs: 1, sm: 1.25 },
-                borderRadius: 0,
+                maxWidth,
+                p: { xs: 0.6, sm: 0.85 },
+                borderRadius: 1,
                 bgcolor: palette.frame,
                 boxShadow: frameRing,
                 transition: 'box-shadow 0.22s ease, background-color 0.22s ease',
@@ -415,13 +497,13 @@ export function ChessBoard({
                                             component="span"
                                             sx={{
                                                 position: 'absolute',
-                                                top: 3,
-                                                left: 4,
-                                                fontSize: '0.6875rem',
-                                                fontWeight: 700,
+                                                top: 4,
+                                                left: 5,
+                                                fontSize: '0.75rem',
+                                                fontWeight: 800,
                                                 lineHeight: 1,
                                                 color: labelColor,
-                                                opacity: 0.9,
+                                                opacity: 0.92,
                                                 pointerEvents: 'none',
                                             }}
                                         >
@@ -434,13 +516,13 @@ export function ChessBoard({
                                             component="span"
                                             sx={{
                                                 position: 'absolute',
-                                                bottom: 3,
-                                                right: 4,
-                                                fontSize: '0.6875rem',
-                                                fontWeight: 700,
+                                                bottom: 4,
+                                                right: 5,
+                                                fontSize: '0.75rem',
+                                                fontWeight: 800,
                                                 lineHeight: 1,
                                                 color: labelColor,
-                                                opacity: 0.9,
+                                                opacity: 0.92,
                                                 pointerEvents: 'none',
                                             }}
                                         >
