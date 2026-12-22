@@ -14,9 +14,13 @@ import {
     buildWalkthroughFromSanSequence,
 } from './opening-explanations';
 import {
+    type McoEvalSymbol,
+    getOpeningBookFamily,
     getBookLinesForOpening,
+    type OpeningBookFamily,
     getBookVariationsForTier,
     type RepertoireVariation,
+    getVariationBookCitation,
 } from './opening-repertoire-book';
 
 export type { WalkthroughStep };
@@ -185,6 +189,13 @@ export interface OpeningLessonItem {
     isPersonalized: boolean;
     sourceGameId?: string;
     sourceLabel?: string;
+    bookSource?: 'MCO-15' | 'BCO' | 'MCO-15 · BCO';
+    bookRef?: string;
+    eco?: string;
+    mcoEval?: McoEvalSymbol;
+    variationStyle?: RepertoireVariation['style'];
+    keyIdea?: string;
+    bookMoves?: string[];
     walkthrough?: WalkthroughStep[];
     steps: OpeningLessonStep[];
 }
@@ -209,6 +220,8 @@ export interface OpeningCoursePlan {
     draws: number;
     losses: number;
     personalizedNote: string;
+    bookFamily: OpeningBookFamily | null;
+    bookLines: RepertoireVariation[];
     tiers: Array<{
         meta: OpeningTierMeta;
         lessons: OpeningLessonItem[];
@@ -262,6 +275,7 @@ function buildStepFromSequence(params: {
 }
 
 function buildBookOpeningLesson(params: {
+    family: OpeningBookFamily | null;
     variation: RepertoireVariation;
     gamesInOpening: AnalyzedGame[];
     playerColor: PieceColor;
@@ -275,10 +289,13 @@ function buildBookOpeningLesson(params: {
     walkthrough: WalkthroughStep[];
     isPersonalized: boolean;
     sourceLabel: string;
+    bookSource: 'MCO-15' | 'BCO' | 'MCO-15 · BCO';
+    bookRef: string;
     lessonTitle: string;
     lessonSubtitle: string;
 } {
     const {
+        family,
         variation,
         gamesInOpening,
         playerColor,
@@ -288,6 +305,8 @@ function buildBookOpeningLesson(params: {
         desiredPlayerMoves,
         lessonIdPrefix,
     } = params;
+
+    const citation = getVariationBookCitation(family, variation);
 
     const targetParity = playerColor === 'w' ? 0 : 1;
     const minMovesNeeded = Math.max(5, desiredPlayerMoves);
@@ -349,14 +368,14 @@ function buildBookOpeningLesson(params: {
         idPrefix: lessonIdPrefix,
     });
 
-    const sourceLabel = `${variation.name} · Opening Book`;
+    const sourceLabel = `${variation.name} · ${citation.pageRef}`;
     const moveSteps = walkthrough.filter((w) => !w.isPlanStep);
     const steps: OpeningLessonStep[] = moveSteps
         .filter((w) => w.isPlayerMove)
         .map((w) => ({
             id: w.id,
             title: `${variation.name} · Move ${w.moveNumber}`,
-            instruction: `Play ${colorWord}'s book move on move ${w.moveNumber} in the ${openingName} (${variation.name}).`,
+            instruction: `Play ${colorWord}'s ${citation.badgeLabel} move on move ${w.moveNumber} in the ${openingName} (${variation.name}).`,
             hint: w.hint,
             explanation: w.explanation,
             fen: w.beforeFen,
@@ -385,16 +404,18 @@ function buildBookOpeningLesson(params: {
     const lastMoveNum = moveSteps[moveSteps.length - 1]?.moveNumber ?? firstMoveNum;
     const matchTag =
         matchedGameCount > 0
-            ? `Appeared in ${matchedGameCount} of your Chess.com ${matchedGameCount === 1 ? 'game' : 'games'}`
-            : 'Opening Book Repertoire';
+            ? ` · Played in ${matchedGameCount} of your ${matchedGameCount === 1 ? 'game' : 'games'}`
+            : '';
 
     return {
         steps,
         walkthrough,
         isPersonalized: matchedGameCount > 0,
         sourceLabel,
+        bookSource: citation.bookSource,
+        bookRef: citation.pageRef,
         lessonTitle: bankCycle === 0 ? variation.name : `${variation.name} · ${tier.name}`,
-        lessonSubtitle: `${variation.subtitle} · Moves ${firstMoveNum}–${lastMoveNum} · ${matchTag}`,
+        lessonSubtitle: `${variation.subtitle} · Moves ${firstMoveNum}–${lastMoveNum}${matchTag}`,
     };
 }
 
@@ -452,6 +473,9 @@ export function buildOpeningCoursePlan(
         { kind: 'boss', desiredPlayerMoves: 6, xp: 30 },
     ];
 
+    const bookFamily = getOpeningBookFamily(openingName);
+    const bookLines = getBookLinesForOpening(openingName);
+
     const tiers = OPENING_TIERS.map((tier, tierIdx) => {
         const tierVariations = getBookVariationsForTier(openingName, tierIdx);
         const lessons: OpeningLessonItem[] = lessonMetaSlots.map((slot, lIdx) => {
@@ -459,6 +483,7 @@ export function buildOpeningCoursePlan(
             const variation = tierVariations[lIdx % tierVariations.length];
 
             const built = buildBookOpeningLesson({
+                family: bookFamily,
                 variation,
                 gamesInOpening,
                 playerColor: color,
@@ -479,6 +504,13 @@ export function buildOpeningCoursePlan(
                 xpReward: slot.xp,
                 isPersonalized: built.isPersonalized,
                 sourceLabel: built.sourceLabel,
+                bookSource: built.bookSource,
+                bookRef: built.bookRef,
+                eco: variation.eco,
+                mcoEval: variation.mcoEval,
+                variationStyle: variation.style,
+                keyIdea: variation.keyIdea,
+                bookMoves: variation.moves,
                 walkthrough: built.walkthrough,
                 steps: built.steps,
             };
@@ -487,12 +519,17 @@ export function buildOpeningCoursePlan(
         return { meta: tier, lessons };
     });
 
+    const bookCitationSummary =
+        bookFamily?.mcoRef && bookFamily?.bcoRef
+            ? `Lessons taught directly from ${bookFamily.mcoRef} and ${bookFamily.bcoRef}.`
+            : 'Lessons taught directly from Modern Chess Openings (MCO-15) and Batsford Chess Openings (BCO).';
+
     const personalizedNote =
         totalGames === 0
-            ? `Training curriculum built from classical ${openingName} theory.`
+            ? bookCitationSummary
             : winRate < 48
-              ? `Analyzed ${totalGames} games (${winRate}% win rate). Your lessons prioritize fixing the ${losses} losses where you dropped the initiative.`
-              : `Analyzed ${totalGames} games (${winRate}% win rate). Your lessons reinforce winning ideas while sharpening weaker sub-variations.`;
+              ? `Analyzed ${totalGames} of your games (${winRate}% win rate). ${bookCitationSummary}`
+              : `Analyzed ${totalGames} of your games (${winRate}% win rate). ${bookCitationSummary}`;
 
     return {
         openingName,
@@ -503,6 +540,8 @@ export function buildOpeningCoursePlan(
         draws,
         losses,
         personalizedNote,
+        bookFamily,
+        bookLines,
         tiers,
         weakLines,
         variations,

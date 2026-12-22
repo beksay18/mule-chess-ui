@@ -65,6 +65,8 @@ import {
     analyzePositionTopLines,
     type TrainingMoveComparison,
 } from 'src/utils/opening-explanations';
+import { getMcoEvalLabel } from 'src/utils/opening-repertoire-book';
+import { getEvalBadgeColors } from './opening-book-explorer';
 
 const BRAND_BLUE = '#175195';
 const ACCENT_ORANGE = '#ea580c';
@@ -126,6 +128,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
     const [pendingComparison, setPendingComparison] = useState<TrainingMoveComparison | null>(null);
     const [exploredAlternativeSan, setExploredAlternativeSan] = useState<string | null>(null);
     const [showHint, setShowHint] = useState(false);
+    const [missedPlies, setMissedPlies] = useState<Set<number>>(() => new Set());
     const [lineCompleted, setLineCompleted] = useState(false);
     const [completionSaved, setCompletionSaved] = useState(false);
 
@@ -253,26 +256,37 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         setPendingComparison(null);
         setExploredAlternativeSan(null);
         setShowHint(false);
+        setMissedPlies(new Set());
         setLineCompleted(false);
         setCompletionSaved(false);
         setAnalysisFlipped(false);
         setSelectedEngineLineIdx(null);
     }, [found?.lesson.id, practiceSteps, clearTimers]);
 
+    const startTrainingAtPly = useCallback(
+        (targetPly = 0) => {
+            if (practiceSteps.length === 0) return;
+            clearTimers();
+            const clampedPly = Math.max(0, Math.min(targetPly, practiceSteps.length - 1));
+            setMode('training');
+            setPracticePlyIdx(clampedPly);
+            setPracticePos(parseFen(practiceSteps[clampedPly].beforeFen));
+            const prevStep = clampedPly > 0 ? practiceSteps[clampedPly - 1] : null;
+            setPracticeLastMove(prevStep ? { from: prevStep.from, to: prevStep.to } : null);
+            setFeedback('idle');
+            setLastCorrectStep(null);
+            setPendingComparison(null);
+            setExploredAlternativeSan(null);
+            setShowHint(false);
+            setMissedPlies(new Set());
+            setLineCompleted(false);
+        },
+        [practiceSteps, clearTimers]
+    );
+
     const startTraining = useCallback(() => {
-        if (practiceSteps.length === 0) return;
-        clearTimers();
-        setMode('training');
-        setPracticePlyIdx(0);
-        setPracticePos(parseFen(practiceSteps[0].beforeFen));
-        setPracticeLastMove(null);
-        setFeedback('idle');
-        setLastCorrectStep(null);
-        setPendingComparison(null);
-        setExploredAlternativeSan(null);
-        setShowHint(false);
-        setLineCompleted(false);
-    }, [practiceSteps, clearTimers]);
+        startTrainingAtPly(0);
+    }, [startTrainingAtPly]);
 
     const openExplanations = useCallback(
         (targetIdx = 0) => {
@@ -413,6 +427,11 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
             recommendedEval: currentTrainingStep.evaluation,
         });
         playChessSound('illegal');
+        setMissedPlies((prev) => {
+            const next = new Set(prev);
+            next.add(practicePlyIdx);
+            return next;
+        });
         setPendingComparison(comparison);
         setShowHint(false);
         setFeedback('idle');
@@ -744,19 +763,80 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                             </Button>
 
                             <Box sx={{ minWidth: 0 }}>
-                                <Typography
-                                    variant="caption"
-                                    sx={{
-                                        fontWeight: 800,
-                                        color: tier.accent,
-                                        letterSpacing: '0.06em',
-                                        textTransform: 'uppercase',
-                                        display: 'block',
-                                        lineHeight: 1.2,
-                                    }}
-                                >
-                                    {tier.name} · {color === 'w' ? 'White' : 'Black'}
-                                </Typography>
+                                <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap">
+                                    <Typography
+                                        variant="caption"
+                                        sx={{
+                                            fontWeight: 800,
+                                            color: tier.accent,
+                                            letterSpacing: '0.06em',
+                                            textTransform: 'uppercase',
+                                            lineHeight: 1.2,
+                                        }}
+                                    >
+                                        {tier.name} · {color === 'w' ? 'White' : 'Black'}
+                                    </Typography>
+                                    {lesson.bookRef && (
+                                        <Chip
+                                            size="small"
+                                            icon={
+                                                <AutoStoriesOutlinedIcon
+                                                    sx={{
+                                                        fontSize: '12px !important',
+                                                        color: `${lesson.bookSource === 'BCO' ? '#6d28d9' : BRAND_BLUE} !important`,
+                                                    }}
+                                                />
+                                            }
+                                            label={lesson.bookRef}
+                                            sx={{
+                                                height: 18,
+                                                fontSize: '0.63rem',
+                                                fontWeight: 800,
+                                                bgcolor:
+                                                    lesson.bookSource === 'BCO'
+                                                        ? '#f5f3ff'
+                                                        : alpha(BRAND_BLUE, 0.08),
+                                                color:
+                                                    lesson.bookSource === 'BCO'
+                                                        ? '#6d28d9'
+                                                        : BRAND_BLUE,
+                                            }}
+                                        />
+                                    )}
+                                    {lesson.eco && (
+                                        <Chip
+                                            size="small"
+                                            label={lesson.eco}
+                                            sx={{
+                                                height: 18,
+                                                fontSize: '0.64rem',
+                                                fontWeight: 800,
+                                                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                                bgcolor: '#f1f5f9',
+                                                color: '#475569',
+                                            }}
+                                        />
+                                    )}
+                                    {lesson.mcoEval && (() => {
+                                        const es = getEvalBadgeColors(lesson.mcoEval);
+                                        return (
+                                            <Tooltip title={getMcoEvalLabel(lesson.mcoEval)} arrow>
+                                                <Chip
+                                                    size="small"
+                                                    label={lesson.mcoEval}
+                                                    sx={{
+                                                        height: 18,
+                                                        fontSize: '0.66rem',
+                                                        fontWeight: 800,
+                                                        bgcolor: es.bg,
+                                                        color: es.color,
+                                                        border: `1px solid ${es.border}`,
+                                                    }}
+                                                />
+                                            </Tooltip>
+                                        );
+                                    })()}
+                                </Stack>
                                 <Typography
                                     variant="subtitle2"
                                     noWrap
@@ -1411,6 +1491,47 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             </Typography>
                                         )}
 
+                                        {/* Book Key Strategic Takeaway (MCO-15 & BCO) */}
+                                        {lesson.keyIdea && (
+                                            <Box
+                                                sx={{
+                                                    p: 1.4,
+                                                    mb: 2.25,
+                                                    borderRadius: 2.25,
+                                                    bgcolor: alpha(BRAND_BLUE, 0.05),
+                                                    border: `1px solid ${alpha(BRAND_BLUE, 0.16)}`,
+                                                }}
+                                            >
+                                                <Stack direction="row" spacing={0.85} alignItems="flex-start">
+                                                    <LightbulbOutlinedIcon
+                                                        sx={{ fontSize: 17, color: BRAND_BLUE, mt: 0.15, flexShrink: 0 }}
+                                                    />
+                                                    <Box>
+                                                        <Typography
+                                                            variant="caption"
+                                                            sx={{
+                                                                fontWeight: 800,
+                                                                color: BRAND_BLUE,
+                                                                display: 'block',
+                                                                lineHeight: 1.3,
+                                                            }}
+                                                        >
+                                                            Opening Book Key Idea
+                                                            {lesson.bookRef
+                                                                ? ` · ${lesson.bookRef}`
+                                                                : ' (MCO-15 & BCO)'}
+                                                        </Typography>
+                                                        <Typography
+                                                            variant="caption"
+                                                            sx={{ color: '#334155', lineHeight: 1.45 }}
+                                                        >
+                                                            {lesson.keyIdea}
+                                                        </Typography>
+                                                    </Box>
+                                                </Stack>
+                                            </Box>
+                                        )}
+
                                         {/* Clickable Walkthrough Sequence Pills */}
                                         <Box sx={{ mt: 'auto' }}>
                                             <Typography
@@ -2038,6 +2159,45 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                 ? `Great recall! You played all ${totalPlayerMoves} moves of this ${openingName} line.`
                                                                 : `Great recall! You played all ${totalPlayerMoves} moves and earned +${lesson.xpReward} Mule Gems.`}
                                                         </Typography>
+                                                        <Stack direction="row" spacing={0.75} mt={1} flexWrap="wrap" useFlexGap>
+                                                            <Chip
+                                                                size="small"
+                                                                label={
+                                                                    missedPlies.size === 0
+                                                                        ? '100% Clean Recall'
+                                                                        : `${Math.max(0, Math.round(((totalPlayerMoves - missedPlies.size) / Math.max(1, totalPlayerMoves)) * 100))}% Clean Recall`
+                                                                }
+                                                                sx={{
+                                                                    height: 22,
+                                                                    fontSize: '0.7rem',
+                                                                    fontWeight: 800,
+                                                                    bgcolor: missedPlies.size === 0 ? '#dcfce7' : '#fef3c7',
+                                                                    color: missedPlies.size === 0 ? '#15803d' : '#b45309',
+                                                                }}
+                                                            />
+                                                            {missedPlies.size > 0 && (
+                                                                <Button
+                                                                    size="small"
+                                                                    variant="outlined"
+                                                                    onClick={() => {
+                                                                        const firstMissed = Math.min(...Array.from(missedPlies));
+                                                                        startTrainingAtPly(firstMissed);
+                                                                    }}
+                                                                    sx={{
+                                                                        height: 22,
+                                                                        px: 1.1,
+                                                                        borderRadius: 999,
+                                                                        textTransform: 'none',
+                                                                        fontWeight: 800,
+                                                                        fontSize: '0.7rem',
+                                                                        borderColor: ACCENT_ORANGE,
+                                                                        color: ACCENT_ORANGE,
+                                                                    }}
+                                                                >
+                                                                    Drill {missedPlies.size} Missed {missedPlies.size === 1 ? 'Move' : 'Moves'}
+                                                                </Button>
+                                                            )}
+                                                        </Stack>
                                                     </Box>
                                                 </Stack>
                                             </Box>
@@ -2137,6 +2297,67 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         >
                                                             {lastCorrectStep.explanation}
                                                         </Typography>
+                                                    </Box>
+                                                )}
+
+                                                {/* Live Book Move Trail during Training */}
+                                                {practicePlyIdx > 0 && (
+                                                    <Box
+                                                        sx={{
+                                                            mt: 'auto',
+                                                            pt: 2,
+                                                        }}
+                                                    >
+                                                        <Typography
+                                                            variant="caption"
+                                                            sx={{
+                                                                display: 'block',
+                                                                fontWeight: 700,
+                                                                color: '#94a3b8',
+                                                                letterSpacing: '0.06em',
+                                                                textTransform: 'uppercase',
+                                                                mb: 0.75,
+                                                            }}
+                                                        >
+                                                            Moves Played ({Math.max(0, completedPlayerMoves - Array.from(missedPlies).filter((p) => p < practicePlyIdx).length)} clean · {Array.from(missedPlies).filter((p) => p < practicePlyIdx).length} missed)
+                                                        </Typography>
+                                                        <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.5}>
+                                                            {practiceSteps.slice(0, practicePlyIdx).map((st, idx) => {
+                                                                const wasMissed = missedPlies.has(idx);
+                                                                return (
+                                                                    <Box
+                                                                        key={st.id}
+                                                                        component="span"
+                                                                        sx={{
+                                                                            px: 0.85,
+                                                                            py: 0.25,
+                                                                            borderRadius: 1.25,
+                                                                            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                                                            fontSize: '0.72rem',
+                                                                            fontWeight: st.isPlayerMove ? 800 : 600,
+                                                                            bgcolor: wasMissed
+                                                                                ? '#fef3c7'
+                                                                                : st.isPlayerMove
+                                                                                    ? '#ecfdf5'
+                                                                                    : '#f1f5f9',
+                                                                            color: wasMissed
+                                                                                ? '#b45309'
+                                                                                : st.isPlayerMove
+                                                                                    ? '#047857'
+                                                                                    : '#475569',
+                                                                            border: '1px solid',
+                                                                            borderColor: wasMissed
+                                                                                ? '#fde68a'
+                                                                                : st.isPlayerMove
+                                                                                    ? '#a7f3d0'
+                                                                                    : '#e2e8f0',
+                                                                        }}
+                                                                    >
+                                                                        {formatMoveLabel(st)}
+                                                                    </Box>
+                                                                );
+                                                            })}
+                                                        </Stack>
                                                     </Box>
                                                 )}
                                             </>
@@ -2360,7 +2581,18 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     variant="outlined"
                                                     startIcon={<LightbulbOutlinedIcon />}
                                                     disabled={!isPlayerTurnInTraining}
-                                                    onClick={() => setShowHint((p) => !p)}
+                                                    onClick={() => {
+                                                        setShowHint((p) => {
+                                                            if (!p) {
+                                                                setMissedPlies((prev) => {
+                                                                    const next = new Set(prev);
+                                                                    next.add(practicePlyIdx);
+                                                                    return next;
+                                                                });
+                                                            }
+                                                            return !p;
+                                                        });
+                                                    }}
                                                     sx={{
                                                         height: 44,
                                                         borderRadius: 2.25,

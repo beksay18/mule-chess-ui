@@ -207,7 +207,7 @@ export function OpeningsView() {
                     </Typography>
                     <Typography variant="body2" sx={{ color: '#64748b', mb: 3 }}>
                         Enter your Chess.com username in Profile to view your White and Black
-                        openings, win rates, and total games played in each line.
+                        openings, win rates, and book-based training for every opening you play.
                     </Typography>
                     <Button
                         variant="contained"
@@ -481,7 +481,7 @@ export function OpeningsView() {
                                 </Stack>
                             </Paper>
 
-                            {/* Openings Card Grid (Lotus Chess inspired!) */}
+                            {/* Openings Card Grid */}
                             {currentOpenings.length === 0 ? (
                                 <Paper
                                     elevation={0}
