@@ -5,7 +5,9 @@ export type ChessSoundType =
     | 'check'
     | 'promote'
     | 'illegal'
-    | 'complete';
+    | 'complete'
+    | 'combo'
+    | 'boss_victory';
 
 const SOUND_STORAGE_KEY = 'mule-chess:sound-enabled';
 const SOUND_EVENT = 'mule-sound-updated';
@@ -267,7 +269,52 @@ export function playChessSound(type: ChessSoundType): void {
             playTone(ctx, now + 0.17, 783.99, 0.28, 0.14, 'triangle');
             break;
 
+        case 'combo':
+            playComboChime(3);
+            break;
+
+        case 'boss_victory':
+            // Heroic 4-note victory fanfare
+            playTone(ctx, now, 523.25, 0.13, 0.12, 'triangle');
+            playTone(ctx, now + 0.09, 659.25, 0.13, 0.13, 'triangle');
+            playTone(ctx, now + 0.18, 783.99, 0.15, 0.14, 'triangle');
+            playTone(ctx, now + 0.27, 1046.5, 0.34, 0.16, 'triangle');
+            triggerSubtleHaptic(22);
+            break;
+
         default:
             break;
     }
+}
+
+const COMBO_PENTATONIC_HZ = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+
+export function triggerSubtleHaptic(durationMs = 10): void {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+            navigator.vibrate(durationMs);
+        } catch {
+            // Ignore unsupported vibration permissions
+        }
+    }
+}
+
+/**
+ * Plays a crisp, pitch-ascending chime scaled to the current combo streak.
+ */
+export function playComboChime(streak: number): void {
+    if (!isChessSoundEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime + 0.002;
+    const idx = Math.max(0, Math.min(COMBO_PENTATONIC_HZ.length - 1, streak - 1));
+    const baseHz = COMBO_PENTATONIC_HZ[idx];
+
+    playTone(ctx, now + 0.015, baseHz, 0.14, 0.09, 'sine');
+    if (streak >= 5) {
+        // Flow State shimmer harmonic
+        playTone(ctx, now + 0.06, baseHz * 1.25, 0.18, 0.075, 'triangle');
+    }
+    triggerSubtleHaptic(streak >= 5 ? 16 : 8);
 }

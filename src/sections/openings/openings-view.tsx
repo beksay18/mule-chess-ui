@@ -19,7 +19,9 @@ import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import TrendingDownRoundedIcon from '@mui/icons-material/TrendingDownRounded';
 
 import { getCurrentUser } from 'src/api';
+import type { SrsSummaryResponse } from 'src/api/srs';
 import { MiniChessBoard } from 'src/components/chess-board';
+import { SrsDueBanner } from 'src/components/srs/srs-due-banner';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
@@ -54,7 +56,18 @@ export function OpeningsView() {
     const [sortBy, setSortBy] = useState<SortKey>('progress');
     const [query, setQuery] = useState('');
     const [progressTick, setProgressTick] = useState(0);
+    const [srsSummary, setSrsSummary] = useState<SrsSummaryResponse | null>(null);
     const currentUser = getCurrentUser();
+
+    const dueCountByOpening = useMemo(() => {
+        const map = new Map<string, number>();
+        for (const item of srsSummary?.byOpening ?? []) {
+            if (item.courseType === 'opening' && item.color === colorTab && item.dueCount > 0) {
+                map.set(item.topicKey.toLowerCase(), item.dueCount);
+            }
+        }
+        return map;
+    }, [srsSummary, colorTab]);
 
     const openCourse = (op: OpeningStat) => {
         router.push(`/openings/${op.color}/${encodeURIComponent(op.name)}`);
@@ -268,8 +281,10 @@ export function OpeningsView() {
                             alignItems: 'start',
                         }}
                     >
-                        {/* LEFT / MAIN COLUMN: White & Black Opening Cards */}
+                        {/* LEFT / MAIN COLUMN: SRS Review Banner + White & Black Opening Cards */}
                         <Stack spacing={2.5} sx={{ minWidth: 0 }}>
+                            <SrsDueBanner compact onSummaryLoaded={setSrsSummary} />
+
                             {/* Top Controls Bar */}
                             <Paper
                                 elevation={0}
@@ -527,6 +542,8 @@ export function OpeningsView() {
                                         const trainingProgress = progressByOpening.get(
                                             opening.name.toLowerCase()
                                         );
+                                        const dueForOpening =
+                                            dueCountByOpening.get(opening.name.toLowerCase()) ?? 0;
                                         const tierAccent = trainingProgress?.currentTier.accent;
 
                                         return (
@@ -560,20 +577,48 @@ export function OpeningsView() {
                                                     },
                                                 }}
                                             >
-                                                {/* Opening Title */}
-                                                <Typography
-                                                    variant="subtitle2"
-                                                    noWrap
-                                                    title={opening.name}
-                                                    sx={{
-                                                        fontWeight: 800,
-                                                        fontSize: '0.95rem',
-                                                        color: '#0f172a',
-                                                        textAlign: 'center',
-                                                    }}
+                                                {/* Opening Title + SRS Due Pill */}
+                                                <Stack
+                                                    direction="row"
+                                                    alignItems="center"
+                                                    justifyContent="center"
+                                                    spacing={0.75}
                                                 >
-                                                    {opening.name}
-                                                </Typography>
+                                                    <Typography
+                                                        variant="subtitle2"
+                                                        noWrap
+                                                        title={opening.name}
+                                                        sx={{
+                                                            fontWeight: 800,
+                                                            fontSize: '0.95rem',
+                                                            color: '#0f172a',
+                                                            textAlign: 'center',
+                                                        }}
+                                                    >
+                                                        {opening.name}
+                                                    </Typography>
+                                                    {dueForOpening > 0 && (
+                                                        <Chip
+                                                            size="small"
+                                                            label={`${dueForOpening} due`}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                router.push(
+                                                                    `/openings/review?color=${opening.color}&topic=${encodeURIComponent(opening.name)}`
+                                                                );
+                                                            }}
+                                                            sx={{
+                                                                height: 20,
+                                                                fontSize: '0.66rem',
+                                                                fontWeight: 800,
+                                                                bgcolor: '#ea580c',
+                                                                color: '#ffffff',
+                                                                flexShrink: 0,
+                                                                '&:hover': { bgcolor: '#c2410c' },
+                                                            }}
+                                                        />
+                                                    )}
+                                                </Stack>
 
                                                 {/* Win Rate + Total Games Row */}
                                                 <Stack

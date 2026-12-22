@@ -27,6 +27,7 @@ import { MiniChessBoard } from 'src/components/chess-board';
 import { GameReviewDialog } from 'src/components/chess-com/game-review-dialog';
 import { MuleGemIcon, getPlayerGemTotals } from 'src/components/gem';
 import { MuleMentorCard } from 'src/components/mentor/mule-mentor-card';
+import { SrsDueBanner } from 'src/components/srs/srs-due-banner';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
@@ -211,10 +212,13 @@ export function DashboardView() {
                             alignItems: 'start',
                         }}
                     >
-                        {/* LEFT / MAIN COLUMN: Mule Chess Mentor + Last Game + Earlier Games */}
+                        {/* LEFT / MAIN COLUMN: Mule Chess Mentor + SRS Due Review + Last Game + Earlier Games */}
                         <Stack spacing={3.5} sx={{ minWidth: 0 }}>
                             {/* Mule Chess Mentor: Explains Weaker Sides & Concrete Next Steps */}
                             <MuleMentorCard analysis={analysis} />
+
+                            {/* Spaced Repetition Due for Review Banner */}
+                            <SrsDueBanner />
 
                             {/* YOUR LAST GAME Hero Card (Lotus Chess style) */}
                             {lastGame && (

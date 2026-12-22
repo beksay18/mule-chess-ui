@@ -470,7 +470,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                                 color: active ? '#ffffff' : '#0369a1',
                                             }}
                                         >
-                                            <MuleGemIcon size={11} />
+                                            <MuleGemIcon size={15} />
                                             {tierUnlock.requiredGems}
                                         </Box>
                                     )}
@@ -979,7 +979,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                                                         alignItems="center"
                                                                         spacing={0.25}
                                                                     >
-                                                                        <MuleGemIcon size={15} />
+                                                                        <MuleGemIcon size={18} />
                                                                         <Typography
                                                                             variant="caption"
                                                                             sx={{ fontWeight: 700, color: '#0369a1' }}

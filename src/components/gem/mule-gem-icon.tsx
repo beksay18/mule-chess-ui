@@ -12,7 +12,7 @@ type MuleGemIconProps = {
 };
 
 export function MuleGemIcon({
-    size = 18,
+    size = 20,
     dimmed = false,
     className,
     sx,
@@ -32,9 +32,9 @@ export function MuleGemIcon({
                     display: 'inline-block',
                     flexShrink: 0,
                     userSelect: 'none',
-                    ...(dimmed && {
-                        filter: 'grayscale(1) opacity(0.32)',
-                    }),
+                    filter: dimmed
+                        ? 'grayscale(1) opacity(0.32)'
+                        : 'drop-shadow(0 1px 2px rgba(15, 23, 42, 0.24)) saturate(1.14) contrast(1.06)',
                 },
                 ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
             ]}

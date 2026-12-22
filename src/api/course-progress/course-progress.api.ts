@@ -10,6 +10,7 @@ export interface CourseProgressItem {
     startedTierId: string;
     completedLessons: string[];
     gemUnlockedTiers: string[];
+    bossDefeatedLessons?: string[];
     updatedAt: number;
 }
 
@@ -20,6 +21,7 @@ export interface UpsertCourseProgressPayload {
     startedTierId?: string;
     completedLessons?: string[];
     gemUnlockedTiers?: string[];
+    bossDefeatedLessons?: string[];
     replace?: boolean;
     updatedAt?: number;
 }
@@ -169,6 +171,7 @@ function collectLocalCourseProgress(userId: number): UpsertCourseProgressPayload
                 topicName: titleCaseName(topicKey),
                 completedLessons: [],
                 gemUnlockedTiers: [],
+                bossDefeatedLessons: [],
             };
             itemsMap.set(mapKey, existing);
         }
@@ -185,6 +188,7 @@ function collectLocalCourseProgress(userId: number): UpsertCourseProgressPayload
                     const progressPrefix = `mule-chess:${courseType}-progress:${uid}:${color}:`;
                     const startedPrefix = `mule-chess:${courseType}-started:${uid}:${color}:`;
                     const gemPrefix = `mule-chess:gem-unlocked-tiers:${uid}:${courseType}:${color}:`;
+                    const bossPrefix = `mule-chess:${courseType}-boss:${uid}:${color}:`;
 
                     if (key.startsWith(progressPrefix)) {
                         const topicKey = key.slice(progressPrefix.length).trim();
@@ -212,6 +216,15 @@ function collectLocalCourseProgress(userId: number): UpsertCourseProgressPayload
                         const entry = ensureEntry(courseType, color, topicKey);
                         entry.gemUnlockedTiers = Array.from(
                             new Set([...(entry.gemUnlockedTiers ?? []), ...tiers])
+                        );
+                    } else if (key.startsWith(bossPrefix)) {
+                        const topicKey = key.slice(bossPrefix.length).trim();
+                        if (!topicKey) continue;
+                        const bossLessons = readLocalStringArray(key);
+                        if (bossLessons.length === 0) continue;
+                        const entry = ensureEntry(courseType, color, topicKey);
+                        entry.bossDefeatedLessons = Array.from(
+                            new Set([...(entry.bossDefeatedLessons ?? []), ...bossLessons])
                         );
                     }
                 }
@@ -270,6 +283,7 @@ function hydrateLocalAllProgress(userId: number, data: SyncAllProgressResponse) 
             const progressKey = `mule-chess:${item.courseType}-progress:${uid}:${item.color}:${topicKey}`;
             const startedKey = `mule-chess:${item.courseType}-started:${uid}:${item.color}:${topicKey}`;
             const gemKey = `mule-chess:gem-unlocked-tiers:${uid}:${item.courseType}:${item.color}:${topicKey}`;
+            const bossKey = `mule-chess:${item.courseType}-boss:${uid}:${item.color}:${topicKey}`;
 
             if (Array.isArray(item.completedLessons) && item.completedLessons.length > 0) {
                 window.localStorage.setItem(progressKey, JSON.stringify(item.completedLessons));
@@ -291,6 +305,10 @@ function hydrateLocalAllProgress(userId: number, data: SyncAllProgressResponse) 
 
             if (Array.isArray(item.gemUnlockedTiers) && item.gemUnlockedTiers.length > 0) {
                 window.localStorage.setItem(gemKey, JSON.stringify(item.gemUnlockedTiers));
+            }
+
+            if (Array.isArray(item.bossDefeatedLessons) && item.bossDefeatedLessons.length > 0) {
+                window.localStorage.setItem(bossKey, JSON.stringify(item.bossDefeatedLessons));
             }
         }
 

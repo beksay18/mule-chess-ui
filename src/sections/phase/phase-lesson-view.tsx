@@ -10,7 +10,7 @@ import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { alpha, keyframes } from '@mui/material/styles';
+import { alpha } from '@mui/material/styles';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import AutoStoriesOutlinedIcon from '@mui/icons-material/AutoStoriesOutlined';
@@ -29,6 +29,11 @@ import SwapVertRoundedIcon from '@mui/icons-material/SwapVertRounded';
 
 import { getCurrentUser, isUserProSubscribed } from 'src/api';
 import {
+    enrollSrsCards,
+    buildSingleSrsCard,
+    buildLessonCompletionSrsCards,
+} from 'src/api/srs';
+import {
     ChessBoard,
     BOARD_THEMES,
     type BoardArrow,
@@ -41,9 +46,16 @@ import {
     getTierUnlockState,
     loadGemUnlockedTiers,
 } from 'src/components/gem';
+import {
+    ComboFlowPill,
+    HumanVsEngineSection,
+    InteractiveExplainModeSwitch,
+    InteractiveExplainPromptCard,
+} from 'src/components/lesson';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import { ProSubscriptionDialog } from 'src/components/subscription/pro-subscription-dialog';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
+import { useInteractiveExplain } from 'src/hooks/use-interactive-explain';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import {
@@ -74,11 +86,6 @@ const SUCCESS_GREEN = '#059669';
 const PLAN_GREEN = '#46c61c';
 const BOARD_THEME_STORAGE_KEY = 'mule-chess:board-theme';
 const BOARD_THEME_KEYS: BoardThemeKey[] = ['walnut', 'nordic', 'emerald'];
-
-const popIn = keyframes`
-    0% { opacity: 0; transform: translateY(5px) scale(0.985); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
-`;
 
 function loadBoardTheme(): BoardThemeKey {
     try {
@@ -133,6 +140,7 @@ export function PhaseLessonView({
     const [pendingComparison, setPendingComparison] = useState<TrainingMoveComparison | null>(null);
     const [exploredAlternativeSan, setExploredAlternativeSan] = useState<string | null>(null);
     const [showHint, setShowHint] = useState(false);
+    const [missedPlies, setMissedPlies] = useState<Set<number>>(() => new Set());
     const [lineCompleted, setLineCompleted] = useState(false);
     const [completionSaved, setCompletionSaved] = useState(false);
 
@@ -189,7 +197,7 @@ export function PhaseLessonView({
     }, [course, lessonId]);
 
     const walkthrough: WalkthroughStep[] = useMemo(
-        () => found?.lesson.walkthrough ?? [],
+        () => (found?.lesson.walkthrough ?? []).filter((w) => !w.isPlanStep),
         [found?.lesson.walkthrough]
     );
 
@@ -309,7 +317,20 @@ export function PhaseLessonView({
         existing.add(found.lesson.id);
         saveCompletedPhaseLessons(user?.userId, phase, color, topicName, existing);
         setCompletionSaved(true);
-    }, [found, completionSaved, user?.userId, phase, color, topicName]);
+
+        if (user?.userId && practiceSteps.length > 0) {
+            const srsCards = buildLessonCompletionSrsCards({
+                courseType: phase,
+                color,
+                topicName,
+                lessonId: found.lesson.id,
+                lessonTitle: found.lesson.title,
+                practiceSteps,
+                missedPlyIndices: missedPlies,
+            });
+            void enrollSrsCards(srsCards).catch(() => null);
+        }
+    }, [found, completionSaved, user?.userId, phase, color, topicName, practiceSteps, missedPlies]);
 
     // Auto-play opponent replies during continuous Training
     useEffect(() => {
@@ -355,6 +376,34 @@ export function PhaseLessonView({
     ]);
 
     const currentExplainStep = walkthrough[explainIdx] ?? null;
+
+    const handleRecordSrsMiss = useCallback(
+        (step: WalkthroughStep) => {
+            if (!user?.userId || !found || step.isPlanStep || !step.isPlayerMove) return;
+            const card = buildSingleSrsCard({
+                courseType: phase,
+                color,
+                topicName,
+                lessonId: found.lesson.id,
+                lessonTitle: found.lesson.title,
+                practiceSteps,
+                step,
+                missed: true,
+            });
+            void enrollSrsCards([card]).catch(() => null);
+        },
+        [user?.userId, found, phase, color, topicName, practiceSteps]
+    );
+
+    const interactiveExplain = useInteractiveExplain({
+        lessonKey: found?.lesson.id ?? lessonId,
+        walkthrough,
+        explainIdx,
+        isExplainMode: mode === 'explain',
+        onAdvanceExplainIdx: setExplainIdx,
+        onMissedStep: handleRecordSrsMiss,
+    });
+
     const currentTrainingStep =
         mode === 'training' && !lineCompleted ? (practiceSteps[practicePlyIdx] ?? null) : null;
     const isPlayerTurnInTraining = Boolean(
@@ -400,10 +449,12 @@ export function PhaseLessonView({
         const expected = currentTrainingStep.uci.slice(0, 4).toLowerCase();
 
         if (played === expected) {
+            interactiveExplain.registerTrainingHit(!missedPlies.has(practicePlyIdx));
             commitLearnedMove(currentTrainingStep);
             return;
         }
 
+        interactiveExplain.registerTrainingMiss();
         const comparison = compareTrainingMove({
             position: practicePos,
             playedUci: uci,
@@ -412,6 +463,12 @@ export function PhaseLessonView({
             recommendedEval: currentTrainingStep.evaluation,
         });
         playChessSound('illegal');
+        setMissedPlies((prev) => {
+            const next = new Set(prev);
+            next.add(practicePlyIdx);
+            return next;
+        });
+        handleRecordSrsMiss(currentTrainingStep);
         setPendingComparison(comparison);
         setShowHint(false);
         setFeedback('idle');
@@ -502,8 +559,10 @@ export function PhaseLessonView({
 
             if (mode === 'explain') {
                 if (e.key === 'ArrowRight' || e.key === 'Enter') {
-                    e.preventDefault();
-                    handleContinueExplain();
+                    if (!interactiveExplain.isAwaitingExplainMove) {
+                        e.preventDefault();
+                        handleContinueExplain();
+                    }
                 } else if (e.key === 'ArrowLeft') {
                     e.preventDefault();
                     handleBackExplain();
@@ -538,6 +597,7 @@ export function PhaseLessonView({
         practiceSteps.length,
         isPlayerTurnInTraining,
         lineCompleted,
+        interactiveExplain.isAwaitingExplainMove,
         handleContinueExplain,
         handleBackExplain,
         closeAnalysis,
@@ -556,13 +616,13 @@ export function PhaseLessonView({
 
     const boardPosition = useMemo(() => {
         if (mode === 'explain') {
-            return currentExplainStep ? parseFen(currentExplainStep.afterFen) : null;
+            return interactiveExplain.explainBoardPosition;
         }
         if (mode === 'analysis') {
             return analysisState?.pos ?? null;
         }
         return practicePos;
-    }, [mode, currentExplainStep, analysisState, practicePos]);
+    }, [mode, interactiveExplain.explainBoardPosition, analysisState, practicePos]);
 
     const boardOrientation: PieceColor = useMemo(() => {
         if (mode === 'analysis' && analysisFlipped) {
@@ -573,20 +633,17 @@ export function PhaseLessonView({
 
     const boardLastMove = useMemo(() => {
         if (mode === 'explain') {
-            if (!currentExplainStep || currentExplainStep.isPlanStep || !currentExplainStep.from) {
-                return null;
-            }
-            return { from: currentExplainStep.from, to: currentExplainStep.to };
+            return interactiveExplain.explainBoardLastMove;
         }
         if (mode === 'analysis') {
             return analysisState?.lastMove ?? null;
         }
         return practiceLastMove;
-    }, [mode, currentExplainStep, analysisState, practiceLastMove]);
+    }, [mode, interactiveExplain.explainBoardLastMove, analysisState, practiceLastMove]);
 
     const boardArrows: BoardArrow[] = useMemo(() => {
-        if (mode === 'explain' && currentExplainStep) {
-            return currentExplainStep.arrows;
+        if (mode === 'explain') {
+            return interactiveExplain.explainBoardArrows;
         }
         if (mode === 'training' && pendingComparison) {
             const altColor =
@@ -621,16 +678,29 @@ export function PhaseLessonView({
             }));
         }
         return [];
-    }, [mode, currentExplainStep, pendingComparison, analysisState, selectedEngineLineIdx]);
+    }, [
+        mode,
+        interactiveExplain.explainBoardArrows,
+        pendingComparison,
+        analysisState,
+        selectedEngineLineIdx,
+    ]);
 
     const boardSquareHighlights: SquareHighlight[] = useMemo(() => {
-        if (mode === 'explain' && currentExplainStep?.squareHighlights) {
+        if (
+            mode === 'explain' &&
+            !interactiveExplain.isAwaitingExplainMove &&
+            currentExplainStep?.squareHighlights
+        ) {
             return currentExplainStep.squareHighlights;
         }
         return [];
-    }, [mode, currentExplainStep]);
+    }, [mode, interactiveExplain.isAwaitingExplainMove, currentExplainStep]);
 
     const hintArrow = useMemo(() => {
+        if (mode === 'explain') {
+            return interactiveExplain.explainHintArrow;
+        }
         if (
             mode !== 'training' ||
             !showHint ||
@@ -641,7 +711,14 @@ export function PhaseLessonView({
             return null;
         }
         return { from: currentTrainingStep.from, to: currentTrainingStep.to };
-    }, [mode, showHint, isPlayerTurnInTraining, currentTrainingStep, pendingComparison]);
+    }, [
+        mode,
+        interactiveExplain.explainHintArrow,
+        showHint,
+        isPlayerTurnInTraining,
+        currentTrainingStep,
+        pendingComparison,
+    ]);
 
     if (loading && !analysis) {
         return (
@@ -889,7 +966,7 @@ export function PhaseLessonView({
                             {!completedPhaseIds.has(lesson.id) && (
                                 <Chip
                                     size="small"
-                                    icon={<MuleGemIcon size={16} sx={{ ml: 0.75 }} />}
+                                    icon={<MuleGemIcon size={20} sx={{ ml: 0.75 }} />}
                                     label={`+${lesson.xpReward} Gems`}
                                     sx={{
                                         height: 28,
@@ -977,7 +1054,7 @@ export function PhaseLessonView({
                                 md: 'minmax(0, 1.38fr) minmax(350px, 430px)',
                             },
                             gap: { xs: 3, md: 3.5 },
-                            alignItems: 'stretch',
+                            alignItems: 'start',
                         }}
                     >
                         {/* LEFT: Large Chess.com-style Board */}
@@ -989,20 +1066,34 @@ export function PhaseLessonView({
                                 sx={{
                                     width: '100%',
                                     maxWidth: 'min(660px, calc(100vh - 175px))',
+                                    height: 36,
                                     mb: 1,
                                     px: 0.25,
                                 }}
                             >
-                                <Typography
-                                    variant="subtitle1"
-                                    sx={{ fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em' }}
-                                >
-                                    {mode === 'explain'
-                                        ? 'Explanations'
-                                        : mode === 'analysis'
-                                            ? 'Analysis'
-                                            : 'Training'}
-                                </Typography>
+                                <Stack direction="row" alignItems="center" spacing={1.25}>
+                                    <Typography
+                                        variant="subtitle1"
+                                        sx={{ fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em' }}
+                                    >
+                                        {mode === 'explain'
+                                            ? 'Explanations'
+                                            : mode === 'analysis'
+                                                ? 'Analysis'
+                                                : 'Training'}
+                                    </Typography>
+                                    <ComboFlowPill
+                                        comboStreak={interactiveExplain.comboStreak}
+                                        inFlowState={interactiveExplain.inFlowState}
+                                    />
+                                </Stack>
+
+                                {mode === 'explain' && (
+                                    <InteractiveExplainModeSwitch
+                                        value={interactiveExplain.explainInteractionMode}
+                                        onChange={interactiveExplain.setExplainInteractionMode}
+                                    />
+                                )}
 
                                 {mode === 'training' && (
                                     <Tooltip title="Review Explanations" arrow>
@@ -1050,15 +1141,34 @@ export function PhaseLessonView({
                                 <ChessBoard
                                     position={boardPosition}
                                     orientation={boardOrientation}
-                                    interactive={isPlayerTurnInTraining}
+                                    interactive={
+                                        mode === 'explain'
+                                            ? interactiveExplain.isBoardInteractiveInExplain
+                                            : isPlayerTurnInTraining
+                                    }
                                     boardTheme={boardTheme}
                                     maxWidth="100%"
                                     lastMove={boardLastMove}
                                     arrows={boardArrows}
                                     squareHighlights={boardSquareHighlights}
+                                    hintSquares={
+                                        mode === 'explain'
+                                            ? interactiveExplain.explainHintSquares
+                                            : []
+                                    }
                                     hintArrow={hintArrow}
-                                    feedback={mode === 'training' ? feedback : 'idle'}
-                                    onMove={handleTrainingMove}
+                                    feedback={
+                                        mode === 'training'
+                                            ? feedback
+                                            : mode === 'explain'
+                                                ? interactiveExplain.explainFeedback
+                                                : 'idle'
+                                    }
+                                    onMove={
+                                        mode === 'explain'
+                                            ? interactiveExplain.handleExplainMove
+                                            : handleTrainingMove
+                                    }
                                 />
                             </Box>
 
@@ -1115,6 +1225,8 @@ export function PhaseLessonView({
                                 flexDirection: 'column',
                                 justifyContent: 'space-between',
                                 overflow: 'hidden',
+                                height: { md: 'min(724px, calc(100vh - 115px))' },
+                                minHeight: { md: 560 },
                             }}
                         >
                             {mode === 'analysis' ? (
@@ -1266,13 +1378,13 @@ export function PhaseLessonView({
                             {mode === 'explain' && currentExplainStep ? (
                                 <>
                                     <Box
-                                        key={currentExplainStep.id}
                                         sx={{
-                                            p: { xs: 2.5, sm: 3.25 },
+                                            p: { xs: 2.5, sm: 3 },
                                             flex: 1,
+                                            minHeight: 0,
+                                            overflowY: 'auto',
                                             display: 'flex',
                                             flexDirection: 'column',
-                                            animation: `${popIn} 180ms ease`,
                                         }}
                                     >
                                         <Stack
@@ -1307,7 +1419,11 @@ export function PhaseLessonView({
                                             <Stack direction="row" spacing={0.75} alignItems="center">
                                                 <Chip
                                                     size="small"
-                                                    label={formatMoveLabel(currentExplainStep)}
+                                                    label={
+                                                        interactiveExplain.isAwaitingExplainMove
+                                                            ? `${currentExplainStep.moveNumber}${currentExplainStep.moverColor === 'w' ? '.' : '...'} ???`
+                                                            : formatMoveLabel(currentExplainStep)
+                                                    }
                                                     sx={{
                                                         height: 26,
                                                         fontFamily: currentExplainStep.isPlanStep
@@ -1343,131 +1459,51 @@ export function PhaseLessonView({
                                                                     : '#64748b',
                                                         }}
                                                     >
-                                                        {currentExplainStep.isBetterMoveUpgrade
-                                                            ? `Better (vs ${currentExplainStep.playedInGameSan})`
-                                                            : currentExplainStep.isPlayerMove
-                                                                ? 'Your move'
-                                                                : 'Reply'}
+                                                        {interactiveExplain.isAwaitingExplainMove
+                                                            ? 'Play on board'
+                                                            : currentExplainStep.isBetterMoveUpgrade
+                                                                ? `Better (vs ${currentExplainStep.playedInGameSan})`
+                                                                : currentExplainStep.isPlayerMove
+                                                                    ? 'Your move'
+                                                                    : 'Reply'}
                                                     </Typography>
                                                 )}
                                             </Stack>
                                         </Stack>
 
-                                        {currentExplainStep.isPlanStep ? (
-                                            <Box
-                                                sx={{
-                                                    px: 2.5,
-                                                    py: currentExplainStep.planHeading ? 2 : 2.25,
-                                                    borderRadius: 2.5,
-                                                    bgcolor: PLAN_GREEN,
-                                                    color: '#ffffff',
-                                                    boxShadow: `0 8px 22px -6px ${alpha(PLAN_GREEN, 0.5)}`,
-                                                    textAlign: currentExplainStep.planHeading
-                                                        ? 'center'
-                                                        : 'left',
-                                                    mb: 3,
-                                                }}
-                                            >
-                                                <Typography
-                                                    sx={{
-                                                        color: '#ffffff',
-                                                        fontSize: currentExplainStep.planHeading
-                                                            ? '1.2rem'
-                                                            : '1.04rem',
-                                                        fontWeight: currentExplainStep.planHeading
-                                                            ? 800
-                                                            : 600,
-                                                        lineHeight: 1.65,
-                                                    }}
-                                                >
-                                                    {currentExplainStep.explanation}
-                                                </Typography>
-                                            </Box>
+                                        {interactiveExplain.isAwaitingExplainMove ? (
+                                            <InteractiveExplainPromptCard
+                                                color={color}
+                                                step={currentExplainStep}
+                                                wrongAttempts={interactiveExplain.wrongAttempts}
+                                                lastWrongComparison={
+                                                    interactiveExplain.lastWrongComparison
+                                                }
+                                                onRevealMove={interactiveExplain.revealExplainMove}
+                                            />
                                         ) : (
-                                            <Typography
-                                                sx={{
-                                                    color: '#0f172a',
-                                                    fontSize: '1.08rem',
-                                                    fontWeight: 500,
-                                                    lineHeight: 1.72,
-                                                    mb: 3,
-                                                }}
-                                            >
-                                                {currentExplainStep.explanation}
-                                            </Typography>
+                                            <HumanVsEngineSection
+                                                step={currentExplainStep}
+                                                showEngineTruth={interactiveExplain.showEngineTruth}
+                                                onToggle={interactiveExplain.setShowEngineTruth}
+                                                engineAnalysis={
+                                                    interactiveExplain.explainEngineAnalysis
+                                                }
+                                                justSolved={
+                                                    interactiveExplain.explainFeedback === 'correct'
+                                                }
+                                                inFlowState={interactiveExplain.inFlowState}
+                                                isOpponentAutoReplying={
+                                                    interactiveExplain.isOpponentAutoReplying
+                                                }
+                                                nextPlayableStep={
+                                                    interactiveExplain.nextPlayableStep
+                                                }
+                                                lastSolvedRecap={
+                                                    interactiveExplain.lastSolvedRecap
+                                                }
+                                            />
                                         )}
-
-                                        {/* Clickable Sequence Strip */}
-                                        <Box sx={{ mt: 'auto' }}>
-                                            <Typography
-                                                variant="caption"
-                                                sx={{
-                                                    display: 'block',
-                                                    fontWeight: 700,
-                                                    color: '#94a3b8',
-                                                    letterSpacing: '0.06em',
-                                                    textTransform: 'uppercase',
-                                                    mb: 1,
-                                                }}
-                                            >
-                                                Sequence Walkthrough
-                                                {lesson.sourceLabel ? ` · ${lesson.sourceLabel}` : ''}
-                                            </Typography>
-                                            <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.6}>
-                                                {walkthrough.map((w, idx) => {
-                                                    const active = idx === explainIdx;
-                                                    const visited = idx < explainIdx;
-                                                    const isPlan = Boolean(w.isPlanStep);
-                                                    const pillAccent = isPlan
-                                                        ? PLAN_GREEN
-                                                        : ACCENT_ORANGE;
-                                                    return (
-                                                        <Box
-                                                            key={w.id}
-                                                            component="button"
-                                                            type="button"
-                                                            onClick={() => setExplainIdx(idx)}
-                                                            sx={{
-                                                                px: 1,
-                                                                py: 0.4,
-                                                                borderRadius: 1.5,
-                                                                border: active
-                                                                    ? `1.5px solid ${pillAccent}`
-                                                                    : isPlan
-                                                                        ? `1px solid ${alpha(PLAN_GREEN, 0.4)}`
-                                                                        : '1px solid #e2e8f0',
-                                                                bgcolor: active
-                                                                    ? isPlan
-                                                                        ? PLAN_GREEN
-                                                                        : alpha(ACCENT_ORANGE, 0.12)
-                                                                    : isPlan
-                                                                        ? alpha(PLAN_GREEN, 0.08)
-                                                                        : visited
-                                                                            ? '#f8fafc'
-                                                                            : '#ffffff',
-                                                                color: active
-                                                                    ? isPlan
-                                                                        ? '#ffffff'
-                                                                        : '#c2410c'
-                                                                    : isPlan
-                                                                        ? '#15803d'
-                                                                        : visited
-                                                                            ? '#334155'
-                                                                            : '#94a3b8',
-                                                                fontFamily: isPlan
-                                                                    ? 'inherit'
-                                                                    : 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                                                fontWeight: active || isPlan ? 800 : 600,
-                                                                fontSize: '0.74rem',
-                                                                cursor: 'pointer',
-                                                            }}
-                                                        >
-                                                            {formatMoveLabel(w)}
-                                                        </Box>
-                                                    );
-                                                })}
-                                            </Stack>
-                                        </Box>
                                     </Box>
 
                                     <Box
@@ -1504,6 +1540,7 @@ export function PhaseLessonView({
                                             <Button
                                                 fullWidth
                                                 variant="contained"
+                                                disabled={interactiveExplain.isAwaitingExplainMove}
                                                 endIcon={<ArrowForwardRoundedIcon />}
                                                 onClick={handleContinueExplain}
                                                 sx={{
@@ -1517,9 +1554,11 @@ export function PhaseLessonView({
                                                     '&:hover': { bgcolor: '#c2410c' },
                                                 }}
                                             >
-                                                {explainIdx + 1 < walkthrough.length
-                                                    ? 'Continue'
-                                                    : 'Start Training'}
+                                                {interactiveExplain.isAwaitingExplainMove
+                                                    ? 'Play the Move on the Board'
+                                                    : explainIdx + 1 < walkthrough.length
+                                                        ? 'Continue'
+                                                        : 'Start Training'}
                                             </Button>
                                         </Stack>
                                     </Box>
@@ -1797,13 +1836,13 @@ export function PhaseLessonView({
                                 /* ── PHASE 2: CONTINUOUS INTERACTIVE TRAINING ── */
                                 <>
                                     <Box
-                                        key={`${lineCompleted}-${pendingComparison?.playedUci ?? 'none'}-${exploredAlternativeSan ?? 'none'}-${practicePlyIdx}`}
                                         sx={{
-                                            p: { xs: 2.5, sm: 3.25 },
+                                            p: { xs: 2.5, sm: 3 },
                                             flex: 1,
+                                            minHeight: 0,
+                                            overflowY: 'auto',
                                             display: 'flex',
                                             flexDirection: 'column',
-                                            animation: `${popIn} 180ms ease`,
                                         }}
                                     >
                                         {pendingComparison ? (

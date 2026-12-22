@@ -703,6 +703,53 @@ export function saveCompletedOpeningLessons(
     }
 }
 
+export function loadBossDefeatedOpeningLessons(
+    userId: number | undefined,
+    color: PieceColor,
+    openingName: string
+): Set<string> {
+    try {
+        const key = `mule-chess:opening-boss:${userId || 'guest'}:${color}:${openingName.toLowerCase()}`;
+        const raw = window.localStorage.getItem(key);
+        if (!raw) return new Set();
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+    } catch {
+        return new Set();
+    }
+}
+
+export function saveBossDefeatedOpeningLessons(
+    userId: number | undefined,
+    color: PieceColor,
+    openingName: string,
+    defeated: Set<string>
+) {
+    const now = Date.now();
+    const existingMeta = readStartedMeta(userId, color, openingName);
+    try {
+        const key = `mule-chess:opening-boss:${userId || 'guest'}:${color}:${openingName.toLowerCase()}`;
+        window.localStorage.setItem(key, JSON.stringify(Array.from(defeated)));
+        window.dispatchEvent(new Event('mule-gems-updated'));
+    } catch {
+        // Ignore storage restrictions
+    }
+    if (userId) {
+        void upsertCourseProgress({
+            courseType: 'opening',
+            color,
+            topicName: existingMeta?.openingName ?? openingName,
+            startedTierId: existingMeta?.tierId ?? 'starter',
+            bossDefeatedLessons: Array.from(defeated),
+            updatedAt: now,
+        })
+            .then(() => {
+                window.dispatchEvent(new Event('mule-streak-updated'));
+            })
+            .catch(() => null);
+    }
+}
+
 export function getOpeningTrainingProgress(
     userId: number | undefined,
     color: PieceColor,

@@ -38,6 +38,13 @@ export const ENDPOINTS = {
         PUZZLES: "/mule-chess/api/course-progress/puzzles",
         GEMS: "/mule-chess/api/course-progress/gems",
     },
+    SRS: {
+        SUMMARY: "/mule-chess/api/srs/summary",
+        DUE: "/mule-chess/api/srs/due",
+        ENROLL: "/mule-chess/api/srs/enroll",
+        REVIEW: "/mule-chess/api/srs/review",
+        DELETE: (cardId: number | string) => `/mule-chess/api/srs/${cardId}`,
+    },
     ADMIN: {
         ORDERS: "/mule-chess/api/admin/orders",
         MEMBERS: "/mule-chess/api/admin/members",

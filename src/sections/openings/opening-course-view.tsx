@@ -55,6 +55,7 @@ import {
     buildOpeningCoursePlan,
     loadCompletedOpeningLessons,
     saveCompletedOpeningLessons,
+    loadBossDefeatedOpeningLessons,
 } from 'src/utils/opening-curriculum';
 import { getMcoEvalLabel } from 'src/utils/opening-repertoire-book';
 import { getEvalBadgeColors, OpeningBookExplorer } from './opening-book-explorer';
@@ -105,6 +106,9 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
     const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
         loadCompletedOpeningLessons(user?.userId, color, openingName)
     );
+    const [bossDefeatedIds, setBossDefeatedIds] = useState<Set<string>>(() =>
+        loadBossDefeatedOpeningLessons(user?.userId, color, openingName)
+    );
     const [gemUnlockedTiers, setGemUnlockedTiers] = useState<Set<string>>(() =>
         loadGemUnlockedTiers(user?.userId, courseKey)
     );
@@ -112,6 +116,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
 
     useEffect(() => {
         setCompletedIds(loadCompletedOpeningLessons(user?.userId, color, openingName));
+        setBossDefeatedIds(loadBossDefeatedOpeningLessons(user?.userId, color, openingName));
         setGemUnlockedTiers(loadGemUnlockedTiers(user?.userId, courseKey));
     }, [user?.userId, color, openingName, courseKey]);
 
@@ -522,7 +527,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                 color: selected ? '#ffffff' : '#0369a1',
                                             }}
                                         >
-                                            <MuleGemIcon size={11} />
+                                            <MuleGemIcon size={15} />
                                             {tierUnlock.requiredGems}
                                         </Box>
                                     )}
@@ -1037,6 +1042,27 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                                     Up Next
                                                                 </Box>
                                                             )}
+                                                            {!isTierLocked && bossDefeatedIds.has(lesson.id) && (
+                                                                <Chip
+                                                                    size="small"
+                                                                    icon={
+                                                                        <ShieldRoundedIcon
+                                                                            sx={{
+                                                                                fontSize: '12px !important',
+                                                                                color: '#7c3aed !important',
+                                                                            }}
+                                                                        />
+                                                                    }
+                                                                    label="Boss Defeated"
+                                                                    sx={{
+                                                                        height: 20,
+                                                                        fontSize: '0.65rem',
+                                                                        fontWeight: 800,
+                                                                        bgcolor: alpha('#7c3aed', 0.12),
+                                                                        color: '#6d28d9',
+                                                                    }}
+                                                                />
+                                                            )}
                                                             <Typography
                                                                 variant="subtitle2"
                                                                 sx={{
@@ -1154,7 +1180,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                                         alignItems="center"
                                                                         spacing={0.25}
                                                                     >
-                                                                        <MuleGemIcon size={15} />
+                                                                        <MuleGemIcon size={18} />
                                                                         <Typography
                                                                             variant="caption"
                                                                             sx={{ fontWeight: 700, color: '#0369a1' }}

@@ -115,7 +115,7 @@ function getPageMeta(path: string, role?: string | null): PageMeta | null {
         return {
             title: 'Mule Chess Gems',
             subtitle: 'Top up your Mule Chess Gem balance',
-            icon: <MuleGemIcon size={21} />,
+            icon: <MuleGemIcon size={24} />,
         };
     }
     if (path.startsWith('/account/profile')) {
@@ -350,24 +350,31 @@ export function DashboardLayout({
                             sx={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: 0.65,
-                                px: 1.35,
-                                py: 0.5,
+                                gap: 0.85,
+                                px: 1.65,
+                                py: 0.65,
                                 borderRadius: 999,
-                                border: '1px solid #bae6fd',
-                                bgcolor: '#f0f9ff',
-                                color: '#0369a1',
+                                border: '1.5px solid #bae6fd',
+                                background:
+                                    'linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%)',
+                                color: '#0c4a6e',
                                 fontWeight: 800,
-                                fontSize: '0.76rem',
+                                fontSize: '0.88rem',
+                                letterSpacing: '-0.01em',
+                                fontVariantNumeric: 'tabular-nums',
+                                boxShadow: '0 2px 8px -2px rgba(2, 132, 199, 0.16)',
                                 cursor: 'pointer',
                                 transition: 'all 150ms ease',
                                 '&:hover': {
-                                    borderColor: '#38bdf8',
-                                    bgcolor: '#e0f2fe',
+                                    borderColor: '#7dd3fc',
+                                    background:
+                                        'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)',
+                                    boxShadow: '0 4px 12px -2px rgba(2, 132, 199, 0.24)',
+                                    transform: 'translateY(-1px)',
                                 },
                             }}
                         >
-                            <MuleGemIcon size={16} />
+                            <MuleGemIcon size={24} />
                             <span>{totalGems.toLocaleString()}</span>
                         </Box>
                     )}

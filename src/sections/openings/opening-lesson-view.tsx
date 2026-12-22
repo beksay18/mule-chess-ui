@@ -10,7 +10,7 @@ import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { alpha, keyframes } from '@mui/material/styles';
+import { alpha } from '@mui/material/styles';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import AutoStoriesOutlinedIcon from '@mui/icons-material/AutoStoriesOutlined';
@@ -25,9 +25,15 @@ import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
+import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import SwapVertRoundedIcon from '@mui/icons-material/SwapVertRounded';
 
 import { getCurrentUser, isUserProSubscribed } from 'src/api';
+import {
+    enrollSrsCards,
+    buildSingleSrsCard,
+    buildLessonCompletionSrsCards,
+} from 'src/api/srs';
 import {
     ChessBoard,
     BOARD_THEMES,
@@ -41,17 +47,33 @@ import {
     getTierUnlockState,
     loadGemUnlockedTiers,
 } from 'src/components/gem';
+import {
+    ComboFlowPill,
+    HumanVsEngineSection,
+    InteractiveExplainModeSwitch,
+    InteractiveExplainPromptCard,
+} from 'src/components/lesson';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import { ProSubscriptionDialog } from 'src/components/subscription/pro-subscription-dialog';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
+import { useInteractiveExplain } from 'src/hooks/use-interactive-explain';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import {
     parseFen,
+    INITIAL_FEN,
     applyUciMove,
+    positionToFen,
     type PieceColor,
     type ChessPosition,
 } from 'src/utils/chess-engine';
+import {
+    buildBossBookTrie,
+    type BossMoveSource,
+    pickBossOpponentMove,
+    evaluateBossPlayerMove,
+    type BossPlayerMoveEval,
+} from 'src/utils/boss-bot';
 import { playChessSound } from 'src/utils/chess-sounds';
 import {
     markOpeningStarted,
@@ -59,13 +81,22 @@ import {
     buildOpeningCoursePlan,
     loadCompletedOpeningLessons,
     saveCompletedOpeningLessons,
+    loadBossDefeatedOpeningLessons,
+    saveBossDefeatedOpeningLessons,
 } from 'src/utils/opening-curriculum';
 import {
     compareTrainingMove,
     analyzePositionTopLines,
     type TrainingMoveComparison,
 } from 'src/utils/opening-explanations';
-import { getMcoEvalLabel } from 'src/utils/opening-repertoire-book';
+import {
+    getMcoEvalLabel,
+    getBookLinesForOpening,
+} from 'src/utils/opening-repertoire-book';
+import {
+    BossBattlePanel,
+    type BossMoveTrailItem,
+} from './components/boss-battle-panel';
 import { getEvalBadgeColors } from './opening-book-explorer';
 
 const BRAND_BLUE = '#175195';
@@ -73,13 +104,11 @@ const ACCENT_ORANGE = '#ea580c';
 const AMBER_XP = '#d97706';
 const SUCCESS_GREEN = '#059669';
 const PLAN_GREEN = '#46c61c';
+const BOSS_PURPLE = '#7c3aed';
+const BOSS_TARGET_MOVES = 8;
+const BOSS_MAX_SHIELDS = 3;
 const BOARD_THEME_STORAGE_KEY = 'mule-chess:board-theme';
 const BOARD_THEME_KEYS: BoardThemeKey[] = ['walnut', 'nordic', 'emerald'];
-
-const popIn = keyframes`
-    0% { opacity: 0; transform: translateY(5px) scale(0.985); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
-`;
 
 function loadBoardTheme(): BoardThemeKey {
     try {
@@ -98,7 +127,7 @@ function formatMoveLabel(step: WalkthroughStep): string {
     return `${step.moveNumber}${step.moverColor === 'w' ? '.' : '...'} ${step.san}`;
 }
 
-type LessonMode = 'explain' | 'training' | 'analysis';
+type LessonMode = 'explain' | 'training' | 'boss' | 'analysis';
 
 type OpeningLessonViewProps = {
     color: PieceColor;
@@ -136,6 +165,19 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
     const [analysisPlyIdx, setAnalysisPlyIdx] = useState(0);
     const [analysisFlipped, setAnalysisFlipped] = useState(false);
     const [selectedEngineLineIdx, setSelectedEngineLineIdx] = useState<number | null>(null);
+
+    // Boss Battle state
+    const [bossPos, setBossPos] = useState<ChessPosition | null>(null);
+    const [bossLastMove, setBossLastMove] = useState<{ from: string; to: string } | null>(null);
+    const [bossMovesSurvived, setBossMovesSurvived] = useState(0);
+    const [bossShields, setBossShields] = useState(BOSS_MAX_SHIELDS);
+    const [bossStatus, setBossStatus] = useState<'playing' | 'won' | 'lost'>('playing');
+    const [bossBotSource, setBossBotSource] = useState<BossMoveSource | null>(null);
+    const [bossEval, setBossEval] = useState<BossPlayerMoveEval | null>(null);
+    const [bossTrail, setBossTrail] = useState<BossMoveTrailItem[]>([]);
+    const [bossBlunderArrows, setBossBlunderArrows] = useState<BoardArrow[]>([]);
+    const [bossFeedback, setBossFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
+    const [bossDefeatedSaved, setBossDefeatedSaved] = useState(false);
 
     const timerRef = useRef<number | null>(null);
     const autoReplyRef = useRef<number | null>(null);
@@ -190,7 +232,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
     }, [course, lessonId]);
 
     const walkthrough: WalkthroughStep[] = useMemo(
-        () => found?.lesson.walkthrough ?? [],
+        () => (found?.lesson.walkthrough ?? []).filter((w) => !w.isPlanStep),
         [found?.lesson.walkthrough]
     );
 
@@ -217,6 +259,21 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
     const completedOpeningIds = useMemo(
         () => loadCompletedOpeningLessons(user?.userId, color, openingName),
         [user?.userId, color, openingName]
+    );
+    const bossDefeatedIds = useMemo(
+        () => loadBossDefeatedOpeningLessons(user?.userId, color, openingName),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [user?.userId, color, openingName, bossDefeatedSaved]
+    );
+    const bossBookTrie = useMemo(
+        () =>
+            buildBossBookTrie({
+                playerColor: color,
+                practiceSteps,
+                siblingVariations: getBookLinesForOpening(openingName),
+                matchingGames,
+            }),
+        [color, practiceSteps, openingName, matchingGames]
     );
     const gemUnlockedTiers = useMemo(
         () => loadGemUnlockedTiers(user?.userId, courseKey),
@@ -288,6 +345,23 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         startTrainingAtPly(0);
     }, [startTrainingAtPly]);
 
+    const startBossBattle = useCallback(() => {
+        clearTimers();
+        const startFen = practiceSteps[0]?.beforeFen ?? INITIAL_FEN;
+        setMode('boss');
+        setBossPos(parseFen(startFen));
+        setBossLastMove(null);
+        setBossMovesSurvived(0);
+        setBossShields(BOSS_MAX_SHIELDS);
+        setBossStatus('playing');
+        setBossBotSource(null);
+        setBossEval(null);
+        setBossTrail([]);
+        setBossBlunderArrows([]);
+        setBossFeedback('idle');
+        setBossDefeatedSaved(false);
+    }, [clearTimers, practiceSteps]);
+
     const openExplanations = useCallback(
         (targetIdx = 0) => {
             clearTimers();
@@ -322,7 +396,63 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         existing.add(found.lesson.id);
         saveCompletedOpeningLessons(user?.userId, color, openingName, existing);
         setCompletionSaved(true);
-    }, [found, completionSaved, user?.userId, color, openingName]);
+
+        if (user?.userId && practiceSteps.length > 0) {
+            const srsCards = buildLessonCompletionSrsCards({
+                courseType: 'opening',
+                color,
+                topicName: openingName,
+                lessonId: found.lesson.id,
+                lessonTitle: found.lesson.title,
+                practiceSteps,
+                missedPlyIndices: missedPlies,
+            });
+            void enrollSrsCards(srsCards).catch(() => null);
+        }
+    }, [found, completionSaved, user?.userId, color, openingName, practiceSteps, missedPlies]);
+
+    const persistBossVictory = useCallback(() => {
+        if (!found) return;
+        const existingBoss = loadBossDefeatedOpeningLessons(user?.userId, color, openingName);
+        existingBoss.add(found.lesson.id);
+        saveBossDefeatedOpeningLessons(user?.userId, color, openingName, existingBoss);
+        setBossDefeatedSaved(true);
+        persistCompletion();
+    }, [found, user?.userId, color, openingName, persistCompletion]);
+
+    // Auto-play Boss opponent replies when it is the bot's turn
+    useEffect(() => {
+        if (mode !== 'boss' || isLocked || bossStatus !== 'playing' || !bossPos) {
+            return undefined;
+        }
+        if (bossPos.turn === color) {
+            return undefined;
+        }
+        autoReplyRef.current = window.setTimeout(() => {
+            const reply = pickBossOpponentMove(bossPos, bossBookTrie);
+            if (!reply) {
+                setBossStatus('won');
+                playChessSound('boss_victory');
+                persistBossVictory();
+                return;
+            }
+            setBossPos(reply.afterPos);
+            setBossLastMove({ from: reply.from, to: reply.to });
+            setBossBotSource(reply.source);
+            setBossFeedback('idle');
+            setBossTrail((prev) => [
+                ...prev,
+                { san: reply.san, isPlayer: false, source: reply.source },
+            ]);
+        }, 460);
+
+        return () => {
+            if (autoReplyRef.current !== null) {
+                window.clearTimeout(autoReplyRef.current);
+                autoReplyRef.current = null;
+            }
+        };
+    }, [mode, isLocked, bossStatus, bossPos, color, bossBookTrie, persistBossVictory]);
 
     // Auto-play opponent moves during Training mode
     useEffect(() => {
@@ -368,6 +498,133 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
     ]);
 
     const currentExplainStep = walkthrough[explainIdx] ?? null;
+
+    const handleRecordSrsMiss = useCallback(
+        (step: WalkthroughStep) => {
+            if (!user?.userId || !found || step.isPlanStep || !step.isPlayerMove) return;
+            const card = buildSingleSrsCard({
+                courseType: 'opening',
+                color,
+                topicName: openingName,
+                lessonId: found.lesson.id,
+                lessonTitle: found.lesson.title,
+                practiceSteps,
+                step,
+                missed: true,
+            });
+            void enrollSrsCards([card]).catch(() => null);
+        },
+        [user?.userId, found, color, openingName, practiceSteps]
+    );
+
+    const interactiveExplain = useInteractiveExplain({
+        lessonKey: found?.lesson.id ?? lessonId,
+        walkthrough,
+        explainIdx,
+        isExplainMode: mode === 'explain',
+        onAdvanceExplainIdx: setExplainIdx,
+        onMissedStep: handleRecordSrsMiss,
+    });
+
+    const handleBossMove = useCallback(
+        (uci: string) => {
+            if (mode !== 'boss' || bossStatus !== 'playing' || !bossPos || bossPos.turn !== color) {
+                return;
+            }
+            const evaluation = evaluateBossPlayerMove(bossPos, uci, bossBookTrie);
+            if (!evaluation) return;
+
+            setBossEval(evaluation);
+
+            if (evaluation.verdict === 'blunder') {
+                playChessSound('illegal');
+                interactiveExplain.registerTrainingMiss();
+                setBossFeedback('wrong');
+
+                const arrows: BoardArrow[] = [
+                    { from: evaluation.playedFrom, to: evaluation.playedTo, color: 'red' },
+                ];
+                if (evaluation.recommendedUci) {
+                    arrows.push({
+                        from: evaluation.recommendedUci.slice(0, 2),
+                        to: evaluation.recommendedUci.slice(2, 4),
+                        color: 'green',
+                    });
+                }
+                setBossBlunderArrows(arrows);
+
+                // Auto-enroll blundered position into Spaced Repetition
+                if (user?.userId && found && evaluation.recommendedUci && evaluation.recommendedSan) {
+                    void enrollSrsCards([
+                        {
+                            courseType: 'opening',
+                            color,
+                            topicName: openingName,
+                            lessonId: found.lesson.id,
+                            lessonTitle: `${found.lesson.title} (Boss)`,
+                            plyIndex: bossTrail.length,
+                            beforeFen: positionToFen(bossPos),
+                            prevMoveFrom: bossLastMove?.from,
+                            prevMoveTo: bossLastMove?.to,
+                            expectedUci: evaluation.recommendedUci,
+                            expectedSan: evaluation.recommendedSan,
+                            hint: evaluation.message,
+                            explanation: evaluation.message,
+                            missed: true,
+                        },
+                    ]).catch(() => null);
+                }
+
+                setBossShields((prev) => {
+                    const next = Math.max(0, prev - 1);
+                    if (next === 0) {
+                        setBossStatus('lost');
+                    }
+                    return next;
+                });
+                return;
+            }
+
+            const afterPos = applyUciMove(bossPos, uci);
+            if (!afterPos) return;
+
+            setBossPos(afterPos);
+            setBossLastMove({ from: evaluation.playedFrom, to: evaluation.playedTo });
+            setBossBlunderArrows([]);
+            setBossFeedback('correct');
+            setBossTrail((prev) => [
+                ...prev,
+                { san: evaluation.playedSan, isPlayer: true, verdict: evaluation.verdict },
+            ]);
+            interactiveExplain.registerTrainingHit(
+                evaluation.verdict === 'book' || evaluation.verdict === 'good'
+            );
+
+            const nextSurvived = bossMovesSurvived + 1;
+            setBossMovesSurvived(nextSurvived);
+            if (nextSurvived >= BOSS_TARGET_MOVES) {
+                setBossStatus('won');
+                playChessSound('boss_victory');
+                persistBossVictory();
+            }
+        },
+        [
+            mode,
+            bossStatus,
+            bossPos,
+            color,
+            bossBookTrie,
+            interactiveExplain,
+            user?.userId,
+            found,
+            openingName,
+            bossTrail.length,
+            bossLastMove,
+            bossMovesSurvived,
+            persistBossVictory,
+        ]
+    );
+
     const currentTrainingStep =
         mode === 'training' && !lineCompleted ? (practiceSteps[practicePlyIdx] ?? null) : null;
     const isPlayerTurnInTraining = Boolean(
@@ -413,13 +670,15 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         const played = uci.slice(0, 4).toLowerCase();
         const expected = currentTrainingStep.uci.slice(0, 4).toLowerCase();
 
-        if (played === expected) {
-            commitLearnedMove(currentTrainingStep);
-            return;
-        }
+            if (played === expected) {
+                interactiveExplain.registerTrainingHit(!missedPlies.has(practicePlyIdx));
+                commitLearnedMove(currentTrainingStep);
+                return;
+            }
 
-        // User played a different legal move -> compare against the learned move just like Lotus Training!
-        const comparison = compareTrainingMove({
+            // User played a different legal move -> compare against the learned move just like Lotus Training!
+            interactiveExplain.registerTrainingMiss();
+            const comparison = compareTrainingMove({
             position: practicePos,
             playedUci: uci,
             recommendedUci: currentTrainingStep.uci,
@@ -427,12 +686,13 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
             recommendedEval: currentTrainingStep.evaluation,
         });
         playChessSound('illegal');
-        setMissedPlies((prev) => {
-            const next = new Set(prev);
-            next.add(practicePlyIdx);
-            return next;
-        });
-        setPendingComparison(comparison);
+            setMissedPlies((prev) => {
+                const next = new Set(prev);
+                next.add(practicePlyIdx);
+                return next;
+            });
+            handleRecordSrsMiss(currentTrainingStep);
+            setPendingComparison(comparison);
         setShowHint(false);
         setFeedback('idle');
     };
@@ -532,8 +792,10 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
 
             if (mode === 'explain') {
                 if (e.key === 'ArrowRight' || e.key === 'Enter') {
-                    e.preventDefault();
-                    handleContinueExplain();
+                    if (!interactiveExplain.isAwaitingExplainMove) {
+                        e.preventDefault();
+                        handleContinueExplain();
+                    }
                 } else if (e.key === 'ArrowLeft') {
                     e.preventDefault();
                     handleBackExplain();
@@ -568,6 +830,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         practiceSteps.length,
         isPlayerTurnInTraining,
         lineCompleted,
+        interactiveExplain.isAwaitingExplainMove,
         handleContinueExplain,
         handleBackExplain,
         closeAnalysis,
@@ -584,16 +847,19 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         }
     };
 
-    // Active board display values for all 3 modes
+    // Active board display values for all 4 modes
     const boardPosition = useMemo(() => {
         if (mode === 'explain') {
-            return currentExplainStep ? parseFen(currentExplainStep.afterFen) : null;
+            return interactiveExplain.explainBoardPosition;
+        }
+        if (mode === 'boss') {
+            return bossPos;
         }
         if (mode === 'analysis') {
             return analysisState?.pos ?? null;
         }
         return practicePos;
-    }, [mode, currentExplainStep, analysisState, practicePos]);
+    }, [mode, interactiveExplain.explainBoardPosition, bossPos, analysisState, practicePos]);
 
     const boardOrientation: PieceColor = useMemo(() => {
         if (mode === 'analysis' && analysisFlipped) {
@@ -604,20 +870,23 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
 
     const boardLastMove = useMemo(() => {
         if (mode === 'explain') {
-            if (!currentExplainStep || currentExplainStep.isPlanStep || !currentExplainStep.from) {
-                return null;
-            }
-            return { from: currentExplainStep.from, to: currentExplainStep.to };
+            return interactiveExplain.explainBoardLastMove;
+        }
+        if (mode === 'boss') {
+            return bossLastMove;
         }
         if (mode === 'analysis') {
             return analysisState?.lastMove ?? null;
         }
         return practiceLastMove;
-    }, [mode, currentExplainStep, analysisState, practiceLastMove]);
+    }, [mode, interactiveExplain.explainBoardLastMove, bossLastMove, analysisState, practiceLastMove]);
 
     const boardArrows: BoardArrow[] = useMemo(() => {
-        if (mode === 'explain' && currentExplainStep) {
-            return currentExplainStep.arrows;
+        if (mode === 'explain') {
+            return interactiveExplain.explainBoardArrows;
+        }
+        if (mode === 'boss') {
+            return bossBlunderArrows;
         }
         if (mode === 'training' && pendingComparison) {
             const altColor =
@@ -652,16 +921,30 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
             }));
         }
         return [];
-    }, [mode, currentExplainStep, pendingComparison, analysisState, selectedEngineLineIdx]);
+    }, [
+        mode,
+        interactiveExplain.explainBoardArrows,
+        bossBlunderArrows,
+        pendingComparison,
+        analysisState,
+        selectedEngineLineIdx,
+    ]);
 
     const boardSquareHighlights: SquareHighlight[] = useMemo(() => {
-        if (mode === 'explain' && currentExplainStep?.squareHighlights) {
+        if (
+            mode === 'explain' &&
+            !interactiveExplain.isAwaitingExplainMove &&
+            currentExplainStep?.squareHighlights
+        ) {
             return currentExplainStep.squareHighlights;
         }
         return [];
-    }, [mode, currentExplainStep]);
+    }, [mode, interactiveExplain.isAwaitingExplainMove, currentExplainStep]);
 
     const hintArrow = useMemo(() => {
+        if (mode === 'explain') {
+            return interactiveExplain.explainHintArrow;
+        }
         if (
             mode !== 'training' ||
             !showHint ||
@@ -672,7 +955,14 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
             return null;
         }
         return { from: currentTrainingStep.from, to: currentTrainingStep.to };
-    }, [mode, showHint, isPlayerTurnInTraining, currentTrainingStep, pendingComparison]);
+    }, [
+        mode,
+        interactiveExplain.explainHintArrow,
+        showHint,
+        isPlayerTurnInTraining,
+        currentTrainingStep,
+        pendingComparison,
+    ]);
 
     if (loading && !analysis) {
         return (
@@ -923,6 +1213,36 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                             >
                                 2. Training
                             </Button>
+                            <Button
+                                size="small"
+                                startIcon={<ShieldRoundedIcon sx={{ fontSize: 15 }} />}
+                                onClick={startBossBattle}
+                                sx={{
+                                    px: 1.5,
+                                    py: 0.4,
+                                    minHeight: 28,
+                                    borderRadius: 999,
+                                    textTransform: 'none',
+                                    fontWeight: 800,
+                                    fontSize: '0.76rem',
+                                    bgcolor: mode === 'boss' ? '#ffffff' : 'transparent',
+                                    color: mode === 'boss' ? BOSS_PURPLE : '#64748b',
+                                    boxShadow:
+                                        mode === 'boss'
+                                            ? '0 1px 4px rgba(15, 23, 42, 0.08)'
+                                            : 'none',
+                                    '&:hover': {
+                                        bgcolor:
+                                            mode === 'boss'
+                                                ? '#ffffff'
+                                                : alpha('#0f172a', 0.04),
+                                    },
+                                }}
+                            >
+                                {bossDefeatedIds.has(lesson.id)
+                                    ? '3. Boss ✓'
+                                    : '3. Boss Battle'}
+                            </Button>
                         </Stack>
 
                         {/* Right: Sound Toggle + Theme Swatches + Gems Pill */}
@@ -983,7 +1303,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                             {!completedOpeningIds.has(lesson.id) && (
                                 <Chip
                                     size="small"
-                                    icon={<MuleGemIcon size={16} sx={{ ml: 0.75 }} />}
+                                    icon={<MuleGemIcon size={20} sx={{ ml: 0.75 }} />}
                                     label={`+${lesson.xpReward} Gems`}
                                     sx={{
                                         height: 28,
@@ -1071,12 +1391,12 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 md: 'minmax(0, 1.38fr) minmax(350px, 430px)',
                             },
                             gap: { xs: 3, md: 3.5 },
-                            alignItems: 'stretch',
+                            alignItems: 'start',
                         }}
                     >
                         {/* LEFT: Large Chess.com-style Board + Quick Mode Header */}
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                            {/* Compact Mode Strip above board (Explanations / Training with orange book icon / Analysis) */}
+                            {/* Compact Mode Strip above board (fixed height prevents vertical board jitter) */}
                             <Stack
                                 direction="row"
                                 alignItems="center"
@@ -1084,20 +1404,36 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 sx={{
                                     width: '100%',
                                     maxWidth: 'min(660px, calc(100vh - 175px))',
+                                    height: 36,
                                     mb: 1,
                                     px: 0.25,
                                 }}
                             >
-                                <Typography
-                                    variant="subtitle1"
-                                    sx={{ fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em' }}
-                                >
-                                    {mode === 'explain'
-                                        ? 'Explanations'
-                                        : mode === 'analysis'
-                                            ? 'Analysis'
-                                            : 'Training'}
-                                </Typography>
+                                <Stack direction="row" alignItems="center" spacing={1.25}>
+                                    <Typography
+                                        variant="subtitle1"
+                                        sx={{ fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em' }}
+                                    >
+                                        {mode === 'explain'
+                                            ? 'Explanations'
+                                            : mode === 'boss'
+                                              ? 'Boss Battle'
+                                              : mode === 'analysis'
+                                                ? 'Analysis'
+                                                : 'Training'}
+                                    </Typography>
+                                    <ComboFlowPill
+                                        comboStreak={interactiveExplain.comboStreak}
+                                        inFlowState={interactiveExplain.inFlowState}
+                                    />
+                                </Stack>
+
+                                {mode === 'explain' && (
+                                    <InteractiveExplainModeSwitch
+                                        value={interactiveExplain.explainInteractionMode}
+                                        onChange={interactiveExplain.setExplainInteractionMode}
+                                    />
+                                )}
 
                                 {mode === 'training' && (
                                     <Tooltip title="Review Explanations" arrow>
@@ -1145,15 +1481,41 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 <ChessBoard
                                     position={boardPosition}
                                     orientation={boardOrientation}
-                                    interactive={isPlayerTurnInTraining}
+                                    interactive={
+                                        mode === 'explain'
+                                            ? interactiveExplain.isBoardInteractiveInExplain
+                                            : mode === 'boss'
+                                              ? bossStatus === 'playing' &&
+                                                Boolean(bossPos && bossPos.turn === color)
+                                              : isPlayerTurnInTraining
+                                    }
                                     boardTheme={boardTheme}
                                     maxWidth="100%"
                                     lastMove={boardLastMove}
                                     arrows={boardArrows}
                                     squareHighlights={boardSquareHighlights}
+                                    hintSquares={
+                                        mode === 'explain'
+                                            ? interactiveExplain.explainHintSquares
+                                            : []
+                                    }
                                     hintArrow={hintArrow}
-                                    feedback={mode === 'training' ? feedback : 'idle'}
-                                    onMove={handleTrainingMove}
+                                    feedback={
+                                        mode === 'training'
+                                            ? feedback
+                                            : mode === 'boss'
+                                              ? bossFeedback
+                                              : mode === 'explain'
+                                                ? interactiveExplain.explainFeedback
+                                                : 'idle'
+                                    }
+                                    onMove={
+                                        mode === 'explain'
+                                            ? interactiveExplain.handleExplainMove
+                                            : mode === 'boss'
+                                              ? handleBossMove
+                                              : handleTrainingMove
+                                    }
                                 />
                             </Box>
 
@@ -1171,15 +1533,21 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
                                     {mode === 'explain'
                                         ? `Explanations · ${explainIdx + 1} of ${walkthrough.length}`
-                                        : mode === 'analysis'
+                                        : mode === 'boss'
+                                          ? bossStatus === 'won'
+                                              ? 'Boss defeated!'
+                                              : bossStatus === 'lost'
+                                                ? 'Shields broken'
+                                                : `Boss Battle · ${bossMovesSurvived} of ${BOSS_TARGET_MOVES} moves`
+                                          : mode === 'analysis'
                                             ? `Ply ${analysisState?.clamped ?? 0} of ${practiceSteps.length}`
                                             : lineCompleted
-                                                ? 'Training complete!'
-                                                : isPlayerTurnInTraining
-                                                    ? `Your turn (${color === 'w' ? 'White' : 'Black'})`
-                                                    : exploredAlternativeSan
-                                                        ? `Exploring ${exploredAlternativeSan}`
-                                                        : 'Opponent replying...'}
+                                              ? 'Training complete!'
+                                              : isPlayerTurnInTraining
+                                                ? `Your turn (${color === 'w' ? 'White' : 'Black'})`
+                                                : exploredAlternativeSan
+                                                  ? `Exploring ${exploredAlternativeSan}`
+                                                  : 'Opponent replying...'}
                                 </Typography>
                                 <Typography
                                     variant="caption"
@@ -1210,10 +1578,33 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 flexDirection: 'column',
                                 justifyContent: 'space-between',
                                 overflow: 'hidden',
+                                height: { md: 'min(724px, calc(100vh - 115px))' },
+                                minHeight: { md: 560 },
                             }}
                         >
                             {/* TOP BAR INSIDE RIGHT PANEL */}
-                            {mode === 'analysis' ? (
+                            {mode === 'boss' ? (
+                                <BossBattlePanel
+                                    openingName={openingName}
+                                    lessonTitle={lesson.title}
+                                    targetMoves={BOSS_TARGET_MOVES}
+                                    playerMovesSurvived={bossMovesSurvived}
+                                    shieldsLeft={bossShields}
+                                    maxShields={BOSS_MAX_SHIELDS}
+                                    status={bossStatus}
+                                    isBotThinking={Boolean(
+                                        bossStatus === 'playing' && bossPos && bossPos.turn !== color
+                                    )}
+                                    lastBotSource={bossBotSource}
+                                    lastEvaluation={bossEval}
+                                    trail={bossTrail}
+                                    alreadyDefeated={bossDefeatedIds.has(lesson.id)}
+                                    hasNextLesson={Boolean(nextLesson)}
+                                    onRestart={startBossBattle}
+                                    onNextOrCourse={handleFinishOrNextLesson}
+                                    onBackToTraining={startTraining}
+                                />
+                            ) : mode === 'analysis' ? (
                                 <Box
                                     sx={{
                                         px: { xs: 2.5, sm: 3 },
@@ -1360,17 +1751,17 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                             )}
 
                             {/* BODY + FOOTER BY MODE */}
-                            {mode === 'explain' && currentExplainStep ? (
+                            {mode === 'boss' ? null : mode === 'explain' && currentExplainStep ? (
                                 /* ── PHASE 1: EXPLANATIONS + "THE PLAN" ── */
                                 <>
                                     <Box
-                                        key={currentExplainStep.id}
                                         sx={{
-                                            p: { xs: 2.5, sm: 3.25 },
+                                            p: { xs: 2.5, sm: 3 },
                                             flex: 1,
+                                            minHeight: 0,
+                                            overflowY: 'auto',
                                             display: 'flex',
                                             flexDirection: 'column',
-                                            animation: `${popIn} 180ms ease`,
                                         }}
                                     >
                                         <Stack
@@ -1405,7 +1796,11 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             <Stack direction="row" spacing={0.75} alignItems="center">
                                                 <Chip
                                                     size="small"
-                                                    label={formatMoveLabel(currentExplainStep)}
+                                                    label={
+                                                        interactiveExplain.isAwaitingExplainMove
+                                                            ? `${currentExplainStep.moveNumber}${currentExplainStep.moverColor === 'w' ? '.' : '...'} ???`
+                                                            : formatMoveLabel(currentExplainStep)
+                                                    }
                                                     sx={{
                                                         height: 26,
                                                         fontFamily: currentExplainStep.isPlanStep
@@ -1437,180 +1832,51 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                     : '#64748b',
                                                         }}
                                                     >
-                                                        {currentExplainStep.isBetterMoveUpgrade
-                                                            ? `Better play (vs ${currentExplainStep.playedInGameSan})`
-                                                            : currentExplainStep.isPlayerMove
-                                                                ? 'Your move'
-                                                                : 'Reply'}
+                                                        {interactiveExplain.isAwaitingExplainMove
+                                                            ? 'Play on board'
+                                                            : currentExplainStep.isBetterMoveUpgrade
+                                                                ? `Better play (vs ${currentExplainStep.playedInGameSan})`
+                                                                : currentExplainStep.isPlayerMove
+                                                                    ? 'Your move'
+                                                                    : 'Reply'}
                                                     </Typography>
                                                 )}
                                             </Stack>
                                         </Stack>
 
-                                        {currentExplainStep.isPlanStep ? (
-                                            <Box
-                                                sx={{
-                                                    px: 2.5,
-                                                    py: currentExplainStep.planHeading ? 2 : 2.25,
-                                                    borderRadius: 2.5,
-                                                    bgcolor: PLAN_GREEN,
-                                                    color: '#ffffff',
-                                                    boxShadow: `0 8px 22px -6px ${alpha(PLAN_GREEN, 0.5)}`,
-                                                    textAlign: currentExplainStep.planHeading
-                                                        ? 'center'
-                                                        : 'left',
-                                                    mb: 3,
-                                                }}
-                                            >
-                                                <Typography
-                                                    sx={{
-                                                        color: '#ffffff',
-                                                        fontSize: currentExplainStep.planHeading
-                                                            ? '1.2rem'
-                                                            : '1.04rem',
-                                                        fontWeight: currentExplainStep.planHeading
-                                                            ? 800
-                                                            : 600,
-                                                        lineHeight: 1.65,
-                                                    }}
-                                                >
-                                                    {currentExplainStep.explanation}
-                                                </Typography>
-                                            </Box>
+                                        {interactiveExplain.isAwaitingExplainMove ? (
+                                            <InteractiveExplainPromptCard
+                                                color={color}
+                                                step={currentExplainStep}
+                                                wrongAttempts={interactiveExplain.wrongAttempts}
+                                                lastWrongComparison={
+                                                    interactiveExplain.lastWrongComparison
+                                                }
+                                                onRevealMove={interactiveExplain.revealExplainMove}
+                                            />
                                         ) : (
-                                            <Typography
-                                                sx={{
-                                                    color: '#0f172a',
-                                                    fontSize: '1.08rem',
-                                                    fontWeight: 500,
-                                                    lineHeight: 1.72,
-                                                    mb: 3,
-                                                }}
-                                            >
-                                                {currentExplainStep.explanation}
-                                            </Typography>
+                                            <HumanVsEngineSection
+                                                step={currentExplainStep}
+                                                showEngineTruth={interactiveExplain.showEngineTruth}
+                                                onToggle={interactiveExplain.setShowEngineTruth}
+                                                engineAnalysis={
+                                                    interactiveExplain.explainEngineAnalysis
+                                                }
+                                                justSolved={
+                                                    interactiveExplain.explainFeedback === 'correct'
+                                                }
+                                                inFlowState={interactiveExplain.inFlowState}
+                                                isOpponentAutoReplying={
+                                                    interactiveExplain.isOpponentAutoReplying
+                                                }
+                                                nextPlayableStep={
+                                                    interactiveExplain.nextPlayableStep
+                                                }
+                                                lastSolvedRecap={
+                                                    interactiveExplain.lastSolvedRecap
+                                                }
+                                            />
                                         )}
-
-                                        {/* Book Key Strategic Takeaway (MCO-15 & BCO) */}
-                                        {lesson.keyIdea && (
-                                            <Box
-                                                sx={{
-                                                    p: 1.4,
-                                                    mb: 2.25,
-                                                    borderRadius: 2.25,
-                                                    bgcolor: alpha(BRAND_BLUE, 0.05),
-                                                    border: `1px solid ${alpha(BRAND_BLUE, 0.16)}`,
-                                                }}
-                                            >
-                                                <Stack direction="row" spacing={0.85} alignItems="flex-start">
-                                                    <LightbulbOutlinedIcon
-                                                        sx={{ fontSize: 17, color: BRAND_BLUE, mt: 0.15, flexShrink: 0 }}
-                                                    />
-                                                    <Box>
-                                                        <Typography
-                                                            variant="caption"
-                                                            sx={{
-                                                                fontWeight: 800,
-                                                                color: BRAND_BLUE,
-                                                                display: 'block',
-                                                                lineHeight: 1.3,
-                                                            }}
-                                                        >
-                                                            Opening Book Key Idea
-                                                            {lesson.bookRef
-                                                                ? ` · ${lesson.bookRef}`
-                                                                : ' (MCO-15 & BCO)'}
-                                                        </Typography>
-                                                        <Typography
-                                                            variant="caption"
-                                                            sx={{ color: '#334155', lineHeight: 1.45 }}
-                                                        >
-                                                            {lesson.keyIdea}
-                                                        </Typography>
-                                                    </Box>
-                                                </Stack>
-                                            </Box>
-                                        )}
-
-                                        {/* Clickable Walkthrough Sequence Pills */}
-                                        <Box sx={{ mt: 'auto' }}>
-                                            <Typography
-                                                variant="caption"
-                                                sx={{
-                                                    display: 'block',
-                                                    fontWeight: 700,
-                                                    color: '#94a3b8',
-                                                    letterSpacing: '0.06em',
-                                                    textTransform: 'uppercase',
-                                                    mb: 1,
-                                                }}
-                                            >
-                                                Line Walkthrough
-                                                {lesson.sourceLabel ? ` · ${lesson.sourceLabel}` : ''}
-                                            </Typography>
-                                            <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.6}>
-                                                {walkthrough.map((w, idx) => {
-                                                    const active = idx === explainIdx;
-                                                    const visited = idx < explainIdx;
-                                                    const isPlan = Boolean(w.isPlanStep);
-                                                    const pillAccent = isPlan
-                                                        ? PLAN_GREEN
-                                                        : ACCENT_ORANGE;
-                                                    return (
-                                                        <Box
-                                                            key={w.id}
-                                                            component="button"
-                                                            type="button"
-                                                            onClick={() => setExplainIdx(idx)}
-                                                            sx={{
-                                                                px: 1,
-                                                                py: 0.4,
-                                                                borderRadius: 1.5,
-                                                                border: active
-                                                                    ? `1.5px solid ${pillAccent}`
-                                                                    : isPlan
-                                                                        ? `1px solid ${alpha(PLAN_GREEN, 0.4)}`
-                                                                        : '1px solid #e2e8f0',
-                                                                bgcolor: active
-                                                                    ? isPlan
-                                                                        ? PLAN_GREEN
-                                                                        : alpha(ACCENT_ORANGE, 0.12)
-                                                                    : isPlan
-                                                                        ? alpha(PLAN_GREEN, 0.08)
-                                                                        : visited
-                                                                            ? '#f8fafc'
-                                                                            : '#ffffff',
-                                                                color: active
-                                                                    ? isPlan
-                                                                        ? '#ffffff'
-                                                                        : '#c2410c'
-                                                                    : isPlan
-                                                                        ? '#15803d'
-                                                                        : visited
-                                                                            ? '#334155'
-                                                                            : '#94a3b8',
-                                                                fontFamily: isPlan
-                                                                    ? 'inherit'
-                                                                    : 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                                                fontWeight: active || isPlan ? 800 : 600,
-                                                                fontSize: '0.74rem',
-                                                                cursor: 'pointer',
-                                                                transition: 'all 0.14s ease',
-                                                                '&:hover': {
-                                                                    borderColor: pillAccent,
-                                                                    color:
-                                                                        active && isPlan
-                                                                            ? '#ffffff'
-                                                                            : '#0f172a',
-                                                                },
-                                                            }}
-                                                        >
-                                                            {formatMoveLabel(w)}
-                                                        </Box>
-                                                    );
-                                                })}
-                                            </Stack>
-                                        </Box>
                                     </Box>
 
                                     {/* Explanations Footer */}
@@ -1648,6 +1914,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             <Button
                                                 fullWidth
                                                 variant="contained"
+                                                disabled={interactiveExplain.isAwaitingExplainMove}
                                                 endIcon={<ArrowForwardRoundedIcon />}
                                                 onClick={handleContinueExplain}
                                                 sx={{
@@ -1664,9 +1931,11 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     },
                                                 }}
                                             >
-                                                {explainIdx + 1 < walkthrough.length
-                                                    ? 'Continue'
-                                                    : 'Start Training'}
+                                                {interactiveExplain.isAwaitingExplainMove
+                                                    ? 'Play the Move on the Board'
+                                                    : explainIdx + 1 < walkthrough.length
+                                                        ? 'Continue'
+                                                        : 'Start Training'}
                                             </Button>
                                         </Stack>
                                     </Box>
@@ -1953,13 +2222,13 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 /* ── PHASE 2: INTERACTIVE TRAINING ("Play the move you learned") ── */
                                 <>
                                     <Box
-                                        key={`${lineCompleted}-${pendingComparison?.playedUci ?? 'none'}-${exploredAlternativeSan ?? 'none'}-${practicePlyIdx}`}
                                         sx={{
-                                            p: { xs: 2.5, sm: 3.25 },
+                                            p: { xs: 2.5, sm: 3 },
                                             flex: 1,
+                                            minHeight: 0,
+                                            overflowY: 'auto',
                                             display: 'flex',
                                             flexDirection: 'column',
-                                            animation: `${popIn} 180ms ease`,
                                         }}
                                     >
                                         {/* Top Evaluation Row */}
@@ -2197,6 +2466,26 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                     Drill {missedPlies.size} Missed {missedPlies.size === 1 ? 'Move' : 'Moves'}
                                                                 </Button>
                                                             )}
+                                                            <Button
+                                                                size="small"
+                                                                variant="contained"
+                                                                startIcon={<ShieldRoundedIcon sx={{ fontSize: '13px !important' }} />}
+                                                                onClick={startBossBattle}
+                                                                sx={{
+                                                                    height: 24,
+                                                                    px: 1.25,
+                                                                    borderRadius: 999,
+                                                                    textTransform: 'none',
+                                                                    fontWeight: 800,
+                                                                    fontSize: '0.7rem',
+                                                                    bgcolor: BOSS_PURPLE,
+                                                                    '&:hover': { bgcolor: '#6d28d9' },
+                                                                }}
+                                                            >
+                                                                {bossDefeatedIds.has(lesson.id)
+                                                                    ? 'Rematch Boss'
+                                                                    : 'Challenge Boss Battle'}
+                                                            </Button>
                                                         </Stack>
                                                     </Box>
                                                 </Stack>

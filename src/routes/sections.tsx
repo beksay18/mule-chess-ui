@@ -18,6 +18,7 @@ export const PrivacyPage = lazy(() => import('src/pages/privacy'));
 export const TermsPage = lazy(() => import('src/pages/terms'));
 export const DashboardPage = lazy(() => import('src/pages/dashboard'));
 export const OpeningsPage = lazy(() => import('src/pages/openings'));
+export const OpeningSrsReviewPage = lazy(() => import('src/pages/opening-srs-review'));
 export const OpeningCoursePage = lazy(() => import('src/pages/opening-course'));
 export const OpeningLessonPage = lazy(() => import('src/pages/opening-lesson'));
 export const MiddlegamePage = lazy(() => import('src/pages/middlegame'));
@@ -110,6 +111,14 @@ export const routesSection: RouteObject[] = [
                 element: (
                     <RoleGuard allowedRoles={['ROLE_USER']}>
                         <OpeningsPage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'openings/review',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_USER', 'ROLE_MANAGER', 'ROLE_ADMIN']}>
+                        <OpeningSrsReviewPage />
                     </RoleGuard>
                 ),
             },

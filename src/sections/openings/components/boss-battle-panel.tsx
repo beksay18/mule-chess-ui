@@ -1,0 +1,437 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import LinearProgress from '@mui/material/LinearProgress';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
+import FavoriteRoundedIcon from '@mui/icons-material/FavoriteRounded';
+import FavoriteBorderRoundedIcon from '@mui/icons-material/FavoriteBorderRounded';
+import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
+import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
+import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
+
+import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
+import type { BossMoveSource, BossPlayerMoveEval } from 'src/utils/boss-bot';
+
+const BRAND_BLUE = '#175195';
+const ACCENT_ORANGE = '#ea580c';
+const AMBER_XP = '#d97706';
+const SUCCESS_GREEN = '#059669';
+const LOSS_RED = '#dc2626';
+const BOSS_PURPLE = '#7c3aed';
+
+export interface BossMoveTrailItem {
+    san: string;
+    isPlayer: boolean;
+    source?: BossMoveSource;
+    verdict?: BossPlayerMoveEval['verdict'];
+}
+
+export interface BossBattlePanelProps {
+    openingName: string;
+    lessonTitle: string;
+    targetMoves: number;
+    playerMovesSurvived: number;
+    shieldsLeft: number;
+    maxShields: number;
+    status: 'playing' | 'won' | 'lost';
+    isBotThinking: boolean;
+    lastBotSource: BossMoveSource | null;
+    lastEvaluation: BossPlayerMoveEval | null;
+    trail: BossMoveTrailItem[];
+    alreadyDefeated: boolean;
+    hasNextLesson: boolean;
+    onRestart: () => void;
+    onNextOrCourse: () => void;
+    onBackToTraining: () => void;
+}
+
+function sourceBadgeMeta(source: BossMoveSource | null): { label: string; color: string; bg: string } | null {
+    if (!source) return null;
+    if (source === 'lesson') {
+        return { label: 'Main Line', color: BRAND_BLUE, bg: alpha(BRAND_BLUE, 0.1) };
+    }
+    if (source === 'book') {
+        return { label: 'Book Sideline', color: BOSS_PURPLE, bg: alpha(BOSS_PURPLE, 0.1) };
+    }
+    if (source === 'chesscom') {
+        return { label: 'Your Chess.com Opponent', color: ACCENT_ORANGE, bg: alpha(ACCENT_ORANGE, 0.1) };
+    }
+    return { label: 'Tactical Engine', color: '#475569', bg: '#f1f5f9' };
+}
+
+export function BossBattlePanel({
+    openingName,
+    lessonTitle,
+    targetMoves,
+    playerMovesSurvived,
+    shieldsLeft,
+    maxShields,
+    status,
+    isBotThinking,
+    lastBotSource,
+    lastEvaluation,
+    trail,
+    alreadyDefeated,
+    hasNextLesson,
+    onRestart,
+    onNextOrCourse,
+    onBackToTraining,
+}: BossBattlePanelProps) {
+    const progressPct = Math.min(100, Math.round((playerMovesSurvived / Math.max(1, targetMoves)) * 100));
+    const sourceBadge = sourceBadgeMeta(lastBotSource);
+
+    return (
+        <>
+            {/* Top Boss HUD */}
+            <Box
+                sx={{
+                    px: { xs: 2.5, sm: 3.25 },
+                    pt: 2.25,
+                    pb: 1.75,
+                    borderBottom: '1px solid #f1f5f9',
+                    bgcolor: alpha(BOSS_PURPLE, 0.03),
+                }}
+            >
+                <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.25}>
+                    <Chip
+                        size="small"
+                        icon={<ShieldRoundedIcon sx={{ fontSize: '15px !important' }} />}
+                        label={`Boss Battle · ${playerMovesSurvived} / ${targetMoves} moves`}
+                        sx={{
+                            fontWeight: 800,
+                            fontSize: '0.74rem',
+                            bgcolor: alpha(BOSS_PURPLE, 0.12),
+                            color: BOSS_PURPLE,
+                            '& .MuiChip-icon': { color: BOSS_PURPLE },
+                        }}
+                    />
+
+                    {/* Blunder Shields */}
+                    <Stack direction="row" alignItems="center" spacing={0.35}>
+                        {Array.from({ length: maxShields }).map((_, idx) =>
+                            idx < shieldsLeft ? (
+                                <FavoriteRoundedIcon
+                                    key={idx}
+                                    sx={{ fontSize: 19, color: LOSS_RED }}
+                                />
+                            ) : (
+                                <FavoriteBorderRoundedIcon
+                                    key={idx}
+                                    sx={{ fontSize: 19, color: '#cbd5e1' }}
+                                />
+                            )
+                        )}
+                    </Stack>
+                </Stack>
+
+                <LinearProgress
+                    variant="determinate"
+                    value={progressPct}
+                    sx={{
+                        height: 8,
+                        borderRadius: 999,
+                        bgcolor: '#e2e8f0',
+                        '& .MuiLinearProgress-bar': {
+                            borderRadius: 999,
+                            bgcolor:
+                                status === 'won'
+                                    ? SUCCESS_GREEN
+                                    : status === 'lost'
+                                      ? LOSS_RED
+                                      : BOSS_PURPLE,
+                        },
+                    }}
+                />
+            </Box>
+
+            {/* Body */}
+            <Box
+                sx={{
+                    p: { xs: 2.5, sm: 3 },
+                    flex: 1,
+                    minHeight: 0,
+                    overflowY: 'auto',
+                    display: 'flex',
+                    flexDirection: 'column',
+                }}
+            >
+                {status === 'won' ? (
+                    <Box
+                        sx={{
+                            p: 2.25,
+                            borderRadius: 2.5,
+                            bgcolor: alpha(SUCCESS_GREEN, 0.08),
+                            border: `1.5px solid ${alpha(SUCCESS_GREEN, 0.34)}`,
+                            mb: 2,
+                        }}
+                    >
+                        <Stack direction="row" spacing={1.5} alignItems="center">
+                            <MuleMentorMascot variant="full" width={58} greetKey="completed" />
+                            <Box sx={{ minWidth: 0, flex: 1 }}>
+                                <Stack direction="row" spacing={0.6} alignItems="center" mb={0.4}>
+                                    <EmojiEventsRoundedIcon sx={{ fontSize: 18, color: AMBER_XP }} />
+                                    <Typography
+                                        variant="caption"
+                                        sx={{
+                                            fontWeight: 800,
+                                            letterSpacing: '0.05em',
+                                            textTransform: 'uppercase',
+                                            color: SUCCESS_GREEN,
+                                        }}
+                                    >
+                                        Line Defeated!
+                                    </Typography>
+                                </Stack>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', mb: 0.4 }}>
+                                    {lessonTitle} conquered!
+                                </Typography>
+                                <Typography variant="body2" sx={{ color: '#334155', lineHeight: 1.55 }}>
+                                    {alreadyDefeated
+                                        ? `Blunder-proof mastery! You survived all ${targetMoves} moves against the ${openingName} Boss with ${shieldsLeft}/${maxShields} shields intact.`
+                                        : `Blunder-proof mastery! You held the plan for ${targetMoves} moves with ${shieldsLeft}/${maxShields} shields left and earned the Boss Crown.`}
+                                </Typography>
+                            </Box>
+                        </Stack>
+                    </Box>
+                ) : status === 'lost' ? (
+                    <Box
+                        sx={{
+                            p: 2.25,
+                            borderRadius: 2.5,
+                            bgcolor: alpha(LOSS_RED, 0.06),
+                            border: `1.5px solid ${alpha(LOSS_RED, 0.3)}`,
+                            mb: 2,
+                        }}
+                    >
+                        <Stack direction="row" spacing={1} alignItems="center" mb={0.75}>
+                            <WarningAmberRoundedIcon sx={{ fontSize: 20, color: LOSS_RED }} />
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: LOSS_RED }}>
+                                Shields Broken — Boss Wins This Round
+                            </Typography>
+                        </Stack>
+                        <Typography variant="body2" sx={{ color: '#334155', lineHeight: 1.55 }}>
+                            Every blunder has been added to your Spaced Repetition review queue.
+                            Reset your shields and run it back!
+                        </Typography>
+                    </Box>
+                ) : (
+                    <>
+                        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.25}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                {isBotThinking ? 'Boss is choosing a reply…' : 'Hold your opening plan'}
+                            </Typography>
+                            {sourceBadge && (
+                                <Chip
+                                    size="small"
+                                    label={sourceBadge.label}
+                                    sx={{
+                                        height: 22,
+                                        fontSize: '0.68rem',
+                                        fontWeight: 800,
+                                        bgcolor: sourceBadge.bg,
+                                        color: sourceBadge.color,
+                                    }}
+                                />
+                            )}
+                        </Stack>
+
+                        <Typography variant="body2" sx={{ color: '#475569', mb: 2, lineHeight: 1.55 }}>
+                            Survive <strong>{targetMoves} consecutive moves</strong> without
+                            blundering. The Boss mixes your lesson mainline, MCO/BCO sidelines, and
+                            real tactical punishments.
+                        </Typography>
+
+                        {lastEvaluation && (
+                            <Box
+                                sx={{
+                                    p: 1.65,
+                                    borderRadius: 2.25,
+                                    bgcolor:
+                                        lastEvaluation.verdict === 'blunder'
+                                            ? alpha(LOSS_RED, 0.07)
+                                            : lastEvaluation.verdict === 'inaccuracy'
+                                              ? alpha(AMBER_XP, 0.08)
+                                              : alpha(SUCCESS_GREEN, 0.08),
+                                    border: `1px solid ${
+                                        lastEvaluation.verdict === 'blunder'
+                                            ? alpha(LOSS_RED, 0.3)
+                                            : lastEvaluation.verdict === 'inaccuracy'
+                                              ? alpha(AMBER_XP, 0.3)
+                                              : alpha(SUCCESS_GREEN, 0.28)
+                                    }`,
+                                    mb: 2,
+                                }}
+                            >
+                                <Stack direction="row" spacing={0.85} alignItems="flex-start">
+                                    {lastEvaluation.verdict === 'blunder' ||
+                                    lastEvaluation.verdict === 'inaccuracy' ? (
+                                        <WarningAmberRoundedIcon
+                                            sx={{
+                                                fontSize: 18,
+                                                color:
+                                                    lastEvaluation.verdict === 'blunder'
+                                                        ? LOSS_RED
+                                                        : AMBER_XP,
+                                                mt: 0.15,
+                                            }}
+                                        />
+                                    ) : (
+                                        <CheckCircleRoundedIcon
+                                            sx={{ fontSize: 18, color: SUCCESS_GREEN, mt: 0.15 }}
+                                        />
+                                    )}
+                                    <Typography
+                                        variant="body2"
+                                        sx={{ color: '#0f172a', fontWeight: 600, lineHeight: 1.5 }}
+                                    >
+                                        {lastEvaluation.message}
+                                    </Typography>
+                                </Stack>
+                            </Box>
+                        )}
+                    </>
+                )}
+
+                {/* Battle Move Trail */}
+                {trail.length > 0 && (
+                    <Box sx={{ mt: 'auto', pt: 1.5 }}>
+                        <Typography
+                            variant="caption"
+                            sx={{
+                                display: 'block',
+                                fontWeight: 700,
+                                color: '#94a3b8',
+                                letterSpacing: '0.06em',
+                                textTransform: 'uppercase',
+                                mb: 0.75,
+                            }}
+                        >
+                            Battle Log
+                        </Typography>
+                        <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.5}>
+                            {trail.map((item, idx) => (
+                                <Box
+                                    key={`${idx}-${item.san}`}
+                                    component="span"
+                                    sx={{
+                                        px: 0.85,
+                                        py: 0.25,
+                                        borderRadius: 1.25,
+                                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                        fontSize: '0.72rem',
+                                        fontWeight: item.isPlayer ? 800 : 600,
+                                        bgcolor: !item.isPlayer
+                                            ? '#f1f5f9'
+                                            : item.verdict === 'inaccuracy'
+                                              ? '#fef3c7'
+                                              : '#ecfdf5',
+                                        color: !item.isPlayer
+                                            ? '#475569'
+                                            : item.verdict === 'inaccuracy'
+                                              ? '#b45309'
+                                              : '#047857',
+                                        border: '1px solid',
+                                        borderColor: !item.isPlayer
+                                            ? '#e2e8f0'
+                                            : item.verdict === 'inaccuracy'
+                                              ? '#fde68a'
+                                              : '#a7f3d0',
+                                    }}
+                                >
+                                    {item.san}
+                                </Box>
+                            ))}
+                        </Stack>
+                    </Box>
+                )}
+            </Box>
+
+            {/* Footer */}
+            <Box
+                sx={{
+                    px: { xs: 2.5, sm: 3.25 },
+                    py: 2.25,
+                    borderTop: '1px solid #f1f5f9',
+                    bgcolor: '#fafbfd',
+                }}
+            >
+                {status === 'won' ? (
+                    <Stack direction="row" spacing={1.25}>
+                        <Button
+                            variant="outlined"
+                            startIcon={<RestartAltRoundedIcon />}
+                            onClick={onRestart}
+                            sx={{
+                                height: 46,
+                                borderRadius: 2.25,
+                                textTransform: 'none',
+                                fontWeight: 700,
+                                borderColor: '#cbd5e1',
+                                color: '#334155',
+                                flexShrink: 0,
+                            }}
+                        >
+                            Rematch
+                        </Button>
+                        <Button
+                            fullWidth
+                            variant="contained"
+                            endIcon={<ArrowForwardRoundedIcon />}
+                            onClick={onNextOrCourse}
+                            sx={{
+                                height: 46,
+                                borderRadius: 2.25,
+                                textTransform: 'none',
+                                fontWeight: 800,
+                                bgcolor: ACCENT_ORANGE,
+                                '&:hover': { bgcolor: '#c2410c' },
+                            }}
+                        >
+                            {hasNextLesson ? 'Next Lesson' : 'Back to Course'}
+                        </Button>
+                    </Stack>
+                ) : (
+                    <Stack direction="row" spacing={1.25}>
+                        <Button
+                            variant="outlined"
+                            onClick={onBackToTraining}
+                            sx={{
+                                height: 44,
+                                borderRadius: 2.25,
+                                textTransform: 'none',
+                                fontWeight: 700,
+                                borderColor: '#cbd5e1',
+                                color: '#334155',
+                            }}
+                        >
+                            Training
+                        </Button>
+                        <Button
+                            fullWidth
+                            variant="contained"
+                            startIcon={<RestartAltRoundedIcon />}
+                            onClick={onRestart}
+                            sx={{
+                                height: 44,
+                                borderRadius: 2.25,
+                                textTransform: 'none',
+                                fontWeight: 800,
+                                bgcolor: status === 'lost' ? ACCENT_ORANGE : BOSS_PURPLE,
+                                '&:hover': {
+                                    bgcolor: status === 'lost' ? '#c2410c' : '#6d28d9',
+                                },
+                            }}
+                        >
+                            {status === 'lost' ? 'Retry Boss Battle' : 'Restart Battle'}
+                        </Button>
+                    </Stack>
+                )}
+            </Box>
+        </>
+    );
+}
