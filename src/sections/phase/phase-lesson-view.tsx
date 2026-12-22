@@ -151,6 +151,7 @@ export function PhaseLessonView({
 
     const timerRef = useRef<number | null>(null);
     const autoReplyRef = useRef<number | null>(null);
+    const explainMissedRef = useRef<Set<number>>(new Set());
     const courseBasePath = `/${phase}/${color}/${encodeURIComponent(topicName)}`;
 
     const clearTimers = useCallback(() => {
@@ -263,6 +264,8 @@ export function PhaseLessonView({
         setPendingComparison(null);
         setExploredAlternativeSan(null);
         setShowHint(false);
+        setMissedPlies(new Set());
+        explainMissedRef.current = new Set();
         setLineCompleted(false);
         setCompletionSaved(false);
         setAnalysisFlipped(false);
@@ -281,6 +284,8 @@ export function PhaseLessonView({
         setPendingComparison(null);
         setExploredAlternativeSan(null);
         setShowHint(false);
+        setMissedPlies(new Set());
+        explainMissedRef.current = new Set();
         setLineCompleted(false);
     }, [practiceSteps, clearTimers]);
 
@@ -319,6 +324,8 @@ export function PhaseLessonView({
         setCompletionSaved(true);
 
         if (user?.userId && practiceSteps.length > 0) {
+            const combinedMissed = new Set<number>(missedPlies);
+            explainMissedRef.current.forEach((p) => combinedMissed.add(p));
             const srsCards = buildLessonCompletionSrsCards({
                 courseType: phase,
                 color,
@@ -326,7 +333,7 @@ export function PhaseLessonView({
                 lessonId: found.lesson.id,
                 lessonTitle: found.lesson.title,
                 practiceSteps,
-                missedPlyIndices: missedPlies,
+                missedPlyIndices: combinedMissed,
             });
             void enrollSrsCards(srsCards).catch(() => null);
         }
@@ -379,6 +386,9 @@ export function PhaseLessonView({
 
     const handleRecordSrsMiss = useCallback(
         (step: WalkthroughStep) => {
+            if (!step.isPlanStep && step.isPlayerMove) {
+                explainMissedRef.current.add(step.plyIndex);
+            }
             if (!user?.userId || !found || step.isPlanStep || !step.isPlayerMove) return;
             const card = buildSingleSrsCard({
                 courseType: phase,

@@ -87,8 +87,10 @@ export function OpeningSrsReviewView() {
     const [error, setError] = useState<string | null>(null);
     const [queue, setQueue] = useState<SrsCardDto[]>([]);
     const [initialCount, setInitialCount] = useState(0);
-    const [reviewedCount, setReviewedCount] = useState(0);
-    const [cleanCount, setCleanCount] = useState(0);
+    const [clearedCardIds, setClearedCardIds] = useState<Set<number>>(() => new Set());
+    const [firstAttemptClean, setFirstAttemptClean] = useState<Map<number, boolean>>(
+        () => new Map()
+    );
     const [comboStreak, setComboStreak] = useState(0);
     const [peakCombo, setPeakCombo] = useState(0);
 
@@ -121,8 +123,8 @@ export function OpeningSrsReviewView() {
             .then((res) => {
                 setQueue(res.cards);
                 setInitialCount(res.cards.length);
-                setReviewedCount(0);
-                setCleanCount(0);
+                setClearedCardIds(new Set());
+                setFirstAttemptClean(new Map());
                 setComboStreak(0);
                 setPeakCombo(0);
                 cardStartRef.current = Date.now();
@@ -178,8 +180,14 @@ export function OpeningSrsReviewView() {
             setComparison(null);
             setFeedback('correct');
 
+            setFirstAttemptClean((prev) => {
+                if (prev.has(currentCard.id)) return prev;
+                const next = new Map(prev);
+                next.set(currentCard.id, clean);
+                return next;
+            });
+
             if (clean) {
-                setCleanCount((c) => c + 1);
                 setComboStreak((prev) => {
                     const next = prev + 1;
                     setPeakCombo((peak) => Math.max(peak, next));
@@ -207,6 +215,12 @@ export function OpeningSrsReviewView() {
 
     const handleReveal = () => {
         if (!currentCard || solved) return;
+        setFirstAttemptClean((prev) => {
+            if (prev.has(currentCard.id)) return prev;
+            const next = new Map(prev);
+            next.set(currentCard.id, false);
+            return next;
+        });
         setRevealed(true);
         setSolved(true);
         setSuggestedQuality(1);
@@ -232,7 +246,13 @@ export function OpeningSrsReviewView() {
                 setSubmitting(false);
             }
 
-            setReviewedCount((c) => c + 1);
+            if (quality >= 3) {
+                setClearedCardIds((prev) => {
+                    const next = new Set(prev);
+                    next.add(currentCard.id);
+                    return next;
+                });
+            }
             setQueue((prev) => {
                 const [head, ...rest] = prev;
                 if (quality < 3 && head) {
@@ -317,9 +337,18 @@ export function OpeningSrsReviewView() {
         return null;
     }, [currentCard, solved]);
 
+    const reviewedCount = clearedCardIds.size;
+    const cleanCount = useMemo(() => {
+        let count = 0;
+        firstAttemptClean.forEach((wasClean) => {
+            if (wasClean) count += 1;
+        });
+        return count;
+    }, [firstAttemptClean]);
+
     const progressPct =
         initialCount > 0
-            ? Math.min(100, Math.round(((initialCount - queue.length) / initialCount) * 100))
+            ? Math.min(100, Math.round((clearedCardIds.size / initialCount) * 100))
             : 100;
 
     return (

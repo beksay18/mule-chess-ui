@@ -22,6 +22,10 @@ import {
 
 const OPPONENT_AUTO_REPLY_MS = 650;
 
+function normalizeFenPositionKey(fen: string): string {
+    return fen.trim().split(/\s+/).slice(0, 4).join(' ');
+}
+
 export interface SolvedMoveRecap {
     step: WalkthroughStep;
     inFlowState: boolean;
@@ -172,7 +176,7 @@ export function useInteractiveExplain({
     );
 
     // Allow continuous play: when sitting on an opponent reply (or solved move) and the next step
-    // is an unsolved player move, let the user play it directly on the board without clicking Continue!
+    // is an unsolved player move from the exact same board position, let the user play directly!
     const canPlayNextMoveDirectly = Boolean(
         isExplainMode &&
             explainInteractionMode === 'interactive' &&
@@ -183,7 +187,9 @@ export function useInteractiveExplain({
             nextStep &&
             !nextStep.isPlanStep &&
             nextStep.isPlayerMove &&
-            !solvedIndices.has(explainIdx + 1)
+            !solvedIndices.has(explainIdx + 1) &&
+            normalizeFenPositionKey(currentStep.afterFen) ===
+                normalizeFenPositionKey(nextStep.beforeFen)
     );
 
     const isBoardInteractiveInExplain = isAwaitingExplainMove || canPlayNextMoveDirectly;

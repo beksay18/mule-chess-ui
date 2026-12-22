@@ -62,6 +62,7 @@ import { useRouter } from 'src/routes/hooks';
 import {
     parseFen,
     INITIAL_FEN,
+    isCheckmate,
     applyUciMove,
     positionToFen,
     type PieceColor,
@@ -181,6 +182,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
 
     const timerRef = useRef<number | null>(null);
     const autoReplyRef = useRef<number | null>(null);
+    const explainMissedRef = useRef<Set<number>>(new Set());
 
     const clearTimers = useCallback(() => {
         if (timerRef.current !== null) {
@@ -314,10 +316,22 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         setExploredAlternativeSan(null);
         setShowHint(false);
         setMissedPlies(new Set());
+        explainMissedRef.current = new Set();
         setLineCompleted(false);
         setCompletionSaved(false);
         setAnalysisFlipped(false);
         setSelectedEngineLineIdx(null);
+        setBossPos(null);
+        setBossLastMove(null);
+        setBossMovesSurvived(0);
+        setBossShields(BOSS_MAX_SHIELDS);
+        setBossStatus('playing');
+        setBossBotSource(null);
+        setBossEval(null);
+        setBossTrail([]);
+        setBossBlunderArrows([]);
+        setBossFeedback('idle');
+        setBossDefeatedSaved(false);
     }, [found?.lesson.id, practiceSteps, clearTimers]);
 
     const startTrainingAtPly = useCallback(
@@ -398,6 +412,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         setCompletionSaved(true);
 
         if (user?.userId && practiceSteps.length > 0) {
+            const combinedMissed = new Set<number>(missedPlies);
+            explainMissedRef.current.forEach((p) => combinedMissed.add(p));
             const srsCards = buildLessonCompletionSrsCards({
                 courseType: 'opening',
                 color,
@@ -405,7 +421,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                 lessonId: found.lesson.id,
                 lessonTitle: found.lesson.title,
                 practiceSteps,
-                missedPlyIndices: missedPlies,
+                missedPlyIndices: combinedMissed,
             });
             void enrollSrsCards(srsCards).catch(() => null);
         }
@@ -501,6 +517,9 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
 
     const handleRecordSrsMiss = useCallback(
         (step: WalkthroughStep) => {
+            if (!step.isPlanStep && step.isPlayerMove) {
+                explainMissedRef.current.add(step.plyIndex);
+            }
             if (!user?.userId || !found || step.isPlanStep || !step.isPlayerMove) return;
             const card = buildSingleSrsCard({
                 courseType: 'opening',
@@ -602,7 +621,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
 
             const nextSurvived = bossMovesSurvived + 1;
             setBossMovesSurvived(nextSurvived);
-            if (nextSurvived >= BOSS_TARGET_MOVES) {
+            if (nextSurvived >= BOSS_TARGET_MOVES || isCheckmate(afterPos)) {
                 setBossStatus('won');
                 playChessSound('boss_victory');
                 persistBossVictory();
@@ -816,6 +835,13 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                 return;
             }
 
+            if (mode === 'boss') {
+                const k = e.key.toLowerCase();
+                if (k === 'r') startBossBattle();
+                if (k === 'enter' && bossStatus === 'won') handleFinishOrNextLesson();
+                return;
+            }
+
             const k = e.key.toLowerCase();
             if (k === 'h' && isPlayerTurnInTraining) setShowHint((p) => !p);
             if (k === 'r') startTraining();
@@ -827,6 +853,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         found,
         isLocked,
         mode,
+        bossStatus,
         practiceSteps.length,
         isPlayerTurnInTraining,
         lineCompleted,
@@ -835,6 +862,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         handleBackExplain,
         closeAnalysis,
         startTraining,
+        startBossBattle,
         handleFinishOrNextLesson,
     ]);
 
@@ -1559,7 +1587,9 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 >
                                     {mode === 'explain'
                                         ? '← Back · → Continue'
-                                        : mode === 'analysis'
+                                        : mode === 'boss'
+                                          ? 'R restart battle'
+                                          : mode === 'analysis'
                                             ? '← / → step · Esc close'
                                             : 'H hint · R restart'}
                                 </Typography>

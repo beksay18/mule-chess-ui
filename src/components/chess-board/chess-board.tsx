@@ -83,14 +83,6 @@ export const BOARD_THEMES: Record<BoardThemeKey, BoardThemePalette> = {
     },
 };
 
-const shakeAnimation = keyframes`
-    0%, 100% { transform: translateX(0); }
-    20% { transform: translateX(-5px); }
-    45% { transform: translateX(5px); }
-    70% { transform: translateX(-3px); }
-    85% { transform: translateX(3px); }
-`;
-
 const pulseHintAnimation = keyframes`
     0%, 100% { transform: scale(0.92); opacity: 0.92; }
     50% { transform: scale(1.01); opacity: 0.45; }
@@ -402,7 +394,6 @@ export function ChessBoard({
                 bgcolor: palette.frame,
                 boxShadow: frameRing,
                 transition: 'box-shadow 0.22s ease, background-color 0.22s ease',
-                animation: feedback === 'wrong' ? `${shakeAnimation} 340ms ease` : 'none',
             }}
         >
             <Box

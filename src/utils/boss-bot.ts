@@ -279,7 +279,7 @@ export function buildBossBookTrie(params: {
     for (const step of practiceSteps) {
         if (step.isPlanStep) continue;
         const key = normalizeFenKey(step.beforeFen);
-        const uci = step.uci.slice(0, 4).toLowerCase();
+        const uci = step.uci.trim().toLowerCase();
         if (step.isPlayerMove) {
             addPlayerMove(key, uci, step.san, 'lesson');
         } else {
@@ -327,7 +327,7 @@ function applySanMoveFromStart(
         if (!res) break;
         out.push({
             fenKey,
-            uci: res.move.uci.slice(0, 4).toLowerCase(),
+            uci: res.move.uci.trim().toLowerCase(),
             san,
             moverColor,
         });
@@ -352,10 +352,10 @@ export function pickBossOpponentMove(
     if (bookChoices && bookChoices.length > 0) {
         const sorted = [...bookChoices].sort((a, b) => b.weight - a.weight);
         // Weighted random selection so replays can throw realistic book/Chess.com curveballs
-        const totalWeight = sorted.reduce((acc, r) => acc + r.weight, 0);
-        let roll = Math.random() * totalWeight;
-        let chosen = preferMainline && Math.random() < 0.6 ? sorted[0] : sorted[0];
-        if (!(preferMainline && Math.random() < 0.6)) {
+        let chosen = sorted[0];
+        if (!preferMainline || Math.random() >= 0.6) {
+            const totalWeight = sorted.reduce((acc, r) => acc + r.weight, 0);
+            let roll = Math.random() * totalWeight;
             for (const item of sorted) {
                 roll -= item.weight;
                 if (roll <= 0) {
@@ -405,13 +405,26 @@ export function evaluateBossPlayerMove(
     if (!afterPlayed) return null;
 
     const playedSan = formatUciToSan(pos, playedUci);
-    const playedKey = playedUci.slice(0, 4).toLowerCase();
+    const playedKey = playedUci.trim().toLowerCase();
+    const playedShortKey = playedKey.slice(0, 4);
     const playedFrom = playedKey.slice(0, 2);
     const playedTo = playedKey.slice(2, 4);
 
+    // Delivering checkmate is always an immediate winning move (even after a sacrifice)
+    if (isCheckmate(afterPlayed)) {
+        return {
+            verdict: 'good',
+            playedSan,
+            playedFrom,
+            playedTo,
+            evalDrop: 0,
+            message: `Checkmate with ${playedSan}! You crushed the Boss!`,
+        };
+    }
+
     const fenKey = normalizeFenKey(positionToFen(pos));
     const bookMap = trie.playerBookMoves.get(fenKey);
-    const matchedBook = bookMap?.get(playedKey);
+    const matchedBook = bookMap?.get(playedKey) ?? bookMap?.get(playedShortKey);
 
     if (matchedBook) {
         return {
@@ -427,15 +440,21 @@ export function evaluateBossPlayerMove(
         };
     }
 
-    // Find best move in current position & bot's best reply after player's move
+    // Compare best move and played move on the EXACT same 2-ply horizon:
+    // bestBefore searches depth 2 (player move -> bot 1-ply response + quiescence),
+    // botReply searches depth 1 (bot 1-ply response + quiescence) on afterPlayed.
     const bestBefore = findBestMoveSearch(pos, 2);
-    const botReply = findBestMoveSearch(afterPlayed, 2);
+    const botReply = findBestMoveSearch(afterPlayed, 1);
 
-    const bestScore = bestBefore ? bestBefore.scoreFromMover : evaluatePositionStatic(pos);
-    // Score from player's viewpoint after bot makes its best response
+    const moverSign = pos.turn === 'w' ? 1 : -1;
+    const bestScore = bestBefore
+        ? bestBefore.scoreFromMover
+        : evaluatePositionStatic(pos) * moverSign;
     const playedScore = botReply
         ? -botReply.scoreFromMover
-        : evaluatePositionStatic(afterPlayed) * (pos.turn === 'w' ? 1 : -1);
+        : isStalemate(afterPlayed)
+          ? 0
+          : evaluatePositionStatic(afterPlayed) * moverSign;
 
     const evalDrop = Math.max(0, Number((bestScore - playedScore).toFixed(2)));
     const recommendedUci = bookMap
@@ -466,7 +485,7 @@ export function evaluateBossPlayerMove(
         };
     }
 
-    if (evalDrop > 0.42) {
+    if (evalDrop > 0.55) {
         return {
             verdict: 'inaccuracy',
             playedSan,
