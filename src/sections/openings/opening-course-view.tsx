@@ -13,7 +13,6 @@ import Typography from '@mui/material/Typography';
 import { alpha, keyframes } from '@mui/material/styles';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import AutoStoriesOutlinedIcon from '@mui/icons-material/AutoStoriesOutlined';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
@@ -24,7 +23,6 @@ import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
-import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 
 import { toast } from 'react-toastify';
 import { getCurrentUser, isUserProSubscribed } from 'src/api';
@@ -57,8 +55,7 @@ import {
     saveCompletedOpeningLessons,
     loadBossDefeatedOpeningLessons,
 } from 'src/utils/opening-curriculum';
-import { getMcoEvalLabel } from 'src/utils/opening-repertoire-book';
-import { getEvalBadgeColors, OpeningBookExplorer } from './opening-book-explorer';
+import { OpeningBookExplorer } from './opening-book-explorer';
 
 const BRAND_BLUE = '#175195';
 const ACCENT_ORANGE = '#ea580c';
@@ -659,67 +656,16 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                             <Typography
                                                 variant="body2"
                                                 sx={{
-                                                    color: alpha('#ffffff', 0.86),
-                                                    mt: 0.65,
-                                                    maxWidth: 560,
+                                                    color: alpha('#ffffff', 0.88),
+                                                    mt: 0.55,
+                                                    maxWidth: 520,
+                                                    fontWeight: 500,
                                                 }}
                                             >
-                                                {course.personalizedNote}
+                                                {course.totalGames > 0
+                                                    ? `Tailored from ${course.totalGames} of your games (${course.winRate}% win rate).`
+                                                    : currentTierEntry.meta.focusDescription}
                                             </Typography>
-                                            {(course.bookFamily?.mcoRef || course.bookFamily?.bcoRef) && (
-                                                <Stack
-                                                    direction="row"
-                                                    spacing={0.75}
-                                                    flexWrap="wrap"
-                                                    useFlexGap
-                                                    sx={{ mt: 1.15 }}
-                                                >
-                                                    {course.bookFamily.mcoRef && (
-                                                        <Chip
-                                                            size="small"
-                                                            icon={
-                                                                <AutoStoriesOutlinedIcon
-                                                                    sx={{
-                                                                        fontSize: '13px !important',
-                                                                        color: '#ffffff !important',
-                                                                    }}
-                                                                />
-                                                            }
-                                                            label={course.bookFamily.mcoRef}
-                                                            sx={{
-                                                                height: 22,
-                                                                fontSize: '0.67rem',
-                                                                fontWeight: 700,
-                                                                bgcolor: alpha('#ffffff', 0.16),
-                                                                color: '#ffffff',
-                                                                border: `1px solid ${alpha('#ffffff', 0.28)}`,
-                                                            }}
-                                                        />
-                                                    )}
-                                                    {course.bookFamily.bcoRef && (
-                                                        <Chip
-                                                            size="small"
-                                                            icon={
-                                                                <AutoStoriesOutlinedIcon
-                                                                    sx={{
-                                                                        fontSize: '13px !important',
-                                                                        color: '#ffffff !important',
-                                                                    }}
-                                                                />
-                                                            }
-                                                            label={course.bookFamily.bcoRef}
-                                                            sx={{
-                                                                height: 22,
-                                                                fontSize: '0.67rem',
-                                                                fontWeight: 700,
-                                                                bgcolor: alpha('#ffffff', 0.16),
-                                                                color: '#ffffff',
-                                                                border: `1px solid ${alpha('#ffffff', 0.28)}`,
-                                                            }}
-                                                        />
-                                                    )}
-                                                </Stack>
-                                            )}
                                         </Box>
 
                                         {currentUnlock.isLocked ? (
@@ -779,21 +725,6 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                             />
                                         )}
                                     </Stack>
-
-                                    <LinearProgress
-                                        variant="determinate"
-                                        value={isTierLocked ? 0 : tierPct}
-                                        sx={{
-                                            mt: 2.25,
-                                            height: 6,
-                                            borderRadius: 999,
-                                            bgcolor: alpha('#ffffff', 0.2),
-                                            '& .MuiLinearProgress-bar': {
-                                                borderRadius: 999,
-                                                bgcolor: '#ffffff',
-                                            },
-                                        }}
-                                    />
                                 </Box>
 
                                 {/* Individual Lessons Track for This Category */}
@@ -980,218 +911,199 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                 </Box>
 
                                                 {/* Right Lesson Row Card */}
+                                                {(() => {
+                                                    const nonPlanSteps = (
+                                                        lesson.walkthrough ?? []
+                                                    ).filter((w) => !w.isPlanStep);
+                                                    const previewFen =
+                                                        nonPlanSteps[nonPlanSteps.length - 1]
+                                                            ?.afterFen ??
+                                                        lesson.steps[lesson.steps.length - 1]?.fen ??
+                                                        'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+                                                    const cleanSubtitle = lesson.subtitle
+                                                        .replace(/\s*·\s*Moves?\s*[\d–-]+$/i, '')
+                                                        .trim();
+                                                    const isBossLesson = lesson.kind === 'boss';
+
+                                                    return (
                                                 <Box
                                                     onClick={() => handleLessonClick(lesson)}
                                                     sx={{
                                                         mb: isLast ? 0.5 : 1.75,
-                                                        px: { xs: 1.75, sm: 2.25 },
-                                                        py: isNext ? 2 : 1.5,
-                                                        borderRadius: 2.5,
-                                                        border: '1px solid',
+                                                        p: { xs: 1.5, sm: 2 },
+                                                        borderRadius: 3,
+                                                        border: isNext ? '1.5px solid' : '1px solid',
                                                         borderColor: isNext
-                                                            ? alpha(currentTierEntry.meta.accent, 0.45)
-                                                            : '#e5e9f0',
-                                                        bgcolor: isNext
-                                                            ? alpha(currentTierEntry.meta.accent, 0.04)
+                                                            ? alpha(currentTierEntry.meta.accent, 0.55)
+                                                            : isDone
+                                                              ? alpha(SUCCESS_GREEN, 0.25)
+                                                              : '#e5e9f0',
+                                                        background: isNext
+                                                            ? `linear-gradient(135deg, ${alpha(currentTierEntry.meta.accent, 0.06)} 0%, #ffffff 70%)`
                                                             : isTierLocked
                                                               ? '#f8fafc'
                                                               : '#ffffff',
+                                                        boxShadow: isNext
+                                                            ? `0 10px 24px -12px ${alpha(currentTierEntry.meta.accent, 0.35)}`
+                                                            : '0 2px 10px -4px rgba(15, 23, 42, 0.05)',
                                                         cursor: 'pointer',
-                                                        opacity: isTierLocked ? 0.8 : 1,
+                                                        opacity: isTierLocked ? 0.78 : 1,
                                                         display: 'flex',
                                                         alignItems: 'center',
                                                         justifyContent: 'space-between',
-                                                        gap: 2,
-                                                        transition: 'all 150ms ease',
+                                                        gap: { xs: 1.5, sm: 2 },
+                                                        transition: 'all 160ms ease',
                                                         '&:hover': {
                                                             borderColor: isTierLocked
                                                                 ? alpha(ACCENT_ORANGE, 0.45)
                                                                 : currentTierEntry.meta.accent,
-                                                            transform: 'translateX(2px)',
+                                                            transform: 'translateY(-2px)',
+                                                            boxShadow:
+                                                                '0 12px 26px -12px rgba(15, 23, 42, 0.14)',
                                                         },
                                                     }}
                                                 >
-                                                    <Box sx={{ minWidth: 0 }}>
-                                                        <Stack
-                                                            direction="row"
-                                                            alignItems="center"
-                                                            spacing={1}
-                                                            flexWrap="wrap"
-                                                            useFlexGap
-                                                        >
-                                                            {isNext && (
-                                                                <Box
-                                                                    component="span"
-                                                                    sx={{
-                                                                        px: 0.9,
-                                                                        py: 0.15,
-                                                                        borderRadius: 1,
-                                                                        fontSize: '0.66rem',
-                                                                        fontWeight: 800,
-                                                                        letterSpacing: '0.06em',
-                                                                        textTransform: 'uppercase',
-                                                                        bgcolor: alpha(
-                                                                            currentTierEntry.meta
-                                                                                .accent,
-                                                                            0.15
-                                                                        ),
-                                                                        color: currentTierEntry.meta
-                                                                            .accent,
-                                                                    }}
-                                                                >
-                                                                    Up Next
-                                                                </Box>
-                                                            )}
-                                                            {!isTierLocked && bossDefeatedIds.has(lesson.id) && (
-                                                                <Chip
-                                                                    size="small"
-                                                                    icon={
-                                                                        <ShieldRoundedIcon
-                                                                            sx={{
-                                                                                fontSize: '12px !important',
-                                                                                color: '#7c3aed !important',
-                                                                            }}
-                                                                        />
-                                                                    }
-                                                                    label="Boss Defeated"
-                                                                    sx={{
-                                                                        height: 20,
-                                                                        fontSize: '0.65rem',
-                                                                        fontWeight: 800,
-                                                                        bgcolor: alpha('#7c3aed', 0.12),
-                                                                        color: '#6d28d9',
-                                                                    }}
-                                                                />
-                                                            )}
-                                                            <Typography
-                                                                variant="subtitle2"
-                                                                sx={{
-                                                                    fontWeight: 800,
-                                                                    color: isTierLocked
-                                                                        ? '#475569'
-                                                                        : '#0f172a',
-                                                                }}
-                                                            >
-                                                                {lesson.title}
-                                                            </Typography>
-                                                        </Stack>
-
-                                                        <Typography
-                                                            variant="caption"
+                                                    <Stack
+                                                        direction="row"
+                                                        alignItems="center"
+                                                        spacing={{ xs: 1.5, sm: 2 }}
+                                                        sx={{ minWidth: 0, flex: 1 }}
+                                                    >
+                                                        {/* Live Signature Position Thumbnail */}
+                                                        <Box
                                                             sx={{
-                                                                color: '#64748b',
-                                                                display: 'block',
-                                                                mt: 0.35,
+                                                                display: { xs: 'none', sm: 'block' },
+                                                                flexShrink: 0,
+                                                                borderRadius: 2,
+                                                                overflow: 'hidden',
+                                                                boxShadow: '0 4px 12px -4px rgba(15, 23, 42, 0.18)',
                                                             }}
                                                         >
-                                                            {lesson.subtitle}
-                                                        </Typography>
+                                                            <MiniChessBoard
+                                                                fen={previewFen}
+                                                                orientation={color}
+                                                                boardTheme="emerald"
+                                                                size={66}
+                                                                borderRadius={1.5}
+                                                            />
+                                                        </Box>
 
-                                                        <Stack
-                                                            direction="row"
-                                                            alignItems="center"
-                                                            spacing={0.85}
-                                                            flexWrap="wrap"
-                                                            useFlexGap
-                                                            mt={0.6}
-                                                        >
-                                                            <Typography
-                                                                variant="caption"
-                                                                sx={{ fontWeight: 700, color: '#64748b' }}
+                                                        <Box sx={{ minWidth: 0, flex: 1 }}>
+                                                            <Stack
+                                                                direction="row"
+                                                                alignItems="center"
+                                                                spacing={0.85}
+                                                                flexWrap="wrap"
+                                                                useFlexGap
                                                             >
-                                                                {lesson.steps.length} positions
-                                                            </Typography>
-                                                            {lesson.bookRef && (
-                                                                <Chip
-                                                                    size="small"
-                                                                    icon={
-                                                                        <AutoStoriesOutlinedIcon
-                                                                            sx={{
-                                                                                fontSize: '12px !important',
-                                                                                color: `${lesson.bookSource === 'BCO' ? '#6d28d9' : BRAND_BLUE} !important`,
-                                                                            }}
-                                                                        />
-                                                                    }
-                                                                    label={lesson.bookRef}
-                                                                    sx={{
-                                                                        height: 19,
-                                                                        fontSize: '0.64rem',
-                                                                        fontWeight: 800,
-                                                                        bgcolor:
-                                                                            lesson.bookSource === 'BCO'
-                                                                                ? '#f5f3ff'
-                                                                                : alpha(BRAND_BLUE, 0.08),
-                                                                        color:
-                                                                            lesson.bookSource === 'BCO'
-                                                                                ? '#6d28d9'
-                                                                                : BRAND_BLUE,
-                                                                        border: '1px solid',
-                                                                        borderColor:
-                                                                            lesson.bookSource === 'BCO'
-                                                                                ? '#ddd6fe'
-                                                                                : alpha(BRAND_BLUE, 0.2),
-                                                                    }}
-                                                                />
-                                                            )}
-                                                            {lesson.eco && (
-                                                                <Chip
-                                                                    size="small"
-                                                                    label={lesson.eco}
-                                                                    sx={{
-                                                                        height: 19,
-                                                                        fontSize: '0.65rem',
-                                                                        fontWeight: 800,
-                                                                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                                                        bgcolor: '#f1f5f9',
-                                                                        color: '#475569',
-                                                                    }}
-                                                                />
-                                                            )}
-                                                            {lesson.mcoEval && (() => {
-                                                                const es = getEvalBadgeColors(lesson.mcoEval);
-                                                                return (
-                                                                    <Chip
-                                                                        size="small"
-                                                                        label={`${lesson.mcoEval} ${getMcoEvalLabel(lesson.mcoEval)}`}
-                                                                        sx={{
-                                                                            height: 19,
-                                                                            fontSize: '0.65rem',
-                                                                            fontWeight: 700,
-                                                                            bgcolor: es.bg,
-                                                                            color: es.color,
-                                                                            border: `1px solid ${es.border}`,
-                                                                        }}
-                                                                    />
-                                                                );
-                                                            })()}
-                                                            {!isDone && (
-                                                                <>
+                                                                {isNext && (
                                                                     <Box
                                                                         component="span"
                                                                         sx={{
-                                                                            width: 3,
-                                                                            height: 3,
-                                                                            borderRadius: '50%',
-                                                                            bgcolor: '#cbd5e1',
+                                                                            px: 0.9,
+                                                                            py: 0.2,
+                                                                            borderRadius: 999,
+                                                                            fontSize: '0.64rem',
+                                                                            fontWeight: 800,
+                                                                            letterSpacing: '0.06em',
+                                                                            textTransform: 'uppercase',
+                                                                            bgcolor: currentTierEntry.meta.accent,
+                                                                            color: '#ffffff',
+                                                                        }}
+                                                                    >
+                                                                        Up Next
+                                                                    </Box>
+                                                                )}
+                                                                {isBossLesson && !isNext && (
+                                                                    <Chip
+                                                                        size="small"
+                                                                        label="Boss Challenge"
+                                                                        sx={{
+                                                                            height: 19,
+                                                                            fontSize: '0.64rem',
+                                                                            fontWeight: 800,
+                                                                            bgcolor: alpha('#7c3aed', 0.1),
+                                                                            color: '#6d28d9',
                                                                         }}
                                                                     />
-                                                                    <Stack
-                                                                        direction="row"
-                                                                        alignItems="center"
-                                                                        spacing={0.25}
-                                                                    >
-                                                                        <MuleGemIcon size={18} />
-                                                                        <Typography
-                                                                            variant="caption"
-                                                                            sx={{ fontWeight: 700, color: '#0369a1' }}
-                                                                        >
-                                                                            +{lesson.xpReward} Gems
-                                                                        </Typography>
-                                                                    </Stack>
-                                                                </>
-                                                            )}
-                                                        </Stack>
-                                                    </Box>
+                                                                )}
+                                                                {!isTierLocked && bossDefeatedIds.has(lesson.id) && (
+                                                                    <Chip
+                                                                        size="small"
+                                                                        icon={
+                                                                            <ShieldRoundedIcon
+                                                                                sx={{
+                                                                                    fontSize: '12px !important',
+                                                                                    color: '#7c3aed !important',
+                                                                                }}
+                                                                            />
+                                                                        }
+                                                                        label="Boss Defeated"
+                                                                        sx={{
+                                                                            height: 20,
+                                                                            fontSize: '0.65rem',
+                                                                            fontWeight: 800,
+                                                                            bgcolor: alpha('#7c3aed', 0.12),
+                                                                            color: '#6d28d9',
+                                                                        }}
+                                                                    />
+                                                                )}
+                                                                <Typography
+                                                                    variant="subtitle2"
+                                                                    sx={{
+                                                                        fontWeight: 800,
+                                                                        fontSize: '0.96rem',
+                                                                        color: isTierLocked
+                                                                            ? '#475569'
+                                                                            : '#0f172a',
+                                                                    }}
+                                                                >
+                                                                    {lesson.title}
+                                                                </Typography>
+                                                            </Stack>
+
+                                                            <Typography
+                                                                variant="body2"
+                                                                sx={{
+                                                                    color: '#64748b',
+                                                                    fontSize: '0.82rem',
+                                                                    mt: 0.35,
+                                                                    lineHeight: 1.4,
+                                                                }}
+                                                            >
+                                                                {cleanSubtitle}
+                                                            </Typography>
+
+                                                            <Stack
+                                                                direction="row"
+                                                                alignItems="center"
+                                                                spacing={1}
+                                                                mt={0.85}
+                                                            >
+                                                                <Typography
+                                                                    variant="caption"
+                                                                    sx={{ fontWeight: 700, color: '#64748b' }}
+                                                                >
+                                                                    {lesson.steps.length} moves
+                                                                </Typography>
+                                                                {!isDone && (
+                                                                    <Chip
+                                                                        size="small"
+                                                                        icon={<MuleGemIcon size={15} sx={{ ml: 0.5 }} />}
+                                                                        label={`+${lesson.xpReward} Gems`}
+                                                                        sx={{
+                                                                            height: 21,
+                                                                            fontSize: '0.68rem',
+                                                                            fontWeight: 800,
+                                                                            bgcolor: '#f0f9ff',
+                                                                            color: '#0369a1',
+                                                                            border: '1px solid #bae6fd',
+                                                                        }}
+                                                                    />
+                                                                )}
+                                                            </Stack>
+                                                        </Box>
+                                                    </Stack>
 
                                                     {isTierLocked ? (
                                                         <Chip
@@ -1238,8 +1150,10 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                             }
                                                             label="Review"
                                                             sx={{
-                                                                fontWeight: 700,
-                                                                fontSize: '0.72rem',
+                                                                height: 30,
+                                                                px: 0.5,
+                                                                fontWeight: 800,
+                                                                fontSize: '0.74rem',
                                                                 bgcolor: '#ecfdf5',
                                                                 color: '#047857',
                                                                 border: '1px solid #a7f3d0',
@@ -1255,8 +1169,9 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                             }
                                                             sx={{
                                                                 flexShrink: 0,
-                                                                px: 1.75,
-                                                                borderRadius: 2,
+                                                                px: 2,
+                                                                py: 0.75,
+                                                                borderRadius: 999,
                                                                 textTransform: 'none',
                                                                 fontWeight: 800,
                                                                 ...(isNext
@@ -1264,6 +1179,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                                           bgcolor:
                                                                               currentTierEntry.meta
                                                                                   .accent,
+                                                                          boxShadow: `0 6px 14px -4px ${alpha(currentTierEntry.meta.accent, 0.5)}`,
                                                                           '&:hover': {
                                                                               bgcolor:
                                                                                   currentTierEntry
@@ -1277,136 +1193,15 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                                       }),
                                                             }}
                                                         >
-                                                            Start
+                                                            {isNext ? 'Start' : 'Play'}
                                                         </Button>
                                                     )}
                                                 </Box>
+                                                    );
+                                                })()}
                                             </Box>
                                         );
                                     })}
-                                </Box>
-                            </Paper>
-                        )}
-
-                        {activeTab === 'course' && course.bookFamily && (
-                            <Paper
-                                elevation={0}
-                                sx={{
-                                    mt: 2.5,
-                                    p: { xs: 2, sm: 2.5 },
-                                    borderRadius: 3.5,
-                                    bgcolor: '#ffffff',
-                                    border: '1px solid #e5e9f0',
-                                    boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
-                                }}
-                            >
-                                <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.75} flexWrap="wrap" gap={1}>
-                                    <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap>
-                                        <AutoStoriesOutlinedIcon sx={{ fontSize: 19, color: BRAND_BLUE }} />
-                                        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
-                                            Book Strategic Blueprint · {course.bookFamily.name}
-                                        </Typography>
-                                        {course.bookFamily.mcoRef && (
-                                            <Chip
-                                                size="small"
-                                                label={course.bookFamily.mcoRef}
-                                                sx={{
-                                                    height: 20,
-                                                    fontSize: '0.64rem',
-                                                    fontWeight: 800,
-                                                    bgcolor: alpha(BRAND_BLUE, 0.08),
-                                                    color: BRAND_BLUE,
-                                                }}
-                                            />
-                                        )}
-                                        {course.bookFamily.bcoRef && (
-                                            <Chip
-                                                size="small"
-                                                label={course.bookFamily.bcoRef}
-                                                sx={{
-                                                    height: 20,
-                                                    fontSize: '0.64rem',
-                                                    fontWeight: 800,
-                                                    bgcolor: '#f5f3ff',
-                                                    color: '#6d28d9',
-                                                }}
-                                            />
-                                        )}
-                                    </Stack>
-                                    <Button
-                                        size="small"
-                                        onClick={() => setActiveTab('variations')}
-                                        sx={{
-                                            textTransform: 'none',
-                                            fontWeight: 700,
-                                            fontSize: '0.76rem',
-                                            color: BRAND_BLUE,
-                                        }}
-                                    >
-                                        Open Interactive Tree →
-                                    </Button>
-                                </Stack>
-
-                                <Box
-                                    sx={{
-                                        display: 'grid',
-                                        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
-                                        gap: 1.5,
-                                        mb: 1.5,
-                                    }}
-                                >
-                                    <Box
-                                        sx={{
-                                            p: 1.5,
-                                            borderRadius: 2.25,
-                                            bgcolor: '#f8fafc',
-                                            border: '1px solid #e2e8f0',
-                                        }}
-                                    >
-                                        <Typography variant="caption" sx={{ fontWeight: 800, color: '#0f172a', display: 'block', mb: 0.4 }}>
-                                            ⬜ White’s Core Plan
-                                        </Typography>
-                                        <Typography variant="caption" sx={{ color: '#475569', lineHeight: 1.5 }}>
-                                            {course.bookFamily.whitePlan}
-                                        </Typography>
-                                    </Box>
-                                    <Box
-                                        sx={{
-                                            p: 1.5,
-                                            borderRadius: 2.25,
-                                            bgcolor: '#f8fafc',
-                                            border: '1px solid #e2e8f0',
-                                        }}
-                                    >
-                                        <Typography variant="caption" sx={{ fontWeight: 800, color: '#0f172a', display: 'block', mb: 0.4 }}>
-                                            ⬛ Black’s Core Plan
-                                        </Typography>
-                                        <Typography variant="caption" sx={{ color: '#475569', lineHeight: 1.5 }}>
-                                            {course.bookFamily.blackPlan}
-                                        </Typography>
-                                    </Box>
-                                </Box>
-
-                                <Box
-                                    sx={{
-                                        p: 1.4,
-                                        borderRadius: 2.25,
-                                        bgcolor: '#fffbeb',
-                                        border: '1px solid #fde68a',
-                                        display: 'flex',
-                                        alignItems: 'flex-start',
-                                        gap: 1,
-                                    }}
-                                >
-                                    <WarningAmberRoundedIcon sx={{ fontSize: 18, color: AMBER_XP, mt: 0.15, flexShrink: 0 }} />
-                                    <Box>
-                                        <Typography variant="caption" sx={{ fontWeight: 800, color: '#92400e', display: 'block' }}>
-                                            Typical Opening Trap to Watch
-                                        </Typography>
-                                        <Typography variant="caption" sx={{ color: '#78350f', lineHeight: 1.45 }}>
-                                            {course.bookFamily.typicalTrap}
-                                        </Typography>
-                                    </Box>
                                 </Box>
                             </Paper>
                         )}

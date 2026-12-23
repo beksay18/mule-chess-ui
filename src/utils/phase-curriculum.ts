@@ -296,7 +296,7 @@ const ENDGAME_TIERS: OpeningTierMeta[] = [
         accent: '#ca8a04',
         goalPositions: 165,
         tagline: 'Tough Opponent Conversions',
-        focusDescription: 'Technical endgame moments against your highest-rated Chess.com opponents.',
+        focusDescription: 'Technical endgame moments against your highest-rated opponents.',
         minPly: 52,
         maxPly: 90,
     },
@@ -329,7 +329,7 @@ const ENDGAME_TIERS: OpeningTierMeta[] = [
         accent: '#7c3aed',
         goalPositions: 300,
         tagline: 'Endgame Virtuoso',
-        focusDescription: 'Flawless endgame conversion across your longest Chess.com battles.',
+        focusDescription: 'Flawless endgame conversion across your longest battles.',
         minPly: 48,
         maxPly: 112,
     },
@@ -1755,7 +1755,8 @@ function makePlaceholderSteps(
     lessonId: string,
     count: number,
     color: PieceColor,
-    sourceLabel: string
+    sourceLabel: string,
+    previewFen: string = INITIAL_FEN
 ): OpeningLessonStep[] {
     return Array.from({ length: count }, (_, idx) => ({
         id: `${lessonId}-slot-${idx}`,
@@ -1763,7 +1764,7 @@ function makePlaceholderSteps(
         instruction: '',
         hint: '',
         explanation: '',
-        fen: INITIAL_FEN,
+        fen: previewFen,
         playerColor: color,
         solutionUci: '',
         expectedSan: '',
@@ -1937,19 +1938,32 @@ export function buildPhaseCoursePlan(
                         `${tier.name} Mastery Check · ${gameLabel}`,
                     ];
 
+                    const rep = replaySanMoves(chosenGame.sanMoves, startPly);
+                    const snapPos = rep.positions[rep.positions.length - 1];
+                    const lessonPreviewFen = snapPos
+                        ? positionToFen(snapPos)
+                        : (stats.previewFenByGameId.get(chosenGame.id) ??
+                          (color === 'w' ? meta.whitePreviewFen : meta.blackPreviewFen));
+
                     return {
                         id: lessonId,
                         tierId: tier.id,
                         order: lIdx + 1,
                         title: stageTitles[lIdx] ?? `${tier.name} · ${gameLabel}`,
-                        subtitle: `Moves ${firstMoveNum}–${lastMoveNum} from your Chess.com game · Interactive better-play coaching & training`,
+                        subtitle: `From your game (moves ${firstMoveNum}–${lastMoveNum}) · Better-play coaching`,
                         kind: tpl.kind,
                         xpReward: tpl.xp,
                         isPersonalized: true,
                         sourceGameId: chosenGame.id,
                         sourceLabel: gameLabel,
                         walkthrough: [],
-                        steps: makePlaceholderSteps(lessonId, desiredPlayerMoves, color, gameLabel),
+                        steps: makePlaceholderSteps(
+                            lessonId,
+                            desiredPlayerMoves,
+                            color,
+                            gameLabel,
+                            lessonPreviewFen
+                        ),
                     };
                 }
 
@@ -1960,6 +1974,8 @@ export function buildPhaseCoursePlan(
                 const fallbackSource = drill
                     ? `${drill.sourceTopic} · Master Sequence`
                     : `${meta.name} · Master Curriculum`;
+                const drillPreviewFen =
+                    drill?.fen ?? (color === 'w' ? meta.whitePreviewFen : meta.blackPreviewFen);
                 return {
                     id: lessonId,
                     tierId: tier.id,
@@ -1969,14 +1985,20 @@ export function buildPhaseCoursePlan(
                             ? `${tier.name} Mastery Check`
                             : (drill?.title ?? `${tier.name} · ${tpl.titleLabel}`),
                     subtitle: drill
-                        ? `${drill.instruction} · ${desiredPlayerMoves}-move master sequence`
-                        : `Curated ${meta.name.toLowerCase()} sequence · ${desiredPlayerMoves} moves`,
+                        ? drill.instruction
+                        : `Curated ${meta.name.toLowerCase()} sequence`,
                     kind: tpl.kind,
                     xpReward: tpl.xp,
                     isPersonalized: false,
                     sourceLabel: fallbackSource,
                     walkthrough: [],
-                    steps: makePlaceholderSteps(lessonId, desiredPlayerMoves, color, fallbackSource),
+                    steps: makePlaceholderSteps(
+                        lessonId,
+                        desiredPlayerMoves,
+                        color,
+                        fallbackSource,
+                        drillPreviewFen
+                    ),
                 };
             }
 
@@ -2039,7 +2061,7 @@ export function buildPhaseCoursePlan(
                         improved.upgradeCount > 0
                             ? `Coach teaches ${improved.upgradeCount} stronger ${improved.upgradeCount === 1 ? 'move' : 'moves'} & full follow-up`
                             : `Reinforces strong ${meta.name.toLowerCase()} play & ${phase} plan`;
-                    subtitle = `Moves ${firstMoveNum}–${lastMoveNum} from your Chess.com game · ${upgradeNote}`;
+                    subtitle = `Moves ${firstMoveNum}–${lastMoveNum} from your game · ${upgradeNote}`;
 
                     steps = playerSteps.map((w) => ({
                         id: w.id,
@@ -2149,7 +2171,7 @@ export function buildPhaseCoursePlan(
     const colorWord = color === 'w' ? 'White' : 'Black';
     const personalizedNote =
         totalGames === 0
-            ? `Curated ${meta.name} curriculum as ${colorWord}. Play more games reaching this ${phase} theme on Chess.com to unlock personalized game drills.`
+            ? `Curated ${meta.name} curriculum as ${colorWord}. Play more games reaching this ${phase} theme on Chess.com or Lichess.org to unlock personalized game drills.`
             : winRate < 48
               ? `Analyzed ${totalGames} ${colorWord} games in ${meta.name} (${winRate}% win rate). Starter fixes core patterns, and Pro drills your ${losses} losses.`
               : `Analyzed ${totalGames} ${colorWord} games in ${meta.name} (${winRate}% win rate). Starter reinforces winning ideas while Pro sharpens deeper precision.`;

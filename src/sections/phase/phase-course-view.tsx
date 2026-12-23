@@ -373,7 +373,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                     <Box sx={{ py: 12, textAlign: 'center' }}>
                         <CircularProgress sx={{ color: BRAND_BLUE, mb: 2 }} />
                         <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
-                            Personalizing {course.topicName} lessons from your Chess.com games…
+                            Personalizing {course.topicName} lessons from your games…
                         </Typography>
                     </Box>
                 )}
@@ -588,23 +588,30 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                             >
                                                 {currentTierEntry.meta.name} · {currentTierEntry.meta.tagline}
                                             </Typography>
-                                            <Typography
-                                                variant="h5"
-                                                sx={{ fontWeight: 800, color: '#ffffff', mt: 0.35 }}
-                                            >
-                                                Learn the top {totalPositionsInTier} positions
-                                            </Typography>
-                                            <Typography
-                                                variant="body2"
-                                                sx={{
-                                                    color: alpha('#ffffff', 0.88),
-                                                    mt: 0.5,
-                                                    maxWidth: 520,
-                                                    lineHeight: 1.5,
-                                                }}
-                                            >
-                                                {course.personalizedNote} {currentTierEntry.meta.focusDescription}
-                                            </Typography>
+                                                <Typography
+                                                    variant="h4"
+                                                    sx={{
+                                                        fontWeight: 800,
+                                                        color: '#ffffff',
+                                                        mt: 0.4,
+                                                        letterSpacing: '-0.02em',
+                                                    }}
+                                                >
+                                                    Learn the top {totalPositionsInTier} positions
+                                                </Typography>
+                                                <Typography
+                                                    variant="body2"
+                                                    sx={{
+                                                        color: alpha('#ffffff', 0.88),
+                                                        mt: 0.55,
+                                                        maxWidth: 520,
+                                                        fontWeight: 500,
+                                                    }}
+                                                >
+                                                    {course.totalGames > 0
+                                                        ? `Tailored from ${course.totalGames} of your games (${course.winRate}% win rate).`
+                                                        : currentTierEntry.meta.focusDescription}
+                                                </Typography>
                                         </Box>
 
                                         {currentUnlock.isLocked ? (
@@ -664,21 +671,6 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                             />
                                         )}
                                     </Stack>
-
-                                    <LinearProgress
-                                        variant="determinate"
-                                        value={isTierLocked ? 0 : tierPct}
-                                        sx={{
-                                            mt: 2.25,
-                                            height: 6,
-                                            borderRadius: 999,
-                                            bgcolor: alpha('#ffffff', 0.2),
-                                            '& .MuiLinearProgress-bar': {
-                                                borderRadius: 999,
-                                                bgcolor: '#ffffff',
-                                            },
-                                        }}
-                                    />
                                 </Box>
 
                                 {/* Individual Lessons Track */}
@@ -865,132 +857,178 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                                 </Box>
 
                                                 {/* Right Lesson Row Card */}
+                                                {(() => {
+                                                    const nonPlanSteps = (
+                                                        lesson.walkthrough ?? []
+                                                    ).filter((w) => !w.isPlanStep);
+                                                    const previewFen =
+                                                        nonPlanSteps[nonPlanSteps.length - 1]
+                                                            ?.afterFen ??
+                                                        lesson.steps[0]?.fen ??
+                                                        'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+                                                    const cleanSubtitle = lesson.subtitle
+                                                        .replace(/\s*·\s*Moves?\s*[\d–-]+$/i, '')
+                                                        .trim();
+                                                    const isBossLesson = lesson.kind === 'boss';
+
+                                                    return (
                                                 <Box
                                                     onClick={() => handleLessonClick(lesson)}
                                                     sx={{
                                                         mb: isLast ? 0.5 : 1.75,
-                                                        px: { xs: 1.75, sm: 2.25 },
-                                                        py: isNext ? 2 : 1.5,
-                                                        borderRadius: 2.5,
-                                                        border: '1px solid',
+                                                        p: { xs: 1.5, sm: 2 },
+                                                        borderRadius: 3,
+                                                        border: isNext ? '1.5px solid' : '1px solid',
                                                         borderColor: isNext
-                                                            ? alpha(currentTierEntry.meta.accent, 0.45)
-                                                            : '#e5e9f0',
-                                                        bgcolor: isNext
-                                                            ? alpha(currentTierEntry.meta.accent, 0.04)
+                                                            ? alpha(currentTierEntry.meta.accent, 0.55)
+                                                            : isDone
+                                                              ? alpha(SUCCESS_GREEN, 0.25)
+                                                              : '#e5e9f0',
+                                                        background: isNext
+                                                            ? `linear-gradient(135deg, ${alpha(currentTierEntry.meta.accent, 0.06)} 0%, #ffffff 70%)`
                                                             : isTierLocked
                                                               ? '#f8fafc'
                                                               : '#ffffff',
+                                                        boxShadow: isNext
+                                                            ? `0 10px 24px -12px ${alpha(currentTierEntry.meta.accent, 0.35)}`
+                                                            : '0 2px 10px -4px rgba(15, 23, 42, 0.05)',
                                                         cursor: 'pointer',
-                                                        opacity: isTierLocked ? 0.8 : 1,
+                                                        opacity: isTierLocked ? 0.78 : 1,
                                                         display: 'flex',
                                                         alignItems: 'center',
                                                         justifyContent: 'space-between',
-                                                        gap: 2,
-                                                        transition: 'all 150ms ease',
+                                                        gap: { xs: 1.5, sm: 2 },
+                                                        transition: 'all 160ms ease',
                                                         '&:hover': {
                                                             borderColor: isTierLocked
                                                                 ? alpha(ACCENT_ORANGE, 0.45)
                                                                 : currentTierEntry.meta.accent,
-                                                            transform: 'translateX(2px)',
+                                                            transform: 'translateY(-2px)',
+                                                            boxShadow:
+                                                                '0 12px 26px -12px rgba(15, 23, 42, 0.14)',
                                                         },
                                                     }}
                                                 >
-                                                    <Box sx={{ minWidth: 0 }}>
-                                                        <Stack
-                                                            direction="row"
-                                                            alignItems="center"
-                                                            spacing={1}
-                                                            flexWrap="wrap"
-                                                            useFlexGap
-                                                        >
-                                                            {isNext && (
-                                                                <Box
-                                                                    component="span"
-                                                                    sx={{
-                                                                        px: 0.9,
-                                                                        py: 0.15,
-                                                                        borderRadius: 1,
-                                                                        fontSize: '0.66rem',
-                                                                        fontWeight: 800,
-                                                                        letterSpacing: '0.06em',
-                                                                        textTransform: 'uppercase',
-                                                                        bgcolor: alpha(
-                                                                            currentTierEntry.meta
-                                                                                .accent,
-                                                                            0.15
-                                                                        ),
-                                                                        color: currentTierEntry.meta
-                                                                            .accent,
-                                                                    }}
-                                                                >
-                                                                    Up Next
-                                                                </Box>
-                                                            )}
-                                                            <Typography
-                                                                variant="subtitle2"
-                                                                sx={{
-                                                                    fontWeight: 800,
-                                                                    color: isTierLocked
-                                                                        ? '#475569'
-                                                                        : '#0f172a',
-                                                                }}
-                                                            >
-                                                                {lesson.title}
-                                                            </Typography>
-                                                        </Stack>
-
-                                                        <Typography
-                                                            variant="caption"
+                                                    <Stack
+                                                        direction="row"
+                                                        alignItems="center"
+                                                        spacing={{ xs: 1.5, sm: 2 }}
+                                                        sx={{ minWidth: 0, flex: 1 }}
+                                                    >
+                                                        {/* Live Position Thumbnail */}
+                                                        <Box
                                                             sx={{
-                                                                color: '#64748b',
-                                                                display: 'block',
-                                                                mt: 0.35,
+                                                                display: { xs: 'none', sm: 'block' },
+                                                                flexShrink: 0,
+                                                                borderRadius: 2,
+                                                                overflow: 'hidden',
+                                                                boxShadow: '0 4px 12px -4px rgba(15, 23, 42, 0.18)',
                                                             }}
                                                         >
-                                                            {lesson.subtitle}
-                                                        </Typography>
+                                                            <MiniChessBoard
+                                                                fen={previewFen}
+                                                                orientation={color}
+                                                                boardTheme="emerald"
+                                                                size={66}
+                                                                borderRadius={1.5}
+                                                            />
+                                                        </Box>
 
-                                                        <Stack
-                                                            direction="row"
-                                                            alignItems="center"
-                                                            spacing={1}
-                                                            mt={0.6}
-                                                        >
-                                                            <Typography
-                                                                variant="caption"
-                                                                sx={{ fontWeight: 700, color: '#64748b' }}
+                                                        <Box sx={{ minWidth: 0, flex: 1 }}>
+                                                            <Stack
+                                                                direction="row"
+                                                                alignItems="center"
+                                                                spacing={0.85}
+                                                                flexWrap="wrap"
+                                                                useFlexGap
                                                             >
-                                                                {lesson.steps.length} positions
-                                                            </Typography>
-                                                            {!isDone && (
-                                                                <>
+                                                                {isNext && (
                                                                     <Box
                                                                         component="span"
                                                                         sx={{
-                                                                            width: 3,
-                                                                            height: 3,
-                                                                            borderRadius: '50%',
-                                                                            bgcolor: '#cbd5e1',
+                                                                            px: 0.9,
+                                                                            py: 0.2,
+                                                                            borderRadius: 999,
+                                                                            fontSize: '0.64rem',
+                                                                            fontWeight: 800,
+                                                                            letterSpacing: '0.06em',
+                                                                            textTransform: 'uppercase',
+                                                                            bgcolor: currentTierEntry.meta.accent,
+                                                                            color: '#ffffff',
+                                                                        }}
+                                                                    >
+                                                                        Up Next
+                                                                    </Box>
+                                                                )}
+                                                                {isBossLesson && !isNext && (
+                                                                    <Chip
+                                                                        size="small"
+                                                                        label="Boss Challenge"
+                                                                        sx={{
+                                                                            height: 19,
+                                                                            fontSize: '0.64rem',
+                                                                            fontWeight: 800,
+                                                                            bgcolor: alpha('#7c3aed', 0.1),
+                                                                            color: '#6d28d9',
                                                                         }}
                                                                     />
-                                                                    <Stack
-                                                                        direction="row"
-                                                                        alignItems="center"
-                                                                        spacing={0.25}
-                                                                    >
-                                                                        <MuleGemIcon size={18} />
-                                                                        <Typography
-                                                                            variant="caption"
-                                                                            sx={{ fontWeight: 700, color: '#0369a1' }}
-                                                                        >
-                                                                            +{lesson.xpReward} Gems
-                                                                        </Typography>
-                                                                    </Stack>
-                                                                </>
-                                                            )}
-                                                        </Stack>
-                                                    </Box>
+                                                                )}
+                                                                <Typography
+                                                                    variant="subtitle2"
+                                                                    sx={{
+                                                                        fontWeight: 800,
+                                                                        fontSize: '0.96rem',
+                                                                        color: isTierLocked
+                                                                            ? '#475569'
+                                                                            : '#0f172a',
+                                                                    }}
+                                                                >
+                                                                    {lesson.title}
+                                                                </Typography>
+                                                            </Stack>
+
+                                                            <Typography
+                                                                variant="body2"
+                                                                sx={{
+                                                                    color: '#64748b',
+                                                                    fontSize: '0.82rem',
+                                                                    mt: 0.35,
+                                                                    lineHeight: 1.4,
+                                                                }}
+                                                            >
+                                                                {cleanSubtitle}
+                                                            </Typography>
+
+                                                            <Stack
+                                                                direction="row"
+                                                                alignItems="center"
+                                                                spacing={1}
+                                                                mt={0.85}
+                                                            >
+                                                                <Typography
+                                                                    variant="caption"
+                                                                    sx={{ fontWeight: 700, color: '#64748b' }}
+                                                                >
+                                                                    {lesson.steps.length} moves
+                                                                </Typography>
+                                                                {!isDone && (
+                                                                    <Chip
+                                                                        size="small"
+                                                                        icon={<MuleGemIcon size={15} sx={{ ml: 0.5 }} />}
+                                                                        label={`+${lesson.xpReward} Gems`}
+                                                                        sx={{
+                                                                            height: 21,
+                                                                            fontSize: '0.68rem',
+                                                                            fontWeight: 800,
+                                                                            bgcolor: '#f0f9ff',
+                                                                            color: '#0369a1',
+                                                                            border: '1px solid #bae6fd',
+                                                                        }}
+                                                                    />
+                                                                )}
+                                                            </Stack>
+                                                        </Box>
+                                                    </Stack>
 
                                                     {isTierLocked ? (
                                                         <Chip
@@ -1037,8 +1075,10 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                                             }
                                                             label="Review"
                                                             sx={{
-                                                                fontWeight: 700,
-                                                                fontSize: '0.72rem',
+                                                                height: 30,
+                                                                px: 0.5,
+                                                                fontWeight: 800,
+                                                                fontSize: '0.74rem',
                                                                 bgcolor: '#ecfdf5',
                                                                 color: '#047857',
                                                                 border: '1px solid #a7f3d0',
@@ -1054,8 +1094,9 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                                             }
                                                             sx={{
                                                                 flexShrink: 0,
-                                                                px: 1.75,
-                                                                borderRadius: 2,
+                                                                px: 2,
+                                                                py: 0.75,
+                                                                borderRadius: 999,
                                                                 textTransform: 'none',
                                                                 fontWeight: 800,
                                                                 ...(isNext
@@ -1063,6 +1104,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                                                           bgcolor:
                                                                               currentTierEntry.meta
                                                                                   .accent,
+                                                                          boxShadow: `0 6px 14px -4px ${alpha(currentTierEntry.meta.accent, 0.5)}`,
                                                                           '&:hover': {
                                                                               bgcolor:
                                                                                   currentTierEntry
@@ -1076,10 +1118,12 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                                                       }),
                                                             }}
                                                         >
-                                                            Start
+                                                            {isNext ? 'Start' : 'Play'}
                                                         </Button>
                                                     )}
                                                 </Box>
+                                                    );
+                                                })()}
                                             </Box>
                                         );
                                     })}
@@ -1258,7 +1302,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                 <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a', mb: 0.5 }}>
                                     {activeTab === 'weak'
                                         ? `No losses in ${course.topicName}`
-                                        : `No Chess.com games recorded in ${course.topicName} yet`}
+                                        : `No games recorded in ${course.topicName} yet`}
                                 </Typography>
                                 <Typography variant="body2" sx={{ color: '#64748b' }}>
                                     You can still practice all curated Starter and Pro lessons in the

@@ -216,10 +216,10 @@ export function OpeningsView() {
                     }}
                 >
                     <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 1 }}>
-                        Connect Chess.com to see your Openings
+                        Connect Chess.com or Lichess.org to see your Openings
                     </Typography>
                     <Typography variant="body2" sx={{ color: '#64748b', mb: 3 }}>
-                        Enter your Chess.com username in Profile to view your White and Black
+                        Enter your Chess.com or Lichess.org username in Profile to view your White and Black
                         openings, win rates, and book-based training for every opening you play.
                     </Typography>
                     <Button

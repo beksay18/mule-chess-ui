@@ -20,6 +20,7 @@ import TrendingDownRoundedIcon from '@mui/icons-material/TrendingDownRounded';
 
 import { getCurrentUser } from 'src/api';
 import { MiniChessBoard } from 'src/components/chess-board';
+import { SrsDueBanner } from 'src/components/srs/srs-due-banner';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
@@ -227,10 +228,10 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                     }}
                 >
                     <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 1 }}>
-                        Connect Chess.com to see your {phaseLabel}
+                        Connect Chess.com or Lichess.org to see your {phaseLabel}
                     </Typography>
                     <Typography variant="body2" sx={{ color: '#64748b', mb: 3 }}>
-                        Enter your Chess.com username in Profile to analyze your White and Black{' '}
+                        Enter your Chess.com or Lichess.org username in Profile to analyze your White and Black{' '}
                         {phasePlural}, win rates, and personalized 10-tier lessons.
                     </Typography>
                     <Button
@@ -294,6 +295,8 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                     >
                         {/* LEFT / MAIN COLUMN */}
                         <Stack spacing={2.5} sx={{ minWidth: 0 }}>
+                            <SrsDueBanner compact />
+
                             {/* Top Controls Bar */}
                             <Paper
                                 elevation={0}
