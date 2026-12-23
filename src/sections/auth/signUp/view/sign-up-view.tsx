@@ -28,8 +28,8 @@ const SAMPLE_OPENING_FEN = 'rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2
 const HIGHLIGHTS = [
     {
         icon: <AutoGraphRoundedIcon sx={{ fontSize: 18, color: '#38bdf8' }} />,
-        title: 'Instant Chess.com Sync',
-        desc: 'Connect your Chess.com username once for automatic game, phase, and weakness diagnostics.',
+        title: 'Instant Chess.com & Lichess Sync',
+        desc: 'Connect your Chess.com or Lichess.org username once for automatic game, phase, and weakness diagnostics.',
     },
     {
         icon: <MenuBookOutlinedIcon sx={{ fontSize: 18, color: '#fbbf24' }} />,
@@ -55,7 +55,8 @@ export function SignUpView() {
         phoneNumber: string;
         username: string;
         password: string;
-        chessComUsername: string;
+        chessComUsername?: string;
+        lichessUsername?: string;
     }) => {
         setErrorMessage('');
         setIsSubmitting(true);

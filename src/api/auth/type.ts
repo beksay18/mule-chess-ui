@@ -13,6 +13,7 @@ export interface SignInResponse {
         lastName: string;
         phoneNumber: string | null;
         chessComUsername?: string | null;
+        lichessUsername?: string | null;
         subscriptionPlan?: 'FREE' | 'PRO' | string | null;
         billingInterval?: 'MONTHLY' | 'ANNUAL' | string | null;
         subscriptionRenewsAt?: number | string | null;
@@ -31,6 +32,7 @@ export interface CurrentUser {
         lastName: string;
         phoneNumber: string | null;
         chessComUsername?: string | null;
+        lichessUsername?: string | null;
         subscriptionPlan?: 'FREE' | 'PRO' | string | null;
         billingInterval?: 'MONTHLY' | 'ANNUAL' | string | null;
         subscriptionRenewsAt?: number | string | null;
@@ -44,7 +46,8 @@ export interface SignUpRequest {
     firstName: string;
     lastName: string;
     phoneNumber: string;
-    chessComUsername: string;
+    chessComUsername?: string;
+    lichessUsername?: string;
 }
 
 export interface MessageResponse {

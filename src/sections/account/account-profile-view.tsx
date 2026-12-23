@@ -30,6 +30,7 @@ import {
     isUserProSubscribed,
     updateCurrentUserPerson,
     getStoredBillingInterval,
+    getEffectiveLichessUsername,
     getEffectiveChessComUsername,
     getStoredSubscriptionRenewsAt,
     isSubscriptionCancelAtPeriodEnd,
@@ -40,6 +41,11 @@ import {
     type ChessComProfile,
     verifyChessComAccount,
 } from 'src/api/chess-com';
+import {
+    clearLichessCache,
+    verifyLichessAccount,
+    type LichessUserProfile,
+} from 'src/api/lichess';
 import { updatePersonalInfo } from 'src/api/profile';
 import {
     cancelProSubscription,
@@ -71,6 +77,7 @@ function readUser() {
         lastName: user?.person?.lastName || '',
         phoneNumber: user?.person?.phoneNumber ? formatUsPhoneNumber(user.person.phoneNumber) : '',
         chessComUsername: getEffectiveChessComUsername(user),
+        lichessUsername: getEffectiveLichessUsername(user),
         email: user?.username || '',
         role: roleLabel(user?.role),
         isStaff: rawRole === 'ROLE_ADMIN' || rawRole === 'ROLE_MANAGER',
@@ -85,20 +92,31 @@ export function AccountProfileView() {
     const [firstName, setFirstName] = useState(initial.firstName);
     const [lastName, setLastName] = useState(initial.lastName);
     const [phoneNumber, setPhoneNumber] = useState(initial.phoneNumber);
+    const [activePlatform, setActivePlatform] = useState<'chess.com' | 'lichess'>(
+        initial.lichessUsername && !initial.chessComUsername ? 'lichess' : 'chess.com'
+    );
     const [chessComUsername, setChessComUsername] = useState(initial.chessComUsername);
     const [savedChessComUsername, setSavedChessComUsername] = useState(initial.chessComUsername);
+    const [lichessUsername, setLichessUsername] = useState(initial.lichessUsername);
+    const [savedLichessUsername, setSavedLichessUsername] = useState(initial.lichessUsername);
 
     const [savingProfile, setSavingProfile] = useState(false);
     const [savingChessCom, setSavingChessCom] = useState(false);
     const [verifying, setVerifying] = useState(false);
+    const [savingLichess, setSavingLichess] = useState(false);
+    const [verifyingLichess, setVerifyingLichess] = useState(false);
 
     const [profileError, setProfileError] = useState('');
     const [profileSuccess, setProfileSuccess] = useState('');
     const [chessComError, setChessComError] = useState('');
     const [chessComSuccess, setChessComSuccess] = useState('');
+    const [lichessError, setLichessError] = useState('');
+    const [lichessSuccess, setLichessSuccess] = useState('');
 
     const [chessProfile, setChessProfile] = useState<ChessComProfile | null>(null);
     const [chessStats, setChessStats] = useState<ChessComStats | null>(null);
+    const [lichessProfile, setLichessProfile] = useState<LichessUserProfile | null>(null);
+    const [lichessStats, setLichessStats] = useState<ChessComStats | null>(null);
     const [isPro, setIsPro] = useState<boolean>(() => isUserProSubscribed());
     const [billingInterval, setBillingInterval] = useState<'MONTHLY' | 'ANNUAL'>(() =>
         getStoredBillingInterval()
@@ -216,6 +234,25 @@ export function AccountProfileView() {
         };
     }, [initial.isStaff, savedChessComUsername]);
 
+    // Load live preview for already-connected Lichess.org account (players only)
+    useEffect(() => {
+        if (initial.isStaff || !savedLichessUsername) return undefined;
+        let cancelled = false;
+        verifyLichessAccount(savedLichessUsername)
+            .then(({ profile, stats }) => {
+                if (!cancelled) {
+                    setLichessProfile(profile);
+                    setLichessStats(stats);
+                }
+            })
+            .catch(() => {
+                // Keep UI graceful if Lichess is unreachable
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [initial.isStaff, savedLichessUsername]);
+
     const handleVerifyChessCom = async (): Promise<{
         profile: ChessComProfile;
         stats: ChessComStats;
@@ -273,12 +310,18 @@ export function AccountProfileView() {
                 lastName: lastName.trim() || initial.lastName,
                 phoneNumber: digits,
                 chessComUsername: canonical,
+                lichessUsername: '',
             }).catch(() => null);
 
             clearChessComCache();
-            updateCurrentUserPerson({ chessComUsername: canonical });
+            clearLichessCache();
+            updateCurrentUserPerson({ chessComUsername: canonical, lichessUsername: '' });
             setChessComUsername(canonical);
             setSavedChessComUsername(canonical);
+            setLichessUsername('');
+            setSavedLichessUsername('');
+            setLichessProfile(null);
+            setLichessStats(null);
             setChessComSuccess(
                 `Connected Chess.com account "${canonical}". Your Dashboard and Openings will sync automatically.`
             );
@@ -286,6 +329,87 @@ export function AccountProfileView() {
             setChessComError('Could not save your Chess.com username. Try again.');
         } finally {
             setSavingChessCom(false);
+        }
+    };
+
+    const handleVerifyLichess = async (): Promise<{
+        profile: LichessUserProfile;
+        stats: ChessComStats;
+    } | null> => {
+        const trimmed = lichessUsername.trim();
+        if (!trimmed) {
+            setLichessError('Enter your Lichess.org username.');
+            return null;
+        }
+        if (!/^[a-zA-Z0-9_-]{2,30}$/.test(trimmed)) {
+            setLichessError(
+                'Lichess.org usernames can only contain letters, numbers, underscores, and hyphens.'
+            );
+            return null;
+        }
+
+        setVerifyingLichess(true);
+        setLichessError('');
+        setLichessSuccess('');
+        try {
+            const result = await verifyLichessAccount(trimmed);
+            setLichessProfile(result.profile);
+            setLichessStats(result.stats);
+            return result;
+        } catch (err: unknown) {
+            setLichessProfile(null);
+            setLichessStats(null);
+            if (err instanceof Error && err.message === 'LICHESS_NOT_FOUND') {
+                setLichessError(`No Lichess.org account found for "${trimmed}".`);
+            } else if (err instanceof Error && err.message === 'LICHESS_RATE_LIMITED') {
+                setLichessError('Lichess.org is busy right now. Wait a moment and try again.');
+            } else {
+                setLichessError('Could not reach Lichess.org right now. Please try again.');
+            }
+            return null;
+        } finally {
+            setVerifyingLichess(false);
+        }
+    };
+
+    const handleSaveLichess = async () => {
+        if (!initial.userId) {
+            setLichessError('Sign in again to update your Lichess.org account.');
+            return;
+        }
+        const verified = await handleVerifyLichess();
+        if (!verified) return;
+
+        const canonical = verified.profile.username || lichessUsername.trim();
+        setSavingLichess(true);
+        setLichessError('');
+        setLichessSuccess('');
+        try {
+            const digits = stripPhoneDigits(phoneNumber);
+            await updatePersonalInfo(initial.userId, {
+                firstName: firstName.trim() || initial.firstName,
+                lastName: lastName.trim() || initial.lastName,
+                phoneNumber: digits,
+                chessComUsername: '',
+                lichessUsername: canonical,
+            }).catch(() => null);
+
+            clearChessComCache();
+            clearLichessCache();
+            updateCurrentUserPerson({ chessComUsername: '', lichessUsername: canonical });
+            setChessComUsername('');
+            setSavedChessComUsername('');
+            setChessProfile(null);
+            setChessStats(null);
+            setLichessUsername(canonical);
+            setSavedLichessUsername(canonical);
+            setLichessSuccess(
+                `Connected Lichess.org account "${canonical}". Your Dashboard and Openings will sync games from Lichess automatically.`
+            );
+        } catch {
+            setLichessError('Could not save your Lichess.org username. Try again.');
+        } finally {
+            setSavingLichess(false);
         }
     };
 
@@ -315,6 +439,7 @@ export function AccountProfileView() {
                 lastName: trimmedLast,
                 phoneNumber: digits,
                 chessComUsername: savedChessComUsername || chessComUsername.trim() || undefined,
+                lichessUsername: savedLichessUsername || lichessUsername.trim() || undefined,
             });
             updateCurrentUserPerson({
                 firstName: saved.firstName,
@@ -322,6 +447,8 @@ export function AccountProfileView() {
                 phoneNumber: saved.phoneNumber,
                 chessComUsername:
                     saved.chessComUsername || savedChessComUsername || chessComUsername.trim(),
+                lichessUsername:
+                    saved.lichessUsername ?? savedLichessUsername ?? lichessUsername.trim(),
             });
             setFirstName(saved.firstName || '');
             setLastName(saved.lastName || '');
@@ -342,18 +469,19 @@ export function AccountProfileView() {
     const initials = `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() || 'MC';
     const formattedRenewalDate = renewsAt ? dayjs(renewsAt).format('MMM D, YYYY') : null;
 
+    const ratingSourceStats = activePlatform === 'lichess' ? lichessStats ?? chessStats : chessStats ?? lichessStats;
     const ratingCards = [
         {
             label: 'Blitz',
-            value: chessStats?.chess_blitz?.last?.rating,
-            best: chessStats?.chess_blitz?.best?.rating,
+            value: ratingSourceStats?.chess_blitz?.last?.rating,
+            best: ratingSourceStats?.chess_blitz?.best?.rating,
             color: AMBER_XP,
             icon: <BoltRoundedIcon sx={{ fontSize: 16, color: AMBER_XP }} />,
         },
         {
             label: 'Rapid',
-            value: chessStats?.chess_rapid?.last?.rating,
-            best: chessStats?.chess_rapid?.best?.rating,
+            value: ratingSourceStats?.chess_rapid?.last?.rating,
+            best: ratingSourceStats?.chess_rapid?.best?.rating,
             color: SUCCESS_GREEN,
             icon: <TimerOutlinedIcon sx={{ fontSize: 16, color: SUCCESS_GREEN }} />,
         },
@@ -577,18 +705,30 @@ export function AccountProfileView() {
                                         width: 38,
                                         height: 38,
                                         borderRadius: 2,
-                                        bgcolor: alpha(SUCCESS_GREEN, 0.12),
-                                        color: SUCCESS_GREEN,
+                                        bgcolor:
+                                            activePlatform === 'lichess'
+                                                ? '#0f172a'
+                                                : alpha(SUCCESS_GREEN, 0.12),
+                                        color: activePlatform === 'lichess' ? '#ffffff' : SUCCESS_GREEN,
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
+                                        fontWeight: 900,
+                                        fontSize: '1.15rem',
+                                        lineHeight: 1,
                                     }}
                                 >
-                                    <SportsEsportsRoundedIcon sx={{ fontSize: 20 }} />
+                                    {activePlatform === 'lichess' ? (
+                                        '♞'
+                                    ) : (
+                                        <SportsEsportsRoundedIcon sx={{ fontSize: 20 }} />
+                                    )}
                                 </Box>
-                                <Box>
+                                <Box sx={{ flex: 1, minWidth: 0 }}>
                                     <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
-                                        Chess.com Account
+                                        {activePlatform === 'lichess'
+                                            ? 'Lichess.org Account'
+                                            : 'Chess.com Account'}
                                     </Typography>
                                     <Typography variant="caption" sx={{ color: '#64748b' }}>
                                         Powers your live Dashboard games, weakness analysis, and White/Black Openings stats.
@@ -596,6 +736,77 @@ export function AccountProfileView() {
                                 </Box>
                             </Stack>
 
+                            {/* Choose Chess.com or Lichess.org */}
+                            <Stack
+                                direction="row"
+                                spacing={0.75}
+                                sx={{
+                                    p: 0.45,
+                                    mb: 2.25,
+                                    borderRadius: 2.25,
+                                    bgcolor: '#f1f5f9',
+                                    border: '1px solid #e2e8f0',
+                                }}
+                            >
+                                {(
+                                    [
+                                        {
+                                            id: 'chess.com' as const,
+                                            label: 'Chess.com',
+                                            connected: Boolean(savedChessComUsername),
+                                        },
+                                        {
+                                            id: 'lichess' as const,
+                                            label: 'Lichess.org',
+                                            connected: Boolean(savedLichessUsername),
+                                        },
+                                    ]
+                                ).map((opt) => {
+                                    const selected = activePlatform === opt.id;
+                                    return (
+                                        <Button
+                                            key={opt.id}
+                                            fullWidth
+                                            size="small"
+                                            onClick={() => {
+                                                setActivePlatform(opt.id);
+                                                setChessComError('');
+                                                setChessComSuccess('');
+                                                setLichessError('');
+                                                setLichessSuccess('');
+                                            }}
+                                            sx={{
+                                                py: 0.7,
+                                                borderRadius: 1.75,
+                                                textTransform: 'none',
+                                                fontWeight: 800,
+                                                fontSize: '0.82rem',
+                                                bgcolor: selected ? '#ffffff' : 'transparent',
+                                                color: selected ? '#0f172a' : '#64748b',
+                                                boxShadow: selected
+                                                    ? '0 2px 6px rgba(15, 23, 42, 0.08)'
+                                                    : 'none',
+                                                '&:hover': {
+                                                    bgcolor: selected
+                                                        ? '#ffffff'
+                                                        : alpha('#0f172a', 0.04),
+                                                },
+                                            }}
+                                        >
+                                            <Stack direction="row" alignItems="center" spacing={0.75}>
+                                                <span>{opt.label}</span>
+                                                {opt.connected && (
+                                                    <CheckCircleRoundedIcon
+                                                        sx={{ fontSize: 15, color: SUCCESS_GREEN }}
+                                                    />
+                                                )}
+                                            </Stack>
+                                        </Button>
+                                    );
+                                })}
+                            </Stack>
+
+                            {activePlatform === 'chess.com' ? (
                             <Stack spacing={2}>
                                 {chessComError && (
                                     <Alert severity="error" sx={{ borderRadius: 2 }}>
@@ -723,6 +934,148 @@ export function AccountProfileView() {
                                     </Box>
                                 )}
                             </Stack>
+                            ) : (
+                            <Stack spacing={2}>
+                                {lichessError && (
+                                    <Alert severity="error" sx={{ borderRadius: 2 }}>
+                                        {lichessError}
+                                    </Alert>
+                                )}
+                                {lichessSuccess && (
+                                    <Alert severity="success" sx={{ borderRadius: 2 }}>
+                                        {lichessSuccess}
+                                    </Alert>
+                                )}
+
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                                    <TextField
+                                        fullWidth
+                                        label="Lichess.org username"
+                                        placeholder="e.g. DrNykterstein"
+                                        value={lichessUsername}
+                                        onChange={(e) => {
+                                            setLichessUsername(e.target.value);
+                                            setLichessError('');
+                                            setLichessSuccess('');
+                                        }}
+                                        sx={{
+                                            '& .MuiOutlinedInput-root': { borderRadius: 2.25 },
+                                        }}
+                                    />
+
+                                    <Button
+                                        variant="contained"
+                                        disabled={
+                                            verifyingLichess ||
+                                            savingLichess ||
+                                            !lichessUsername.trim()
+                                        }
+                                        onClick={handleSaveLichess}
+                                        sx={{
+                                            px: 3,
+                                            minWidth: 155,
+                                            borderRadius: 2.25,
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            flexShrink: 0,
+                                            bgcolor: '#0f172a',
+                                            boxShadow: '0 6px 16px rgba(15, 23, 42, 0.2)',
+                                            '&:hover': { bgcolor: '#1e293b' },
+                                        }}
+                                    >
+                                        {verifyingLichess || savingLichess ? (
+                                            <CircularProgress size={18} color="inherit" />
+                                        ) : savedLichessUsername ? (
+                                            'Verify & Update'
+                                        ) : (
+                                            'Connect Account'
+                                        )}
+                                    </Button>
+                                </Stack>
+
+                                {lichessProfile && (
+                                    <Box
+                                        sx={{
+                                            p: 2,
+                                            borderRadius: 2.5,
+                                            bgcolor: '#f8fafc',
+                                            border: '1px solid #e2e8f0',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            gap: 2,
+                                            flexWrap: 'wrap',
+                                        }}
+                                    >
+                                        <Stack direction="row" alignItems="center" spacing={1.5}>
+                                            <Avatar
+                                                sx={{
+                                                    width: 42,
+                                                    height: 42,
+                                                    bgcolor: '#0f172a',
+                                                    color: '#ffffff',
+                                                    fontWeight: 800,
+                                                }}
+                                            >
+                                                {lichessProfile.username.slice(0, 2).toUpperCase()}
+                                            </Avatar>
+                                            <Box>
+                                                <Stack direction="row" alignItems="center" spacing={0.75}>
+                                                    <Typography
+                                                        variant="subtitle2"
+                                                        sx={{ fontWeight: 800, color: '#0f172a' }}
+                                                    >
+                                                        {lichessProfile.username}
+                                                    </Typography>
+                                                    {lichessProfile.title && (
+                                                        <Chip
+                                                            size="small"
+                                                            label={lichessProfile.title}
+                                                            sx={{
+                                                                height: 18,
+                                                                fontSize: '0.65rem',
+                                                                fontWeight: 800,
+                                                                bgcolor: '#fef3c7',
+                                                                color: '#b45309',
+                                                            }}
+                                                        />
+                                                    )}
+                                                </Stack>
+                                                <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                                    {lichessProfile.profile?.realName || 'Lichess.org Player'}
+                                                    {lichessStats?.chess_blitz?.last?.rating
+                                                        ? ` · Blitz ${lichessStats.chess_blitz.last.rating}`
+                                                        : ''}
+                                                    {lichessStats?.chess_rapid?.last?.rating
+                                                        ? ` · Rapid ${lichessStats.chess_rapid.last.rating}`
+                                                        : ''}
+                                                </Typography>
+                                            </Box>
+                                        </Stack>
+
+                                        <Button
+                                            size="small"
+                                            component="a"
+                                            href={
+                                                lichessProfile.url ||
+                                                `https://lichess.org/@/${encodeURIComponent(lichessProfile.username)}`
+                                            }
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            endIcon={<OpenInNewRoundedIcon sx={{ fontSize: 14 }} />}
+                                            sx={{
+                                                textTransform: 'none',
+                                                fontWeight: 700,
+                                                color: BRAND_BLUE,
+                                                borderRadius: 2,
+                                            }}
+                                        >
+                                            View on Lichess.org
+                                        </Button>
+                                    </Box>
+                                )}
+                            </Stack>
+                            )}
                         </Paper>
                         )}
 

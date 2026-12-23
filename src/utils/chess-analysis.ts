@@ -13,6 +13,7 @@ export type TimeClass = 'rapid' | 'blitz' | 'bullet' | 'daily';
 export interface AnalyzedGame {
     id: string;
     url: string;
+    source?: 'chess.com' | 'lichess';
     endTime: number;
     timeClass: TimeClass;
     timeControl: string;
@@ -257,12 +258,17 @@ export function formatRelativeTime(unixSeconds: number): string {
 
 export function analyzePlayerGames(
     rawGames: ChessComRawGame[],
-    username: string
+    usernameOrList: string | string[]
 ): PlayerAnalysisSummary {
-    const normalizedUser = username.trim().toLowerCase();
+    const userSet = new Set(
+        (Array.isArray(usernameOrList) ? usernameOrList : [usernameOrList])
+            .map((u) => u.trim().toLowerCase())
+            .filter(Boolean)
+    );
 
     const games: AnalyzedGame[] = rawGames.map((raw, idx) => {
-        const isWhite = raw.white?.username?.toLowerCase() === normalizedUser;
+        const whiteLower = raw.white?.username?.toLowerCase() || '';
+        const isWhite = userSet.has(whiteLower);
         const playerSide = isWhite ? raw.white : raw.black;
         const oppSide = isWhite ? raw.black : raw.white;
         const pgn = raw.pgn || '';
@@ -296,6 +302,7 @@ export function analyzePlayerGames(
         return {
             id: raw.uuid || raw.url || `game-${idx}`,
             url: raw.url,
+            source: raw.url?.includes('lichess.org') ? 'lichess' : 'chess.com',
             endTime: raw.end_time,
             timeClass: normalizeTimeClass(raw.time_class),
             timeControl: raw.time_control || '',

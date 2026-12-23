@@ -1,6 +1,7 @@
 import type { CurrentUser } from './auth';
 
 const CHESS_COM_STORAGE_PREFIX = 'mule-chess:chesscom-user:';
+const LICHESS_STORAGE_PREFIX = 'mule-chess:lichess-user:';
 const SUBSCRIPTION_STORAGE_PREFIX = 'mule-chess:plan:';
 const BILLING_INTERVAL_STORAGE_PREFIX = 'mule-chess:interval:';
 const SUBSCRIPTION_RENEWS_AT_STORAGE_PREFIX = 'mule-chess:renews-at:';
@@ -95,20 +96,51 @@ export function saveStoredChessComUsername(userId: number | undefined, username:
     }
 }
 
+function readStoredLichessUsername(userId?: number): string {
+    if (!userId) return '';
+    try {
+        return window.localStorage.getItem(`${LICHESS_STORAGE_PREFIX}${userId}`)?.trim() || '';
+    } catch {
+        return '';
+    }
+}
+
+export function saveStoredLichessUsername(userId: number | undefined, username: string) {
+    if (!userId) return;
+    try {
+        const clean = username.trim();
+        if (clean) {
+            window.localStorage.setItem(`${LICHESS_STORAGE_PREFIX}${userId}`, clean);
+        } else {
+            window.localStorage.removeItem(`${LICHESS_STORAGE_PREFIX}${userId}`);
+        }
+    } catch {
+        // Ignore storage restrictions
+    }
+}
+
 export const getCurrentUser = (): CurrentUser | null => {
     const raw = SessionStorage.getJSONValue('current-user');
     if (!raw) return null;
     const user = raw as unknown as CurrentUser;
-    const fromServer = user.person?.chessComUsername?.trim();
-    const fallback = readStoredChessComUsername(user.userId);
-    const resolvedChessCom = fromServer || fallback || '';
+    const fromServerChessCom = user.person?.chessComUsername?.trim();
+    const fallbackChessCom = readStoredChessComUsername(user.userId);
+    const resolvedChessCom = fromServerChessCom || fallbackChessCom || '';
 
-    if (user.person && resolvedChessCom && !fromServer) {
+    const fromServerLichess = user.person?.lichessUsername?.trim();
+    const fallbackLichess = readStoredLichessUsername(user.userId);
+    const resolvedLichess = fromServerLichess || fallbackLichess || '';
+
+    const needsChessComPatch = Boolean(resolvedChessCom && !fromServerChessCom);
+    const needsLichessPatch = Boolean(resolvedLichess && !fromServerLichess);
+
+    if (user.person && (needsChessComPatch || needsLichessPatch)) {
         return {
             ...user,
             person: {
                 ...user.person,
-                chessComUsername: resolvedChessCom,
+                ...(needsChessComPatch ? { chessComUsername: resolvedChessCom } : {}),
+                ...(needsLichessPatch ? { lichessUsername: resolvedLichess } : {}),
             },
         };
     }
@@ -121,6 +153,14 @@ export function getEffectiveChessComUsername(user?: CurrentUser | null): string 
     if (!target) return '';
     return (
         target.person?.chessComUsername?.trim() || readStoredChessComUsername(target.userId) || ''
+    );
+}
+
+export function getEffectiveLichessUsername(user?: CurrentUser | null): string {
+    const target = user ?? getCurrentUser();
+    if (!target) return '';
+    return (
+        target.person?.lichessUsername?.trim() || readStoredLichessUsername(target.userId) || ''
     );
 }
 
@@ -215,6 +255,9 @@ export function updateCurrentUserPerson(personPatch: Partial<CurrentUser['person
 
     if (personPatch.chessComUsername !== undefined) {
         saveStoredChessComUsername(current.userId, personPatch.chessComUsername || '');
+    }
+    if (personPatch.lichessUsername !== undefined) {
+        saveStoredLichessUsername(current.userId, personPatch.lichessUsername || '');
     }
     if (personPatch.subscriptionPlan !== undefined) {
         const normalized =

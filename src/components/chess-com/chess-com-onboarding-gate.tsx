@@ -20,6 +20,7 @@ import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
 import {
     getCurrentUser,
     updateCurrentUserPerson,
+    getEffectiveLichessUsername,
     getEffectiveChessComUsername,
 } from 'src/api';
 import {
@@ -28,26 +29,35 @@ import {
     type ChessComProfile,
     verifyChessComAccount,
 } from 'src/api/chess-com';
+import {
+    clearLichessCache,
+    verifyLichessAccount,
+} from 'src/api/lichess';
 import { updatePersonalInfo } from 'src/api/profile';
 
 const BRAND_BLUE = '#175195';
 const SUCCESS_GREEN = '#059669';
 
+type PlatformKind = 'chess.com' | 'lichess';
+
 export function ChessComOnboardingGate() {
-    const [linkedUsername, setLinkedUsername] = useState<string>(() =>
-        getEffectiveChessComUsername()
+    const [linkedUsername, setLinkedUsername] = useState<string>(
+        () => getEffectiveChessComUsername() || getEffectiveLichessUsername()
     );
+    const [platform, setPlatform] = useState<PlatformKind>('chess.com');
     const [input, setInput] = useState('');
     const [verifying, setVerifying] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [verified, setVerified] = useState<{
-        profile: ChessComProfile;
+        platform: PlatformKind;
+        profile: Pick<ChessComProfile, 'username' | 'name' | 'avatar'>;
         stats: ChessComStats;
     } | null>(null);
 
     useEffect(() => {
-        const sync = () => setLinkedUsername(getEffectiveChessComUsername());
+        const sync = () =>
+            setLinkedUsername(getEffectiveChessComUsername() || getEffectiveLichessUsername());
         window.addEventListener('current-user-updated', sync);
         return () => window.removeEventListener('current-user-updated', sync);
     }, []);
@@ -60,26 +70,51 @@ export function ChessComOnboardingGate() {
     const handleVerifyAndContinue = async (e?: FormEvent) => {
         e?.preventDefault();
         const trimmed = input.trim();
+        const siteLabel = platform === 'lichess' ? 'Lichess.org' : 'Chess.com';
         if (!trimmed) {
-            setError('Please enter your Chess.com username to continue.');
+            setError(`Please enter your ${siteLabel} username to continue.`);
             return;
         }
-        if (!/^[a-zA-Z0-9_-]{3,40}$/.test(trimmed)) {
-            setError('Enter a valid Chess.com username (letters, numbers, underscores, or hyphens).');
+        const pattern = platform === 'lichess' ? /^[a-zA-Z0-9_-]{2,30}$/ : /^[a-zA-Z0-9_-]{3,40}$/;
+        if (!pattern.test(trimmed)) {
+            setError(
+                `Enter a valid ${siteLabel} username (letters, numbers, underscores, or hyphens).`
+            );
             return;
         }
 
         setError('');
         setVerifying(true);
         try {
-            const result = await verifyChessComAccount(trimmed);
-            setVerified(result);
+            if (platform === 'lichess') {
+                const result = await verifyLichessAccount(trimmed);
+                setVerified({
+                    platform: 'lichess',
+                    profile: {
+                        username: result.profile.username,
+                        name: result.profile.profile?.realName,
+                    },
+                    stats: result.stats,
+                });
+            } else {
+                const result = await verifyChessComAccount(trimmed);
+                setVerified({
+                    platform: 'chess.com',
+                    profile: result.profile,
+                    stats: result.stats,
+                });
+            }
         } catch (err: unknown) {
             setVerified(null);
-            if (err instanceof Error && err.message === 'CHESS_COM_NOT_FOUND') {
-                setError(`No Chess.com player found with username "${trimmed}". Check the spelling and try again.`);
+            if (
+                err instanceof Error &&
+                (err.message === 'CHESS_COM_NOT_FOUND' || err.message === 'LICHESS_NOT_FOUND')
+            ) {
+                setError(
+                    `No ${siteLabel} player found with username "${trimmed}". Check the spelling and try again.`
+                );
             } else {
-                setError('Could not reach Chess.com to verify that username. Please try again.');
+                setError(`Could not reach ${siteLabel} to verify that username. Please try again.`);
             }
         } finally {
             setVerifying(false);
@@ -92,18 +127,28 @@ export function ChessComOnboardingGate() {
         setSaving(true);
         setError('');
         try {
+            const payload =
+                verified.platform === 'lichess'
+                    ? { lichessUsername: canonicalUsername }
+                    : { chessComUsername: canonicalUsername };
+
             await updatePersonalInfo(currentUser.userId, {
                 firstName: currentUser.person?.firstName || '',
                 lastName: currentUser.person?.lastName || '',
                 phoneNumber: currentUser.person?.phoneNumber || '',
-                chessComUsername: canonicalUsername,
+                ...payload,
             }).catch(() => null);
 
-            clearChessComCache();
-            updateCurrentUserPerson({ chessComUsername: canonicalUsername });
+            if (verified.platform === 'lichess') {
+                clearLichessCache();
+                updateCurrentUserPerson({ lichessUsername: canonicalUsername });
+            } else {
+                clearChessComCache();
+                updateCurrentUserPerson({ chessComUsername: canonicalUsername });
+            }
             setLinkedUsername(canonicalUsername);
         } catch {
-            setError('Could not save your Chess.com account. Please try again.');
+            setError('Could not save your chess account. Please try again.');
         } finally {
             setSaving(false);
         }
@@ -163,7 +208,7 @@ export function ChessComOnboardingGate() {
                     />
                 </Stack>
                 <Typography variant="h5" sx={{ fontWeight: 800, color: '#ffffff' }}>
-                    Connect your Chess.com account
+                    Connect your Chess.com or Lichess account
                 </Typography>
                 <Typography variant="body2" sx={{ color: alpha('#ffffff', 0.85), mt: 0.5 }}>
                     We&apos;ll import your recent games, analyze your weaker sides, and map your
@@ -173,6 +218,53 @@ export function ChessComOnboardingGate() {
 
             <DialogContent sx={{ p: { xs: 3, sm: 4 } }}>
                 <Stack component="form" onSubmit={handleVerifyAndContinue} spacing={2.5}>
+                    <Stack
+                        direction="row"
+                        spacing={0.75}
+                        sx={{
+                            p: 0.5,
+                            borderRadius: 2.25,
+                            bgcolor: '#f1f5f9',
+                            border: '1px solid #e2e8f0',
+                        }}
+                    >
+                        {(
+                            [
+                                { id: 'chess.com' as const, label: 'Chess.com' },
+                                { id: 'lichess' as const, label: 'Lichess.org' },
+                            ]
+                        ).map((opt) => {
+                            const active = platform === opt.id;
+                            return (
+                                <Button
+                                    key={opt.id}
+                                    fullWidth
+                                    size="small"
+                                    onClick={() => {
+                                        setPlatform(opt.id);
+                                        setVerified(null);
+                                        setError('');
+                                    }}
+                                    sx={{
+                                        borderRadius: 1.75,
+                                        textTransform: 'none',
+                                        fontWeight: 800,
+                                        bgcolor: active ? '#ffffff' : 'transparent',
+                                        color: active ? '#0f172a' : '#64748b',
+                                        boxShadow: active
+                                            ? '0 2px 6px rgba(15, 23, 42, 0.08)'
+                                            : 'none',
+                                        '&:hover': {
+                                            bgcolor: active ? '#ffffff' : alpha('#0f172a', 0.04),
+                                        },
+                                    }}
+                                >
+                                    {opt.label}
+                                </Button>
+                            );
+                        })}
+                    </Stack>
+
                     {error && (
                         <Alert severity="error" sx={{ borderRadius: 2 }}>
                             {error}
@@ -183,8 +275,16 @@ export function ChessComOnboardingGate() {
                         <TextField
                             fullWidth
                             autoFocus
-                            label="Chess.com username"
-                            placeholder="e.g. hikaru or magnuscarlsen"
+                            label={
+                                platform === 'lichess'
+                                    ? 'Lichess.org username'
+                                    : 'Chess.com username'
+                            }
+                            placeholder={
+                                platform === 'lichess'
+                                    ? 'e.g. DrNykterstein'
+                                    : 'e.g. hikaru or magnuscarlsen'
+                            }
                             value={input}
                             onChange={(e) => {
                                 setInput(e.target.value);
@@ -250,7 +350,10 @@ export function ChessComOnboardingGate() {
                                         />
                                     </Stack>
                                     <Typography variant="caption" sx={{ color: '#64748b' }}>
-                                        {verified.profile.name || 'Verified Chess.com player'}
+                                        {verified.profile.name ||
+                                            (verified.platform === 'lichess'
+                                                ? 'Verified Lichess.org player'
+                                                : 'Verified Chess.com player')}
                                     </Typography>
                                 </Box>
                             </Stack>

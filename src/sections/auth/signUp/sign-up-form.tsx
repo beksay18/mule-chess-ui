@@ -14,6 +14,7 @@ import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 
 import { fetchChessComProfile } from 'src/api/chess-com';
+import { fetchLichessProfile } from 'src/api/lichess';
 import { Iconify } from 'src/components/iconify';
 import {
     isValidEmail,
@@ -41,6 +42,8 @@ const fieldSx = {
     },
 };
 
+type PlatformKind = 'chess.com' | 'lichess';
+
 type Props = {
     isSubmitting?: boolean;
     onSubmit: (data: {
@@ -49,27 +52,32 @@ type Props = {
         phoneNumber: string;
         username: string;
         password: string;
-        chessComUsername: string;
+        chessComUsername?: string;
+        lichessUsername?: string;
     }) => void | Promise<void>;
 };
 
-type ChessComCheckState = 'idle' | 'checking' | 'valid' | 'not_found' | 'error';
+type AccountCheckState = 'idle' | 'checking' | 'valid' | 'not_found' | 'error';
 
 export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
     const [searchParams] = useSearchParams();
+    const initialLichess = (searchParams.get('lichess') || '').trim();
     const initialChessCom = (searchParams.get('chesscom') || '').trim();
+    const [platform, setPlatform] = useState<PlatformKind>(
+        initialLichess && !initialChessCom ? 'lichess' : 'chess.com'
+    );
     const [form, setForm] = useState({
         firstName: '',
         lastName: '',
         phoneNumber: '',
         username: '',
         password: '',
-        chessComUsername: initialChessCom,
+        chessHandle: initialLichess && !initialChessCom ? initialLichess : initialChessCom,
     });
     const [showPassword, setShowPassword] = useState(false);
-    const [chessComStatus, setChessComStatus] = useState<ChessComCheckState>('idle');
+    const [handleStatus, setHandleStatus] = useState<AccountCheckState>('idle');
     const [verifiedUsername, setVerifiedUsername] = useState<string>('');
-    const [chessComErrorText, setChessComErrorText] = useState<string>('');
+    const [handleErrorText, setHandleErrorText] = useState<string>('');
     const checkSeqRef = useRef(0);
 
     const [errors, setErrors] = useState({
@@ -78,121 +86,154 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
         phoneNumber: false,
         username: false,
         password: false,
-        chessComUsername: false,
+        chessHandle: false,
     });
 
-    const verifyChessCom = useCallback(async (rawUsername: string): Promise<string | null> => {
-        const trimmed = rawUsername.trim();
-        if (!/^[a-zA-Z0-9_-]{3,40}$/.test(trimmed)) {
-            setChessComStatus('idle');
-            setVerifiedUsername('');
-            setChessComErrorText('3–40 letters, numbers, _ or -');
-            return null;
-        }
+    const verifyAccount = useCallback(
+        async (rawUsername: string, targetPlatform: PlatformKind): Promise<string | null> => {
+            const trimmed = rawUsername.trim();
+            const siteLabel = targetPlatform === 'lichess' ? 'Lichess.org' : 'Chess.com';
+            const pattern =
+                targetPlatform === 'lichess' ? /^[a-zA-Z0-9_-]{2,30}$/ : /^[a-zA-Z0-9_-]{3,40}$/;
 
-        const seq = ++checkSeqRef.current;
-        setChessComStatus('checking');
-        setChessComErrorText('');
-
-        try {
-            const profile = await fetchChessComProfile(trimmed);
-            if (seq !== checkSeqRef.current) return null;
-            const canonical = profile.username || trimmed;
-            setChessComStatus('valid');
-            setVerifiedUsername(canonical);
-            setErrors((prev) => ({ ...prev, chessComUsername: false }));
-            return canonical;
-        } catch (err: unknown) {
-            if (seq !== checkSeqRef.current) return null;
-            const msg = err instanceof Error ? err.message : '';
-            if (msg === 'CHESS_COM_NOT_FOUND') {
-                setChessComStatus('not_found');
+            if (!pattern.test(trimmed)) {
+                setHandleStatus('idle');
                 setVerifiedUsername('');
-                setChessComErrorText(`"${trimmed}" was not found on Chess.com`);
-            } else {
-                setChessComStatus('error');
-                setVerifiedUsername('');
-                setChessComErrorText('Could not reach Chess.com. Please try again.');
+                setHandleErrorText(
+                    targetPlatform === 'lichess'
+                        ? '2–30 letters, numbers, _ or -'
+                        : '3–40 letters, numbers, _ or -'
+                );
+                return null;
             }
-            setErrors((prev) => ({ ...prev, chessComUsername: true }));
-            return null;
-        }
-    }, []);
 
-    // Live debounced Chess.com lookup as user types (or when pre-filled from landing page)
+            const seq = ++checkSeqRef.current;
+            setHandleStatus('checking');
+            setHandleErrorText('');
+
+            try {
+                const canonical =
+                    targetPlatform === 'lichess'
+                        ? (await fetchLichessProfile(trimmed)).username || trimmed
+                        : (await fetchChessComProfile(trimmed)).username || trimmed;
+                if (seq !== checkSeqRef.current) return null;
+                setHandleStatus('valid');
+                setVerifiedUsername(canonical);
+                setErrors((prev) => ({ ...prev, chessHandle: false }));
+                return canonical;
+            } catch (err: unknown) {
+                if (seq !== checkSeqRef.current) return null;
+                const msg = err instanceof Error ? err.message : '';
+                if (msg === 'CHESS_COM_NOT_FOUND' || msg === 'LICHESS_NOT_FOUND') {
+                    setHandleStatus('not_found');
+                    setVerifiedUsername('');
+                    setHandleErrorText(`"${trimmed}" was not found on ${siteLabel}`);
+                } else {
+                    setHandleStatus('error');
+                    setVerifiedUsername('');
+                    setHandleErrorText(`Could not reach ${siteLabel}. Please try again.`);
+                }
+                setErrors((prev) => ({ ...prev, chessHandle: true }));
+                return null;
+            }
+        },
+        []
+    );
+
+    // Live debounced Chess.com / Lichess.org lookup as user types
     useEffect(() => {
-        const trimmed = form.chessComUsername.trim();
+        const trimmed = form.chessHandle.trim();
+        const pattern = platform === 'lichess' ? /^[a-zA-Z0-9_-]{2,30}$/ : /^[a-zA-Z0-9_-]{3,40}$/;
         if (!trimmed) {
-            setChessComStatus('idle');
+            setHandleStatus('idle');
             setVerifiedUsername('');
-            setChessComErrorText('');
+            setHandleErrorText('');
             return undefined;
         }
-        if (!/^[a-zA-Z0-9_-]{3,40}$/.test(trimmed)) {
-            setChessComStatus('idle');
+        if (!pattern.test(trimmed)) {
+            setHandleStatus('idle');
             setVerifiedUsername('');
             return undefined;
         }
         if (
-            chessComStatus === 'valid' &&
+            handleStatus === 'valid' &&
             verifiedUsername.toLowerCase() === trimmed.toLowerCase()
         ) {
             return undefined;
         }
 
         const timer = window.setTimeout(() => {
-            void verifyChessCom(trimmed);
+            void verifyAccount(trimmed, platform);
         }, 450);
         return () => window.clearTimeout(timer);
-    }, [form.chessComUsername, chessComStatus, verifiedUsername, verifyChessCom]);
+    }, [form.chessHandle, platform, handleStatus, verifiedUsername, verifyAccount]);
+
+    const handlePlatformChange = (next: PlatformKind) => {
+        if (next === platform) return;
+        checkSeqRef.current += 1;
+        setPlatform(next);
+        setHandleStatus('idle');
+        setVerifiedUsername('');
+        setHandleErrorText('');
+        setErrors((prev) => ({ ...prev, chessHandle: false }));
+    };
 
     const handleChange = (field: keyof typeof form, value: string) => {
         setForm((prev) => ({ ...prev, [field]: value }));
         setErrors((prev) => ({ ...prev, [field]: false }));
-        if (field === 'chessComUsername') {
-            setChessComStatus('idle');
+        if (field === 'chessHandle') {
+            setHandleStatus('idle');
             setVerifiedUsername('');
-            setChessComErrorText('');
+            setHandleErrorText('');
         }
     };
 
     const handleSubmit = async (e?: FormEvent) => {
         e?.preventDefault();
 
-        const trimmedChessCom = form.chessComUsername.trim();
-        const formatValid = /^[a-zA-Z0-9_-]{3,40}$/.test(trimmedChessCom);
+        const trimmedHandle = form.chessHandle.trim();
+        const siteLabel = platform === 'lichess' ? 'Lichess.org' : 'Chess.com';
+        const pattern = platform === 'lichess' ? /^[a-zA-Z0-9_-]{2,30}$/ : /^[a-zA-Z0-9_-]{3,40}$/;
+        const formatValid = pattern.test(trimmedHandle);
         const newErrors = {
             firstName: form.firstName.trim() === '',
             lastName: form.lastName.trim() === '',
             phoneNumber: !isValidUsPhoneNumber(form.phoneNumber),
             username: form.username.trim() === '' || !isValidEmail(form.username),
             password: form.password.trim() === '',
-            chessComUsername: !formatValid,
+            chessHandle: !formatValid,
         };
 
         if (!formatValid) {
-            setChessComErrorText('Enter a valid Chess.com username (3–40 chars)');
+            setHandleErrorText(
+                `Enter a valid ${siteLabel} username (${platform === 'lichess' ? '2–30' : '3–40'} chars)`
+            );
         }
 
         setErrors(newErrors);
         const hasError = Object.values(newErrors).some(Boolean);
         if (hasError) return;
 
-        // Verify the Chess.com username actually exists before creating the account
-        let finalChessCom = verifiedUsername;
+        // Verify the chosen Chess.com / Lichess.org username exists before creating the account
+        let finalHandle = verifiedUsername;
         if (
-            chessComStatus !== 'valid' ||
-            verifiedUsername.toLowerCase() !== trimmedChessCom.toLowerCase()
+            handleStatus !== 'valid' ||
+            verifiedUsername.toLowerCase() !== trimmedHandle.toLowerCase()
         ) {
-            const checked = await verifyChessCom(trimmedChessCom);
+            const checked = await verifyAccount(trimmedHandle, platform);
             if (!checked) return;
-            finalChessCom = checked;
+            finalHandle = checked;
         }
 
+        const resolvedHandle = finalHandle || trimmedHandle;
         void onSubmit({
-            ...form,
-            chessComUsername: finalChessCom || trimmedChessCom,
+            firstName: form.firstName,
+            lastName: form.lastName,
+            username: form.username,
+            password: form.password,
             phoneNumber: stripPhoneDigits(form.phoneNumber),
+            chessComUsername: platform === 'chess.com' ? resolvedHandle : '',
+            lichessUsername: platform === 'lichess' ? resolvedHandle : '',
         });
     };
 
@@ -251,7 +292,61 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                 </Box>
             </Box>
 
-            {/* Chess.com Username + Phone Row */}
+            {/* Platform Selector + Chess Account Username + Phone Row */}
+            <Box>
+                <Typography
+                    variant="caption"
+                    sx={{ fontWeight: 700, color: '#334155', display: 'block', mb: 0.6 }}
+                >
+                    Chess platform
+                </Typography>
+                <Stack
+                    direction="row"
+                    spacing={0.75}
+                    sx={{
+                        p: 0.45,
+                        borderRadius: 2.25,
+                        bgcolor: '#f1f5f9',
+                        border: '1px solid #d6dfeb',
+                    }}
+                >
+                    {(
+                        [
+                            { id: 'chess.com' as const, label: 'Chess.com' },
+                            { id: 'lichess' as const, label: 'Lichess.org' },
+                        ]
+                    ).map((opt) => {
+                        const active = platform === opt.id;
+                        return (
+                            <Button
+                                key={opt.id}
+                                type="button"
+                                fullWidth
+                                size="small"
+                                onClick={() => handlePlatformChange(opt.id)}
+                                sx={{
+                                    py: 0.65,
+                                    borderRadius: 1.75,
+                                    textTransform: 'none',
+                                    fontWeight: 800,
+                                    fontSize: '0.82rem',
+                                    bgcolor: active ? '#ffffff' : 'transparent',
+                                    color: active ? '#0f172a' : '#64748b',
+                                    boxShadow: active
+                                        ? '0 2px 6px rgba(15, 23, 42, 0.08)'
+                                        : 'none',
+                                    '&:hover': {
+                                        bgcolor: active ? '#ffffff' : alpha('#0f172a', 0.04),
+                                    },
+                                }}
+                            >
+                                {opt.label}
+                            </Button>
+                        );
+                    })}
+                </Stack>
+            </Box>
+
             <Box
                 sx={{
                     display: 'grid',
@@ -262,55 +357,58 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                 <Box>
                     <Typography
                         component="label"
-                        htmlFor="signup-chesscom"
+                        htmlFor="signup-chess-handle"
                         variant="caption"
                         sx={{ fontWeight: 700, color: '#334155', display: 'block', mb: 0.6 }}
                     >
-                        Chess.com username
+                        {platform === 'lichess' ? 'Lichess.org username' : 'Chess.com username'}
                     </Typography>
                     <TextField
-                        id="signup-chesscom"
+                        id="signup-chess-handle"
                         fullWidth
-                        placeholder="e.g. hikaru"
+                        placeholder={platform === 'lichess' ? 'e.g. DrNykterstein' : 'e.g. hikaru'}
                         autoComplete="off"
-                        value={form.chessComUsername}
-                        onChange={(e) => handleChange('chessComUsername', e.target.value)}
+                        value={form.chessHandle}
+                        onChange={(e) => handleChange('chessHandle', e.target.value)}
                         onBlur={() => {
-                            const t = form.chessComUsername.trim();
-                            if (t && chessComStatus === 'idle') {
-                                void verifyChessCom(t);
+                            const t = form.chessHandle.trim();
+                            if (t && handleStatus === 'idle') {
+                                void verifyAccount(t, platform);
                             }
                         }}
                         error={
-                            errors.chessComUsername ||
-                            chessComStatus === 'not_found' ||
-                            chessComStatus === 'error'
+                            errors.chessHandle ||
+                            handleStatus === 'not_found' ||
+                            handleStatus === 'error'
                         }
                         helperText={
-                            chessComStatus === 'checking'
-                                ? 'Checking Chess.com account…'
-                                : chessComStatus === 'valid'
+                            handleStatus === 'checking'
+                                ? `Checking ${platform === 'lichess' ? 'Lichess.org' : 'Chess.com'} account…`
+                                : handleStatus === 'valid'
                                   ? `Verified: ${verifiedUsername}`
-                                  : errors.chessComUsername ||
-                                      chessComStatus === 'not_found' ||
-                                      chessComStatus === 'error'
-                                    ? chessComErrorText || '3–40 letters, numbers, _ or -'
-                                    : 'Verified live on Chess.com'
+                                  : errors.chessHandle ||
+                                      handleStatus === 'not_found' ||
+                                      handleStatus === 'error'
+                                    ? handleErrorText ||
+                                      (platform === 'lichess'
+                                          ? '2–30 letters, numbers, _ or -'
+                                          : '3–40 letters, numbers, _ or -')
+                                    : `Verified live on ${platform === 'lichess' ? 'Lichess.org' : 'Chess.com'}`
                         }
                         slotProps={{
                             input: {
                                 endAdornment: (
                                     <InputAdornment position="end">
-                                        {chessComStatus === 'checking' && (
+                                        {handleStatus === 'checking' && (
                                             <CircularProgress size={16} sx={{ color: BRAND_BLUE }} />
                                         )}
-                                        {chessComStatus === 'valid' && (
+                                        {handleStatus === 'valid' && (
                                             <CheckCircleRoundedIcon
                                                 sx={{ fontSize: 19, color: '#059669' }}
                                             />
                                         )}
-                                        {(chessComStatus === 'not_found' ||
-                                            chessComStatus === 'error') && (
+                                        {(handleStatus === 'not_found' ||
+                                            handleStatus === 'error') && (
                                             <ErrorOutlineRoundedIcon
                                                 sx={{ fontSize: 19, color: '#dc2626' }}
                                             />
@@ -320,14 +418,14 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                             },
                             formHelperText: {
                                 sx:
-                                    chessComStatus === 'valid'
+                                    handleStatus === 'valid'
                                         ? { color: '#059669', fontWeight: 700 }
                                         : undefined,
                             },
                         }}
                         sx={{
                             ...fieldSx,
-                            ...(chessComStatus === 'valid' && {
+                            ...(handleStatus === 'valid' && {
                                 '& .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
                                     borderColor: '#059669',
                                 },
@@ -449,7 +547,7 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                 size="large"
                 variant="contained"
                 type="submit"
-                disabled={isSubmitting || chessComStatus === 'checking'}
+                disabled={isSubmitting || handleStatus === 'checking'}
                 endIcon={
                     isSubmitting ? undefined : <ArrowForwardRoundedIcon sx={{ fontSize: 18 }} />
                 }
