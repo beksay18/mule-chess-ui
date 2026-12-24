@@ -171,8 +171,8 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
             sx={{
                 borderRadius: 3.5,
                 overflow: 'hidden',
-                bgcolor: '#ffffff',
-                border: '1px solid #e5e9f0',
+                bgcolor: 'background.paper',
+                border: '1px solid var(--palette-divider)',
                 boxShadow: '0 8px 28px -10px rgba(15, 23, 42, 0.08)',
             }}
         >
@@ -249,8 +249,8 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                             position: 'relative',
                             p: { xs: 2, sm: 2.5 },
                             borderRadius: 3,
-                            bgcolor: '#ffffff',
-                            color: '#0f172a',
+                            bgcolor: 'background.paper',
+                            color: 'text.primary',
                             boxShadow: '0 14px 32px -12px rgba(0, 0, 0, 0.3)',
                             animation: `${fadeSlide} 200ms ease`,
                             // Speech tail on desktop
@@ -262,7 +262,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                 top: 38,
                                 width: 16,
                                 height: 16,
-                                bgcolor: '#ffffff',
+                                bgcolor: 'background.paper',
                                 transform: 'rotate(45deg)',
                                 borderRadius: '2px',
                             },
@@ -320,7 +320,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                             variant="h6"
                             sx={{
                                 fontWeight: 800,
-                                color: '#0f172a',
+                                color: 'text.primary',
                                 lineHeight: 1.25,
                                 mb: 0.6,
                             }}
@@ -330,7 +330,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
 
                         <Typography
                             variant="body2"
-                            sx={{ color: '#475569', lineHeight: 1.55, mb: 1.75 }}
+                            sx={{ color: 'text.secondary', lineHeight: 1.55, mb: 1.75 }}
                         >
                             &ldquo;{activeInsight.summary} {activeInsight.recommendation}&rdquo;
                         </Typography>
@@ -340,8 +340,8 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                             sx={{
                                 p: 1.5,
                                 borderRadius: 2,
-                                bgcolor: '#f8fafc',
-                                border: '1px solid #e5e9f0',
+                                bgcolor: 'background.neutral',
+                                border: '1px solid var(--palette-divider)',
                                 mb: 1.75,
                             }}
                         >
@@ -349,7 +349,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                 variant="caption"
                                 sx={{
                                     fontWeight: 800,
-                                    color: '#334155',
+                                    color: 'text.secondary',
                                     textTransform: 'uppercase',
                                     letterSpacing: '0.06em',
                                     display: 'block',
@@ -376,7 +376,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                         />
                                         <Typography
                                             variant="caption"
-                                            sx={{ color: '#334155', lineHeight: 1.45, fontWeight: 500 }}
+                                            sx={{ color: 'text.secondary', lineHeight: 1.45, fontWeight: 500 }}
                                         >
                                             {step}
                                         </Typography>
@@ -472,7 +472,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                             fontSize: '0.68rem',
                                             fontWeight: 800,
                                             bgcolor: active ? '#fbbf24' : alpha('#ffffff', 0.18),
-                                            color: active ? '#0f172a' : '#ffffff',
+                                            color: active ? 'text.primary' : '#ffffff',
                                         }}
                                     >
                                         {idx + 1}
@@ -531,19 +531,19 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                 px: 1.5,
                                 py: 1.1,
                                 borderRadius: 2,
-                                bgcolor: '#f8fafc',
-                                border: '1px solid #e5e9f0',
+                                bgcolor: 'background.neutral',
+                                border: '1px solid var(--palette-divider)',
                             }}
                         >
                             <Typography
                                 variant="caption"
-                                sx={{ color: '#64748b', fontWeight: 700, display: 'block' }}
+                                sx={{ color: 'text.secondary', fontWeight: 700, display: 'block' }}
                             >
                                 {stat.label}
                             </Typography>
                             <Typography
                                 variant="subtitle1"
-                                sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}
+                                sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2 }}
                             >
                                 {stat.val}
                             </Typography>
@@ -561,7 +561,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                 <Box
                     sx={{
                         pt: 1.75,
-                        borderTop: '1px solid #f1f5f9',
+                        borderTop: '1px solid var(--palette-divider)',
                         display: 'grid',
                         gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
                         gap: 2,
@@ -577,7 +577,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                             >
                                 <Typography
                                     variant="caption"
-                                    sx={{ fontWeight: 700, color: '#334155' }}
+                                    sx={{ fontWeight: 700, color: 'text.secondary' }}
                                 >
                                     {phase.label}{' '}
                                     <Box component="span" sx={{ color: '#94a3b8' }}>
@@ -607,7 +607,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                 sx={{
                                     height: 6,
                                     borderRadius: 999,
-                                    bgcolor: '#eef2f7',
+                                    bgcolor: 'background.neutral',
                                     '& .MuiLinearProgress-bar': {
                                         borderRadius: 999,
                                         bgcolor:

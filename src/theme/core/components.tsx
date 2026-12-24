@@ -43,6 +43,10 @@ const MuiCard: Components<Theme>['MuiCard'] = {
       position: 'relative',
       boxShadow: theme.vars.customShadows.card,
       borderRadius: theme.shape.borderRadius * 2,
+      '[data-color-scheme="dark"] &': {
+        backgroundColor: '#1a2b34',
+        borderColor: '#2b3f4b',
+      },
     }),
   },
 };
@@ -61,8 +65,16 @@ const MuiCardHeader: Components<Theme>['MuiCardHeader'] = {
 
 const MuiOutlinedInput: Components<Theme>['MuiOutlinedInput'] = {
   styleOverrides: {
+    root: {
+      '[data-color-scheme="dark"] &': {
+        color: '#f8fafc',
+      },
+    },
     notchedOutline: ({ theme }) => ({
       borderColor: varAlpha(theme.vars.palette.grey['500Channel'], 0.2),
+      '[data-color-scheme="dark"] &': {
+        borderColor: '#2b3f4b',
+      },
     }),
   },
 };
@@ -73,12 +85,20 @@ const MuiPaper: Components<Theme>['MuiPaper'] = {
     root: { backgroundImage: 'none' },
     outlined: ({ theme }) => ({
       borderColor: varAlpha(theme.vars.palette.grey['500Channel'], 0.16),
+      '[data-color-scheme="dark"] &': {
+        borderColor: '#2b3f4b',
+      },
     }),
   },
 };
 
 const MuiTableCell: Components<Theme>['MuiTableCell'] = {
   styleOverrides: {
+    root: {
+      '[data-color-scheme="dark"] &': {
+        borderBottomColor: '#243642',
+      },
+    },
     head: ({ theme }) => ({
       fontSize: theme.typography.pxToRem(14),
       color: theme.vars.palette.text.secondary,

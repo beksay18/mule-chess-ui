@@ -97,7 +97,7 @@ export function BuyGemsDialog({
                 sx: {
                     borderRadius: 4,
                     overflow: 'hidden',
-                    border: '1px solid #e5e9f0',
+                    border: '1px solid var(--palette-divider)',
                     boxShadow: '0 24px 64px -16px rgba(15, 23, 42, 0.28)',
                 },
             }}
@@ -172,8 +172,8 @@ export function BuyGemsDialog({
                                     borderRadius: 3,
                                     cursor: 'pointer',
                                     border: '2px solid',
-                                    borderColor: selected ? '#0284c7' : '#e2e8f0',
-                                    bgcolor: selected ? '#f0f9ff' : '#ffffff',
+                                    borderColor: selected ? '#0284c7' : 'divider',
+                                    bgcolor: selected ? 'rgba(14, 165, 233, 0.14)' : 'background.paper',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'space-between',
@@ -188,7 +188,7 @@ export function BuyGemsDialog({
                                     <MuleGemIcon size={32} />
                                     <Box>
                                         <Stack direction="row" alignItems="center" spacing={0.85} flexWrap="wrap" useFlexGap>
-                                            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                                 {pack.gems.toLocaleString()} Gems
                                             </Typography>
                                             {pack.badge && (
@@ -205,14 +205,14 @@ export function BuyGemsDialog({
                                                 />
                                             )}
                                         </Stack>
-                                        <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                                             {pack.name} · {pack.subtitle}
                                         </Typography>
                                     </Box>
                                 </Stack>
 
                                 <Stack direction="row" alignItems="center" spacing={1} sx={{ flexShrink: 0 }}>
-                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                         ${pack.priceUsd.toFixed(2)}
                                     </Typography>
                                     {selected && (

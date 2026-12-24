@@ -45,7 +45,7 @@ export function TierLockBanner({
                 mb: 2.5,
                 p: 2.25,
                 borderRadius: 3,
-                bgcolor: unlock.needsPro ? '#fffaf5' : '#f0f9ff',
+                bgcolor: unlock.needsPro ? 'rgba(234, 88, 12, 0.12)' : '#f0f9ff',
                 border: '1.5px solid',
                 borderColor: unlock.needsPro ? alpha(ACCENT_ORANGE, 0.35) : '#bae6fd',
             }}
@@ -81,14 +81,14 @@ export function TierLockBanner({
                         )}
 
                         <Box>
-                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                 {unlock.needsPro && unlock.needsGems
                                     ? `Requires Pro + ${unlock.requiredGems} Mule Gems to unlock ${unlock.tierName}`
                                     : unlock.needsPro
                                       ? `Upgrade to Pro to unlock ${unlock.tierName}`
                                       : `Unlock ${unlock.tierName} with ${unlock.requiredGems} Mule Gems`}
                             </Typography>
-                            <Typography variant="caption" sx={{ color: '#475569', display: 'block', mt: 0.2 }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.2 }}>
                                 {unlock.needsGems
                                     ? canAffordWithWallet
                                         ? `You have ${walletGems} Mule Gems available. Spend ${unlock.missingGems} Gems to unlock ${unlock.tierName}.`
@@ -132,7 +132,7 @@ export function TierLockBanner({
                                             fontWeight: 700,
                                             borderColor: alpha(BRAND_BLUE, 0.35),
                                             color: BRAND_BLUE,
-                                            bgcolor: '#ffffff',
+                                            bgcolor: 'background.paper',
                                             '&:hover': {
                                                 borderColor: BRAND_BLUE,
                                                 bgcolor: alpha(BRAND_BLUE, 0.05),

@@ -75,7 +75,7 @@ export function CancelProSubscriptionDialog({
                 sx: {
                     borderRadius: 3.5,
                     overflow: 'hidden',
-                    border: '1px solid #e5e9f0',
+                    border: '1px solid var(--palette-divider)',
                     boxShadow: '0 24px 64px -16px rgba(15, 23, 42, 0.28)',
                 },
             }}
@@ -83,10 +83,10 @@ export function CancelProSubscriptionDialog({
             <DialogTitle sx={{ px: 3, pt: 2.5, pb: 2 }}>
                 <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={2}>
                     <Box>
-                        <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                        <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>
                             Cancel Pro Subscription
                         </Typography>
-                        <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mt: 0.25 }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
                             Before you go, let us know if there is anything we could improve.
                         </Typography>
                     </Box>
@@ -95,7 +95,7 @@ export function CancelProSubscriptionDialog({
                         disabled={canceling}
                         onClick={onClose}
                         aria-label="Close"
-                        sx={{ color: '#64748b', '&:hover': { bgcolor: '#f1f5f9' } }}
+                        sx={{ color: 'text.secondary', '&:hover': { bgcolor: 'background.neutral' } }}
                     >
                         <CloseRoundedIcon fontSize="small" />
                     </IconButton>
@@ -111,7 +111,7 @@ export function CancelProSubscriptionDialog({
                         sx={{
                             p: 1.75,
                             borderRadius: 2.5,
-                            bgcolor: '#fffbeb',
+                            bgcolor: 'rgba(245, 158, 11, 0.14)',
                             border: '1px solid #fde68a',
                             display: 'flex',
                             alignItems: 'flex-start',
@@ -142,10 +142,10 @@ export function CancelProSubscriptionDialog({
                     {/* Optional Cancellation Reason Options */}
                     <Box>
                         <Stack direction="row" alignItems="center" spacing={0.75} mb={1.25}>
-                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                 Why are you canceling?
                             </Typography>
-                            <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                                 (Optional)
                             </Typography>
                         </Stack>
@@ -170,12 +170,12 @@ export function CancelProSubscriptionDialog({
                                             alignItems: 'center',
                                             gap: 1,
                                             border: '1.5px solid',
-                                            borderColor: selected ? BRAND_BLUE : '#e2e8f0',
-                                            bgcolor: selected ? alpha(BRAND_BLUE, 0.05) : '#ffffff',
+                                            borderColor: selected ? BRAND_BLUE : 'divider',
+                                            bgcolor: selected ? alpha(BRAND_BLUE, 0.05) : 'background.paper',
                                             transition: 'border-color 140ms ease, background-color 140ms ease',
                                             '&:hover': {
-                                                borderColor: selected ? BRAND_BLUE : '#cbd5e1',
-                                                bgcolor: selected ? alpha(BRAND_BLUE, 0.07) : '#f8fafc',
+                                                borderColor: selected ? BRAND_BLUE : 'divider',
+                                                bgcolor: selected ? alpha(BRAND_BLUE, 0.07) : 'background.neutral',
                                             },
                                         }}
                                     >
@@ -194,7 +194,7 @@ export function CancelProSubscriptionDialog({
                                             variant="body2"
                                             sx={{
                                                 fontWeight: selected ? 700 : 500,
-                                                color: selected ? '#0f172a' : '#334155',
+                                                color: selected ? 'text.primary' : 'text.secondary',
                                             }}
                                         >
                                             {reason}
@@ -232,9 +232,9 @@ export function CancelProSubscriptionDialog({
                         textTransform: 'none',
                         fontWeight: 700,
                         px: 2.25,
-                        borderColor: '#cbd5e1',
-                        color: '#334155',
-                        '&:hover': { borderColor: '#94a3b8', bgcolor: '#f8fafc' },
+                        borderColor: 'divider',
+                        color: 'text.secondary',
+                        '&:hover': { borderColor: '#94a3b8', bgcolor: 'background.neutral' },
                     }}
                 >
                     Keep Pro

@@ -59,7 +59,7 @@ export function UnitGuidebookDialog({
                 sx: {
                     borderRadius: 4,
                     overflow: 'hidden',
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid var(--palette-divider)',
                 },
             }}
         >
@@ -129,7 +129,7 @@ export function UnitGuidebookDialog({
                 </Stack>
             </DialogTitle>
 
-            <DialogContent sx={{ p: { xs: 2.25, sm: 3.25 }, bgcolor: '#f8fafc' }}>
+            <DialogContent sx={{ p: { xs: 2.25, sm: 3.25 }, bgcolor: 'background.neutral' }}>
                 {/* Coach Quick Tip */}
                 <Stack
                     direction="row"
@@ -139,7 +139,7 @@ export function UnitGuidebookDialog({
                         p: 2,
                         mb: 2.75,
                         borderRadius: 3,
-                        bgcolor: '#ffffff',
+                        bgcolor: 'background.paper',
                         border: '1.5px solid #e2e8f0',
                     }}
                 >
@@ -159,7 +159,7 @@ export function UnitGuidebookDialog({
                                 Unit Key Objective
                             </Typography>
                         </Stack>
-                        <Typography variant="body2" sx={{ color: '#334155', fontWeight: 600 }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                             {tier.focusDescription} Master these {lessons.length} signature lines as{' '}
                             {color === 'w' ? 'White' : 'Black'} before facing the Unit Boss Match.
                         </Typography>
@@ -190,7 +190,7 @@ export function UnitGuidebookDialog({
                                 sx={{
                                     p: { xs: 1.75, sm: 2.25 },
                                     borderRadius: 3,
-                                    bgcolor: '#ffffff',
+                                    bgcolor: 'background.paper',
                                     border: '1.5px solid #e2e8f0',
                                     display: 'flex',
                                     flexDirection: { xs: 'column', sm: 'row' },
@@ -246,8 +246,8 @@ export function UnitGuidebookDialog({
                                                     fontWeight: 800,
                                                     fontFamily:
                                                         'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                                    bgcolor: '#f1f5f9',
-                                                    color: '#475569',
+                                                    bgcolor: 'background.neutral',
+                                                    color: 'text.secondary',
                                                 }}
                                             />
                                         )}
@@ -264,9 +264,9 @@ export function UnitGuidebookDialog({
                                                     height: 20,
                                                     fontSize: '0.66rem',
                                                     fontWeight: 700,
-                                                    bgcolor: '#f8fafc',
-                                                    color: '#475569',
-                                                    border: '1px solid #e2e8f0',
+                                                    bgcolor: 'background.neutral',
+                                                    color: 'text.secondary',
+                                                    border: '1px solid var(--palette-divider)',
                                                 }}
                                             />
                                         )}
@@ -287,14 +287,14 @@ export function UnitGuidebookDialog({
 
                                     <Typography
                                         variant="subtitle1"
-                                        sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.3 }}
+                                        sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.3 }}
                                     >
                                         {lesson.title}
                                     </Typography>
 
                                     <Typography
                                         variant="body2"
-                                        sx={{ color: '#475569', mt: 0.35, lineHeight: 1.5 }}
+                                        sx={{ color: 'text.secondary', mt: 0.35, lineHeight: 1.5 }}
                                     >
                                         {lesson.keyIdea ||
                                             lesson.subtitle
@@ -309,13 +309,13 @@ export function UnitGuidebookDialog({
                                                 px: 1.25,
                                                 py: 0.65,
                                                 borderRadius: 1.75,
-                                                bgcolor: '#f8fafc',
-                                                border: '1px solid #e2e8f0',
+                                                bgcolor: 'background.neutral',
+                                                border: '1px solid var(--palette-divider)',
                                                 fontFamily:
                                                     'ui-monospace, SFMono-Regular, Menlo, monospace',
                                                 fontSize: '0.74rem',
                                                 fontWeight: 700,
-                                                color: '#1e293b',
+                                                color: 'text.primary',
                                             }}
                                         >
                                             {movePreview}

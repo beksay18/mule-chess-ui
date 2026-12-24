@@ -35,10 +35,10 @@ export function ChessSoundToggle() {
                     width: 32,
                     height: 32,
                     borderRadius: 1.75,
-                    border: '1px solid #e2e8f0',
-                    bgcolor: '#ffffff',
-                    color: enabled ? '#0f172a' : '#94a3b8',
-                    '&:hover': { bgcolor: '#f8fafc', color: '#0f172a' },
+                    border: '1px solid var(--palette-divider)',
+                    bgcolor: 'background.paper',
+                    color: enabled ? 'text.primary' : '#94a3b8',
+                    '&:hover': { bgcolor: 'background.neutral', color: 'text.primary' },
                 }}
             >
                 {enabled ? (

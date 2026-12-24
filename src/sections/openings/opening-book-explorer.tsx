@@ -42,15 +42,15 @@ export function getEvalBadgeColors(symbol?: McoEvalSymbol): { bg: string; color:
     switch (symbol) {
         case '⩲':
         case '±':
-            return { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' };
+            return { bg: 'rgba(16, 185, 129, 0.14)', color: '#10b981', border: 'rgba(16, 185, 129, 0.35)' };
         case '∞':
         case '⩲/∞':
-            return { bg: '#fff7ed', color: '#c2410c', border: '#fed7aa' };
+            return { bg: 'rgba(234, 88, 12, 0.14)', color: '#ea580c', border: 'rgba(234, 88, 12, 0.35)' };
         case '⩱':
         case '∓':
-            return { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' };
+            return { bg: 'rgba(239, 68, 68, 0.14)', color: '#ef4444', border: 'rgba(239, 68, 68, 0.35)' };
         default:
-            return { bg: '#f1f5f9', color: '#475569', border: '#e2e8f0' };
+            return { bg: 'background.neutral', color: 'text.secondary', border: 'var(--palette-divider)' };
     }
 }
 
@@ -170,8 +170,8 @@ export function OpeningBookExplorer({
                 sx={{
                     p: { xs: 2, sm: 2.5 },
                     borderRadius: 3.5,
-                    bgcolor: '#ffffff',
-                    border: '1px solid #e5e9f0',
+                    bgcolor: 'background.paper',
+                    border: '1px solid var(--palette-divider)',
                     boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
                 }}
             >
@@ -187,10 +187,10 @@ export function OpeningBookExplorer({
                     <Stack direction="row" alignItems="center" spacing={1}>
                         <AutoStoriesOutlinedIcon sx={{ fontSize: 20, color: BRAND_BLUE }} />
                         <Box>
-                            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}>
+                            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2 }}>
                                 Interactive Opening Book Explorer
                             </Typography>
-                            <Typography variant="caption" sx={{ color: '#64748b' }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                 {family?.mcoRef && family?.bcoRef
                                     ? `${family.mcoRef} · ${family.bcoRef}`
                                     : 'Click candidate book moves or play directly on the board to explore MCO-15 & BCO lines'}
@@ -204,7 +204,7 @@ export function OpeningBookExplorer({
                             <IconButton
                                 size="small"
                                 onClick={() => setFlipped((f) => !f)}
-                                sx={{ border: '1px solid #e2e8f0', bgcolor: '#f8fafc' }}
+                                sx={{ border: '1px solid var(--palette-divider)', bgcolor: 'background.neutral' }}
                             >
                                 <SwapVertRoundedIcon fontSize="small" />
                             </IconButton>
@@ -241,7 +241,7 @@ export function OpeningBookExplorer({
                                             size="small"
                                             disabled={currentMoves.length === 0}
                                             onClick={() => setCurrentMoves([])}
-                                            sx={{ border: '1px solid #e2e8f0', bgcolor: '#f8fafc' }}
+                                            sx={{ border: '1px solid var(--palette-divider)', bgcolor: 'background.neutral' }}
                                         >
                                             <FirstPageRoundedIcon fontSize="small" />
                                         </IconButton>
@@ -253,7 +253,7 @@ export function OpeningBookExplorer({
                                             size="small"
                                             disabled={currentMoves.length === 0}
                                             onClick={() => setCurrentMoves((prev) => prev.slice(0, -1))}
-                                            sx={{ border: '1px solid #e2e8f0', bgcolor: '#f8fafc' }}
+                                            sx={{ border: '1px solid var(--palette-divider)', bgcolor: 'background.neutral' }}
                                         >
                                             <ChevronLeftRoundedIcon fontSize="small" />
                                         </IconButton>
@@ -261,7 +261,7 @@ export function OpeningBookExplorer({
                                 </Tooltip>
                             </Stack>
 
-                            <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
+                            <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                 {tree.matchingLines.length}{' '}
                                 {tree.matchingLines.length === 1 ? 'book line' : 'book lines'} match · Move{' '}
                                 {currentMoveNum} ({isWhiteToMove ? 'White' : 'Black'} to move)
@@ -274,8 +274,8 @@ export function OpeningBookExplorer({
                                 sx={{
                                     p: 1,
                                     borderRadius: 2,
-                                    bgcolor: '#f8fafc',
-                                    border: '1px solid #e2e8f0',
+                                    bgcolor: 'background.neutral',
+                                    border: '1px solid var(--palette-divider)',
                                     display: 'flex',
                                     flexWrap: 'wrap',
                                     gap: 0.5,
@@ -296,10 +296,10 @@ export function OpeningBookExplorer({
                                                 fontSize: '0.72rem',
                                                 fontWeight: isLast ? 800 : 600,
                                                 fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                                bgcolor: isLast ? BRAND_BLUE : '#ffffff',
-                                                color: isLast ? '#ffffff' : '#334155',
+                                                bgcolor: isLast ? BRAND_BLUE : 'background.paper',
+                                                color: isLast ? '#ffffff' : 'text.secondary',
                                                 border: '1px solid',
-                                                borderColor: isLast ? BRAND_BLUE : '#e2e8f0',
+                                                borderColor: isLast ? BRAND_BLUE : 'divider',
                                                 cursor: 'pointer',
                                             }}
                                         />
@@ -312,7 +312,7 @@ export function OpeningBookExplorer({
                     {/* Right: Candidate Book Moves Tree + Key Idea */}
                     <Stack spacing={1.5} sx={{ minWidth: 0 }}>
                         <Stack direction="row" alignItems="center" justifyContent="space-between">
-                            <Typography variant="caption" sx={{ fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                            <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                                 Book Continuations ({tree.nextMoves.length})
                             </Typography>
                             {currentMoves.length > commonPrefix.length && (
@@ -331,15 +331,15 @@ export function OpeningBookExplorer({
                                 sx={{
                                     p: 2.25,
                                     borderRadius: 2.5,
-                                    bgcolor: '#f8fafc',
-                                    border: '1px dashed #cbd5e1',
+                                    bgcolor: 'background.neutral',
+                                    border: '1px dashed var(--palette-divider)',
                                     textAlign: 'center',
                                 }}
                             >
-                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', mb: 0.5 }}>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', mb: 0.5 }}>
                                     End of Book Line Reached
                                 </Typography>
-                                <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 1.5 }}>
+                                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                                     {activeLeadLine
                                         ? `You completed "${activeLeadLine.name}". Ready to drill it?`
                                         : 'Step back to explore other branches.'}
@@ -389,8 +389,8 @@ export function OpeningBookExplorer({
                                                 p: 1.35,
                                                 borderRadius: 2.25,
                                                 border: '1px solid',
-                                                borderColor: idx === 0 ? alpha(SUCCESS_GREEN, 0.35) : '#e5e9f0',
-                                                bgcolor: idx === 0 ? alpha(SUCCESS_GREEN, 0.04) : '#ffffff',
+                                                borderColor: idx === 0 ? alpha(SUCCESS_GREEN, 0.35) : 'divider',
+                                                bgcolor: idx === 0 ? alpha(SUCCESS_GREEN, 0.04) : 'background.paper',
                                                 cursor: 'pointer',
                                                 transition: 'all 140ms ease',
                                                 '&:hover': {
@@ -412,7 +412,7 @@ export function OpeningBookExplorer({
                                                             fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                                                             fontWeight: 800,
                                                             fontSize: '0.84rem',
-                                                            bgcolor: idx === 0 ? SUCCESS_GREEN : '#0f172a',
+                                                            bgcolor: idx === 0 ? SUCCESS_GREEN : 'text.primary',
                                                             color: '#ffffff',
                                                             flexShrink: 0,
                                                         }}
@@ -425,7 +425,7 @@ export function OpeningBookExplorer({
                                                         <Typography
                                                             variant="caption"
                                                             noWrap
-                                                            sx={{ fontWeight: 800, color: '#0f172a', display: 'block', fontSize: '0.8rem' }}
+                                                            sx={{ fontWeight: 800, color: 'text.primary', display: 'block', fontSize: '0.8rem' }}
                                                         >
                                                             {move.topVariationName}
                                                         </Typography>
@@ -433,7 +433,7 @@ export function OpeningBookExplorer({
                                                             <Typography
                                                                 variant="caption"
                                                                 noWrap
-                                                                sx={{ color: '#64748b', display: 'block', fontSize: '0.72rem' }}
+                                                                sx={{ color: 'text.secondary', display: 'block', fontSize: '0.72rem' }}
                                                             >
                                                                 {move.keyIdea}
                                                             </Typography>
@@ -451,8 +451,8 @@ export function OpeningBookExplorer({
                                                                 fontSize: '0.66rem',
                                                                 fontWeight: 800,
                                                                 fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                                                bgcolor: '#f1f5f9',
-                                                                color: '#475569',
+                                                                bgcolor: 'background.neutral',
+                                                                color: 'text.secondary',
                                                             }}
                                                         />
                                                     )}
@@ -507,7 +507,7 @@ export function OpeningBookExplorer({
                                         <Typography variant="caption" sx={{ fontWeight: 800, color: PURPLE_ACCENT, display: 'block' }}>
                                             Key Strategic Idea · {activeLeadLine.name}
                                         </Typography>
-                                        <Typography variant="caption" sx={{ color: '#334155', lineHeight: 1.45 }}>
+                                        <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.45 }}>
                                             {activeLeadLine.keyIdea}
                                         </Typography>
                                     </Box>
@@ -524,8 +524,8 @@ export function OpeningBookExplorer({
                 sx={{
                     p: { xs: 2, sm: 2.5 },
                     borderRadius: 3.5,
-                    bgcolor: '#ffffff',
-                    border: '1px solid #e5e9f0',
+                    bgcolor: 'background.paper',
+                    border: '1px solid var(--palette-divider)',
                     boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
                 }}
             >
@@ -537,10 +537,10 @@ export function OpeningBookExplorer({
                     mb={2}
                 >
                     <Box>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                             Book Variations Reference ({bookLines.length})
                         </Typography>
-                        <Typography variant="caption" sx={{ color: '#64748b' }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                             Combined MCO-15 &amp; Batsford Chess Openings (BCO) theory · click any line to inspect or train
                         </Typography>
                     </Box>
@@ -561,7 +561,7 @@ export function OpeningBookExplorer({
                         }}
                         sx={{
                             width: { xs: '100%', sm: 230 },
-                            '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#f8fafc' },
+                            '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: 'background.neutral' },
                         }}
                     />
                 </Stack>
@@ -576,13 +576,13 @@ export function OpeningBookExplorer({
                                 sx={{
                                     p: 1.5,
                                     borderRadius: 2.5,
-                                    border: '1px solid #e5e9f0',
-                                    bgcolor: '#ffffff',
+                                    border: '1px solid var(--palette-divider)',
+                                    bgcolor: 'background.paper',
                                     cursor: 'pointer',
                                     transition: 'all 140ms ease',
                                     '&:hover': {
                                         borderColor: alpha(BRAND_BLUE, 0.45),
-                                        bgcolor: '#f8fafc',
+                                        bgcolor: 'background.neutral',
                                     },
                                 }}
                             >
@@ -594,7 +594,7 @@ export function OpeningBookExplorer({
                                 >
                                     <Box sx={{ minWidth: 0, flex: 1 }}>
                                         <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap mb={0.35}>
-                                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', fontSize: '0.86rem' }}>
+                                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: '0.86rem' }}>
                                                 {line.name}
                                             </Typography>
                                             {line.eco && (
@@ -606,8 +606,8 @@ export function OpeningBookExplorer({
                                                         fontSize: '0.67rem',
                                                         fontWeight: 800,
                                                         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                                        bgcolor: '#f1f5f9',
-                                                        color: '#475569',
+                                                        bgcolor: 'background.neutral',
+                                                        color: 'text.secondary',
                                                     }}
                                                 />
                                             )}
@@ -678,7 +678,7 @@ export function OpeningBookExplorer({
                                             variant="caption"
                                             sx={{
                                                 fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                                color: '#475569',
+                                                color: 'text.secondary',
                                                 display: 'block',
                                                 mb: 0.35,
                                             }}
@@ -686,7 +686,7 @@ export function OpeningBookExplorer({
                                             {formatMoveSequence(line.moves, 14)}
                                         </Typography>
 
-                                        <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                                             {line.keyIdea || line.subtitle}
                                         </Typography>
                                     </Box>

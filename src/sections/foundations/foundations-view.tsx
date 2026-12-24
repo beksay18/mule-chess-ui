@@ -112,8 +112,8 @@ export function FoundationsView() {
                         mb: 3.5,
                         p: 1.5,
                         borderRadius: 3.5,
-                        bgcolor: '#ffffff',
-                        border: '1px solid #e5e9f0',
+                        bgcolor: 'background.paper',
+                        border: '1px solid var(--palette-divider)',
                         boxShadow: '0 4px 18px -8px rgba(15, 23, 42, 0.05)',
                         display: 'flex',
                         flexDirection: { xs: 'column', sm: 'row' },
@@ -128,8 +128,8 @@ export function FoundationsView() {
                         sx={{
                             p: 0.5,
                             borderRadius: 2.5,
-                            bgcolor: '#f1f5f9',
-                            border: '1px solid #e2e8f0',
+                            bgcolor: 'background.neutral',
+                            border: '1px solid var(--palette-divider)',
                         }}
                     >
                         {(
@@ -166,8 +166,8 @@ export function FoundationsView() {
                                         gap: 1,
                                         fontWeight: 800,
                                         fontSize: '0.85rem',
-                                        bgcolor: active ? '#ffffff' : 'transparent',
-                                        color: active ? '#0f172a' : '#64748b',
+                                        bgcolor: active ? 'background.paper' : 'transparent',
+                                        color: active ? 'text.primary' : 'text.secondary',
                                         boxShadow: active
                                             ? '0 2px 8px rgba(15, 23, 42, 0.08)'
                                             : 'none',
@@ -183,7 +183,7 @@ export function FoundationsView() {
 
                     <Typography
                         variant="caption"
-                        sx={{ fontWeight: 600, color: '#64748b', px: 1 }}
+                        sx={{ fontWeight: 600, color: 'text.secondary', px: 1 }}
                     >
                         {activeTab === 'basics'
                             ? 'Interactive piece gem-collection & chess fundamentals'
@@ -208,8 +208,8 @@ export function FoundationsView() {
                             top: { md: 88 },
                             p: 3,
                             borderRadius: 3.5,
-                            bgcolor: '#ffffff',
-                            border: '1px solid #e5e9f0',
+                            bgcolor: 'background.paper',
+                            border: '1px solid var(--palette-divider)',
                             boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.06)',
                             textAlign: 'center',
                         }}
@@ -221,8 +221,8 @@ export function FoundationsView() {
                                 mx: 'auto',
                                 mb: 2,
                                 borderRadius: 3.5,
-                                bgcolor: alpha(BRAND_BLUE, 0.07),
-                                border: `1px solid ${alpha(BRAND_BLUE, 0.14)}`,
+                                bgcolor: alpha(BRAND_BLUE, 0.12),
+                                border: `1px solid ${alpha(BRAND_BLUE, 0.25)}`,
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -232,17 +232,24 @@ export function FoundationsView() {
                                 component="img"
                                 src="/assets/images/mule-chess-logo.png"
                                 alt="Mule Chess"
-                                sx={{ width: 54, height: 54, objectFit: 'contain' }}
+                                sx={{
+                                    width: 54,
+                                    height: 54,
+                                    objectFit: 'contain',
+                                    '[data-color-scheme="dark"] &': {
+                                        filter: 'brightness(0) invert(1)',
+                                    },
+                                }}
                             />
                         </Box>
 
                         <Typography
                             variant="h5"
-                            sx={{ fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em' }}
+                            sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.02em' }}
                         >
                             {activeTab === 'basics' ? 'Learn chess' : 'Practice tactics'}
                         </Typography>
-                        <Typography variant="body2" sx={{ color: '#64748b', mb: 2.5 }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2.5 }}>
                             {activeTab === 'basics' ? 'by playing!' : 'sharpen your vision!'}
                         </Typography>
 
@@ -252,7 +259,8 @@ export function FoundationsView() {
                                 position: 'relative',
                                 borderRadius: 2,
                                 overflow: 'hidden',
-                                bgcolor: '#e2e8f0',
+                                bgcolor: 'background.neutral',
+                                border: '1px solid var(--palette-divider)',
                                 height: 32,
                                 mb: 1.5,
                             }}
@@ -278,7 +286,7 @@ export function FoundationsView() {
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     fontWeight: 800,
-                                    color: tabStats.pct > 45 ? '#ffffff' : '#0f172a',
+                                    color: tabStats.pct > 45 ? '#ffffff' : 'text.primary',
                                 }}
                             >
                                 Progress: {tabStats.pct}%
@@ -294,7 +302,7 @@ export function FoundationsView() {
                             mb={2}
                         >
                             <MuleGemIcon size={18} />
-                            <Typography variant="caption" sx={{ fontWeight: 800, color: '#334155' }}>
+                            <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary' }}>
                                 {tabStats.earnedStars} / {tabStats.maxStars} gems
                             </Typography>
                             <Typography variant="caption" sx={{ color: '#94a3b8' }}>
@@ -310,8 +318,8 @@ export function FoundationsView() {
                                 textTransform: 'none',
                                 fontWeight: 700,
                                 fontSize: '0.78rem',
-                                color: '#64748b',
-                                '&:hover': { color: '#dc2626', bgcolor: '#fef2f2' },
+                                color: 'text.secondary',
+                                '&:hover': { color: '#dc2626', bgcolor: 'rgba(239, 68, 68, 0.14)' },
                             }}
                         >
                             Reset my progress
@@ -328,7 +336,7 @@ export function FoundationsView() {
                                         fontWeight: 800,
                                         fontSize: '0.8rem',
                                         letterSpacing: '0.1em',
-                                        color: '#64748b',
+                                        color: 'text.secondary',
                                         display: 'block',
                                         mb: 1.5,
                                     }}
@@ -373,13 +381,13 @@ export function FoundationsView() {
                                                     overflow: 'hidden',
                                                     p: 2,
                                                     borderRadius: 2.5,
-                                                    bgcolor: '#ffffff',
+                                                    bgcolor: 'background.paper',
                                                     border: '1.5px solid',
                                                     borderColor: isInProgress
                                                         ? ACTIVE_BLUE
                                                         : isComplete
                                                           ? alpha(SUCCESS_GREEN, 0.45)
-                                                          : '#e5e9f0',
+                                                          : 'divider',
                                                     boxShadow: isInProgress
                                                         ? `0 6px 20px -8px ${alpha(ACTIVE_BLUE, 0.28)}`
                                                         : '0 2px 10px -4px rgba(15, 23, 42, 0.04)',
@@ -452,7 +460,7 @@ export function FoundationsView() {
                                                         noWrap
                                                         sx={{
                                                             fontWeight: 800,
-                                                            color: '#0f172a',
+                                                            color: 'text.primary',
                                                             lineHeight: 1.25,
                                                         }}
                                                     >
@@ -462,7 +470,7 @@ export function FoundationsView() {
                                                         variant="caption"
                                                         noWrap
                                                         sx={{
-                                                            color: '#64748b',
+                                                            color: 'text.secondary',
                                                             fontWeight: 500,
                                                             display: 'block',
                                                             mt: 0.25,

@@ -141,7 +141,7 @@ export function OpeningLessonModal({
                 sx: {
                     borderRadius: 4,
                     overflow: 'hidden',
-                    border: '1px solid #e5e9f0',
+                    border: '1px solid var(--palette-divider)',
                 },
             }}
         >
@@ -150,8 +150,8 @@ export function OpeningLessonModal({
                 sx={{
                     px: { xs: 2.5, sm: 3 },
                     py: 2,
-                    bgcolor: '#f8fafc',
-                    borderBottom: '1px solid #e5e9f0',
+                    bgcolor: 'background.neutral',
+                    borderBottom: '1px solid var(--palette-divider)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -185,7 +185,7 @@ export function OpeningLessonModal({
                             }}
                         />
                     </Stack>
-                    <Typography variant="subtitle1" noWrap sx={{ fontWeight: 800, color: '#0f172a' }}>
+                    <Typography variant="subtitle1" noWrap sx={{ fontWeight: 800, color: 'text.primary' }}>
                         {lesson.title}
                     </Typography>
                 </Box>
@@ -205,7 +205,7 @@ export function OpeningLessonModal({
                                             ? SUCCESS_GREEN
                                             : i === stepIdx
                                               ? BRAND_BLUE
-                                              : '#cbd5e1',
+                                              : 'background.neutral',
                                 }}
                             />
                         ))}
@@ -216,7 +216,7 @@ export function OpeningLessonModal({
                 </Stack>
             </Box>
 
-            <DialogContent sx={{ p: { xs: 2.5, sm: 3 }, bgcolor: '#f8fafc' }}>
+            <DialogContent sx={{ p: { xs: 2.5, sm: 3 }, bgcolor: 'background.neutral' }}>
                 <Box
                     sx={{
                         display: 'grid',
@@ -245,8 +245,8 @@ export function OpeningLessonModal({
                         elevation={0}
                         sx={{
                             borderRadius: 3,
-                            bgcolor: '#ffffff',
-                            border: '1px solid #e5e9f0',
+                            bgcolor: 'background.paper',
+                            border: '1px solid var(--palette-divider)',
                             display: 'flex',
                             flexDirection: 'column',
                             justifyContent: 'space-between',
@@ -272,7 +272,7 @@ export function OpeningLessonModal({
                                 />
                                 <Typography
                                     variant="caption"
-                                    sx={{ fontWeight: 700, color: '#64748b' }}
+                                    sx={{ fontWeight: 700, color: 'text.secondary' }}
                                 >
                                     {currentStep.playerColor === 'w'
                                         ? 'White to move'
@@ -280,10 +280,10 @@ export function OpeningLessonModal({
                                 </Typography>
                             </Stack>
 
-                            <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a', mb: 1 }}>
+                            <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
                                 {currentStep.title}
                             </Typography>
-                            <Typography variant="body2" sx={{ color: '#475569', lineHeight: 1.6 }}>
+                            <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
                                 {currentStep.instruction}
                             </Typography>
 
@@ -299,7 +299,7 @@ export function OpeningLessonModal({
                                           ? '#fff7ed'
                                           : showHint
                                             ? '#fefce8'
-                                            : '#f8fafc',
+                                            : 'background.neutral',
                                     border: '1px solid',
                                     borderColor: solved
                                         ? '#a7f3d0'
@@ -307,7 +307,7 @@ export function OpeningLessonModal({
                                           ? '#fed7aa'
                                           : showHint
                                             ? '#fde68a'
-                                            : '#e5e9f0',
+                                            : 'divider',
                                 }}
                             >
                                 <Stack direction="row" alignItems="center" spacing={1} mb={0.6}>
@@ -350,7 +350,7 @@ export function OpeningLessonModal({
                                                 : 'Source'}
                                     </Typography>
                                 </Stack>
-                                <Typography variant="caption" sx={{ color: '#334155', lineHeight: 1.55 }}>
+                                <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.55 }}>
                                     {solved
                                         ? currentStep.explanation
                                         : feedback === 'wrong'
@@ -366,8 +366,8 @@ export function OpeningLessonModal({
                         <Box
                             sx={{
                                 p: 2.25,
-                                bgcolor: '#f8fafc',
-                                borderTop: '1px solid #e5e9f0',
+                                bgcolor: 'background.neutral',
+                                borderTop: '1px solid var(--palette-divider)',
                             }}
                         >
                             <Stack spacing={1.25}>
@@ -384,9 +384,9 @@ export function OpeningLessonModal({
                                             borderRadius: 2,
                                             textTransform: 'none',
                                             fontWeight: 700,
-                                            bgcolor: '#ffffff',
-                                            borderColor: '#cbd5e1',
-                                            color: '#0f172a',
+                                            bgcolor: 'background.paper',
+                                            borderColor: 'divider',
+                                            color: 'text.primary',
                                         }}
                                     >
                                         {showHint ? 'Hide Hint' : 'Show Hint'}
@@ -402,9 +402,9 @@ export function OpeningLessonModal({
                                             borderRadius: 2,
                                             textTransform: 'none',
                                             fontWeight: 700,
-                                            bgcolor: '#ffffff',
-                                            borderColor: '#cbd5e1',
-                                            color: '#475569',
+                                            bgcolor: 'background.paper',
+                                            borderColor: 'divider',
+                                            color: 'text.secondary',
                                         }}
                                     >
                                         Reset

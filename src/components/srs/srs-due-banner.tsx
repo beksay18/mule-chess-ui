@@ -109,7 +109,7 @@ export function SrsDueBanner({ compact = false, onSummaryLoaded }: SrsDueBannerP
                         <Stack direction="row" alignItems="center" spacing={0.85} flexWrap="wrap">
                             <Typography
                                 variant="subtitle1"
-                                sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.25 }}
+                                sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.25 }}
                             >
                                 {hasDue ? 'Spaced Repetition Review' : 'Opening Memory Fresh'}
                             </Typography>
@@ -139,7 +139,7 @@ export function SrsDueBanner({ compact = false, onSummaryLoaded }: SrsDueBannerP
 
                         <Typography
                             variant="body2"
-                            sx={{ color: '#475569', mt: 0.4, fontSize: '0.84rem' }}
+                            sx={{ color: 'text.secondary', mt: 0.4, fontSize: '0.84rem' }}
                         >
                             {hasDue
                                 ? topDueOpenings.length > 0
@@ -163,7 +163,7 @@ export function SrsDueBanner({ compact = false, onSummaryLoaded }: SrsDueBannerP
                         textTransform: 'none',
                         fontWeight: 800,
                         flexShrink: 0,
-                        bgcolor: hasDue ? ACCENT_ORANGE : '#ffffff',
+                        bgcolor: hasDue ? ACCENT_ORANGE : 'background.paper',
                         borderColor: hasDue ? ACCENT_ORANGE : alpha(BRAND_BLUE, 0.35),
                         color: hasDue ? '#ffffff' : BRAND_BLUE,
                         boxShadow: hasDue

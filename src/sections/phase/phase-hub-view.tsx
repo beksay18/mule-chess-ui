@@ -223,14 +223,14 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                         p: 4,
                         textAlign: 'center',
                         borderRadius: 3.5,
-                        border: '1px solid #e5e9f0',
-                        bgcolor: '#ffffff',
+                        border: '1px solid var(--palette-divider)',
+                        bgcolor: 'background.paper',
                     }}
                 >
-                    <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 1 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
                         Connect Chess.com or Lichess.org to see your {phaseLabel}
                     </Typography>
-                    <Typography variant="body2" sx={{ color: '#64748b', mb: 3 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
                         Enter your Chess.com or Lichess.org username in Profile to analyze your White and Black{' '}
                         {phasePlural}, win rates, and personalized 10-tier lessons.
                     </Typography>
@@ -259,7 +259,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                 {loading && !overview && (
                     <Box sx={{ py: 14, textAlign: 'center' }}>
                         <CircularProgress sx={{ color: BRAND_BLUE, mb: 2 }} />
-                        <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                             Analyzing {phaseLabel.toLowerCase()} positions for{' '}
                             <strong>{chessComUsername}</strong>…
                         </Typography>
@@ -303,8 +303,8 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                 sx={{
                                     p: { xs: 1.75, sm: 2 },
                                     borderRadius: 3.5,
-                                    bgcolor: '#ffffff',
-                                    border: '1px solid #e5e9f0',
+                                    bgcolor: 'background.paper',
+                                    border: '1px solid var(--palette-divider)',
                                     boxShadow: '0 4px 18px -8px rgba(15, 23, 42, 0.06)',
                                 }}
                             >
@@ -321,8 +321,8 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                         sx={{
                                             p: 0.5,
                                             borderRadius: 2.5,
-                                            bgcolor: '#f1f5f9',
-                                            border: '1px solid #e2e8f0',
+                                            bgcolor: 'background.neutral',
+                                            border: '1px solid var(--palette-divider)',
                                         }}
                                     >
                                         {(
@@ -357,8 +357,8 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                         alignItems: 'center',
                                                         justifyContent: 'center',
                                                         gap: 1,
-                                                        bgcolor: active ? '#ffffff' : 'transparent',
-                                                        color: active ? '#0f172a' : '#64748b',
+                                                        bgcolor: active ? 'background.paper' : 'transparent',
+                                                        color: active ? 'text.primary' : 'text.secondary',
                                                         fontWeight: active ? 800 : 600,
                                                         fontSize: '0.85rem',
                                                         boxShadow: active
@@ -395,8 +395,8 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                             fontWeight: 800,
                                                             bgcolor: active
                                                                 ? alpha(BRAND_BLUE, 0.1)
-                                                                : '#e2e8f0',
-                                                            color: active ? BRAND_BLUE : '#475569',
+                                                                : 'background.neutral',
+                                                            color: active ? BRAND_BLUE : 'text.secondary',
                                                         }}
                                                     >
                                                         {tab.count}
@@ -428,7 +428,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                 width: { xs: '100%', sm: 210 },
                                                 '& .MuiOutlinedInput-root': {
                                                     borderRadius: 2,
-                                                    bgcolor: '#f8fafc',
+                                                    bgcolor: 'background.neutral',
                                                     fontSize: '0.85rem',
                                                 },
                                             }}
@@ -439,8 +439,8 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                             disabled={loading}
                                             aria-label={`Refresh ${phaseLabel.toLowerCase()}`}
                                             sx={{
-                                                border: '1px solid #e2e8f0',
-                                                bgcolor: '#f8fafc',
+                                                border: '1px solid var(--palette-divider)',
+                                                bgcolor: 'background.neutral',
                                                 width: 36,
                                                 height: 36,
                                             }}
@@ -461,9 +461,9 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                     justifyContent="space-between"
                                     flexWrap="wrap"
                                     gap={1}
-                                    sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid #f1f5f9' }}
+                                    sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid var(--palette-divider)' }}
                                 >
-                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                         Showing {currentTopics.length}{' '}
                                         {colorTab === 'w' ? 'White' : 'Black'} {phasePlural} ·{' '}
                                         {activeSummary.totalPhaseGames > 0
@@ -491,12 +491,12 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                         fontWeight: 700,
                                                         fontSize: '0.725rem',
                                                         cursor: 'pointer',
-                                                        bgcolor: active ? BRAND_BLUE : '#f8fafc',
-                                                        color: active ? '#ffffff' : '#475569',
+                                                        bgcolor: active ? BRAND_BLUE : 'background.neutral',
+                                                        color: active ? '#ffffff' : 'text.secondary',
                                                         border: '1px solid',
-                                                        borderColor: active ? BRAND_BLUE : '#e2e8f0',
+                                                        borderColor: active ? BRAND_BLUE : 'divider',
                                                         '&:hover': {
-                                                            bgcolor: active ? '#124578' : '#f1f5f9',
+                                                            bgcolor: active ? '#124578' : 'background.neutral',
                                                         },
                                                     }}
                                                 />
@@ -514,11 +514,11 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                         p: 5,
                                         textAlign: 'center',
                                         borderRadius: 3.5,
-                                        bgcolor: '#ffffff',
-                                        border: '1px solid #e5e9f0',
+                                        bgcolor: 'background.paper',
+                                        border: '1px solid var(--palette-divider)',
                                     }}
                                 >
-                                    <Typography variant="body2" sx={{ color: '#64748b' }}>
+                                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                         No {phasePlural} found matching your search.
                                     </Typography>
                                 </Paper>
@@ -555,11 +555,11 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                 sx={{
                                                     p: 2,
                                                     borderRadius: 3.25,
-                                                    bgcolor: '#ffffff',
+                                                    bgcolor: 'background.paper',
                                                     border: '1px solid',
                                                     borderColor: tierAccent
                                                         ? alpha(tierAccent, 0.35)
-                                                        : '#e5e9f0',
+                                                        : 'divider',
                                                     boxShadow:
                                                         '0 4px 18px -8px rgba(15, 23, 42, 0.06)',
                                                     cursor: 'pointer',
@@ -586,7 +586,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                     sx={{
                                                         fontWeight: 800,
                                                         fontSize: '0.95rem',
-                                                        color: '#0f172a',
+                                                        color: 'text.primary',
                                                         textAlign: 'center',
                                                     }}
                                                 >
@@ -616,7 +616,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                         variant="caption"
                                                         sx={{
                                                             fontWeight: 700,
-                                                            color: '#475569',
+                                                            color: 'text.secondary',
                                                             fontSize: '0.76rem',
                                                         }}
                                                     >
@@ -633,7 +633,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                         borderRadius: 999,
                                                         overflow: 'hidden',
                                                         display: 'flex',
-                                                        bgcolor: '#e2e8f0',
+                                                        bgcolor: 'background.neutral',
                                                     }}
                                                 >
                                                     <Box
@@ -712,7 +712,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                                 variant="caption"
                                                                 sx={{
                                                                     fontWeight: 800,
-                                                                    color: '#475569',
+                                                                    color: 'text.secondary',
                                                                     fontSize: '0.68rem',
                                                                     flexShrink: 0,
                                                                 }}
@@ -760,7 +760,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                     <Typography
                                                         variant="caption"
                                                         sx={{
-                                                            color: '#64748b',
+                                                            color: 'text.secondary',
                                                             fontWeight: 700,
                                                             fontSize: '0.72rem',
                                                         }}
@@ -796,8 +796,8 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                 sx={{
                                     p: 2.5,
                                     borderRadius: 3.5,
-                                    bgcolor: '#ffffff',
-                                    border: '1px solid #e5e9f0',
+                                    bgcolor: 'background.paper',
+                                    border: '1px solid var(--palette-divider)',
                                     boxShadow: '0 4px 18px -8px rgba(15, 23, 42, 0.05)',
                                 }}
                             >
@@ -805,14 +805,14 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                     <TrendingDownRoundedIcon sx={{ fontSize: 19, color: LOSS_RED }} />
                                     <Typography
                                         variant="subtitle2"
-                                        sx={{ fontWeight: 800, color: '#0f172a' }}
+                                        sx={{ fontWeight: 800, color: 'text.primary' }}
                                     >
                                         Weakest {phaseLabel} ({colorTab === 'w' ? 'White' : 'Black'})
                                     </Typography>
                                 </Stack>
 
                                 {weakerTopics.length === 0 ? (
-                                    <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                         Play more games reaching the {phaseLabel.toLowerCase()} to spot
                                         your weakest themes here.
                                     </Typography>
@@ -825,7 +825,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                 sx={{
                                                     p: 1.4,
                                                     borderRadius: 2.25,
-                                                    bgcolor: '#fef2f2',
+                                                    bgcolor: 'rgba(239, 68, 68, 0.14)',
                                                     border: '1px solid #fecaca',
                                                     cursor: 'pointer',
                                                     transition: 'transform 140ms ease',
@@ -841,7 +841,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                     <Typography
                                                         variant="caption"
                                                         noWrap
-                                                        sx={{ fontWeight: 800, color: '#0f172a' }}
+                                                        sx={{ fontWeight: 800, color: 'text.primary' }}
                                                     >
                                                         {item.name}
                                                     </Typography>
@@ -858,7 +858,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                 </Stack>
                                                 <Typography
                                                     variant="caption"
-                                                    sx={{ color: '#64748b', fontSize: '0.7rem' }}
+                                                    sx={{ color: 'text.secondary', fontSize: '0.7rem' }}
                                                 >
                                                     {item.games} {item.games === 1 ? 'game' : 'games'} ·{' '}
                                                     {item.wins}W {item.draws}D {item.losses}L
@@ -875,8 +875,8 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                 sx={{
                                     p: 2.5,
                                     borderRadius: 3.5,
-                                    bgcolor: '#ffffff',
-                                    border: '1px solid #e5e9f0',
+                                    bgcolor: 'background.paper',
+                                    border: '1px solid var(--palette-divider)',
                                     boxShadow: '0 4px 18px -8px rgba(15, 23, 42, 0.05)',
                                 }}
                             >
@@ -884,14 +884,14 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                     <EmojiEventsRoundedIcon sx={{ fontSize: 19, color: SUCCESS_GREEN }} />
                                     <Typography
                                         variant="subtitle2"
-                                        sx={{ fontWeight: 800, color: '#0f172a' }}
+                                        sx={{ fontWeight: 800, color: 'text.primary' }}
                                     >
                                         Strongest {phaseLabel} ({colorTab === 'w' ? 'White' : 'Black'})
                                     </Typography>
                                 </Stack>
 
                                 {strongerTopics.length === 0 ? (
-                                    <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                         Complete games in this phase to unlock your top themes.
                                     </Typography>
                                 ) : (
@@ -903,7 +903,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                 sx={{
                                                     p: 1.4,
                                                     borderRadius: 2.25,
-                                                    bgcolor: '#ecfdf5',
+                                                    bgcolor: 'rgba(16, 185, 129, 0.14)',
                                                     border: '1px solid #a7f3d0',
                                                     cursor: 'pointer',
                                                     transition: 'transform 140ms ease',
@@ -919,7 +919,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                     <Typography
                                                         variant="caption"
                                                         noWrap
-                                                        sx={{ fontWeight: 800, color: '#0f172a' }}
+                                                        sx={{ fontWeight: 800, color: 'text.primary' }}
                                                     >
                                                         {item.name}
                                                     </Typography>
@@ -936,7 +936,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                 </Stack>
                                                 <Typography
                                                     variant="caption"
-                                                    sx={{ color: '#64748b', fontSize: '0.7rem' }}
+                                                    sx={{ color: 'text.secondary', fontSize: '0.7rem' }}
                                                 >
                                                     {item.games} {item.games === 1 ? 'game' : 'games'} ·{' '}
                                                     {item.wins}W {item.draws}D {item.losses}L

@@ -241,7 +241,7 @@ export function AdminOrdersView() {
                                         variant="caption"
                                         sx={{
                                             fontWeight: 700,
-                                            color: '#64748b',
+                                            color: 'text.secondary',
                                             textTransform: 'uppercase',
                                             letterSpacing: '0.05em',
                                         }}
@@ -252,7 +252,7 @@ export function AdminOrdersView() {
                                         variant="h4"
                                         sx={{
                                             fontWeight: 800,
-                                            color: '#0f172a',
+                                            color: 'text.primary',
                                             mt: 0.5,
                                             letterSpacing: '-0.02em',
                                         }}
@@ -261,7 +261,7 @@ export function AdminOrdersView() {
                                     </Typography>
                                     <Typography
                                         variant="caption"
-                                        sx={{ color: '#64748b', display: 'block', mt: 0.5 }}
+                                        sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}
                                     >
                                         {card.sub}
                                     </Typography>
@@ -341,10 +341,10 @@ export function AdminOrdersView() {
                             sx={{
                                 width: '100%',
                                 maxWidth: { md: 420 },
-                                bgcolor: '#ffffff',
+                                bgcolor: 'background.paper',
                                 borderRadius: 2,
                                 '& .MuiOutlinedInput-notchedOutline': {
-                                    borderColor: alpha(BRAND_BLUE, 0.2),
+                                    borderColor: 'divider',
                                 },
                             }}
                         />
@@ -364,15 +364,15 @@ export function AdminOrdersView() {
                                     }
                                     inputProps={{ 'aria-label': 'Filter orders by month' }}
                                     sx={{
-                                        bgcolor: '#ffffff',
+                                        bgcolor: 'background.paper',
                                         borderRadius: 50,
                                         fontSize: '0.82rem',
                                         fontWeight: 700,
-                                        color: selectedMonth === 'ALL' ? '#334155' : BRAND_BLUE,
+                                        color: selectedMonth === 'ALL' ? 'text.primary' : 'primary.main',
                                         '& .MuiOutlinedInput-notchedOutline': {
                                             borderColor:
                                                 selectedMonth === 'ALL'
-                                                    ? alpha(BRAND_BLUE, 0.2)
+                                                    ? 'divider'
                                                     : BRAND_BLUE,
                                         },
                                         '&:hover .MuiOutlinedInput-notchedOutline': {
@@ -420,9 +420,9 @@ export function AdminOrdersView() {
                                             borderRadius: 50,
                                             px: 1.75,
                                             py: 0.5,
-                                            bgcolor: selected ? BRAND_BLUE : '#ffffff',
-                                            color: selected ? '#ffffff' : '#334155',
-                                            border: `1px solid ${selected ? BRAND_BLUE : alpha(BRAND_BLUE, 0.2)}`,
+                                            bgcolor: selected ? BRAND_BLUE : 'background.paper',
+                                            color: selected ? '#ffffff' : 'text.primary',
+                                            border: `1px solid ${selected ? BRAND_BLUE : 'var(--palette-divider)'}`,
                                             '&:hover': {
                                                 bgcolor: selected ? '#124578' : alpha(BRAND_BLUE, 0.06),
                                             },
@@ -438,9 +438,9 @@ export function AdminOrdersView() {
                                     size="small"
                                     onClick={() => void loadOrders()}
                                     sx={{
-                                        border: `1px solid ${alpha(BRAND_BLUE, 0.2)}`,
-                                        bgcolor: '#ffffff',
-                                        color: BRAND_BLUE,
+                                        border: '1px solid var(--palette-divider)',
+                                        bgcolor: 'background.paper',
+                                        color: 'primary.main',
                                     }}
                                 >
                                     <RefreshRoundedIcon fontSize="small" />
@@ -460,7 +460,7 @@ export function AdminOrdersView() {
                                     <ReceiptLongOutlinedIcon
                                         sx={{ fontSize: 48, color: alpha(BRAND_BLUE, 0.25), mb: 1.5 }}
                                     />
-                                    <Typography sx={{ fontWeight: 700, color: '#1e293b', mb: 0.5 }}>
+                                    <Typography sx={{ fontWeight: 700, color: 'text.primary', mb: 0.5 }}>
                                         {searchQuery || interval !== 'ALL' || selectedMonth !== 'ALL'
                                             ? selectedMonth !== 'ALL'
                                                 ? `No orders found for ${selectedMonthLabel}`
@@ -494,15 +494,15 @@ export function AdminOrdersView() {
                             ) : (
                                 <Table sx={{ minWidth: 980 }}>
                                     <TableHead>
-                                        <TableRow sx={{ bgcolor: '#f8fafc' }}>
-                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Order #</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Customer</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Chess.com / Phone</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Item / Plan</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Amount Paid</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Purchased</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Renews</TableCell>
-                                            <TableCell align="right" sx={{ fontWeight: 700, color: '#475569' }}>
+                                        <TableRow sx={{ bgcolor: 'background.neutral' }}>
+                                            <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Order #</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Customer</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Chess.com / Phone</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Item / Plan</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Amount Paid</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Purchased</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Renews</TableCell>
+                                            <TableCell align="right" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                                 Details
                                             </TableCell>
                                         </TableRow>
@@ -521,7 +521,7 @@ export function AdminOrdersView() {
                                                     <TableCell>
                                                         <Typography
                                                             variant="body2"
-                                                            sx={{ fontWeight: 800, color: '#0f172a', fontFamily: 'monospace' }}
+                                                            sx={{ fontWeight: 800, color: 'text.primary', fontFamily: 'monospace' }}
                                                         >
                                                             {order.orderNumber}
                                                         </Typography>
@@ -557,14 +557,14 @@ export function AdminOrdersView() {
                                                                 <Typography
                                                                     variant="subtitle2"
                                                                     noWrap
-                                                                    sx={{ fontWeight: 700, color: '#0f172a' }}
+                                                                    sx={{ fontWeight: 700, color: 'text.primary' }}
                                                                 >
                                                                     {order.customerName || '—'}
                                                                 </Typography>
                                                                 <Typography
                                                                     variant="caption"
                                                                     noWrap
-                                                                    sx={{ color: '#64748b', display: 'block' }}
+                                                                    sx={{ color: 'text.secondary', display: 'block' }}
                                                                 >
                                                                     {order.customerEmail}
                                                                 </Typography>
@@ -573,11 +573,11 @@ export function AdminOrdersView() {
                                                     </TableCell>
 
                                                     <TableCell>
-                                                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#1e293b' }}>
+                                                        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                                                             {order.chessComUsername || '—'}
                                                         </Typography>
                                                         {order.phoneNumber && (
-                                                            <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                                                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                                                                 {order.phoneNumber}
                                                             </Typography>
                                                         )}
@@ -595,9 +595,9 @@ export function AdminOrdersView() {
                                                                             height: 24,
                                                                             fontWeight: 800,
                                                                             fontSize: '0.72rem',
-                                                                            bgcolor: '#f0f9ff',
-                                                                            color: '#0369a1',
-                                                                            border: `1px solid ${alpha(GEM_CYAN, 0.28)}`,
+                                                                            bgcolor: alpha(GEM_CYAN, 0.14),
+                                                                            color: '#38bdf8',
+                                                                            border: `1px solid ${alpha(GEM_CYAN, 0.32)}`,
                                                                             '& .MuiChip-icon': { ml: 0.75 },
                                                                         }}
                                                                     />
@@ -608,7 +608,7 @@ export function AdminOrdersView() {
                                                                         display: 'block',
                                                                         mt: 0.4,
                                                                         fontWeight: 600,
-                                                                        color: '#64748b',
+                                                                        color: 'text.secondary',
                                                                     }}
                                                                 >
                                                                     {order.itemName || 'Mule Gems Bundle'}
@@ -625,9 +625,9 @@ export function AdminOrdersView() {
                                                                             fontWeight: 800,
                                                                             fontSize: '0.72rem',
                                                                             bgcolor: isAnnual
-                                                                                ? alpha('#7c3aed', 0.12)
-                                                                                : alpha(BRAND_BLUE, 0.1),
-                                                                            color: isAnnual ? '#6d28d9' : BRAND_BLUE,
+                                                                                ? alpha('#7c3aed', 0.16)
+                                                                                : alpha('#38bdf8', 0.14),
+                                                                            color: isAnnual ? '#a78bfa' : '#38bdf8',
                                                                         }}
                                                                     />
                                                                     {order.discountPercent > 0 && (
@@ -638,9 +638,9 @@ export function AdminOrdersView() {
                                                                                 height: 22,
                                                                                 fontWeight: 700,
                                                                                 fontSize: '0.68rem',
-                                                                                bgcolor: '#fff7ed',
+                                                                                bgcolor: alpha(PRO_ORANGE, 0.14),
                                                                                 color: PRO_ORANGE,
-                                                                                border: '1px solid #fed7aa',
+                                                                                border: `1px solid ${alpha(PRO_ORANGE, 0.35)}`,
                                                                             }}
                                                                         />
                                                                     )}
@@ -652,9 +652,9 @@ export function AdminOrdersView() {
                                                                                 height: 22,
                                                                                 fontWeight: 800,
                                                                                 fontSize: '0.66rem',
-                                                                                bgcolor: '#fef3c7',
-                                                                                color: '#b45309',
-                                                                                border: '1px solid #fcd34d',
+                                                                                bgcolor: alpha('#f59e0b', 0.16),
+                                                                                color: '#f59e0b',
+                                                                                border: `1px solid ${alpha('#f59e0b', 0.4)}`,
                                                                             }}
                                                                         />
                                                                     )}
@@ -666,10 +666,10 @@ export function AdminOrdersView() {
                                                                         mt: 0.4,
                                                                         fontWeight: 600,
                                                                         color: order.cancelAtPeriodEnd
-                                                                            ? '#b45309'
+                                                                            ? '#f59e0b'
                                                                             : order.currentlyPro
-                                                                              ? SUCCESS_GREEN
-                                                                              : '#94a3b8',
+                                                                              ? '#10b981'
+                                                                              : 'text.disabled',
                                                                     }}
                                                                 >
                                                                     {order.cancelAtPeriodEnd
@@ -687,9 +687,9 @@ export function AdminOrdersView() {
                                                                                 display: 'block',
                                                                                 mt: 0.25,
                                                                                 maxWidth: 230,
-                                                                                color: '#92400e',
-                                                                                bgcolor: '#fffbeb',
-                                                                                border: '1px solid #fde68a',
+                                                                                color: '#d97706',
+                                                                                bgcolor: alpha('#f59e0b', 0.14),
+                                                                                border: `1px solid ${alpha('#f59e0b', 0.35)}`,
                                                                                 borderRadius: 1,
                                                                                 px: 0.75,
                                                                                 py: 0.15,
@@ -707,17 +707,17 @@ export function AdminOrdersView() {
                                                     <TableCell>
                                                         <Typography
                                                             variant="subtitle2"
-                                                            sx={{ fontWeight: 800, color: '#0f172a' }}
+                                                            sx={{ fontWeight: 800, color: 'text.primary' }}
                                                         >
                                                             {formatMoney(order.amountUsd, order.currency || 'USD')}
                                                         </Typography>
-                                                        <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                                             {order.currency || 'USD'}
                                                         </Typography>
                                                     </TableCell>
 
                                                     <TableCell>
-                                                        <Typography variant="body2" sx={{ color: '#334155' }}>
+                                                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                                             {formatDateTime(order.purchasedAt)}
                                                         </Typography>
                                                     </TableCell>
@@ -725,7 +725,7 @@ export function AdminOrdersView() {
                                                     <TableCell>
                                                         <Typography
                                                             variant="body2"
-                                                            sx={{ color: isGems ? '#94a3b8' : '#334155' }}
+                                                            sx={{ color: isGems ? 'text.disabled' : 'text.secondary' }}
                                                         >
                                                             {isGems ? 'One-time' : formatDate(order.renewsAt)}
                                                         </Typography>
@@ -771,7 +771,7 @@ export function AdminOrdersView() {
                                     <Typography variant="h6" sx={{ fontWeight: 800 }}>
                                         Order {selectedOrder.orderNumber}
                                     </Typography>
-                                    <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                         Purchased {formatDateTime(selectedOrder.purchasedAt)}
                                     </Typography>
                                 </Box>
@@ -855,15 +855,15 @@ export function AdminOrdersView() {
                                         spacing={2}
                                         sx={{
                                             py: 0.75,
-                                            borderBottom: '1px dashed #e2e8f0',
+                                            borderBottom: '1px dashed var(--palette-divider)',
                                         }}
                                     >
-                                        <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
+                                        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                                             {label}
                                         </Typography>
                                         <Typography
                                             variant="body2"
-                                            sx={{ color: '#0f172a', fontWeight: 700, textAlign: 'right' }}
+                                            sx={{ color: 'text.primary', fontWeight: 700, textAlign: 'right' }}
                                         >
                                             {value}
                                         </Typography>

@@ -694,8 +694,8 @@ export function AccountProfileView() {
                             sx={{
                                 p: { xs: 2.5, sm: 3.25 },
                                 borderRadius: 3.5,
-                                bgcolor: '#ffffff',
-                                border: '1px solid #e5e9f0',
+                                bgcolor: 'background.paper',
+                                border: '1px solid var(--palette-divider)',
                                 boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
                             }}
                         >
@@ -725,12 +725,12 @@ export function AccountProfileView() {
                                     )}
                                 </Box>
                                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                         {activePlatform === 'lichess'
                                             ? 'Lichess.org Account'
                                             : 'Chess.com Account'}
                                     </Typography>
-                                    <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                         Powers your live Dashboard games, weakness analysis, and White/Black Openings stats.
                                     </Typography>
                                 </Box>
@@ -744,8 +744,8 @@ export function AccountProfileView() {
                                     p: 0.45,
                                     mb: 2.25,
                                     borderRadius: 2.25,
-                                    bgcolor: '#f1f5f9',
-                                    border: '1px solid #e2e8f0',
+                                    bgcolor: 'background.neutral',
+                                    border: '1px solid var(--palette-divider)',
                                 }}
                             >
                                 {(
@@ -781,15 +781,15 @@ export function AccountProfileView() {
                                                 textTransform: 'none',
                                                 fontWeight: 800,
                                                 fontSize: '0.82rem',
-                                                bgcolor: selected ? '#ffffff' : 'transparent',
-                                                color: selected ? '#0f172a' : '#64748b',
+                                                bgcolor: selected ? 'background.paper' : 'transparent',
+                                                color: selected ? 'text.primary' : 'text.secondary',
                                                 boxShadow: selected
-                                                    ? '0 2px 6px rgba(15, 23, 42, 0.08)'
+                                                    ? '0 2px 6px rgba(15, 23, 42, 0.12)'
                                                     : 'none',
                                                 '&:hover': {
                                                     bgcolor: selected
-                                                        ? '#ffffff'
-                                                        : alpha('#0f172a', 0.04),
+                                                        ? 'background.paper'
+                                                        : alpha('#94a3b8', 0.1),
                                                 },
                                             }}
                                         >
@@ -866,8 +866,8 @@ export function AccountProfileView() {
                                         sx={{
                                             p: 2,
                                             borderRadius: 2.5,
-                                            bgcolor: '#f8fafc',
-                                            border: '1px solid #e2e8f0',
+                                            bgcolor: 'background.neutral',
+                                            border: '1px solid var(--palette-divider)',
                                             display: 'flex',
                                             alignItems: 'center',
                                             justifyContent: 'space-between',
@@ -886,7 +886,7 @@ export function AccountProfileView() {
                                                 <Stack direction="row" alignItems="center" spacing={0.75}>
                                                     <Typography
                                                         variant="subtitle2"
-                                                        sx={{ fontWeight: 800, color: '#0f172a' }}
+                                                        sx={{ fontWeight: 800, color: 'text.primary' }}
                                                     >
                                                         {chessProfile.username}
                                                     </Typography>
@@ -898,13 +898,13 @@ export function AccountProfileView() {
                                                                 height: 18,
                                                                 fontSize: '0.65rem',
                                                                 fontWeight: 800,
-                                                                bgcolor: '#fee2e2',
-                                                                color: '#b91c1c',
+                                                                bgcolor: alpha('#ef4444', 0.16),
+                                                                color: '#f87171',
                                                             }}
                                                         />
                                                     )}
                                                 </Stack>
-                                                <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                                     {chessProfile.name || 'Chess.com Member'}
                                                     {chessProfile.league
                                                         ? ` · ${chessProfile.league} League`
@@ -998,8 +998,8 @@ export function AccountProfileView() {
                                         sx={{
                                             p: 2,
                                             borderRadius: 2.5,
-                                            bgcolor: '#f8fafc',
-                                            border: '1px solid #e2e8f0',
+                                            bgcolor: 'background.neutral',
+                                            border: '1px solid var(--palette-divider)',
                                             display: 'flex',
                                             alignItems: 'center',
                                             justifyContent: 'space-between',
@@ -1023,7 +1023,7 @@ export function AccountProfileView() {
                                                 <Stack direction="row" alignItems="center" spacing={0.75}>
                                                     <Typography
                                                         variant="subtitle2"
-                                                        sx={{ fontWeight: 800, color: '#0f172a' }}
+                                                        sx={{ fontWeight: 800, color: 'text.primary' }}
                                                     >
                                                         {lichessProfile.username}
                                                     </Typography>
@@ -1035,13 +1035,13 @@ export function AccountProfileView() {
                                                                 height: 18,
                                                                 fontSize: '0.65rem',
                                                                 fontWeight: 800,
-                                                                bgcolor: '#fef3c7',
-                                                                color: '#b45309',
+                                                                bgcolor: alpha('#f59e0b', 0.16),
+                                                                color: '#f59e0b',
                                                             }}
                                                         />
                                                     )}
                                                 </Stack>
-                                                <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                                     {lichessProfile.profile?.realName || 'Lichess.org Player'}
                                                     {lichessStats?.chess_blitz?.last?.rating
                                                         ? ` · Blitz ${lichessStats.chess_blitz.last.rating}`
@@ -1085,8 +1085,8 @@ export function AccountProfileView() {
                             sx={{
                                 p: { xs: 2.5, sm: 3.25 },
                                 borderRadius: 3.5,
-                                bgcolor: '#ffffff',
-                                border: '1px solid #e5e9f0',
+                                bgcolor: 'background.paper',
+                                border: '1px solid var(--palette-divider)',
                                 boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
                             }}
                         >
@@ -1106,10 +1106,10 @@ export function AccountProfileView() {
                                     <PersonOutlineRoundedIcon sx={{ fontSize: 20 }} />
                                 </Box>
                                 <Box>
-                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                         Personal Information
                                     </Typography>
-                                    <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                         Manage your Mule Chess contact details and identity.
                                     </Typography>
                                 </Box>
@@ -1197,12 +1197,12 @@ export function AccountProfileView() {
                             sx={{
                                 p: 2.5,
                                 borderRadius: 3.5,
-                                bgcolor: '#ffffff',
-                                border: '1px solid #e5e9f0',
+                                bgcolor: 'background.paper',
+                                border: '1px solid var(--palette-divider)',
                                 boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
                             }}
                         >
-                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', mb: 1.75 }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', mb: 1.75 }}>
                                 Live Chess.com Ratings
                             </Typography>
 
@@ -1214,29 +1214,29 @@ export function AccountProfileView() {
                                             flex: 1,
                                             p: 1.25,
                                             borderRadius: 2.25,
-                                            bgcolor: '#f8fafc',
-                                            border: '1px solid #e5e9f0',
+                                            bgcolor: 'background.neutral',
+                                            border: '1px solid var(--palette-divider)',
                                         }}
                                     >
                                         <Stack direction="row" alignItems="center" spacing={0.5}>
                                             {item.icon}
                                             <Typography
                                                 variant="caption"
-                                                sx={{ fontWeight: 700, color: '#64748b' }}
+                                                sx={{ fontWeight: 700, color: 'text.secondary' }}
                                             >
                                                 {item.label}
                                             </Typography>
                                         </Stack>
                                         <Typography
                                             variant="h6"
-                                            sx={{ fontWeight: 800, color: '#0f172a', mt: 0.25 }}
+                                            sx={{ fontWeight: 800, color: 'text.primary', mt: 0.25 }}
                                         >
                                             {item.value ?? '—'}
                                         </Typography>
                                         {item.best && (
                                             <Typography
                                                 variant="caption"
-                                                sx={{ color: '#94a3b8', fontSize: '0.675rem' }}
+                                                sx={{ color: 'text.disabled', fontSize: '0.675rem' }}
                                             >
                                                 Peak {item.best}
                                             </Typography>
@@ -1271,9 +1271,9 @@ export function AccountProfileView() {
                                         borderRadius: 2,
                                         textTransform: 'none',
                                         fontWeight: 700,
-                                        borderColor: '#cbd5e1',
-                                        color: '#334155',
-                                        '&:hover': { bgcolor: '#f8fafc', borderColor: '#94a3b8' },
+                                        borderColor: 'divider',
+                                        color: 'text.primary',
+                                        '&:hover': { bgcolor: 'background.neutral', borderColor: 'text.secondary' },
                                     }}
                                 >
                                     Explore My Openings
@@ -1287,9 +1287,9 @@ export function AccountProfileView() {
                             sx={{
                                 p: 2.5,
                                 borderRadius: 3.5,
-                                bgcolor: isPro ? '#fffaf5' : '#ffffff',
+                                bgcolor: isPro ? alpha(ACCENT_ORANGE, 0.06) : 'background.paper',
                                 border: '1px solid',
-                                borderColor: isPro ? alpha(ACCENT_ORANGE, 0.4) : '#e5e9f0',
+                                borderColor: isPro ? alpha(ACCENT_ORANGE, 0.4) : 'divider',
                                 boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
                             }}
                         >
@@ -1308,7 +1308,7 @@ export function AccountProfileView() {
                                     />
                                     <Typography
                                         variant="subtitle2"
-                                        sx={{ fontWeight: 800, color: '#0f172a' }}
+                                        sx={{ fontWeight: 800, color: 'text.primary' }}
                                     >
                                         Subscription Plan
                                     </Typography>
@@ -1330,17 +1330,17 @@ export function AccountProfileView() {
                                         fontSize: '0.68rem',
                                         bgcolor: isPro
                                             ? cancelAtPeriodEnd
-                                                ? '#fef3c7'
+                                                ? alpha('#f59e0b', 0.16)
                                                 : ACCENT_ORANGE
-                                            : '#eef2f7',
+                                            : 'background.neutral',
                                         color: isPro
                                             ? cancelAtPeriodEnd
-                                                ? '#b45309'
+                                                ? '#f59e0b'
                                                 : '#ffffff'
-                                            : '#475569',
+                                            : 'text.secondary',
                                         border:
                                             isPro && cancelAtPeriodEnd
-                                                ? '1px solid #fcd34d'
+                                                ? `1px solid ${alpha('#f59e0b', 0.4)}`
                                                 : 'none',
                                     }}
                                 />
@@ -1351,7 +1351,7 @@ export function AccountProfileView() {
                                     <Typography
                                         variant="caption"
                                         sx={{
-                                            color: '#64748b',
+                                            color: 'text.secondary',
                                             display: 'block',
                                             mb: 1.5,
                                             lineHeight: 1.5,
@@ -1366,20 +1366,20 @@ export function AccountProfileView() {
                                             px: 1.5,
                                             py: 1.1,
                                             borderRadius: 2,
-                                            bgcolor: '#fffbeb',
-                                            border: '1px solid #fde68a',
+                                            bgcolor: alpha('#f59e0b', 0.14),
+                                            border: `1px solid ${alpha('#f59e0b', 0.35)}`,
                                             display: 'flex',
                                             alignItems: 'center',
                                             gap: 1,
                                         }}
                                     >
                                         <TimerOutlinedIcon
-                                            sx={{ fontSize: 16, color: '#b45309', flexShrink: 0 }}
+                                            sx={{ fontSize: 16, color: '#f59e0b', flexShrink: 0 }}
                                         />
                                         <Typography
                                             variant="caption"
                                             sx={{
-                                                color: '#92400e',
+                                                color: '#d97706',
                                                 fontWeight: 700,
                                                 lineHeight: 1.4,
                                             }}
@@ -1412,7 +1412,7 @@ export function AccountProfileView() {
                                     <Typography
                                         variant="caption"
                                         sx={{
-                                            color: '#64748b',
+                                            color: 'text.secondary',
                                             display: 'block',
                                             mb: formattedRenewalDate ? 1 : 2,
                                             lineHeight: 1.5,
@@ -1429,7 +1429,7 @@ export function AccountProfileView() {
                                         <Typography
                                             variant="caption"
                                             sx={{
-                                                color: '#475569',
+                                                color: 'text.secondary',
                                                 fontWeight: 600,
                                                 display: 'block',
                                                 mb: 2,
@@ -1449,12 +1449,12 @@ export function AccountProfileView() {
                                             borderRadius: 2,
                                             textTransform: 'none',
                                             fontWeight: 700,
-                                            borderColor: '#cbd5e1',
-                                            color: '#475569',
+                                            borderColor: 'divider',
+                                            color: 'text.secondary',
                                             '&:hover': {
                                                 borderColor: '#ef4444',
-                                                color: '#dc2626',
-                                                bgcolor: '#fef2f2',
+                                                color: '#f87171',
+                                                bgcolor: alpha('#ef4444', 0.12),
                                             },
                                         }}
                                     >
@@ -1466,7 +1466,7 @@ export function AccountProfileView() {
                                     <Typography
                                         variant="caption"
                                         sx={{
-                                            color: '#64748b',
+                                            color: 'text.secondary',
                                             display: 'block',
                                             mb: 2,
                                             lineHeight: 1.5,
@@ -1504,12 +1504,12 @@ export function AccountProfileView() {
                             sx={{
                                 p: 2.5,
                                 borderRadius: 3.5,
-                                bgcolor: '#ffffff',
-                                border: '1px solid #e5e9f0',
+                                bgcolor: 'background.paper',
+                                border: '1px solid var(--palette-divider)',
                                 boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
                             }}
                         >
-                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', mb: 1.75 }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', mb: 1.75 }}>
                                 Security &amp; Session
                             </Typography>
 
@@ -1526,11 +1526,11 @@ export function AccountProfileView() {
                                         borderRadius: 2,
                                         textTransform: 'none',
                                         fontWeight: 700,
-                                        color: '#334155',
-                                        borderColor: '#e2e8f0',
+                                        color: 'text.primary',
+                                        borderColor: 'divider',
                                         '&:hover': {
-                                            bgcolor: '#f8fafc',
-                                            borderColor: '#cbd5e1',
+                                            bgcolor: 'background.neutral',
+                                            borderColor: 'text.secondary',
                                         },
                                     }}
                                 >

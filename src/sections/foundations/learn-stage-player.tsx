@@ -424,8 +424,8 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                         px: { xs: 2, sm: 2.5 },
                         py: 1.4,
                         borderRadius: 3,
-                        bgcolor: '#ffffff',
-                        border: '1px solid #e5e9f0',
+                        bgcolor: 'background.paper',
+                        border: '1px solid var(--palette-divider)',
                         boxShadow: '0 2px 12px rgba(15, 23, 42, 0.04)',
                     }}
                 >
@@ -441,9 +441,9 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                     borderRadius: 2,
                                     textTransform: 'none',
                                     fontWeight: 700,
-                                    bgcolor: '#f8fafc',
-                                    border: '1px solid #e2e8f0',
-                                    color: '#334155',
+                                    bgcolor: 'background.neutral',
+                                    border: '1px solid var(--palette-divider)',
+                                    color: 'text.secondary',
                                     flexShrink: 0,
                                     '&:hover': {
                                         bgcolor: alpha(BRAND_BLUE, 0.06),
@@ -472,7 +472,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                 <Typography
                                     variant="subtitle2"
                                     noWrap
-                                    sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.3 }}
+                                    sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.3 }}
                                 >
                                     {module.title} — {currentStage.title}
                                 </Typography>
@@ -489,8 +489,8 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                     px: 0.75,
                                     py: 0.5,
                                     borderRadius: 999,
-                                    bgcolor: '#f8fafc',
-                                    border: '1px solid #e2e8f0',
+                                    bgcolor: 'background.neutral',
+                                    border: '1px solid var(--palette-divider)',
                                 }}
                             >
                             {BOARD_THEME_KEYS.map((key) => {
@@ -581,7 +581,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                 px: 0.75,
                             }}
                         >
-                            <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
+                            <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                 {currentStage.mode === 'stars'
                                     ? `Gems remaining: ${remainingStars.length}`
                                     : currentStage.playerColor === 'w'
@@ -593,7 +593,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                 sx={{
                                     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                                     fontWeight: 600,
-                                    color: '#64748b',
+                                    color: 'text.secondary',
                                 }}
                             >
                                 H hint · R reset
@@ -606,8 +606,8 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                         elevation={0}
                         sx={{
                             borderRadius: 3.5,
-                            bgcolor: '#ffffff',
-                            border: '1px solid #e5e9f0',
+                            bgcolor: 'background.paper',
+                            border: '1px solid var(--palette-divider)',
                             boxShadow: '0 8px 28px -8px rgba(15, 23, 42, 0.08)',
                             display: 'flex',
                             flexDirection: 'column',
@@ -620,8 +620,8 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                             <Box
                                 sx={{
                                     p: 2.5,
-                                    bgcolor: '#f8fafc',
-                                    borderBottom: '1px solid #e5e9f0',
+                                    bgcolor: 'background.neutral',
+                                    borderBottom: '1px solid var(--palette-divider)',
                                 }}
                             >
                                 <Stack direction="row" spacing={1.75} alignItems="center">
@@ -644,11 +644,11 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                     <Box sx={{ minWidth: 0 }}>
                                         <Typography
                                             variant="h5"
-                                            sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}
+                                            sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2 }}
                                         >
                                             {module.title}
                                         </Typography>
-                                        <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
+                                        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                                             {module.subtitle}
                                         </Typography>
                                     </Box>
@@ -660,7 +660,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                 sx={{
                                     display: 'grid',
                                     gridTemplateColumns: `repeat(${module.stages.length}, 1fr)`,
-                                    borderBottom: '1px solid #e5e9f0',
+                                    borderBottom: '1px solid var(--palette-divider)',
                                 }}
                             >
                                 {module.stages.map((st, idx) => {
@@ -682,8 +682,8 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                                         ? '1px solid #e5e9f0'
                                                         : 'none',
                                                 cursor: 'pointer',
-                                                bgcolor: isActive ? accentColor : '#ffffff',
-                                                color: isActive ? '#ffffff' : '#475569',
+                                                bgcolor: isActive ? accentColor : 'background.paper',
+                                                color: isActive ? '#ffffff' : 'text.secondary',
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
@@ -692,7 +692,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                                 fontSize: '0.825rem',
                                                 transition: 'background-color 140ms ease',
                                                 '&:hover': {
-                                                    bgcolor: isActive ? accentColor : '#f1f5f9',
+                                                    bgcolor: isActive ? accentColor : 'background.neutral',
                                                 },
                                             }}
                                         >
@@ -737,7 +737,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                     justifyContent="space-between"
                                     mb={1.5}
                                 >
-                                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                    <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                         {currentStage.title}
                                     </Typography>
                                     {currentStage.mode === 'stars' && (
@@ -760,7 +760,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                     )}
                                 </Stack>
 
-                                <Typography sx={{ color: '#475569', fontSize: '0.94rem', lineHeight: 1.6 }}>
+                                <Typography sx={{ color: 'text.secondary', fontSize: '0.94rem', lineHeight: 1.6 }}>
                                     {currentStage.prompt}
                                 </Typography>
 
@@ -833,7 +833,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                                     </Stack>
                                                     <Typography
                                                         variant="caption"
-                                                        sx={{ color: '#334155', lineHeight: 1.55, display: 'block' }}
+                                                        sx={{ color: 'text.secondary', lineHeight: 1.55, display: 'block' }}
                                                     >
                                                         {currentStage.explanation}
                                                     </Typography>
@@ -907,7 +907,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                                     </Stack>
                                                     <Typography
                                                         variant="caption"
-                                                        sx={{ color: '#475569', lineHeight: 1.55, display: 'block' }}
+                                                        sx={{ color: 'text.secondary', lineHeight: 1.55, display: 'block' }}
                                                     >
                                                         {currentStage.mode === 'stars'
                                                             ? getStageMaxGems(currentStage) === 1
@@ -927,8 +927,8 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                         <Box
                             sx={{
                                 p: 2.5,
-                                bgcolor: '#f8fafc',
-                                borderTop: '1px solid #e5e9f0',
+                                bgcolor: 'background.neutral',
+                                borderTop: '1px solid var(--palette-divider)',
                             }}
                         >
                             <Stack spacing={1.25}>
@@ -944,9 +944,9 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                             borderRadius: 2,
                                             textTransform: 'none',
                                             fontWeight: 700,
-                                            bgcolor: '#ffffff',
-                                            borderColor: '#cbd5e1',
-                                            color: '#0f172a',
+                                            bgcolor: 'background.paper',
+                                            borderColor: 'divider',
+                                            color: 'text.primary',
                                         }}
                                     >
                                         {showHint ? 'Hide Hint' : 'Show Hint'}
@@ -962,9 +962,9 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                             borderRadius: 2,
                                             textTransform: 'none',
                                             fontWeight: 700,
-                                            bgcolor: '#ffffff',
-                                            borderColor: '#cbd5e1',
-                                            color: '#475569',
+                                            bgcolor: 'background.paper',
+                                            borderColor: 'divider',
+                                            color: 'text.secondary',
                                             flexShrink: 0,
                                         }}
                                     >

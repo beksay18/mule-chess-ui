@@ -230,7 +230,7 @@ export function AdminManagersView() {
                                         variant="caption"
                                         sx={{
                                             fontWeight: 700,
-                                            color: '#64748b',
+                                            color: 'text.secondary',
                                             textTransform: 'uppercase',
                                             letterSpacing: '0.05em',
                                         }}
@@ -241,7 +241,7 @@ export function AdminManagersView() {
                                         variant="h4"
                                         sx={{
                                             fontWeight: 800,
-                                            color: '#0f172a',
+                                            color: 'text.primary',
                                             mt: 0.5,
                                             letterSpacing: '-0.02em',
                                         }}
@@ -250,7 +250,7 @@ export function AdminManagersView() {
                                     </Typography>
                                     <Typography
                                         variant="caption"
-                                        sx={{ color: '#64748b', display: 'block', mt: 0.5 }}
+                                        sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}
                                     >
                                         {card.sub}
                                     </Typography>
@@ -329,10 +329,10 @@ export function AdminManagersView() {
                             sx={{
                                 width: '100%',
                                 maxWidth: { md: 360 },
-                                bgcolor: '#ffffff',
+                                bgcolor: 'background.paper',
                                 borderRadius: 2,
                                 '& .MuiOutlinedInput-notchedOutline': {
-                                    borderColor: alpha(BRAND_BLUE, 0.2),
+                                    borderColor: 'divider',
                                 },
                             }}
                         />
@@ -358,9 +358,9 @@ export function AdminManagersView() {
                                             borderRadius: 50,
                                             px: 1.75,
                                             py: 0.5,
-                                            bgcolor: selected ? BRAND_BLUE : '#ffffff',
-                                            color: selected ? '#ffffff' : '#334155',
-                                            border: `1px solid ${selected ? BRAND_BLUE : alpha(BRAND_BLUE, 0.2)}`,
+                                            bgcolor: selected ? BRAND_BLUE : 'background.paper',
+                                            color: selected ? '#ffffff' : 'text.primary',
+                                            border: `1px solid ${selected ? BRAND_BLUE : 'var(--palette-divider)'}`,
                                             '&:hover': {
                                                 bgcolor: selected ? '#124578' : alpha(BRAND_BLUE, 0.06),
                                             },
@@ -376,9 +376,9 @@ export function AdminManagersView() {
                                     size="small"
                                     onClick={() => void loadManagers()}
                                     sx={{
-                                        border: `1px solid ${alpha(BRAND_BLUE, 0.2)}`,
-                                        bgcolor: '#ffffff',
-                                        color: BRAND_BLUE,
+                                        border: '1px solid var(--palette-divider)',
+                                        bgcolor: 'background.paper',
+                                        color: 'primary.main',
                                     }}
                                 >
                                     <RefreshRoundedIcon fontSize="small" />
@@ -419,7 +419,7 @@ export function AdminManagersView() {
                                     <ManageAccountsOutlinedIcon
                                         sx={{ fontSize: 48, color: alpha(BRAND_BLUE, 0.25), mb: 1.5 }}
                                     />
-                                    <Typography sx={{ fontWeight: 700, color: '#1e293b', mb: 0.5 }}>
+                                    <Typography sx={{ fontWeight: 700, color: 'text.primary', mb: 0.5 }}>
                                         {searchQuery || statusFilter !== 'ALL'
                                             ? 'No managers match your filter'
                                             : 'No managers yet'}
@@ -447,13 +447,13 @@ export function AdminManagersView() {
                             ) : (
                                 <Table sx={{ minWidth: 860 }}>
                                     <TableHead>
-                                        <TableRow sx={{ bgcolor: '#f8fafc' }}>
-                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Manager</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Phone</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Status</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Joined</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Last Activity</TableCell>
-                                            <TableCell align="right" sx={{ fontWeight: 700, color: '#475569' }}>
+                                        <TableRow sx={{ bgcolor: 'background.neutral' }}>
+                                            <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Manager</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Phone</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Status</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Joined</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Last Activity</TableCell>
+                                            <TableCell align="right" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                                 Active / Inactive
                                             </TableCell>
                                         </TableRow>
@@ -472,9 +472,9 @@ export function AdminManagersView() {
                                                                     fontSize: '0.78rem',
                                                                     fontWeight: 800,
                                                                     bgcolor: manager.active
-                                                                        ? alpha(BRAND_BLUE, 0.12)
-                                                                        : '#e2e8f0',
-                                                                    color: manager.active ? BRAND_BLUE : '#64748b',
+                                                                        ? alpha(BRAND_BLUE, 0.16)
+                                                                        : 'background.neutral',
+                                                                    color: manager.active ? '#38bdf8' : 'text.secondary',
                                                                 }}
                                                             >
                                                                 {initialsOf(manager.fullName || manager.email)}
@@ -483,14 +483,14 @@ export function AdminManagersView() {
                                                                 <Typography
                                                                     variant="subtitle2"
                                                                     noWrap
-                                                                    sx={{ fontWeight: 700, color: '#0f172a' }}
+                                                                    sx={{ fontWeight: 700, color: 'text.primary' }}
                                                                 >
                                                                     {manager.fullName || '—'}
                                                                 </Typography>
                                                                 <Typography
                                                                     variant="caption"
                                                                     noWrap
-                                                                    sx={{ color: '#64748b', display: 'block' }}
+                                                                    sx={{ color: 'text.secondary', display: 'block' }}
                                                                 >
                                                                     {manager.email}
                                                                 </Typography>
@@ -499,7 +499,7 @@ export function AdminManagersView() {
                                                     </TableCell>
 
                                                     <TableCell>
-                                                        <Typography variant="body2" sx={{ color: '#334155' }}>
+                                                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                                             {manager.phoneNumber || '—'}
                                                         </Typography>
                                                     </TableCell>
@@ -513,21 +513,21 @@ export function AdminManagersView() {
                                                                 fontWeight: 800,
                                                                 fontSize: '0.72rem',
                                                                 bgcolor: manager.active
-                                                                    ? alpha(SUCCESS_GREEN, 0.12)
-                                                                    : alpha(DANGER_RED, 0.1),
-                                                                color: manager.active ? SUCCESS_GREEN : DANGER_RED,
+                                                                    ? alpha(SUCCESS_GREEN, 0.14)
+                                                                    : alpha(DANGER_RED, 0.14),
+                                                                color: manager.active ? '#10b981' : '#f87171',
                                                             }}
                                                         />
                                                     </TableCell>
 
                                                     <TableCell>
-                                                        <Typography variant="body2" sx={{ color: '#334155' }}>
+                                                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                                             {formatDate(manager.dateCreated)}
                                                         </Typography>
                                                     </TableCell>
 
                                                     <TableCell>
-                                                        <Typography variant="body2" sx={{ color: '#334155' }}>
+                                                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                                             {formatDateTime(manager.lastActivity)}
                                                         </Typography>
                                                     </TableCell>
@@ -659,7 +659,7 @@ export function AdminManagersView() {
                         <Button
                             onClick={() => setCreateOpen(false)}
                             disabled={creating}
-                            sx={{ textTransform: 'none', fontWeight: 700, color: '#64748b' }}
+                            sx={{ textTransform: 'none', fontWeight: 700, color: 'text.secondary' }}
                         >
                             Cancel
                         </Button>

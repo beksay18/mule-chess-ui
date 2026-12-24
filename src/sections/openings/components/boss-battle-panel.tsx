@@ -62,7 +62,7 @@ function sourceBadgeMeta(source: BossMoveSource | null): { label: string; color:
     if (source === 'chesscom') {
         return { label: 'Your Chess.com Opponent', color: ACCENT_ORANGE, bg: alpha(ACCENT_ORANGE, 0.1) };
     }
-    return { label: 'Tactical Engine', color: '#475569', bg: '#f1f5f9' };
+    return { label: 'Tactical Engine', color: 'text.secondary', bg: 'background.neutral' };
 }
 
 export function BossBattlePanel({
@@ -101,7 +101,7 @@ export function BossBattlePanel({
                     px: { xs: 2.5, sm: 3.25 },
                     pt: 2.25,
                     pb: 1.75,
-                    borderBottom: '1px solid #f1f5f9',
+                    borderBottom: '1px solid var(--palette-divider)',
                     bgcolor: alpha(BOSS_PURPLE, 0.03),
                 }}
             >
@@ -143,7 +143,7 @@ export function BossBattlePanel({
                     sx={{
                         height: 8,
                         borderRadius: 999,
-                        bgcolor: '#e2e8f0',
+                        bgcolor: 'background.neutral',
                         '& .MuiLinearProgress-bar': {
                             borderRadius: 999,
                             bgcolor:
@@ -195,10 +195,10 @@ export function BossBattlePanel({
                                         Line Defeated!
                                     </Typography>
                                 </Stack>
-                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', mb: 0.4 }}>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', mb: 0.4 }}>
                                     {lessonTitle} conquered!
                                 </Typography>
-                                <Typography variant="body2" sx={{ color: '#334155', lineHeight: 1.55 }}>
+                                <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.55 }}>
                                     {alreadyDefeated
                                         ? `Blunder-proof mastery! You survived all ${targetMoves} moves against the ${openingName} Boss with ${shieldsLeft}/${maxShields} shields intact.`
                                         : `Blunder-proof mastery! You held the plan for ${targetMoves} moves with ${shieldsLeft}/${maxShields} shields left and earned the Boss Crown.`}
@@ -222,7 +222,7 @@ export function BossBattlePanel({
                                 Shields Broken — Boss Wins This Round
                             </Typography>
                         </Stack>
-                        <Typography variant="body2" sx={{ color: '#334155', lineHeight: 1.55 }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.55 }}>
                             Every blunder has been added to your Spaced Repetition review queue.
                             Reset your shields and run it back!
                         </Typography>
@@ -230,7 +230,7 @@ export function BossBattlePanel({
                 ) : (
                     <>
                         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.25}>
-                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                 {isBotThinking ? 'Boss is choosing a reply…' : 'Hold your opening plan'}
                             </Typography>
                             {sourceBadge && (
@@ -257,8 +257,8 @@ export function BossBattlePanel({
                                 p: 1.5,
                                 mb: 1.75,
                                 borderRadius: 2.5,
-                                bgcolor: '#f8fafc',
-                                border: '1.5px solid #e2e8f0',
+                                bgcolor: 'background.neutral',
+                                border: '1.5px solid var(--palette-divider)',
                             }}
                         >
                             <MuleMentorMascot
@@ -284,14 +284,14 @@ export function BossBattlePanel({
                                 </Typography>
                                 <Typography
                                     variant="body2"
-                                    sx={{ color: '#1e293b', fontWeight: 700, lineHeight: 1.45 }}
+                                    sx={{ color: 'text.primary', fontWeight: 700, lineHeight: 1.45 }}
                                 >
                                     &ldquo;{mentorQuip}&rdquo;
                                 </Typography>
                             </Box>
                         </Stack>
 
-                        <Typography variant="body2" sx={{ color: '#475569', mb: 2, lineHeight: 1.55 }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2, lineHeight: 1.55 }}>
                             Survive <strong>{targetMoves} consecutive moves</strong> without
                             blundering. The Boss mixes your lesson mainline, MCO/BCO sidelines, and
                             real tactical punishments.
@@ -338,7 +338,7 @@ export function BossBattlePanel({
                                     )}
                                     <Typography
                                         variant="body2"
-                                        sx={{ color: '#0f172a', fontWeight: 600, lineHeight: 1.5 }}
+                                        sx={{ color: 'text.primary', fontWeight: 600, lineHeight: 1.5 }}
                                     >
                                         {lastEvaluation.message}
                                     </Typography>
@@ -407,7 +407,7 @@ export function BossBattlePanel({
                 sx={{
                     px: { xs: 2.5, sm: 3.25 },
                     py: 2.25,
-                    borderTop: '1px solid #f1f5f9',
+                    borderTop: '1px solid var(--palette-divider)',
                     bgcolor: '#fafbfd',
                 }}
             >
@@ -422,8 +422,8 @@ export function BossBattlePanel({
                                 borderRadius: 2.25,
                                 textTransform: 'none',
                                 fontWeight: 700,
-                                borderColor: '#cbd5e1',
-                                color: '#334155',
+                                borderColor: 'divider',
+                                color: 'text.secondary',
                                 flexShrink: 0,
                             }}
                         >
@@ -456,8 +456,8 @@ export function BossBattlePanel({
                                 borderRadius: 2.25,
                                 textTransform: 'none',
                                 fontWeight: 700,
-                                borderColor: '#cbd5e1',
-                                color: '#334155',
+                                borderColor: 'divider',
+                                color: 'text.secondary',
                             }}
                         >
                             Training

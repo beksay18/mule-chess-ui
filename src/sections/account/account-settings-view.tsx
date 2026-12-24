@@ -90,7 +90,7 @@ export function AccountSettingsView() {
                 </Typography>
                 <Paper
                     elevation={0}
-                    sx={{ p: 3, borderRadius: 2.5, border: '1px solid', borderColor: 'grey.200' }}
+                    sx={{ p: 3, borderRadius: 2.5, border: '1px solid', borderColor: 'divider' }}
                 >
                     <Stack spacing={2.5}>
                         {error && <Alert severity="error">{error}</Alert>}

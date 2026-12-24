@@ -95,7 +95,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                 sx: {
                     borderRadius: 4,
                     overflow: 'hidden',
-                    border: '1px solid #e5e9f0',
+                    border: '1px solid var(--palette-divider)',
                 },
             }}
         >
@@ -104,12 +104,12 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                 sx={{
                     px: { xs: 2.5, sm: 3 },
                     py: 2,
-                    borderBottom: '1px solid #e5e9f0',
+                    borderBottom: '1px solid var(--palette-divider)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: 2,
-                    bgcolor: '#f8fafc',
+                    bgcolor: 'background.neutral',
                 }}
             >
                 <Stack direction="row" alignItems="center" spacing={1.25} sx={{ minWidth: 0 }}>
@@ -124,10 +124,10 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                         }}
                     />
                     <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="subtitle1" noWrap sx={{ fontWeight: 800, color: '#0f172a' }}>
+                        <Typography variant="subtitle1" noWrap sx={{ fontWeight: 800, color: 'text.primary' }}>
                             vs {game.opponentName} ({game.opponentRating})
                         </Typography>
-                        <Typography variant="caption" sx={{ color: '#64748b' }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                             {game.openingFullName} · {formatTimeControlLabel(game.timeControl)} ·{' '}
                             {formatRelativeTime(game.endTime)}
                         </Typography>
@@ -177,8 +177,8 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                 py: 0.75,
                                 px: 1.5,
                                 borderRadius: 2.5,
-                                bgcolor: '#f8fafc',
-                                border: '1px solid #e5e9f0',
+                                bgcolor: 'background.neutral',
+                                border: '1px solid var(--palette-divider)',
                             }}
                         >
                             <IconButton
@@ -203,7 +203,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                     minWidth: 96,
                                     textAlign: 'center',
                                     fontWeight: 700,
-                                    color: '#334155',
+                                    color: 'text.secondary',
                                     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                                 }}
                             >
@@ -238,14 +238,14 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                         flex: 1,
                                         p: 1.5,
                                         borderRadius: 2.25,
-                                        bgcolor: '#f8fafc',
-                                        border: '1px solid #e5e9f0',
+                                        bgcolor: 'background.neutral',
+                                        border: '1px solid var(--palette-divider)',
                                     }}
                                 >
-                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                         You ({game.playerColor === 'w' ? 'White' : 'Black'})
                                     </Typography>
-                                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                    <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                         {game.playerRating}
                                     </Typography>
                                     {game.playerAccuracy !== null && (
@@ -263,20 +263,20 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                         flex: 1,
                                         p: 1.5,
                                         borderRadius: 2.25,
-                                        bgcolor: '#f8fafc',
-                                        border: '1px solid #e5e9f0',
+                                        bgcolor: 'background.neutral',
+                                        border: '1px solid var(--palette-divider)',
                                     }}
                                 >
-                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                         {game.opponentName}
                                     </Typography>
-                                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                    <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                         {game.opponentRating}
                                     </Typography>
                                     {game.opponentAccuracy !== null && (
                                         <Typography
                                             variant="caption"
-                                            sx={{ fontWeight: 700, color: '#64748b' }}
+                                            sx={{ fontWeight: 700, color: 'text.secondary' }}
                                         >
                                             {game.opponentAccuracy.toFixed(1)}% accuracy
                                         </Typography>
@@ -288,8 +288,8 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                             <Box
                                 sx={{
                                     borderRadius: 2.5,
-                                    border: '1px solid #e5e9f0',
-                                    bgcolor: '#ffffff',
+                                    border: '1px solid var(--palette-divider)',
+                                    bgcolor: 'background.paper',
                                     maxHeight: 260,
                                     overflowY: 'auto',
                                     p: 1.5,
@@ -299,7 +299,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                     variant="caption"
                                     sx={{
                                         fontWeight: 800,
-                                        color: '#64748b',
+                                        color: 'text.secondary',
                                         textTransform: 'uppercase',
                                         letterSpacing: '0.06em',
                                         display: 'block',
@@ -356,7 +356,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                                             ply === pair.whitePly
                                                                 ? BRAND_BLUE
                                                                 : '#1e293b',
-                                                        '&:hover': { bgcolor: '#f1f5f9' },
+                                                        '&:hover': { bgcolor: 'background.neutral' },
                                                     }}
                                                 >
                                                     {pair.white}
@@ -385,7 +385,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                                                 ply === pair.blackPly
                                                                     ? BRAND_BLUE
                                                                     : '#1e293b',
-                                                            '&:hover': { bgcolor: '#f1f5f9' },
+                                                            '&:hover': { bgcolor: 'background.neutral' },
                                                         }}
                                                     >
                                                         {pair.black}
@@ -414,8 +414,8 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                     borderRadius: 2.25,
                                     textTransform: 'none',
                                     fontWeight: 700,
-                                    borderColor: '#cbd5e1',
-                                    color: '#334155',
+                                    borderColor: 'divider',
+                                    color: 'text.secondary',
                                 }}
                             >
                                 Open Full Analysis on Chess.com

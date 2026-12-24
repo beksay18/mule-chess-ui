@@ -138,14 +138,14 @@ export function DashboardView() {
                         p: 4,
                         textAlign: 'center',
                         borderRadius: 3.5,
-                        border: '1px solid #e5e9f0',
-                        bgcolor: '#ffffff',
+                        border: '1px solid var(--palette-divider)',
+                        bgcolor: 'background.paper',
                     }}
                 >
-                    <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 1 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
                         Connect your Chess.com account
                     </Typography>
-                    <Typography variant="body2" sx={{ color: '#64748b', mb: 3 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
                         Link your Chess.com username to sync your recent games, discover your weaker
                         sides, and explore your opening win rates.
                     </Typography>
@@ -174,7 +174,7 @@ export function DashboardView() {
                 {loading && !overview && (
                     <Box sx={{ py: 14, textAlign: 'center' }}>
                         <CircularProgress sx={{ color: BRAND_BLUE, mb: 2 }} />
-                        <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                             Syncing and analyzing games for <strong>{chessComUsername}</strong>…
                         </Typography>
                     </Box>
@@ -225,7 +225,7 @@ export function DashboardView() {
                                 <Box>
                                     <Typography
                                         variant="subtitle1"
-                                        sx={{ fontWeight: 800, color: '#0f172a', mb: 1.5 }}
+                                        sx={{ fontWeight: 800, color: 'text.primary', mb: 1.5 }}
                                     >
                                         Your last game
                                     </Typography>
@@ -235,8 +235,8 @@ export function DashboardView() {
                                         sx={{
                                             p: { xs: 2, sm: 2.5 },
                                             borderRadius: 3.5,
-                                            bgcolor: '#ffffff',
-                                            border: '1px solid #e5e9f0',
+                                            bgcolor: 'background.paper',
+                                            border: '1px solid var(--palette-divider)',
                                             boxShadow: '0 8px 26px -10px rgba(15, 23, 42, 0.08)',
                                         }}
                                     >
@@ -266,13 +266,13 @@ export function DashboardView() {
                                                         <Typography
                                                             variant="h6"
                                                             noWrap
-                                                            sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}
+                                                            sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2 }}
                                                         >
                                                             {lastGame.opponentName}
                                                         </Typography>
                                                         <Typography
                                                             variant="body2"
-                                                            sx={{ fontWeight: 700, color: '#64748b' }}
+                                                            sx={{ fontWeight: 700, color: 'text.secondary' }}
                                                         >
                                                             {lastGame.opponentRating}
                                                         </Typography>
@@ -312,8 +312,8 @@ export function DashboardView() {
                                                         sx={{
                                                             fontWeight: 700,
                                                             fontSize: '0.725rem',
-                                                            bgcolor: '#f1f5f9',
-                                                            color: '#334155',
+                                                            bgcolor: 'background.neutral',
+                                                            color: 'text.secondary',
                                                         }}
                                                     />
                                                     {lastGame.playerAccuracy !== null && (
@@ -341,7 +341,7 @@ export function DashboardView() {
                                                         <TimeClassIcon timeClass={lastGame.timeClass} />
                                                         <Typography
                                                             variant="caption"
-                                                            sx={{ color: '#64748b', fontWeight: 600 }}
+                                                            sx={{ color: 'text.secondary', fontWeight: 600 }}
                                                         >
                                                             {formatRelativeTime(lastGame.endTime)} ·{' '}
                                                             {formatTimeControlLabel(lastGame.timeControl)}
@@ -381,10 +381,10 @@ export function DashboardView() {
                                     mb={1.75}
                                 >
                                     <Stack direction="row" alignItems="baseline" spacing={1.25}>
-                                        <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                        <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                             Earlier Games
                                         </Typography>
-                                        <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
+                                        <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                             {filteredEarlierGames.length} games
                                         </Typography>
                                     </Stack>
@@ -415,12 +415,12 @@ export function DashboardView() {
                                                         fontWeight: 700,
                                                         fontSize: '0.75rem',
                                                         cursor: 'pointer',
-                                                        bgcolor: active ? BRAND_BLUE : '#ffffff',
-                                                        color: active ? '#ffffff' : '#475569',
+                                                        bgcolor: active ? BRAND_BLUE : 'background.paper',
+                                                        color: active ? '#ffffff' : 'text.secondary',
                                                         border: '1px solid',
-                                                        borderColor: active ? BRAND_BLUE : '#e2e8f0',
+                                                        borderColor: active ? BRAND_BLUE : 'divider',
                                                         '&:hover': {
-                                                            bgcolor: active ? '#124578' : '#f8fafc',
+                                                            bgcolor: active ? '#124578' : 'background.neutral',
                                                         },
                                                     }}
                                                 />
@@ -436,11 +436,11 @@ export function DashboardView() {
                                             p: 4,
                                             textAlign: 'center',
                                             borderRadius: 3,
-                                            bgcolor: '#ffffff',
-                                            border: '1px solid #e5e9f0',
+                                            bgcolor: 'background.paper',
+                                            border: '1px solid var(--palette-divider)',
                                         }}
                                     >
-                                        <Typography variant="body2" sx={{ color: '#64748b' }}>
+                                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                             No games match this filter.
                                         </Typography>
                                     </Paper>
@@ -462,8 +462,8 @@ export function DashboardView() {
                                                     sx={{
                                                         p: 1.75,
                                                         borderRadius: 3,
-                                                        bgcolor: '#ffffff',
-                                                        border: '1px solid #e5e9f0',
+                                                        bgcolor: 'background.paper',
+                                                        border: '1px solid var(--palette-divider)',
                                                         cursor: 'pointer',
                                                         transition:
                                                             'border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease',
@@ -497,7 +497,7 @@ export function DashboardView() {
                                                                         noWrap
                                                                         sx={{
                                                                             fontWeight: 800,
-                                                                            color: '#0f172a',
+                                                                            color: 'text.primary',
                                                                             fontSize: '0.95rem',
                                                                         }}
                                                                     >
@@ -507,7 +507,7 @@ export function DashboardView() {
                                                                         variant="caption"
                                                                         sx={{
                                                                             fontWeight: 700,
-                                                                            color: '#64748b',
+                                                                            color: 'text.secondary',
                                                                             display: 'block',
                                                                         }}
                                                                     >
@@ -557,7 +557,7 @@ export function DashboardView() {
                                                                                     width: 3,
                                                                                     height: 3,
                                                                                     borderRadius: '50%',
-                                                                                    bgcolor: '#cbd5e1',
+                                                                                    bgcolor: 'background.neutral',
                                                                                 }}
                                                                             />
                                                                             <Typography
@@ -577,7 +577,7 @@ export function DashboardView() {
                                                                     <TimeClassIcon timeClass={game.timeClass} />
                                                                     <Typography
                                                                         variant="caption"
-                                                                        sx={{ fontWeight: 700, color: '#64748b' }}
+                                                                        sx={{ fontWeight: 700, color: 'text.secondary' }}
                                                                     >
                                                                         {formatTimeControlLabel(game.timeControl)}
                                                                     </Typography>
@@ -598,9 +598,9 @@ export function DashboardView() {
                                                     borderRadius: 2.5,
                                                     textTransform: 'none',
                                                     fontWeight: 700,
-                                                    borderColor: '#cbd5e1',
-                                                    color: '#334155',
-                                                    bgcolor: '#ffffff',
+                                                    borderColor: 'divider',
+                                                    color: 'text.secondary',
+                                                    bgcolor: 'background.paper',
                                                 }}
                                             >
                                                 Load more games ({filteredEarlierGames.length - visibleCount}{' '}
@@ -628,8 +628,8 @@ export function DashboardView() {
                                                 flex: 1,
                                                 p: 1.6,
                                                 borderRadius: 3,
-                                                bgcolor: '#ffffff',
-                                                border: '1px solid #e5e9f0',
+                                                bgcolor: 'background.paper',
+                                                border: '1px solid var(--palette-divider)',
                                                 boxShadow: '0 4px 16px -8px rgba(15, 23, 42, 0.06)',
                                             }}
                                         >
@@ -641,7 +641,7 @@ export function DashboardView() {
                                             >
                                                 <Typography
                                                     variant="caption"
-                                                    sx={{ fontWeight: 700, color: '#64748b' }}
+                                                    sx={{ fontWeight: 700, color: 'text.secondary' }}
                                                 >
                                                     {tile.label}
                                                 </Typography>
@@ -649,7 +649,7 @@ export function DashboardView() {
                                             </Stack>
                                             <Typography
                                                 variant="h6"
-                                                sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}
+                                                sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.1 }}
                                             >
                                                 {tile.rating ?? '—'}
                                             </Typography>
@@ -665,8 +665,8 @@ export function DashboardView() {
                                     sx={{
                                         p: 2.5,
                                         borderRadius: 3.5,
-                                        bgcolor: '#ffffff',
-                                        border: '1px solid #e5e9f0',
+                                        bgcolor: 'background.paper',
+                                        border: '1px solid var(--palette-divider)',
                                         boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.06)',
                                     }}
                                 >
@@ -680,7 +680,7 @@ export function DashboardView() {
                                         <Box>
                                             <Typography
                                                 variant="h6"
-                                                sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}
+                                                sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2 }}
                                             >
                                                 {roadmap.currentStreak}{' '}
                                                 {roadmap.currentStreak === 1 ? 'Day' : 'Days'} Streak
@@ -710,12 +710,12 @@ export function DashboardView() {
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
                                                 bgcolor:
-                                                    roadmap.currentStreak > 0 ? '#fff7ed' : '#f1f5f9',
+                                                    roadmap.currentStreak > 0 ? 'rgba(234, 88, 12, 0.12)' : 'background.neutral',
                                                 border: '1px solid',
                                                 borderColor:
                                                     roadmap.currentStreak > 0
                                                         ? '#fed7aa'
-                                                        : '#e2e8f0',
+                                                        : 'divider',
                                             }}
                                         >
                                             <LocalFireDepartmentRoundedIcon
@@ -756,7 +756,7 @@ export function DashboardView() {
                                                         justifyContent: 'center',
                                                         bgcolor: day.completed
                                                             ? ACCENT_ORANGE
-                                                            : '#f1f5f9',
+                                                            : 'background.neutral',
                                                         color: day.completed
                                                             ? '#ffffff'
                                                             : 'transparent',
@@ -780,8 +780,8 @@ export function DashboardView() {
                                 sx={{
                                     p: 2.5,
                                     borderRadius: 3.5,
-                                    bgcolor: '#ffffff',
-                                    border: '1px solid #e5e9f0',
+                                    bgcolor: 'background.paper',
+                                    border: '1px solid var(--palette-divider)',
                                     boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
                                 }}
                             >
@@ -794,7 +794,7 @@ export function DashboardView() {
                                     <Box sx={{ minWidth: 0 }}>
                                         <Typography
                                             variant="h6"
-                                            sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}
+                                            sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2 }}
                                         >
                                             {gemTotals.totalGems.toLocaleString()}{' '}
                                             {gemTotals.totalGems === 1 ? 'Mule Gem' : 'Mule Gems'}
@@ -802,7 +802,7 @@ export function DashboardView() {
                                         <Typography
                                             variant="caption"
                                             sx={{
-                                                color: '#64748b',
+                                                color: 'text.secondary',
                                                 fontWeight: 600,
                                                 display: 'block',
                                                 mt: 0.35,
@@ -819,7 +819,7 @@ export function DashboardView() {
                                             display: 'flex',
                                             alignItems: 'center',
                                             justifyContent: 'center',
-                                            bgcolor: '#f0f9ff',
+                                            bgcolor: 'rgba(14, 165, 233, 0.14)',
                                             border: '1px solid #bae6fd',
                                             flexShrink: 0,
                                         }}
@@ -854,8 +854,8 @@ export function DashboardView() {
                                 sx={{
                                     p: 2.25,
                                     borderRadius: 3.5,
-                                    bgcolor: '#ffffff',
-                                    border: '1px solid #e5e9f0',
+                                    bgcolor: 'background.paper',
+                                    border: '1px solid var(--palette-divider)',
                                     boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
                                 }}
                             >
@@ -881,11 +881,11 @@ export function DashboardView() {
                                             <Typography
                                                 variant="subtitle2"
                                                 noWrap
-                                                sx={{ fontWeight: 800, color: '#0f172a' }}
+                                                sx={{ fontWeight: 800, color: 'text.primary' }}
                                             >
                                                 {overview.profile.username}
                                             </Typography>
-                                            <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                                 Synced from Chess.com
                                             </Typography>
                                         </Box>
@@ -897,8 +897,8 @@ export function DashboardView() {
                                             onClick={refresh}
                                             disabled={loading}
                                             sx={{
-                                                border: '1px solid #e2e8f0',
-                                                bgcolor: '#f8fafc',
+                                                border: '1px solid var(--palette-divider)',
+                                                bgcolor: 'background.neutral',
                                             }}
                                         >
                                             {loading ? (
@@ -937,8 +937,8 @@ export function DashboardView() {
                                             borderRadius: 2,
                                             textTransform: 'none',
                                             fontWeight: 700,
-                                            borderColor: '#cbd5e1',
-                                            color: '#475569',
+                                            borderColor: 'divider',
+                                            color: 'text.secondary',
                                         }}
                                     >
                                         Switch

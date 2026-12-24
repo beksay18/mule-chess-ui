@@ -171,7 +171,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                     justifyContent="space-between"
                     spacing={1.5}
                 >
-                    <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 500 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 500 }}>
                         {isAdmin
                             ? 'Full overview of Mule Chess revenue, Pro & Free members, and Manager access.'
                             : 'Overview of Mule Chess Pro orders, revenue, and Pro & Free members.'}
@@ -188,9 +188,9 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                 textTransform: 'none',
                                 fontWeight: 700,
                                 borderRadius: 2,
-                                borderColor: alpha(BRAND_BLUE, 0.25),
-                                color: BRAND_BLUE,
-                                bgcolor: '#ffffff',
+                                borderColor: 'divider',
+                                color: 'primary.main',
+                                bgcolor: 'background.paper',
                             }}
                         >
                             Refresh
@@ -257,7 +257,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                         variant="caption"
                                         sx={{
                                             fontWeight: 700,
-                                            color: '#64748b',
+                                            color: 'text.secondary',
                                             textTransform: 'uppercase',
                                             letterSpacing: '0.05em',
                                         }}
@@ -268,14 +268,14 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                         variant="h4"
                                         sx={{
                                             fontWeight: 800,
-                                            color: '#0f172a',
+                                            color: 'text.primary',
                                             mt: 0.5,
                                             letterSpacing: '-0.02em',
                                         }}
                                     >
                                         {card.value}
                                     </Typography>
-                                    <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mt: 0.5 }}>
+                                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
                                         {card.sub}
                                     </Typography>
                                 </Box>
@@ -321,7 +321,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
                             <Stack direction="row" alignItems="center" spacing={1}>
                                 <ReceiptLongOutlinedIcon sx={{ color: BRAND_BLUE, fontSize: 20 }} />
-                                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                     Recent Orders
                                 </Typography>
                             </Stack>
@@ -337,7 +337,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
 
                         {recentOrders.length === 0 ? (
                             <Box sx={{ py: 5, textAlign: 'center' }}>
-                                <Typography variant="body2" sx={{ color: '#64748b' }}>
+                                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                     No orders yet. Pro upgrades and Mule Chess Gem purchases will appear here.
                                 </Typography>
                             </Box>
@@ -359,8 +359,8 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                             sx={{
                                                 p: 1.5,
                                                 borderRadius: 2.25,
-                                                bgcolor: '#f8fafc',
-                                                border: '1px solid #eef2f6',
+                                                bgcolor: 'background.neutral',
+                                                border: '1px solid var(--palette-divider)',
                                             }}
                                         >
                                             <Stack direction="row" alignItems="center" spacing={1.5} sx={{ minWidth: 0 }}>
@@ -370,17 +370,17 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                                         height: 36,
                                                         fontSize: '0.78rem',
                                                         fontWeight: 800,
-                                                        bgcolor: alpha(BRAND_BLUE, 0.12),
-                                                        color: BRAND_BLUE,
+                                                        bgcolor: alpha(BRAND_BLUE, 0.16),
+                                                        color: '#38bdf8',
                                                     }}
                                                 >
                                                     {initialsOf(order.customerName || order.customerEmail)}
                                                 </Avatar>
                                                 <Box sx={{ minWidth: 0 }}>
-                                                    <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700, color: '#0f172a' }}>
+                                                    <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700, color: 'text.primary' }}>
                                                         {order.customerName || order.customerEmail}
                                                     </Typography>
-                                                    <Typography variant="caption" noWrap sx={{ color: '#64748b', display: 'block' }}>
+                                                    <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block' }}>
                                                         {order.orderNumber} · {formatDate(order.purchasedAt)}
                                                     </Typography>
                                                 </Box>
@@ -396,9 +396,9 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                                             height: 22,
                                                             fontWeight: 800,
                                                             fontSize: '0.7rem',
-                                                            bgcolor: '#f0f9ff',
-                                                            color: '#0369a1',
-                                                            border: '1px solid #bae6fd',
+                                                            bgcolor: alpha('#0284c7', 0.14),
+                                                            color: '#38bdf8',
+                                                            border: `1px solid ${alpha('#0284c7', 0.35)}`,
                                                             '& .MuiChip-icon': { ml: 0.6 },
                                                         }}
                                                     />
@@ -411,13 +411,13 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                                             fontWeight: 800,
                                                             fontSize: '0.7rem',
                                                             bgcolor: isAnnual
-                                                                ? alpha(PURPLE, 0.12)
-                                                                : alpha(BRAND_BLUE, 0.1),
-                                                            color: isAnnual ? PURPLE : BRAND_BLUE,
+                                                                ? alpha(PURPLE, 0.16)
+                                                                : alpha('#38bdf8', 0.14),
+                                                            color: isAnnual ? '#a78bfa' : '#38bdf8',
                                                         }}
                                                     />
                                                 )}
-                                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                                     {formatMoney(order.amountUsd)}
                                                 </Typography>
                                             </Stack>
@@ -442,14 +442,14 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                         }}
                     >
                         <Box>
-                            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a', mb: 2 }}>
+                            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', mb: 2 }}>
                                 Membership & Subscription Mix
                             </Typography>
 
                             <Stack spacing={2.5}>
                                 <Box>
                                     <Stack direction="row" justifyContent="space-between" mb={0.75}>
-                                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#334155' }}>
+                                        <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                             Pro Conversion Rate
                                         </Typography>
                                         <Typography variant="body2" sx={{ fontWeight: 800, color: PRO_ORANGE }}>
@@ -462,21 +462,21 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                         sx={{
                                             height: 9,
                                             borderRadius: 999,
-                                            bgcolor: '#e2e8f0',
+                                            bgcolor: 'background.neutral',
                                             '& .MuiLinearProgress-bar': {
                                                 borderRadius: 999,
                                                 bgcolor: PRO_ORANGE,
                                             },
                                         }}
                                     />
-                                    <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mt: 0.6 }}>
+                                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.6 }}>
                                         {totalPro} Pro users · {totalFree} Free users
                                     </Typography>
                                 </Box>
 
                                 <Box>
                                     <Stack direction="row" justifyContent="space-between" mb={0.75}>
-                                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#334155' }}>
+                                        <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                             Annual vs Monthly Pro Split
                                         </Typography>
                                         <Typography variant="body2" sx={{ fontWeight: 800, color: PURPLE }}>
@@ -496,7 +496,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                             },
                                         }}
                                     />
-                                    <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mt: 0.6 }}>
+                                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.6 }}>
                                         {annualPro} Annual ($53.88/yr) · {monthlyPro} Monthly ($5.99/mo)
                                     </Typography>
                                 </Box>
@@ -561,7 +561,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
                             <Stack direction="row" alignItems="center" spacing={1}>
                                 <PeopleOutlineOutlinedIcon sx={{ color: BRAND_BLUE, fontSize: 20 }} />
-                                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                     Newest Registered Users
                                 </Typography>
                             </Stack>
@@ -576,7 +576,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                         </Stack>
 
                         {newestPlayers.length === 0 ? (
-                            <Typography variant="body2" sx={{ color: '#64748b', py: 4, textAlign: 'center' }}>
+                            <Typography variant="body2" sx={{ color: 'text.secondary', py: 4, textAlign: 'center' }}>
                                 No registered players yet.
                             </Typography>
                         ) : (
@@ -593,8 +593,8 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                             sx={{
                                                 p: 1.5,
                                                 borderRadius: 2.25,
-                                                bgcolor: '#f8fafc',
-                                                border: '1px solid #eef2f6',
+                                                bgcolor: 'background.neutral',
+                                                border: '1px solid var(--palette-divider)',
                                             }}
                                         >
                                             <Stack direction="row" alignItems="center" spacing={1.5} sx={{ minWidth: 0 }}>
@@ -606,17 +606,17 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                                         fontWeight: 800,
                                                         bgcolor: isPro
                                                             ? alpha(PRO_ORANGE, 0.14)
-                                                            : alpha(BRAND_BLUE, 0.12),
-                                                        color: isPro ? PRO_ORANGE : BRAND_BLUE,
+                                                            : alpha(BRAND_BLUE, 0.16),
+                                                        color: isPro ? PRO_ORANGE : '#38bdf8',
                                                     }}
                                                 >
                                                     {initialsOf(player.fullName || player.email)}
                                                 </Avatar>
                                                 <Box sx={{ minWidth: 0 }}>
-                                                    <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700, color: '#0f172a' }}>
+                                                    <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700, color: 'text.primary' }}>
                                                         {player.fullName || player.email}
                                                     </Typography>
-                                                    <Typography variant="caption" noWrap sx={{ color: '#64748b', display: 'block' }}>
+                                                    <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block' }}>
                                                         {player.email}
                                                     </Typography>
                                                 </Box>
@@ -634,11 +634,11 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                                         height: 22,
                                                         fontWeight: 800,
                                                         fontSize: '0.7rem',
-                                                        bgcolor: isPro ? '#fff7ed' : '#f1f5f9',
-                                                        color: isPro ? PRO_ORANGE : '#475569',
+                                                        bgcolor: isPro ? alpha(PRO_ORANGE, 0.14) : 'background.paper',
+                                                        color: isPro ? PRO_ORANGE : 'text.secondary',
                                                     }}
                                                 />
-                                                <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
+                                                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                                                     {formatDate(player.dateCreated)}
                                                 </Typography>
                                             </Stack>
@@ -662,7 +662,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                             <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
                                 <Stack direction="row" alignItems="center" spacing={1}>
                                     <ManageAccountsOutlinedIcon sx={{ color: BRAND_BLUE, fontSize: 20 }} />
-                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                         Managers Team
                                     </Typography>
                                     <Chip
@@ -688,7 +688,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                             </Stack>
 
                             {recentManagers.length === 0 ? (
-                                <Typography variant="body2" sx={{ color: '#64748b', py: 4, textAlign: 'center' }}>
+                                <Typography variant="body2" sx={{ color: 'text.secondary', py: 4, textAlign: 'center' }}>
                                     No managers added yet. Click Manage to create a manager account.
                                 </Typography>
                             ) : (
@@ -703,8 +703,8 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                             sx={{
                                                 p: 1.5,
                                                 borderRadius: 2.25,
-                                                bgcolor: '#f8fafc',
-                                                border: '1px solid #eef2f6',
+                                                bgcolor: 'background.neutral',
+                                                border: '1px solid var(--palette-divider)',
                                             }}
                                         >
                                             <Stack direction="row" alignItems="center" spacing={1.5} sx={{ minWidth: 0 }}>
@@ -715,18 +715,18 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                                         fontSize: '0.76rem',
                                                         fontWeight: 800,
                                                         bgcolor: manager.active
-                                                            ? alpha(BRAND_BLUE, 0.12)
-                                                            : '#e2e8f0',
-                                                        color: manager.active ? BRAND_BLUE : '#64748b',
+                                                            ? alpha(BRAND_BLUE, 0.16)
+                                                            : 'background.paper',
+                                                        color: manager.active ? '#38bdf8' : 'text.secondary',
                                                     }}
                                                 >
                                                     {initialsOf(manager.fullName || manager.email)}
                                                 </Avatar>
                                                 <Box sx={{ minWidth: 0 }}>
-                                                    <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700, color: '#0f172a' }}>
+                                                    <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700, color: 'text.primary' }}>
                                                         {manager.fullName || manager.email}
                                                     </Typography>
-                                                    <Typography variant="caption" noWrap sx={{ color: '#64748b', display: 'block' }}>
+                                                    <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block' }}>
                                                         {manager.email}
                                                     </Typography>
                                                 </Box>

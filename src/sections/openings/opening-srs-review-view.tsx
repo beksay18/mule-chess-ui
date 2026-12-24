@@ -362,8 +362,8 @@ export function OpeningSrsReviewView() {
                         px: { xs: 2, sm: 2.5 },
                         py: 1.4,
                         borderRadius: 3,
-                        bgcolor: '#ffffff',
-                        border: '1px solid #e5e9f0',
+                        bgcolor: 'background.paper',
+                        border: '1px solid var(--palette-divider)',
                         boxShadow: '0 2px 12px rgba(15, 23, 42, 0.04)',
                     }}
                 >
@@ -379,9 +379,9 @@ export function OpeningSrsReviewView() {
                                     borderRadius: 2,
                                     textTransform: 'none',
                                     fontWeight: 700,
-                                    bgcolor: '#f8fafc',
-                                    border: '1px solid #e2e8f0',
-                                    color: '#334155',
+                                    bgcolor: 'background.neutral',
+                                    border: '1px solid var(--palette-divider)',
+                                    color: 'text.secondary',
                                 }}
                             >
                                 Openings
@@ -398,7 +398,7 @@ export function OpeningSrsReviewView() {
                                 >
                                     Spaced Repetition · Active Recall
                                 </Typography>
-                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                     {filterTopic ? `${filterTopic} Review Deck` : 'Daily Opening Review Queue'}
                                 </Typography>
                             </Box>
@@ -417,7 +417,7 @@ export function OpeningSrsReviewView() {
                 {loading ? (
                     <Box sx={{ py: 12, textAlign: 'center' }}>
                         <CircularProgress sx={{ color: BRAND_BLUE, mb: 2 }} />
-                        <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                             Loading your due opening positions…
                         </Typography>
                     </Box>
@@ -443,8 +443,8 @@ export function OpeningSrsReviewView() {
                             p: { xs: 3.5, sm: 4.5 },
                             textAlign: 'center',
                             borderRadius: 3.5,
-                            bgcolor: '#ffffff',
-                            border: '1px solid #e5e9f0',
+                            bgcolor: 'background.paper',
+                            border: '1px solid var(--palette-divider)',
                             boxShadow: '0 10px 30px -10px rgba(15, 23, 42, 0.08)',
                         }}
                     >
@@ -466,12 +466,12 @@ export function OpeningSrsReviewView() {
                                 color: '#047857',
                             }}
                         />
-                        <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 1 }}>
+                        <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
                             {reviewedCount > 0
                                 ? `You sharpened ${reviewedCount} opening ${reviewedCount === 1 ? 'position' : 'positions'}`
                                 : 'No positions due right now'}
                         </Typography>
-                        <Typography variant="body2" sx={{ color: '#64748b', mb: 3, lineHeight: 1.6 }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, lineHeight: 1.6 }}>
                             {reviewedCount > 0
                                 ? 'Every position is now scheduled for its next optimal SM-2 review interval, and today’s training streak is locked in.'
                                 : 'Complete opening lessons or miss a move in Training to automatically grow your personal Spaced Repetition deck.'}
@@ -507,8 +507,8 @@ export function OpeningSrsReviewView() {
                                     borderRadius: 2.25,
                                     textTransform: 'none',
                                     fontWeight: 700,
-                                    borderColor: '#cbd5e1',
-                                    color: '#334155',
+                                    borderColor: 'divider',
+                                    color: 'text.secondary',
                                 }}
                             >
                                 Dashboard
@@ -564,8 +564,8 @@ export function OpeningSrsReviewView() {
                             elevation={0}
                             sx={{
                                 borderRadius: 3.5,
-                                bgcolor: '#ffffff',
-                                border: '1px solid #e5e9f0',
+                                bgcolor: 'background.paper',
+                                border: '1px solid var(--palette-divider)',
                                 boxShadow: '0 8px 28px -8px rgba(15, 23, 42, 0.08)',
                                 display: 'flex',
                                 flexDirection: 'column',
@@ -576,7 +576,7 @@ export function OpeningSrsReviewView() {
                             }}
                         >
                             {/* Top Progress Bar */}
-                            <Box sx={{ px: 3, pt: 2.25, pb: 1.75, borderBottom: '1px solid #f1f5f9' }}>
+                            <Box sx={{ px: 3, pt: 2.25, pb: 1.75, borderBottom: '1px solid var(--palette-divider)' }}>
                                 <Stack
                                     direction="row"
                                     alignItems="center"
@@ -595,7 +595,7 @@ export function OpeningSrsReviewView() {
                                             '& .MuiChip-icon': { color: ACCENT_ORANGE },
                                         }}
                                     />
-                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                         {currentCard.color === 'w' ? 'White' : 'Black'}
                                     </Typography>
                                 </Stack>
@@ -605,7 +605,7 @@ export function OpeningSrsReviewView() {
                                     sx={{
                                         height: 8,
                                         borderRadius: 999,
-                                        bgcolor: '#e2e8f0',
+                                        bgcolor: 'background.neutral',
                                         '& .MuiLinearProgress-bar': {
                                             borderRadius: 999,
                                             bgcolor: ACCENT_ORANGE,
@@ -634,8 +634,8 @@ export function OpeningSrsReviewView() {
                                                 height: 22,
                                                 fontSize: '0.7rem',
                                                 fontWeight: 700,
-                                                bgcolor: '#f1f5f9',
-                                                color: '#334155',
+                                                bgcolor: 'background.neutral',
+                                                color: 'text.secondary',
                                             }}
                                         />
                                     )}
@@ -658,13 +658,13 @@ export function OpeningSrsReviewView() {
                                     <>
                                         <Typography
                                             variant="h6"
-                                            sx={{ fontWeight: 800, color: '#0f172a', mb: 0.75 }}
+                                            sx={{ fontWeight: 800, color: 'text.primary', mb: 0.75 }}
                                         >
                                             {currentCard.prevMoveSan
                                                 ? `Opponent played ${currentCard.prevMoveSan}. Find your move!`
                                                 : `Find ${currentCard.color === 'w' ? 'White' : 'Black'}’s exact book move`}
                                         </Typography>
-                                        <Typography variant="body2" sx={{ color: '#64748b', mb: 2 }}>
+                                        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
                                             Play the move directly on the board. First-try recall extends
                                             this card&apos;s interval automatically.
                                         </Typography>
@@ -683,7 +683,7 @@ export function OpeningSrsReviewView() {
                                                     <WarningAmberRoundedIcon
                                                         sx={{ fontSize: 18, color: LOSS_RED, mt: 0.15 }}
                                                     />
-                                                    <Typography variant="body2" sx={{ color: '#0f172a', fontWeight: 600 }}>
+                                                    <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 600 }}>
                                                         <strong>{comparison.playedSan}</strong> ({comparison.yourEval}) misses the line. Try again!
                                                     </Typography>
                                                 </Stack>
@@ -704,7 +704,7 @@ export function OpeningSrsReviewView() {
                                                     <LightbulbOutlinedIcon
                                                         sx={{ fontSize: 18, color: AMBER_XP, mt: 0.15 }}
                                                     />
-                                                    <Typography variant="body2" sx={{ color: '#334155', fontWeight: 500 }}>
+                                                    <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 500 }}>
                                                         {currentCard.hint}
                                                     </Typography>
                                                 </Stack>
@@ -750,7 +750,7 @@ export function OpeningSrsReviewView() {
                                             {currentCard.explanation && (
                                                 <Typography
                                                     variant="body2"
-                                                    sx={{ color: '#334155', lineHeight: 1.6 }}
+                                                    sx={{ color: 'text.secondary', lineHeight: 1.6 }}
                                                 >
                                                     {currentCard.explanation}
                                                 </Typography>
@@ -762,7 +762,7 @@ export function OpeningSrsReviewView() {
                                             sx={{
                                                 display: 'block',
                                                 fontWeight: 800,
-                                                color: '#64748b',
+                                                color: 'text.secondary',
                                                 textTransform: 'uppercase',
                                                 letterSpacing: '0.05em',
                                                 mb: 1,
@@ -797,7 +797,7 @@ export function OpeningSrsReviewView() {
                                                             textTransform: 'none',
                                                             flexDirection: 'column',
                                                             lineHeight: 1.2,
-                                                            bgcolor: isSuggested ? opt.color : '#ffffff',
+                                                            bgcolor: isSuggested ? opt.color : 'background.paper',
                                                             borderColor: isSuggested
                                                                 ? opt.color
                                                                 : alpha(opt.color, 0.35),
@@ -839,7 +839,7 @@ export function OpeningSrsReviewView() {
                                 sx={{
                                     px: 3,
                                     py: 2,
-                                    borderTop: '1px solid #f1f5f9',
+                                    borderTop: '1px solid var(--palette-divider)',
                                     bgcolor: '#fafbfd',
                                 }}
                             >
@@ -855,8 +855,8 @@ export function OpeningSrsReviewView() {
                                                 borderRadius: 2.25,
                                                 textTransform: 'none',
                                                 fontWeight: 700,
-                                                borderColor: '#cbd5e1',
-                                                color: '#334155',
+                                                borderColor: 'divider',
+                                                color: 'text.secondary',
                                             }}
                                         >
                                             Hint

@@ -211,14 +211,14 @@ export function OpeningsView() {
                         p: 4,
                         textAlign: 'center',
                         borderRadius: 3.5,
-                        border: '1px solid #e5e9f0',
-                        bgcolor: '#ffffff',
+                        border: '1px solid var(--palette-divider)',
+                        bgcolor: 'background.paper',
                     }}
                 >
-                    <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 1 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
                         Connect Chess.com or Lichess.org to see your Openings
                     </Typography>
-                    <Typography variant="body2" sx={{ color: '#64748b', mb: 3 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
                         Enter your Chess.com or Lichess.org username in Profile to view your White and Black
                         openings, win rates, and book-based training for every opening you play.
                     </Typography>
@@ -247,7 +247,7 @@ export function OpeningsView() {
                 {loading && !overview && (
                     <Box sx={{ py: 14, textAlign: 'center' }}>
                         <CircularProgress sx={{ color: BRAND_BLUE, mb: 2 }} />
-                        <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                             Building White &amp; Black opening repertoire for{' '}
                             <strong>{chessComUsername}</strong>…
                         </Typography>
@@ -291,8 +291,8 @@ export function OpeningsView() {
                                 sx={{
                                     p: { xs: 1.75, sm: 2 },
                                     borderRadius: 3.5,
-                                    bgcolor: '#ffffff',
-                                    border: '1px solid #e5e9f0',
+                                    bgcolor: 'background.paper',
+                                    border: '1px solid var(--palette-divider)',
                                     boxShadow: '0 4px 18px -8px rgba(15, 23, 42, 0.06)',
                                 }}
                             >
@@ -309,8 +309,8 @@ export function OpeningsView() {
                                         sx={{
                                             p: 0.5,
                                             borderRadius: 2.5,
-                                            bgcolor: '#f1f5f9',
-                                            border: '1px solid #e2e8f0',
+                                            bgcolor: 'background.neutral',
+                                            border: '1px solid var(--palette-divider)',
                                         }}
                                     >
                                         {(
@@ -347,8 +347,8 @@ export function OpeningsView() {
                                                         alignItems: 'center',
                                                         justifyContent: 'center',
                                                         gap: 1,
-                                                        bgcolor: active ? '#ffffff' : 'transparent',
-                                                        color: active ? '#0f172a' : '#64748b',
+                                                        bgcolor: active ? 'background.paper' : 'transparent',
+                                                        color: active ? 'text.primary' : 'text.secondary',
                                                         fontWeight: active ? 800 : 600,
                                                         fontSize: '0.85rem',
                                                         boxShadow: active
@@ -385,8 +385,8 @@ export function OpeningsView() {
                                                             fontWeight: 800,
                                                             bgcolor: active
                                                                 ? alpha(BRAND_BLUE, 0.1)
-                                                                : '#e2e8f0',
-                                                            color: active ? BRAND_BLUE : '#475569',
+                                                                : 'background.neutral',
+                                                            color: active ? BRAND_BLUE : 'text.secondary',
                                                         }}
                                                     >
                                                         {tab.count}
@@ -418,7 +418,7 @@ export function OpeningsView() {
                                                 width: { xs: '100%', sm: 190 },
                                                 '& .MuiOutlinedInput-root': {
                                                     borderRadius: 2,
-                                                    bgcolor: '#f8fafc',
+                                                    bgcolor: 'background.neutral',
                                                 },
                                             }}
                                         />
@@ -428,8 +428,8 @@ export function OpeningsView() {
                                             disabled={loading}
                                             aria-label="Refresh openings"
                                             sx={{
-                                                border: '1px solid #e2e8f0',
-                                                bgcolor: '#f8fafc',
+                                                border: '1px solid var(--palette-divider)',
+                                                bgcolor: 'background.neutral',
                                                 width: 36,
                                                 height: 36,
                                             }}
@@ -450,9 +450,9 @@ export function OpeningsView() {
                                     justifyContent="space-between"
                                     flexWrap="wrap"
                                     gap={1}
-                                    sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid #f1f5f9' }}
+                                    sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid var(--palette-divider)' }}
                                 >
-                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                         Showing {currentOpenings.length}{' '}
                                         {colorTab === 'w' ? 'White' : 'Black'} openings ·{' '}
                                         {colorTab === 'w'
@@ -481,12 +481,12 @@ export function OpeningsView() {
                                                         fontWeight: 700,
                                                         fontSize: '0.725rem',
                                                         cursor: 'pointer',
-                                                        bgcolor: active ? BRAND_BLUE : '#f8fafc',
-                                                        color: active ? '#ffffff' : '#475569',
+                                                        bgcolor: active ? BRAND_BLUE : 'background.neutral',
+                                                        color: active ? '#ffffff' : 'text.secondary',
                                                         border: '1px solid',
-                                                        borderColor: active ? BRAND_BLUE : '#e2e8f0',
+                                                        borderColor: active ? BRAND_BLUE : 'divider',
                                                         '&:hover': {
-                                                            bgcolor: active ? '#124578' : '#f1f5f9',
+                                                            bgcolor: active ? '#124578' : 'background.neutral',
                                                         },
                                                     }}
                                                 />
@@ -504,11 +504,11 @@ export function OpeningsView() {
                                         p: 5,
                                         textAlign: 'center',
                                         borderRadius: 3.5,
-                                        bgcolor: '#ffffff',
-                                        border: '1px solid #e5e9f0',
+                                        bgcolor: 'background.paper',
+                                        border: '1px solid var(--palette-divider)',
                                     }}
                                 >
-                                    <Typography variant="body2" sx={{ color: '#64748b' }}>
+                                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                         No {colorTab === 'w' ? 'White' : 'Black'} openings found
                                         matching your search.
                                     </Typography>
@@ -554,11 +554,11 @@ export function OpeningsView() {
                                                 sx={{
                                                     p: 2,
                                                     borderRadius: 3.25,
-                                                    bgcolor: '#ffffff',
+                                                    bgcolor: 'background.paper',
                                                     border: '1px solid',
                                                     borderColor: tierAccent
                                                         ? alpha(tierAccent, 0.35)
-                                                        : '#e5e9f0',
+                                                        : 'divider',
                                                     boxShadow:
                                                         '0 4px 18px -8px rgba(15, 23, 42, 0.06)',
                                                     cursor: 'pointer',
@@ -591,7 +591,7 @@ export function OpeningsView() {
                                                         sx={{
                                                             fontWeight: 800,
                                                             fontSize: '0.95rem',
-                                                            color: '#0f172a',
+                                                            color: 'text.primary',
                                                             textAlign: 'center',
                                                         }}
                                                     >
@@ -643,7 +643,7 @@ export function OpeningsView() {
                                                         variant="caption"
                                                         sx={{
                                                             fontWeight: 700,
-                                                            color: '#475569',
+                                                            color: 'text.secondary',
                                                             fontSize: '0.76rem',
                                                         }}
                                                     >
@@ -660,7 +660,7 @@ export function OpeningsView() {
                                                         borderRadius: 999,
                                                         overflow: 'hidden',
                                                         display: 'flex',
-                                                        bgcolor: '#e2e8f0',
+                                                        bgcolor: 'background.neutral',
                                                     }}
                                                 >
                                                     <Box
@@ -739,7 +739,7 @@ export function OpeningsView() {
                                                                 variant="caption"
                                                                 sx={{
                                                                     fontWeight: 800,
-                                                                    color: '#475569',
+                                                                    color: 'text.secondary',
                                                                     fontSize: '0.68rem',
                                                                     flexShrink: 0,
                                                                 }}
@@ -786,7 +786,7 @@ export function OpeningsView() {
                                                         variant="caption"
                                                         sx={{
                                                             fontWeight: 700,
-                                                            color: '#64748b',
+                                                            color: 'text.secondary',
                                                             fontSize: '0.72rem',
                                                         }}
                                                     >
@@ -825,8 +825,8 @@ export function OpeningsView() {
                                     sx={{
                                         p: 2.5,
                                         borderRadius: 3.5,
-                                        bgcolor: '#ffffff',
-                                        border: '1px solid #e5e9f0',
+                                        bgcolor: 'background.paper',
+                                        border: '1px solid var(--palette-divider)',
                                         boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
                                     }}
                                 >
@@ -836,7 +836,7 @@ export function OpeningsView() {
                                         />
                                         <Typography
                                             variant="subtitle2"
-                                            sx={{ fontWeight: 800, color: '#0f172a' }}
+                                            sx={{ fontWeight: 800, color: 'text.primary' }}
                                         >
                                             Needs Work ({colorTab === 'w' ? 'White' : 'Black'})
                                         </Typography>
@@ -850,14 +850,14 @@ export function OpeningsView() {
                                                 sx={{
                                                     p: 1.25,
                                                     borderRadius: 2,
-                                                    bgcolor: '#fef2f2',
+                                                    bgcolor: 'rgba(239, 68, 68, 0.14)',
                                                     border: '1px solid #fecaca',
                                                     cursor: 'pointer',
                                                     display: 'flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'space-between',
                                                     gap: 1,
-                                                    '&:hover': { bgcolor: '#fee2e2' },
+                                                    '&:hover': { bgcolor: 'rgba(239, 68, 68, 0.14)' },
                                                 }}
                                             >
                                                 <Box sx={{ minWidth: 0 }}>
@@ -866,7 +866,7 @@ export function OpeningsView() {
                                                         noWrap
                                                         sx={{
                                                             fontWeight: 800,
-                                                            color: '#0f172a',
+                                                            color: 'text.primary',
                                                             display: 'block',
                                                         }}
                                                     >
@@ -874,7 +874,7 @@ export function OpeningsView() {
                                                     </Typography>
                                                     <Typography
                                                         variant="caption"
-                                                        sx={{ color: '#64748b', fontSize: '0.7rem' }}
+                                                        sx={{ color: 'text.secondary', fontSize: '0.7rem' }}
                                                     >
                                                         {op.games} games · {op.wins}W–{op.losses}L
                                                     </Typography>
@@ -886,7 +886,7 @@ export function OpeningsView() {
                                                         height: 22,
                                                         fontWeight: 800,
                                                         fontSize: '0.72rem',
-                                                        bgcolor: '#ffffff',
+                                                        bgcolor: 'background.paper',
                                                         color: LOSS_RED,
                                                     }}
                                                 />
@@ -903,8 +903,8 @@ export function OpeningsView() {
                                     sx={{
                                         p: 2.5,
                                         borderRadius: 3.5,
-                                        bgcolor: '#ffffff',
-                                        border: '1px solid #e5e9f0',
+                                        bgcolor: 'background.paper',
+                                        border: '1px solid var(--palette-divider)',
                                         boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
                                     }}
                                 >
@@ -914,7 +914,7 @@ export function OpeningsView() {
                                         />
                                         <Typography
                                             variant="subtitle2"
-                                            sx={{ fontWeight: 800, color: '#0f172a' }}
+                                            sx={{ fontWeight: 800, color: 'text.primary' }}
                                         >
                                             Strongest ({colorTab === 'w' ? 'White' : 'Black'})
                                         </Typography>
@@ -928,7 +928,7 @@ export function OpeningsView() {
                                                 sx={{
                                                     p: 1.25,
                                                     borderRadius: 2,
-                                                    bgcolor: '#ecfdf5',
+                                                    bgcolor: 'rgba(16, 185, 129, 0.14)',
                                                     border: '1px solid #a7f3d0',
                                                     cursor: 'pointer',
                                                     display: 'flex',
@@ -944,7 +944,7 @@ export function OpeningsView() {
                                                         noWrap
                                                         sx={{
                                                             fontWeight: 800,
-                                                            color: '#0f172a',
+                                                            color: 'text.primary',
                                                             display: 'block',
                                                         }}
                                                     >
@@ -952,7 +952,7 @@ export function OpeningsView() {
                                                     </Typography>
                                                     <Typography
                                                         variant="caption"
-                                                        sx={{ color: '#64748b', fontSize: '0.7rem' }}
+                                                        sx={{ color: 'text.secondary', fontSize: '0.7rem' }}
                                                     >
                                                         {op.games} games · {op.wins}W–{op.losses}L
                                                     </Typography>
@@ -964,7 +964,7 @@ export function OpeningsView() {
                                                         height: 22,
                                                         fontWeight: 800,
                                                         fontSize: '0.72rem',
-                                                        bgcolor: '#ffffff',
+                                                        bgcolor: 'background.paper',
                                                         color: SUCCESS_GREEN,
                                                     }}
                                                 />

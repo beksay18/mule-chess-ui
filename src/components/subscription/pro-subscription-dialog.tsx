@@ -94,7 +94,7 @@ export function ProSubscriptionDialog({
                 sx: {
                     borderRadius: 4,
                     overflow: 'hidden',
-                    border: '1px solid #e5e9f0',
+                    border: '1px solid var(--palette-divider)',
                     boxShadow: '0 24px 64px -16px rgba(15, 23, 42, 0.28)',
                 },
             }}
@@ -182,8 +182,8 @@ export function ProSubscriptionDialog({
                             sx={{
                                 p: 0.5,
                                 borderRadius: 2.5,
-                                bgcolor: '#f1f5f9',
-                                border: '1px solid #e2e8f0',
+                                bgcolor: 'background.neutral',
+                                border: '1px solid var(--palette-divider)',
                             }}
                         >
                             {(
@@ -214,8 +214,8 @@ export function ProSubscriptionDialog({
                                             gap: 0.85,
                                             fontWeight: 800,
                                             fontSize: '0.825rem',
-                                            bgcolor: active ? '#ffffff' : 'transparent',
-                                            color: active ? '#0f172a' : '#64748b',
+                                            bgcolor: active ? 'background.paper' : 'transparent',
+                                            color: active ? 'text.primary' : 'text.secondary',
                                             boxShadow: active
                                                 ? '0 2px 8px rgba(15, 23, 42, 0.08)'
                                                 : 'none',
@@ -232,7 +232,7 @@ export function ProSubscriptionDialog({
                                                     borderRadius: 999,
                                                     fontSize: '0.66rem',
                                                     fontWeight: 800,
-                                                    bgcolor: '#ecfdf5',
+                                                    bgcolor: 'rgba(16, 185, 129, 0.14)',
                                                     color: SUCCESS_GREEN,
                                                 }}
                                             >
@@ -257,21 +257,21 @@ export function ProSubscriptionDialog({
                             sx={{
                                 p: 2,
                                 borderRadius: 2.5,
-                                bgcolor: '#f8fafc',
-                                border: '1px solid #e2e8f0',
+                                bgcolor: 'background.neutral',
+                                border: '1px solid var(--palette-divider)',
                             }}
                         >
-                            <Typography variant="caption" sx={{ fontWeight: 800, color: '#64748b' }}>
+                            <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary' }}>
                                 FREE PLAN
                             </Typography>
                             <Typography
                                 variant="h5"
-                                sx={{ fontWeight: 800, color: '#0f172a', mt: 0.25 }}
+                                sx={{ fontWeight: 800, color: 'text.primary', mt: 0.25 }}
                             >
                                 $0
                                 <Box
                                     component="span"
-                                    sx={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}
+                                    sx={{ fontSize: '0.8rem', color: 'text.secondary', fontWeight: 600 }}
                                 >
                                     {' '}
                                     / mo
@@ -279,7 +279,7 @@ export function ProSubscriptionDialog({
                             </Typography>
                             <Typography
                                 variant="caption"
-                                sx={{ color: '#64748b', display: 'block', mt: 0.5 }}
+                                sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}
                             >
                                 Starter lessons in every opening + Learn Chess + Dashboard
                             </Typography>
@@ -289,7 +289,7 @@ export function ProSubscriptionDialog({
                             sx={{
                                 p: 2,
                                 borderRadius: 2.5,
-                                bgcolor: '#fffaf5',
+                                bgcolor: 'rgba(234, 88, 12, 0.12)',
                                 border: `1.5px solid ${alpha(ACCENT_ORANGE, 0.55)}`,
                                 boxShadow: `0 8px 20px -10px ${alpha(ACCENT_ORANGE, 0.3)}`,
                             }}
@@ -315,13 +315,13 @@ export function ProSubscriptionDialog({
                             </Stack>
 
                             <Stack direction="row" alignItems="baseline" spacing={1} mt={0.25}>
-                                <Typography variant="h4" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                <Typography variant="h4" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                     ${isAnnual ? ANNUAL_MONTHLY_EQUIV : MONTHLY_PRICE.toFixed(2)}
                                     <Box
                                         component="span"
                                         sx={{
                                             fontSize: '0.85rem',
-                                            color: '#64748b',
+                                            color: 'text.secondary',
                                             fontWeight: 600,
                                         }}
                                     >
@@ -345,7 +345,7 @@ export function ProSubscriptionDialog({
 
                             <Typography
                                 variant="caption"
-                                sx={{ color: '#475569', display: 'block', mt: 0.5 }}
+                                sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}
                             >
                                 {isAnnual
                                     ? `Billed $${ANNUAL_PRICE.toFixed(2)} once a year (25% off)`
@@ -361,7 +361,7 @@ export function ProSubscriptionDialog({
                                 <CheckCircleRoundedIcon
                                     sx={{ fontSize: 18, color: SUCCESS_GREEN, mt: 0.15, flexShrink: 0 }}
                                 />
-                                <Typography variant="body2" sx={{ color: '#334155', lineHeight: 1.5 }}>
+                                <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.5 }}>
                                     {text}
                                 </Typography>
                             </Stack>

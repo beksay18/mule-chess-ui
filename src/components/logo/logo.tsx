@@ -43,11 +43,15 @@ export function Logo({
                 component="img"
                 src={LOGO_SRC}
                 alt=""
+                className="mule-logo-img"
                 sx={{
                     height: isSingle ? 38 : 46,
                     width: 'auto',
                     objectFit: 'contain',
                     display: 'block',
+                    '[data-color-scheme="dark"] &': {
+                        filter: 'brightness(0) invert(1)',
+                    },
                 }}
             />
             <Box
@@ -69,6 +73,9 @@ export function Logo({
                         letterSpacing: '-0.03em',
                         lineHeight: 1.05,
                         whiteSpace: 'nowrap',
+                        '[data-color-scheme="dark"] &': {
+                            color: '#f8fafc',
+                        },
                     }}
                 >
                     Mule Chess
@@ -85,6 +92,9 @@ export function Logo({
                         lineHeight: 1,
                         textTransform: 'uppercase',
                         whiteSpace: 'nowrap',
+                        '[data-color-scheme="dark"] &': {
+                            color: '#94a3b8',
+                        },
                     }}
                 >
                     Beta

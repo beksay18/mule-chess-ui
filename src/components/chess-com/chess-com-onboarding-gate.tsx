@@ -166,7 +166,7 @@ export function ChessComOnboardingGate() {
                 sx: {
                     borderRadius: 4,
                     overflow: 'hidden',
-                    border: '1px solid #e5e9f0',
+                    border: '1px solid var(--palette-divider)',
                     boxShadow: '0 24px 64px -16px rgba(15, 23, 42, 0.24)',
                 },
             }}
@@ -224,8 +224,8 @@ export function ChessComOnboardingGate() {
                         sx={{
                             p: 0.5,
                             borderRadius: 2.25,
-                            bgcolor: '#f1f5f9',
-                            border: '1px solid #e2e8f0',
+                            bgcolor: 'background.neutral',
+                            border: '1px solid var(--palette-divider)',
                         }}
                     >
                         {(
@@ -249,13 +249,13 @@ export function ChessComOnboardingGate() {
                                         borderRadius: 1.75,
                                         textTransform: 'none',
                                         fontWeight: 800,
-                                        bgcolor: active ? '#ffffff' : 'transparent',
-                                        color: active ? '#0f172a' : '#64748b',
+                                        bgcolor: active ? 'background.paper' : 'transparent',
+                                        color: active ? 'text.primary' : 'text.secondary',
                                         boxShadow: active
                                             ? '0 2px 6px rgba(15, 23, 42, 0.08)'
                                             : 'none',
                                         '&:hover': {
-                                            bgcolor: active ? '#ffffff' : alpha('#0f172a', 0.04),
+                                            bgcolor: active ? 'background.paper' : alpha('#0f172a', 0.04),
                                         },
                                     }}
                                 >
@@ -321,7 +321,7 @@ export function ChessComOnboardingGate() {
                             sx={{
                                 p: 2.25,
                                 borderRadius: 3,
-                                bgcolor: '#f8fafc',
+                                bgcolor: 'background.neutral',
                                 border: '1px solid #a7f3d0',
                             }}
                         >
@@ -341,7 +341,7 @@ export function ChessComOnboardingGate() {
                                     <Stack direction="row" alignItems="center" spacing={0.75}>
                                         <Typography
                                             variant="subtitle1"
-                                            sx={{ fontWeight: 800, color: '#0f172a' }}
+                                            sx={{ fontWeight: 800, color: 'text.primary' }}
                                         >
                                             {verified.profile.username}
                                         </Typography>
@@ -349,7 +349,7 @@ export function ChessComOnboardingGate() {
                                             sx={{ fontSize: 18, color: SUCCESS_GREEN }}
                                         />
                                     </Stack>
-                                    <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                         {verified.profile.name ||
                                             (verified.platform === 'lichess'
                                                 ? 'Verified Lichess.org player'
@@ -382,22 +382,22 @@ export function ChessComOnboardingGate() {
                                             flex: 1,
                                             p: 1.25,
                                             borderRadius: 2,
-                                            bgcolor: '#ffffff',
-                                            border: '1px solid #e5e9f0',
+                                            bgcolor: 'background.paper',
+                                            border: '1px solid var(--palette-divider)',
                                         }}
                                     >
                                         <Stack direction="row" alignItems="center" spacing={0.5}>
                                             {item.icon}
                                             <Typography
                                                 variant="caption"
-                                                sx={{ fontWeight: 700, color: '#64748b' }}
+                                                sx={{ fontWeight: 700, color: 'text.secondary' }}
                                             >
                                                 {item.label}
                                             </Typography>
                                         </Stack>
                                         <Typography
                                             variant="subtitle1"
-                                            sx={{ fontWeight: 800, color: '#0f172a', mt: 0.25 }}
+                                            sx={{ fontWeight: 800, color: 'text.primary', mt: 0.25 }}
                                         >
                                             {item.val ?? '—'}
                                         </Typography>

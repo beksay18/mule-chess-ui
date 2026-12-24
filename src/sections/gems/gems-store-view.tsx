@@ -121,9 +121,9 @@ export function GemsStoreView() {
                             borderRadius: 2,
                             textTransform: 'none',
                             fontWeight: 700,
-                            bgcolor: '#ffffff',
-                            border: '1px solid #e2e8f0',
-                            color: '#334155',
+                            bgcolor: 'background.paper',
+                            border: '1px solid var(--palette-divider)',
+                            color: 'text.secondary',
                             '&:hover': {
                                 bgcolor: alpha(BRAND_BLUE, 0.06),
                                 color: BRAND_BLUE,
@@ -236,8 +236,8 @@ export function GemsStoreView() {
                                     flexDirection: 'column',
                                     justifyContent: 'space-between',
                                     border: '2px solid',
-                                    borderColor: selected ? '#0284c7' : '#e5e9f0',
-                                    bgcolor: selected ? '#f8fcff' : '#ffffff',
+                                    borderColor: selected ? '#0284c7' : 'divider',
+                                    bgcolor: selected ? '#f8fcff' : 'background.paper',
                                     boxShadow: selected
                                         ? '0 14px 32px -12px rgba(2, 132, 199, 0.25)'
                                         : '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
@@ -256,7 +256,7 @@ export function GemsStoreView() {
                                         mb={2}
                                         sx={{ minHeight: 24 }}
                                     >
-                                        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#64748b' }}>
+                                        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.secondary' }}>
                                             {pack.name}
                                         </Typography>
                                         <Stack direction="row" alignItems="center" spacing={0.75}>
@@ -285,7 +285,7 @@ export function GemsStoreView() {
                                                 width: 52,
                                                 height: 52,
                                                 borderRadius: 2.5,
-                                                bgcolor: '#f0f9ff',
+                                                bgcolor: 'rgba(14, 165, 233, 0.14)',
                                                 border: '1px solid #bae6fd',
                                                 display: 'flex',
                                                 alignItems: 'center',
@@ -298,7 +298,7 @@ export function GemsStoreView() {
                                         <Box>
                                             <Typography
                                                 variant="h4"
-                                                sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}
+                                                sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.1 }}
                                             >
                                                 {pack.gems.toLocaleString()}
                                             </Typography>
@@ -308,13 +308,13 @@ export function GemsStoreView() {
                                         </Box>
                                     </Stack>
 
-                                    <Typography variant="body2" sx={{ color: '#64748b', mb: 2.25 }}>
+                                    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2.25 }}>
                                         {pack.subtitle}
                                     </Typography>
 
                                     <Typography
                                         variant="h4"
-                                        sx={{ fontWeight: 800, color: '#0f172a', mb: 2 }}
+                                        sx={{ fontWeight: 800, color: 'text.primary', mb: 2 }}
                                     >
                                         ${pack.priceUsd.toFixed(2)}
                                     </Typography>
@@ -323,7 +323,7 @@ export function GemsStoreView() {
                                         {pack.perks.map((perk) => (
                                             <Stack key={perk} direction="row" alignItems="center" spacing={1}>
                                                 <CheckCircleRoundedIcon sx={{ fontSize: 17, color: '#0284c7' }} />
-                                                <Typography variant="caption" sx={{ color: '#334155', fontWeight: 600 }}>
+                                                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                                                     {perk}
                                                 </Typography>
                                             </Stack>

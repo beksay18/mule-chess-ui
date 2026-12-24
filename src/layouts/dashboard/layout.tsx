@@ -342,9 +342,13 @@ export function DashboardLayout({
                                 px: 1.25,
                                 py: 0.5,
                                 borderRadius: 999,
-                                border: `1px solid ${alpha(BRAND_BLUE, 0.25)}`,
-                                bgcolor: alpha(BRAND_BLUE, 0.08),
-                                color: BRAND_BLUE,
+                                border: darkMode
+                                    ? `1px solid ${alpha('#38bdf8', 0.35)}`
+                                    : `1px solid ${alpha(BRAND_BLUE, 0.25)}`,
+                                bgcolor: darkMode
+                                    ? alpha('#38bdf8', 0.14)
+                                    : alpha(BRAND_BLUE, 0.08),
+                                color: darkMode ? '#38bdf8' : BRAND_BLUE,
                                 fontWeight: 800,
                                 fontSize: '0.7rem',
                                 letterSpacing: '0.06em',
@@ -379,9 +383,10 @@ export function DashboardLayout({
                                 cursor: 'pointer',
                                 transition: 'all 150ms ease',
                                 '&:hover': {
-                                    borderColor: '#7dd3fc',
-                                    background:
-                                        'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)',
+                                    borderColor: darkMode ? '#38bdf8' : '#7dd3fc',
+                                    background: darkMode
+                                        ? 'linear-gradient(135deg, #213642 0%, #192b35 100%)'
+                                        : 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)',
                                     boxShadow: '0 4px 12px -2px rgba(2, 132, 199, 0.24)',
                                     transform: 'translateY(-1px)',
                                 },
@@ -403,9 +408,11 @@ export function DashboardLayout({
                                 px: 1.25,
                                 py: 0.5,
                                 borderRadius: 999,
-                                border: '1px solid #fed7aa',
-                                bgcolor: '#fff7ed',
-                                color: '#ea580c',
+                                border: darkMode
+                                    ? `1px solid ${alpha('#ea580c', 0.42)}`
+                                    : '1px solid #fed7aa',
+                                bgcolor: darkMode ? alpha('#ea580c', 0.16) : '#fff7ed',
+                                color: darkMode ? '#fb923c' : '#ea580c',
                                 fontWeight: 800,
                                 fontSize: '0.7rem',
                                 letterSpacing: '0.06em',

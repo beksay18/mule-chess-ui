@@ -77,9 +77,9 @@ function renderTextWithSquareChips(text: string) {
                         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
                         fontSize: '0.82em',
                         fontWeight: 700,
-                        bgcolor: '#eef2f7',
+                        bgcolor: 'background.neutral',
                         border: '1px solid #d6dfeb',
-                        color: '#0f172a',
+                        color: 'text.primary',
                         lineHeight: 1.4,
                         verticalAlign: 'baseline',
                     }}
@@ -327,11 +327,11 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
         if (feedback === 'wrong') {
             return {
                 key: 'wrong',
-                bg: '#fff7ed',
-                border: '#fed7aa',
+                bg: 'rgba(234, 88, 12, 0.14)',
+                border: 'rgba(234, 88, 12, 0.35)',
                 iconBg: '#ea580c',
                 iconColor: '#ffffff',
-                headingColor: '#c2410c',
+                headingColor: '#ea580c',
                 heading: 'Not Quite',
                 body: 'Look closely at the position and try another move, or press H for a hint.',
                 icon: <ErrorOutlineRoundedIcon sx={{ fontSize: 17 }} />,
@@ -340,11 +340,11 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
         if (waitingReply) {
             return {
                 key: 'waiting',
-                bg: alpha(BRAND_BLUE, 0.06),
-                border: alpha(BRAND_BLUE, 0.18),
+                bg: alpha(BRAND_BLUE, 0.1),
+                border: alpha(BRAND_BLUE, 0.25),
                 iconBg: BRAND_BLUE,
                 iconColor: '#ffffff',
-                headingColor: BRAND_BLUE,
+                headingColor: '#38bdf8',
                 heading: 'Great Move!',
                 body: "Watching your opponent's response…",
                 icon: <InfoOutlinedIcon sx={{ fontSize: 17 }} />,
@@ -353,11 +353,11 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
         if (showHint && currentStep) {
             return {
                 key: 'hint',
-                bg: '#fefce8',
-                border: '#fde68a',
+                bg: 'rgba(245, 158, 11, 0.14)',
+                border: 'rgba(245, 158, 11, 0.35)',
                 iconBg: ACCENT_ORANGE,
                 iconColor: '#ffffff',
-                headingColor: '#b45309',
+                headingColor: '#f59e0b',
                 heading: 'Coach Hint',
                 body: currentStep.hint || 'Follow the arrow highlighted on the board.',
                 icon: <LightbulbOutlinedIcon sx={{ fontSize: 17 }} />,
@@ -365,11 +365,11 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
         }
         return {
             key: `idle-${selectedSquare ? 'sel' : 'none'}`,
-            bg: '#f8fafc',
-            border: '#e5e9f0',
-            iconBg: alpha(BRAND_BLUE, 0.1),
-            iconColor: BRAND_BLUE,
-            headingColor: BRAND_BLUE,
+            bg: 'background.neutral',
+            border: 'var(--palette-divider)',
+            iconBg: alpha(BRAND_BLUE, 0.14),
+            iconColor: '#38bdf8',
+            headingColor: '#38bdf8',
             heading: playerMovesTotal > 1 ? `Sequence · Move ${playerMoveNumber} of ${playerMovesTotal}` : 'How to Play',
             body: selectedSquare
                 ? `Square ${selectedSquare} selected — click or drop onto one of the highlighted target squares.`
@@ -389,8 +389,8 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                         px: { xs: 2, sm: 2.5 },
                         py: 1.5,
                         borderRadius: 3,
-                        bgcolor: '#ffffff',
-                        border: '1px solid #e5e9f0',
+                        bgcolor: 'background.paper',
+                        border: '1px solid var(--palette-divider)',
                         boxShadow: '0 2px 12px rgba(15, 23, 42, 0.04)',
                     }}
                 >
@@ -410,9 +410,9 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                     textTransform: 'none',
                                     fontWeight: 700,
                                     fontSize: '0.8125rem',
-                                    color: '#334155',
-                                    bgcolor: '#f8fafc',
-                                    border: '1px solid #e2e8f0',
+                                    color: 'text.secondary',
+                                    bgcolor: 'background.neutral',
+                                    border: '1px solid var(--palette-divider)',
                                     px: 1.5,
                                     py: 0.65,
                                     borderRadius: 2,
@@ -436,7 +436,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                             variant="caption"
                                             sx={{
                                                 fontWeight: 600,
-                                                color: '#64748b',
+                                                color: 'text.secondary',
                                                 lineHeight: 1.2,
                                                 whiteSpace: 'nowrap',
                                             }}
@@ -449,7 +449,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                                 width: 3,
                                                 height: 3,
                                                 borderRadius: '50%',
-                                                bgcolor: '#cbd5e1',
+                                                bgcolor: 'background.neutral',
                                             }}
                                         />
                                         <Typography
@@ -469,7 +469,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                     <Typography
                                         variant="subtitle2"
                                         noWrap
-                                        sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.3 }}
+                                        sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.3 }}
                                     >
                                         {lesson.title}
                                     </Typography>
@@ -503,7 +503,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                                     ? SUCCESS_GREEN
                                                     : isActive
                                                       ? BRAND_BLUE
-                                                      : '#e2e8f0',
+                                                      : 'background.neutral',
                                                 transition: 'background-color 0.25s ease',
                                             }}
                                         />
@@ -524,8 +524,8 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                         px: 0.75,
                                         py: 0.5,
                                         borderRadius: 999,
-                                        bgcolor: '#f8fafc',
-                                        border: '1px solid #e2e8f0',
+                                        bgcolor: 'background.neutral',
+                                        border: '1px solid var(--palette-divider)',
                                     }}
                                 >
                                     {BOARD_THEME_KEYS.map((key) => {
@@ -598,7 +598,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                 display: { xs: 'flex', md: 'none' },
                                 mt: 1.5,
                                 pt: 1.25,
-                                borderTop: '1px solid #f1f5f9',
+                                borderTop: '1px solid var(--palette-divider)',
                             }}
                         >
                             {lesson.steps.map((step, idx) => {
@@ -615,7 +615,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                                 ? SUCCESS_GREEN
                                                 : isActive
                                                   ? BRAND_BLUE
-                                                  : '#e2e8f0',
+                                                  : 'background.neutral',
                                             transition: 'background-color 0.25s ease',
                                         }}
                                     />
@@ -647,8 +647,8 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                             p: { xs: 4, sm: 5 },
                             textAlign: 'center',
                             borderRadius: 4,
-                            bgcolor: '#ffffff',
-                            border: '1px solid #e5e9f0',
+                            bgcolor: 'background.paper',
+                            border: '1px solid var(--palette-divider)',
                             boxShadow: '0 16px 40px -12px rgba(15, 23, 42, 0.1)',
                             animation: `${popInAnimation} 280ms cubic-bezier(0.22, 1, 0.36, 1)`,
                         }}
@@ -663,7 +663,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                bgcolor: '#ecfdf5',
+                                bgcolor: 'rgba(16, 185, 129, 0.14)',
                                 border: '1px solid #a7f3d0',
                                 boxShadow: `0 0 0 8px ${alpha(SUCCESS_GREEN, 0.08)}`,
                                 color: SUCCESS_GREEN,
@@ -678,11 +678,11 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                         >
                             Section {lesson.sectionNumber} · Completed
                         </Typography>
-                        <Typography variant="h4" sx={{ fontWeight: 800, color: '#0f172a', mt: 0.5, mb: 1 }}>
+                        <Typography variant="h4" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.5, mb: 1 }}>
                             Lesson Complete!
                         </Typography>
-                        <Typography sx={{ color: '#64748b', mb: 3.5, fontSize: '0.95rem' }}>
-                            You mastered <strong style={{ color: '#0f172a' }}>{lesson.title}</strong>.
+                        <Typography sx={{ color: 'text.secondary', mb: 3.5, fontSize: '0.95rem' }}>
+                            You mastered <strong style={{ color: 'var(--palette-text-primary)' }}>{lesson.title}</strong>.
                         </Typography>
 
                         <Stack direction="row" spacing={1.5} justifyContent="center" mb={4}>
@@ -693,7 +693,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                     py: 1.5,
                                     px: 2,
                                     borderRadius: 2.5,
-                                    bgcolor: '#f0f9ff',
+                                    bgcolor: 'rgba(14, 165, 233, 0.14)',
                                     border: '1px solid #bae6fd',
                                 }}
                             >
@@ -716,7 +716,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                         py: 1.5,
                                         px: 2,
                                         borderRadius: 2.5,
-                                        bgcolor: '#fff7ed',
+                                        bgcolor: 'rgba(234, 88, 12, 0.12)',
                                         border: '1px solid #fed7aa',
                                     }}
                                 >
@@ -768,9 +768,9 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                     fontWeight: 700,
                                     ...(updatedRoadmap?.activeLessonId
                                         ? {
-                                              borderColor: '#cbd5e1',
-                                              color: '#334155',
-                                              '&:hover': { bgcolor: '#f8fafc', borderColor: '#94a3b8' },
+                                              borderColor: 'divider',
+                                              color: 'text.secondary',
+                                              '&:hover': { bgcolor: 'background.neutral', borderColor: '#94a3b8' },
                                           }
                                         : { bgcolor: BRAND_BLUE, '&:hover': { bgcolor: '#124578' } }),
                                 }}
@@ -838,11 +838,11 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                             height: 10,
                                             borderRadius: '50%',
                                             bgcolor:
-                                                currentStep.playerColor === 'w' ? '#ffffff' : '#1e293b',
+                                                currentStep.playerColor === 'w' ? 'background.paper' : 'text.primary',
                                             border: '1.5px solid #475569',
                                         }}
                                     />
-                                    <Typography variant="caption" sx={{ fontWeight: 600, color: '#64748b' }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
                                         {currentStep.playerColor === 'w'
                                             ? 'White perspective'
                                             : 'Black perspective'}
@@ -855,7 +855,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                         fontFamily:
                                             'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
                                         fontWeight: 600,
-                                        color: stepSolved ? SUCCESS_GREEN : '#64748b',
+                                        color: stepSolved ? SUCCESS_GREEN : 'text.secondary',
                                     }}
                                 >
                                     {lastMove
@@ -870,8 +870,8 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                             elevation={0}
                             sx={{
                                 borderRadius: 3.5,
-                                bgcolor: '#ffffff',
-                                border: '1px solid #e5e9f0',
+                                bgcolor: 'background.paper',
+                                border: '1px solid var(--palette-divider)',
                                 boxShadow: '0 8px 28px -8px rgba(15, 23, 42, 0.08)',
                                 display: 'flex',
                                 flexDirection: 'column',
@@ -907,8 +907,8 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                             px: 1.25,
                                             py: 0.45,
                                             borderRadius: 999,
-                                            bgcolor: '#f8fafc',
-                                            border: '1px solid #e2e8f0',
+                                            bgcolor: 'background.neutral',
+                                            border: '1px solid var(--palette-divider)',
                                         }}
                                     >
                                         <Box
@@ -925,7 +925,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                         />
                                         <Typography
                                             variant="caption"
-                                            sx={{ fontWeight: 700, color: '#334155', lineHeight: 1 }}
+                                            sx={{ fontWeight: 700, color: 'text.secondary', lineHeight: 1 }}
                                         >
                                             {currentStep.playerColor === 'w'
                                                 ? 'White to move'
@@ -938,7 +938,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                     variant="h4"
                                     sx={{
                                         fontWeight: 800,
-                                        color: '#0f172a',
+                                        color: 'text.primary',
                                         letterSpacing: '-0.02em',
                                         lineHeight: 1.25,
                                         mb: 1.25,
@@ -949,7 +949,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
 
                                 <Typography
                                     sx={{
-                                        color: '#475569',
+                                        color: 'text.secondary',
                                         fontSize: '0.9625rem',
                                         lineHeight: 1.65,
                                     }}
@@ -1011,7 +1011,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                     <Typography
                                         variant="body2"
                                         sx={{
-                                            color: '#334155',
+                                            color: 'text.secondary',
                                             lineHeight: 1.6,
                                             fontSize: '0.875rem',
                                         }}
@@ -1027,8 +1027,8 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                     p: { xs: 2.5, sm: 3 },
                                     pt: 2.25,
                                     mt: 1,
-                                    bgcolor: '#f8fafc',
-                                    borderTop: '1px solid #e5e9f0',
+                                    bgcolor: 'background.neutral',
+                                    borderTop: '1px solid var(--palette-divider)',
                                 }}
                             >
                                 <Stack spacing={1.25}>
@@ -1051,9 +1051,9 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                                 fontWeight: 700,
                                                 fontSize: '0.85rem',
                                                 borderRadius: 2,
-                                                bgcolor: showHint ? '#fefce8' : '#ffffff',
-                                                color: showHint ? '#b45309' : '#0f172a',
-                                                borderColor: showHint ? '#f59e0b' : '#cbd5e1',
+                                                bgcolor: showHint ? '#fefce8' : 'background.paper',
+                                                color: showHint ? '#b45309' : 'text.primary',
+                                                borderColor: showHint ? '#f59e0b' : 'divider',
                                                 '&:hover': {
                                                     bgcolor: showHint
                                                         ? '#fef3c7'
@@ -1078,13 +1078,13 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                                 fontWeight: 700,
                                                 fontSize: '0.85rem',
                                                 borderRadius: 2,
-                                                bgcolor: '#ffffff',
-                                                color: '#475569',
-                                                borderColor: '#cbd5e1',
+                                                bgcolor: 'background.paper',
+                                                color: 'text.secondary',
+                                                borderColor: 'divider',
                                                 '&:hover': {
-                                                    bgcolor: '#f1f5f9',
+                                                    bgcolor: 'background.neutral',
                                                     borderColor: '#94a3b8',
-                                                    color: '#0f172a',
+                                                    color: 'text.primary',
                                                 },
                                             }}
                                         >

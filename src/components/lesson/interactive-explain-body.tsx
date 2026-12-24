@@ -84,8 +84,8 @@ export function InteractiveExplainModeSwitch({
             sx={{
                 p: 0.3,
                 borderRadius: 999,
-                bgcolor: '#f1f5f9',
-                border: '1px solid #e2e8f0',
+                bgcolor: 'background.neutral',
+                border: '1px solid var(--palette-divider)',
             }}
         >
             <Box
@@ -103,8 +103,8 @@ export function InteractiveExplainModeSwitch({
                     cursor: 'pointer',
                     fontSize: '0.71rem',
                     fontWeight: 800,
-                    bgcolor: value === 'interactive' ? '#ffffff' : 'transparent',
-                    color: value === 'interactive' ? ACCENT_ORANGE : '#64748b',
+                    bgcolor: value === 'interactive' ? 'background.paper' : 'transparent',
+                    color: value === 'interactive' ? ACCENT_ORANGE : 'text.secondary',
                     boxShadow:
                         value === 'interactive' ? '0 1px 3px rgba(15, 23, 42, 0.08)' : 'none',
                 }}
@@ -127,8 +127,8 @@ export function InteractiveExplainModeSwitch({
                     cursor: 'pointer',
                     fontSize: '0.71rem',
                     fontWeight: 800,
-                    bgcolor: value === 'read' ? '#ffffff' : 'transparent',
-                    color: value === 'read' ? BRAND_BLUE : '#64748b',
+                    bgcolor: value === 'read' ? 'background.paper' : 'transparent',
+                    color: value === 'read' ? BRAND_BLUE : 'text.secondary',
                     boxShadow: value === 'read' ? '0 1px 3px rgba(15, 23, 42, 0.08)' : 'none',
                 }}
             >
@@ -183,7 +183,7 @@ export function InteractiveExplainPromptCard({
                 </Stack>
                 <Typography
                     sx={{
-                        color: '#0f172a',
+                        color: 'text.primary',
                         fontSize: '1.08rem',
                         fontWeight: 800,
                         lineHeight: 1.45,
@@ -192,7 +192,7 @@ export function InteractiveExplainPromptCard({
                 >
                     What&apos;s {sideLabel}&apos;s best move here?
                 </Typography>
-                <Typography variant="body2" sx={{ color: '#475569', lineHeight: 1.5 }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.5 }}>
                     Play your move directly on the board to unlock the explanation and build your
                     combo streak.
                 </Typography>
@@ -230,7 +230,7 @@ export function InteractiveExplainPromptCard({
                         <Box sx={{ minWidth: 0, flex: 1 }}>
                             <Typography
                                 variant="body2"
-                                sx={{ fontWeight: 700, color: '#0f172a', lineHeight: 1.45 }}
+                                sx={{ fontWeight: 700, color: 'text.primary', lineHeight: 1.45 }}
                             >
                                 <Box
                                     component="span"
@@ -255,7 +255,7 @@ export function InteractiveExplainPromptCard({
                                 variant="caption"
                                 sx={{
                                     display: 'block',
-                                    color: '#475569',
+                                    color: 'text.secondary',
                                     mt: 0.6,
                                     fontWeight: 600,
                                 }}
@@ -270,7 +270,7 @@ export function InteractiveExplainPromptCard({
             )}
 
             <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
-                <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                     {wrongAttempts === 0
                         ? 'Drag or tap a piece on the board'
                         : wrongAttempts === 1
@@ -285,7 +285,7 @@ export function InteractiveExplainPromptCard({
                         textTransform: 'none',
                         fontWeight: 700,
                         fontSize: '0.76rem',
-                        color: '#64748b',
+                        color: 'text.secondary',
                         '&:hover': { color: ACCENT_ORANGE },
                     }}
                 >
@@ -383,8 +383,8 @@ export function HumanVsEngineSection({
                         sx={{
                             p: 0.3,
                             borderRadius: 1.75,
-                            bgcolor: '#f1f5f9',
-                            border: '1px solid #e2e8f0',
+                            bgcolor: 'background.neutral',
+                            border: '1px solid var(--palette-divider)',
                         }}
                     >
                         <Box
@@ -402,8 +402,8 @@ export function HumanVsEngineSection({
                                 cursor: 'pointer',
                                 fontSize: '0.72rem',
                                 fontWeight: 800,
-                                bgcolor: !showEngineTruth ? '#ffffff' : 'transparent',
-                                color: !showEngineTruth ? '#0f172a' : '#64748b',
+                                bgcolor: !showEngineTruth ? 'background.paper' : 'transparent',
+                                color: !showEngineTruth ? 'text.primary' : 'text.secondary',
                                 boxShadow: !showEngineTruth
                                     ? '0 1px 3px rgba(15, 23, 42, 0.08)'
                                     : 'none',
@@ -427,8 +427,8 @@ export function HumanVsEngineSection({
                                 cursor: 'pointer',
                                 fontSize: '0.72rem',
                                 fontWeight: 800,
-                                bgcolor: showEngineTruth ? '#ffffff' : 'transparent',
-                                color: showEngineTruth ? BRAND_BLUE : '#64748b',
+                                bgcolor: showEngineTruth ? 'background.paper' : 'transparent',
+                                color: showEngineTruth ? BRAND_BLUE : 'text.secondary',
                                 boxShadow: showEngineTruth
                                     ? '0 1px 3px rgba(15, 23, 42, 0.08)'
                                     : 'none',
@@ -469,8 +469,8 @@ export function HumanVsEngineSection({
                     sx={{
                         p: 1.75,
                         borderRadius: 2.25,
-                        bgcolor: '#f8fafc',
-                        border: '1px solid #e2e8f0',
+                        bgcolor: 'background.neutral',
+                        border: '1px solid var(--palette-divider)',
                     }}
                 >
                     <Stack
@@ -483,13 +483,13 @@ export function HumanVsEngineSection({
                             variant="subtitle2"
                             sx={{
                                 fontWeight: 800,
-                                color: '#0f172a',
+                                color: 'text.primary',
                                 fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                             }}
                         >
                             {engineAnalysis.evalText}
                         </Typography>
-                        <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                             {engineAnalysis.verdict}
                         </Typography>
                     </Stack>
@@ -501,7 +501,7 @@ export function HumanVsEngineSection({
                             borderRadius: 999,
                             bgcolor: '#1e293b',
                             overflow: 'hidden',
-                            border: '1px solid #cbd5e1',
+                            border: '1px solid var(--palette-divider)',
                             mb: 1.5,
                         }}
                     >
@@ -509,7 +509,7 @@ export function HumanVsEngineSection({
                             sx={{
                                 width: `${engineAnalysis.whiteBarPct}%`,
                                 height: '100%',
-                                bgcolor: '#f8fafc',
+                                bgcolor: 'background.neutral',
                                 transition: 'width 0.25s ease',
                             }}
                         />
@@ -526,16 +526,16 @@ export function HumanVsEngineSection({
                                     px: 1.1,
                                     py: 0.7,
                                     borderRadius: 1.5,
-                                    bgcolor: i === 0 ? alpha('#22c55e', 0.08) : '#ffffff',
+                                    bgcolor: i === 0 ? alpha('#22c55e', 0.08) : 'background.paper',
                                     border: '1px solid',
-                                    borderColor: i === 0 ? alpha('#22c55e', 0.35) : '#e2e8f0',
+                                    borderColor: i === 0 ? alpha('#22c55e', 0.35) : 'divider',
                                 }}
                             >
                                 <Typography
                                     variant="caption"
                                     sx={{
                                         fontWeight: 800,
-                                        color: i === 0 ? '#15803d' : '#64748b',
+                                        color: i === 0 ? '#15803d' : 'text.secondary',
                                         width: 14,
                                     }}
                                 >
@@ -545,7 +545,7 @@ export function HumanVsEngineSection({
                                     variant="caption"
                                     sx={{
                                         fontWeight: 800,
-                                        color: '#0f172a',
+                                        color: 'text.primary',
                                         fontFamily:
                                             'ui-monospace, SFMono-Regular, Menlo, monospace',
                                         minWidth: 40,
@@ -557,7 +557,7 @@ export function HumanVsEngineSection({
                                     variant="caption"
                                     noWrap
                                     sx={{
-                                        color: '#64748b',
+                                        color: 'text.secondary',
                                         fontFamily:
                                             'ui-monospace, SFMono-Regular, Menlo, monospace',
                                         flex: 1,
@@ -569,7 +569,7 @@ export function HumanVsEngineSection({
                                     variant="caption"
                                     sx={{
                                         fontWeight: 800,
-                                        color: i === 0 ? '#15803d' : '#475569',
+                                        color: i === 0 ? '#15803d' : 'text.secondary',
                                         fontFamily:
                                             'ui-monospace, SFMono-Regular, Menlo, monospace',
                                     }}
@@ -583,7 +583,7 @@ export function HumanVsEngineSection({
             ) : (
                 <Typography
                     sx={{
-                        color: '#0f172a',
+                        color: 'text.primary',
                         fontSize: '1.08rem',
                         fontWeight: 500,
                         lineHeight: 1.72,
