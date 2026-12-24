@@ -57,7 +57,7 @@ export const OPENING_TIERS: OpeningTierMeta[] = [
         accent: '#ea580c',
         goalPositions: 10,
         tagline: 'Core Moves & Setup',
-        focusDescription: 'Master the essential opening moves from your most common games.',
+        focusDescription: 'Master the essential opening moves, center control, and piece harmony.',
         minPly: 0,
         maxPly: 6,
     },
@@ -122,8 +122,8 @@ export const OPENING_TIERS: OpeningTierMeta[] = [
         isPro: true,
         accent: '#ca8a04',
         goalPositions: 165,
-        tagline: 'Tough Opponent Battles',
-        focusDescription: 'Positions drawn from your highest-rated Chess.com opponents.',
+        tagline: 'Sharp Tactical Battles',
+        focusDescription: 'Critical master-level complications, sacrifices, and counterplay.',
         minPly: 10,
         maxPly: 24,
     },
@@ -313,13 +313,8 @@ function buildBookOpeningLesson(params: {
     const sanMoves = variation.moves;
     const colorWord = playerColor === 'w' ? 'White' : 'Black';
 
-    // Count how many of the user's Chess.com games share this book variation's early signature
-    const sigLen = Math.min(4, sanMoves.length);
-    const matchedGameCount = gamesInOpening.filter(
-        (g) =>
-            g.sanMoves.length >= sigLen &&
-            sanMoves.slice(0, sigLen).every((m, idx) => g.sanMoves[idx] === m)
-    ).length;
+    // Universal curriculum: every player receives the same handcrafted MCO-15 / BCO lessons
+    void gamesInOpening;
 
     // Choose startPly and endPly from this tier's dedicated Opening Book chapter,
     // always guaranteeing >= 5 player moves and shifting deeper on repeat bank cycles.
@@ -402,20 +397,16 @@ function buildBookOpeningLesson(params: {
 
     const firstMoveNum = moveSteps[0]?.moveNumber ?? 1;
     const lastMoveNum = moveSteps[moveSteps.length - 1]?.moveNumber ?? firstMoveNum;
-    const matchTag =
-        matchedGameCount > 0
-            ? ` · Played in ${matchedGameCount} of your ${matchedGameCount === 1 ? 'game' : 'games'}`
-            : '';
 
     return {
         steps,
         walkthrough,
-        isPersonalized: matchedGameCount > 0,
+        isPersonalized: false,
         sourceLabel,
         bookSource: citation.bookSource,
         bookRef: citation.pageRef,
         lessonTitle: bankCycle === 0 ? variation.name : `${variation.name} · ${tier.name}`,
-        lessonSubtitle: `${variation.subtitle} · Moves ${firstMoveNum}–${lastMoveNum}${matchTag}`,
+        lessonSubtitle: `${variation.subtitle} · Moves ${firstMoveNum}–${lastMoveNum}`,
     };
 }
 
@@ -524,12 +515,7 @@ export function buildOpeningCoursePlan(
             ? `Lessons taught directly from ${bookFamily.mcoRef} and ${bookFamily.bcoRef}.`
             : 'Lessons taught directly from Modern Chess Openings (MCO-15) and Batsford Chess Openings (BCO).';
 
-    const personalizedNote =
-        totalGames === 0
-            ? bookCitationSummary
-            : winRate < 48
-              ? `Analyzed ${totalGames} of your games (${winRate}% win rate). ${bookCitationSummary}`
-              : `Analyzed ${totalGames} of your games (${winRate}% win rate). ${bookCitationSummary}`;
+    const personalizedNote = bookCitationSummary;
 
     return {
         openingName,

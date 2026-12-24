@@ -9,6 +9,8 @@ export type PlayerGemTotals = {
     totalGems: number;
     learnGems: number;
     courseGems: number;
+    chestGems: number;
+    questGems: number;
     foundationGems: number;
     purchasedGems: number;
     spentGems: number;
@@ -20,6 +22,95 @@ const LESSON_INDEX_GEMS: Record<string, number> = {
     '3': 20,
     '4': 30,
 };
+
+export const PATH_CHEST_REWARD_GEMS = 25;
+
+function claimedChestsKey(userId?: number): string {
+    return `mule-chess:claimed-path-chests:${userId ?? 'guest'}`;
+}
+
+export function loadClaimedPathChests(userId?: number): Set<string> {
+    try {
+        const raw = window.localStorage.getItem(claimedChestsKey(userId));
+        if (!raw) return new Set();
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+    } catch {
+        return new Set();
+    }
+}
+
+export function claimPathChest(userId: number | undefined, chestId: string): {
+    claimed: Set<string>;
+    newlyClaimed: boolean;
+} {
+    const current = loadClaimedPathChests(userId);
+    if (current.has(chestId)) {
+        return { claimed: current, newlyClaimed: false };
+    }
+    current.add(chestId);
+    try {
+        window.localStorage.setItem(claimedChestsKey(userId), JSON.stringify(Array.from(current)));
+    } catch {
+        // Ignore storage restrictions
+    }
+    window.dispatchEvent(new Event('mule-gems-updated'));
+    return { claimed: new Set(current), newlyClaimed: true };
+}
+
+export function clearClaimedPathChestsForCourse(
+    userId: number | undefined,
+    coursePrefix: string
+): Set<string> {
+    const current = loadClaimedPathChests(userId);
+    const normalized = coursePrefix.toLowerCase();
+    for (const id of Array.from(current)) {
+        if (id.toLowerCase().startsWith(normalized)) {
+            current.delete(id);
+        }
+    }
+    try {
+        window.localStorage.setItem(claimedChestsKey(userId), JSON.stringify(Array.from(current)));
+    } catch {
+        // Ignore storage restrictions
+    }
+    window.dispatchEvent(new Event('mule-gems-updated'));
+    return new Set(current);
+}
+
+function claimedQuestsKey(userId?: number): string {
+    return `mule-chess:claimed-daily-quests:${userId ?? 'guest'}`;
+}
+
+export function loadClaimedDailyQuests(userId?: number): Record<string, number> {
+    try {
+        const raw = window.localStorage.getItem(claimedQuestsKey(userId));
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {};
+    } catch {
+        return {};
+    }
+}
+
+export function claimDailyQuestReward(
+    userId: number | undefined,
+    questKey: string,
+    rewardGems: number
+): { claimed: Record<string, number>; newlyClaimed: boolean } {
+    const current = loadClaimedDailyQuests(userId);
+    if (current[questKey]) {
+        return { claimed: current, newlyClaimed: false };
+    }
+    const next = { ...current, [questKey]: Math.max(1, Math.floor(rewardGems)) };
+    try {
+        window.localStorage.setItem(claimedQuestsKey(userId), JSON.stringify(next));
+    } catch {
+        // Ignore storage restrictions
+    }
+    window.dispatchEvent(new Event('mule-gems-updated'));
+    return { claimed: next, newlyClaimed: true };
+}
 
 function purchasedGemsKey(userId?: number): string {
     return `mule-chess:purchased-gems:${userId ?? 'guest'}`;
@@ -125,14 +216,30 @@ export function getPlayerGemTotals(
         // Ignore storage restrictions
     }
 
+    const chestGems = loadClaimedPathChests(userId).size * PATH_CHEST_REWARD_GEMS;
+    const questGems = Object.values(loadClaimedDailyQuests(userId)).reduce(
+        (sum, val) => sum + (Number.isFinite(val) && val > 0 ? val : 0),
+        0
+    );
     const foundationGems = Math.max(0, roadmapTotalXp || 0);
     const purchasedGems = loadPurchasedGems(userId);
     const spentGems = loadSpentGems(userId);
 
     return {
-        totalGems: Math.max(0, learnGems + courseGems + foundationGems + purchasedGems - spentGems),
+        totalGems: Math.max(
+            0,
+            learnGems +
+                courseGems +
+                chestGems +
+                questGems +
+                foundationGems +
+                purchasedGems -
+                spentGems
+        ),
         learnGems,
         courseGems,
+        chestGems,
+        questGems,
         foundationGems,
         purchasedGems,
         spentGems,

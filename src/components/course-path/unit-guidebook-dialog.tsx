@@ -1,0 +1,364 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
+import AutoStoriesOutlinedIcon from '@mui/icons-material/AutoStoriesOutlined';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import LightbulbRoundedIcon from '@mui/icons-material/LightbulbRounded';
+import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
+import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+
+import { MiniChessBoard } from 'src/components/chess-board';
+import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
+import type { PieceColor } from 'src/utils/chess-engine';
+import type { OpeningTierMeta, OpeningLessonItem } from 'src/utils/opening-curriculum';
+import { darkenHex } from './duolingo-path-utils';
+
+const DEFAULT_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+export interface UnitGuidebookDialogProps {
+    open: boolean;
+    onClose: () => void;
+    topicName: string;
+    color: PieceColor;
+    tier: OpeningTierMeta;
+    unitNumber: number;
+    lessons: OpeningLessonItem[];
+    completedIds: Set<string>;
+    isTierLocked: boolean;
+    onStartLesson: (lesson: OpeningLessonItem, mode?: 'explain' | 'training' | 'boss') => void;
+}
+
+export function UnitGuidebookDialog({
+    open,
+    onClose,
+    topicName,
+    color,
+    tier,
+    unitNumber,
+    lessons,
+    completedIds,
+    isTierLocked,
+    onStartLesson,
+}: UnitGuidebookDialogProps) {
+    const darkAccent = darkenHex(tier.accent, 0.25);
+
+    return (
+        <Dialog
+            open={open}
+            onClose={onClose}
+            maxWidth="md"
+            fullWidth
+            PaperProps={{
+                sx: {
+                    borderRadius: 4,
+                    overflow: 'hidden',
+                    border: '1px solid #e2e8f0',
+                },
+            }}
+        >
+            <DialogTitle
+                sx={{
+                    p: 0,
+                    background: `linear-gradient(135deg, ${tier.accent} 0%, ${darkAccent} 100%)`,
+                    color: '#ffffff',
+                }}
+            >
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    justifyContent="space-between"
+                    spacing={2}
+                    sx={{ px: { xs: 2.5, sm: 3.5 }, py: 2.5 }}
+                >
+                    <Stack direction="row" alignItems="center" spacing={1.75} sx={{ minWidth: 0 }}>
+                        <Box
+                            sx={{
+                                width: 46,
+                                height: 46,
+                                borderRadius: 2.5,
+                                bgcolor: alpha('#ffffff', 0.2),
+                                border: `1.5px solid ${alpha('#ffffff', 0.35)}`,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0,
+                            }}
+                        >
+                            <MenuBookRoundedIcon sx={{ fontSize: 24, color: '#ffffff' }} />
+                        </Box>
+                        <Box sx={{ minWidth: 0 }}>
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    fontWeight: 800,
+                                    letterSpacing: '0.09em',
+                                    textTransform: 'uppercase',
+                                    color: alpha('#ffffff', 0.85),
+                                    display: 'block',
+                                }}
+                            >
+                                Unit {unitNumber} Guidebook · {tier.name}
+                            </Typography>
+                            <Typography
+                                variant="h5"
+                                sx={{ fontWeight: 900, color: '#ffffff', letterSpacing: '-0.02em' }}
+                            >
+                                {topicName}: {tier.tagline}
+                            </Typography>
+                        </Box>
+                    </Stack>
+
+                    <IconButton
+                        onClick={onClose}
+                        aria-label="Close guidebook"
+                        sx={{
+                            color: '#ffffff',
+                            bgcolor: alpha('#ffffff', 0.16),
+                            '&:hover': { bgcolor: alpha('#ffffff', 0.26) },
+                        }}
+                    >
+                        <CloseRoundedIcon />
+                    </IconButton>
+                </Stack>
+            </DialogTitle>
+
+            <DialogContent sx={{ p: { xs: 2.25, sm: 3.25 }, bgcolor: '#f8fafc' }}>
+                {/* Coach Quick Tip */}
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    spacing={2}
+                    sx={{
+                        p: 2,
+                        mb: 2.75,
+                        borderRadius: 3,
+                        bgcolor: '#ffffff',
+                        border: '1.5px solid #e2e8f0',
+                    }}
+                >
+                    <MuleMentorMascot variant="avatar" width={48} height={60} facing="right" />
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Stack direction="row" alignItems="center" spacing={0.75} mb={0.25}>
+                            <LightbulbRoundedIcon sx={{ fontSize: 16, color: tier.accent }} />
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    fontWeight: 800,
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.06em',
+                                    color: tier.accent,
+                                }}
+                            >
+                                Unit Key Objective
+                            </Typography>
+                        </Stack>
+                        <Typography variant="body2" sx={{ color: '#334155', fontWeight: 600 }}>
+                            {tier.focusDescription} Master these {lessons.length} signature lines as{' '}
+                            {color === 'w' ? 'White' : 'Black'} before facing the Unit Boss Match.
+                        </Typography>
+                    </Box>
+                </Stack>
+
+                {/* Key Variations & Visual Boards */}
+                <Stack spacing={2}>
+                    {lessons.map((lesson, idx) => {
+                        const nonPlanSteps = (lesson.walkthrough ?? []).filter(
+                            (w) => !w.isPlanStep
+                        );
+                        const previewFen =
+                            nonPlanSteps[nonPlanSteps.length - 1]?.afterFen ??
+                            lesson.steps[lesson.steps.length - 1]?.fen ??
+                            DEFAULT_FEN;
+                        const movePreview = (lesson.bookMoves ?? [])
+                            .slice(0, 12)
+                            .map((san, mIdx) =>
+                                mIdx % 2 === 0 ? `${Math.floor(mIdx / 2) + 1}.${san}` : san
+                            )
+                            .join(' ');
+                        const isDone = completedIds.has(lesson.id);
+
+                        return (
+                            <Box
+                                key={lesson.id}
+                                sx={{
+                                    p: { xs: 1.75, sm: 2.25 },
+                                    borderRadius: 3,
+                                    bgcolor: '#ffffff',
+                                    border: '1.5px solid #e2e8f0',
+                                    display: 'flex',
+                                    flexDirection: { xs: 'column', sm: 'row' },
+                                    alignItems: { xs: 'stretch', sm: 'center' },
+                                    gap: 2.25,
+                                }}
+                            >
+                                <Box
+                                    sx={{
+                                        flexShrink: 0,
+                                        alignSelf: { xs: 'center', sm: 'flex-start' },
+                                        borderRadius: 2,
+                                        overflow: 'hidden',
+                                        boxShadow: '0 4px 12px rgba(15, 23, 42, 0.14)',
+                                    }}
+                                >
+                                    <MiniChessBoard
+                                        fen={previewFen}
+                                        orientation={color}
+                                        boardTheme="emerald"
+                                        size={96}
+                                        borderRadius={1.5}
+                                    />
+                                </Box>
+
+                                <Box sx={{ flex: 1, minWidth: 0 }}>
+                                    <Stack
+                                        direction="row"
+                                        alignItems="center"
+                                        spacing={0.85}
+                                        flexWrap="wrap"
+                                        useFlexGap
+                                        mb={0.5}
+                                    >
+                                        <Chip
+                                            size="small"
+                                            label={`Key Line ${idx + 1}`}
+                                            sx={{
+                                                height: 20,
+                                                fontSize: '0.66rem',
+                                                fontWeight: 800,
+                                                bgcolor: alpha(tier.accent, 0.12),
+                                                color: tier.accent,
+                                            }}
+                                        />
+                                        {lesson.eco && (
+                                            <Chip
+                                                size="small"
+                                                label={lesson.eco}
+                                                sx={{
+                                                    height: 20,
+                                                    fontSize: '0.66rem',
+                                                    fontWeight: 800,
+                                                    fontFamily:
+                                                        'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                                    bgcolor: '#f1f5f9',
+                                                    color: '#475569',
+                                                }}
+                                            />
+                                        )}
+                                        {lesson.bookRef && (
+                                            <Chip
+                                                size="small"
+                                                icon={
+                                                    <AutoStoriesOutlinedIcon
+                                                        sx={{ fontSize: '12px !important' }}
+                                                    />
+                                                }
+                                                label={lesson.bookRef}
+                                                sx={{
+                                                    height: 20,
+                                                    fontSize: '0.66rem',
+                                                    fontWeight: 700,
+                                                    bgcolor: '#f8fafc',
+                                                    color: '#475569',
+                                                    border: '1px solid #e2e8f0',
+                                                }}
+                                            />
+                                        )}
+                                        {isDone && (
+                                            <Chip
+                                                size="small"
+                                                label="Mastered"
+                                                sx={{
+                                                    height: 20,
+                                                    fontSize: '0.66rem',
+                                                    fontWeight: 800,
+                                                    bgcolor: '#ecfdf5',
+                                                    color: '#059669',
+                                                }}
+                                            />
+                                        )}
+                                    </Stack>
+
+                                    <Typography
+                                        variant="subtitle1"
+                                        sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.3 }}
+                                    >
+                                        {lesson.title}
+                                    </Typography>
+
+                                    <Typography
+                                        variant="body2"
+                                        sx={{ color: '#475569', mt: 0.35, lineHeight: 1.5 }}
+                                    >
+                                        {lesson.keyIdea ||
+                                            lesson.subtitle
+                                                .replace(/\s*·\s*Moves?\s*[\d–-]+$/i, '')
+                                                .trim()}
+                                    </Typography>
+
+                                    {movePreview && (
+                                        <Box
+                                            sx={{
+                                                mt: 1,
+                                                px: 1.25,
+                                                py: 0.65,
+                                                borderRadius: 1.75,
+                                                bgcolor: '#f8fafc',
+                                                border: '1px solid #e2e8f0',
+                                                fontFamily:
+                                                    'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                                fontSize: '0.74rem',
+                                                fontWeight: 700,
+                                                color: '#1e293b',
+                                            }}
+                                        >
+                                            {movePreview}
+                                        </Box>
+                                    )}
+                                </Box>
+
+                                {!isTierLocked && (
+                                    <Button
+                                        size="small"
+                                        variant="contained"
+                                        endIcon={<PlayArrowRoundedIcon sx={{ fontSize: 16 }} />}
+                                        onClick={() => {
+                                            onClose();
+                                            onStartLesson(lesson, 'explain');
+                                        }}
+                                        sx={{
+                                            flexShrink: 0,
+                                            px: 2,
+                                            py: 0.9,
+                                            borderRadius: 2.25,
+                                            textTransform: 'none',
+                                            fontWeight: 800,
+                                            bgcolor: tier.accent,
+                                            boxShadow: `0 3px 0 ${darkAccent}`,
+                                            '&:hover': {
+                                                bgcolor: tier.accent,
+                                                filter: 'brightness(1.05)',
+                                            },
+                                            '&:active': {
+                                                transform: 'translateY(2px)',
+                                                boxShadow: `0 1px 0 ${darkAccent}`,
+                                            },
+                                        }}
+                                    >
+                                        {isDone ? 'Review' : 'Practice'}
+                                    </Button>
+                                )}
+                            </Box>
+                        );
+                    })}
+                </Stack>
+            </DialogContent>
+        </Dialog>
+    );
+}

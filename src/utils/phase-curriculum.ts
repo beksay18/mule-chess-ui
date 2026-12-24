@@ -20,7 +20,6 @@ import {
 } from './opening-curriculum';
 import {
     type WalkthroughStep,
-    buildImprovedGameWalkthrough,
     buildContinuationWalkthroughFromFen,
 } from './opening-explanations';
 
@@ -183,7 +182,7 @@ const MIDDLEGAME_TIERS: OpeningTierMeta[] = [
         accent: '#ca8a04',
         goalPositions: 165,
         tagline: 'Tough Opponent Battles',
-        focusDescription: 'Critical middlegame decisions drawn from your highest-rated opponents.',
+        focusDescription: 'Master-level middlegame decisions, sharp tactics, and strategic sacrifices.',
         minPly: 24,
         maxPly: 48,
     },
@@ -296,7 +295,7 @@ const ENDGAME_TIERS: OpeningTierMeta[] = [
         accent: '#ca8a04',
         goalPositions: 165,
         tagline: 'Tough Opponent Conversions',
-        focusDescription: 'Technical endgame moments against your highest-rated opponents.',
+        focusDescription: 'Master-level technical endgame conversions and winning calculation.',
         minPly: 52,
         maxPly: 90,
     },
@@ -1594,7 +1593,7 @@ type PhaseStatsInternalResult = {
 
 const EMPTY_GAMES_CACHE_KEY: AnalyzedGame[] = [];
 const phaseStatsCache = new WeakMap<AnalyzedGame[], Map<string, PhaseStatsInternalResult>>();
-const hydratedLessonCache = new WeakMap<AnalyzedGame[], Map<string, OpeningLessonItem>>();
+const universalLessonCache = new Map<string, OpeningLessonItem>();
 
 function getGamesCacheKey(games: AnalyzedGame[]): AnalyzedGame[] {
     return games.length === 0 ? EMPTY_GAMES_CACHE_KEY : games;
@@ -1822,155 +1821,34 @@ export function buildPhaseCoursePlan(
         stepCount: number;
         xp: number;
     }> = [
-        { suffix: 'core', titleLabel: 'Game Review & Better Play', kind: 'lesson', stepCount: 5, xp: 15 },
+        { suffix: 'core', titleLabel: 'Core Pattern & Plan', kind: 'lesson', stepCount: 5, xp: 15 },
         { suffix: 'critical', titleLabel: 'Critical Turning Points', kind: 'drill', stepCount: 5, xp: 20 },
-        { suffix: 'precision', titleLabel: 'Fix Your Tough Games', kind: 'drill', stepCount: 5, xp: 25 },
-        { suffix: 'mastery', titleLabel: 'Mastery Check', kind: 'boss', stepCount: 6, xp: 35 },
+        { suffix: 'precision', titleLabel: 'Deep Technique & Nuance', kind: 'lesson', stepCount: 5, xp: 25 },
+        { suffix: 'mastery', titleLabel: 'Unit Mastery Challenge', kind: 'boss', stepCount: 6, xp: 35 },
     ];
 
-    // Build ordered game pools from user's real Chess.com games (preferring this topic,
-    // then falling back to other games in the same color that reached this phase)
-    const minPhasePlies = phase === 'middlegame' ? 20 : 40;
-    const matchingGameIds = new Set(matchingGames.map((m) => m.id));
-    const otherColorGames = allGames.filter(
-        (g) =>
-            g.playerColor === color &&
-            g.sanMoves.length >= minPhasePlies &&
-            !matchingGameIds.has(g.id)
-    );
-    const allPhaseGames = [...matchingGames, ...otherColorGames];
-    const lossGames = allPhaseGames.filter((g) => g.outcome === 'loss');
-    const winGames = allPhaseGames.filter((g) => g.outcome === 'win');
-    const topRatedGames = [...allPhaseGames].sort((a, b) => b.opponentRating - a.opponentRating);
-    const deepGames = [...allPhaseGames].sort((a, b) => b.moveCount - a.moveCount);
-
-    const getPoolForSlot = (tierId: OpeningTierId, lIdx: number): AnalyzedGame[] => {
-        if (lIdx === 2 && lossGames.length > 0) {
-            return [...lossGames, ...allPhaseGames];
-        }
-        switch (tierId) {
-            case 'starter':
-                return allPhaseGames;
-            case 'beginner':
-                return lossGames.length > 0 ? [...lossGames, ...allPhaseGames] : allPhaseGames;
-            case 'expert':
-            case 'legend':
-                return topRatedGames;
-            case 'graduate':
-            case 'grandmaster':
-                return deepGames;
-            case 'master':
-                return winGames.length > 0 ? [...winGames, ...topRatedGames] : topRatedGames;
-            default:
-                return allPhaseGames;
-        }
-    };
-
-    const targetParity = color === 'w' ? 0 : 1;
-    const gamesKey = getGamesCacheKey(allGames);
-    let lessonCacheMap = hydratedLessonCache.get(gamesKey);
-    if (!lessonCacheMap) {
-        lessonCacheMap = new Map();
-        hydratedLessonCache.set(gamesKey, lessonCacheMap);
-    }
-
+    // Universal curated curriculum: identical master-level sequences for every player
     const tiers = tiersMeta.map((tier, tierIdx) => {
-        const usedGameKeysInTier = new Set<string>();
         const allCuratedForTopic = [...primaryDrills, ...siblingDrills];
 
         const lessons: OpeningLessonItem[] = lessonTemplates.map((tpl, lIdx) => {
             const lessonId = `${phase}-${tier.id}-${tpl.suffix}`;
-            const pool = getPoolForSlot(tier.id, lIdx);
             const desiredPlayerMoves = Math.max(5, tpl.stepCount);
             const colorWord = color === 'w' ? 'White' : 'Black';
 
-            // Progressive starting ply per lesson so Lessons 1..4 teach distinct moments
-            const slotPlyShift = lIdx * 4;
-            const rawDesiredStart = tier.minPly + slotPlyShift;
-
-            let chosenGame: AnalyzedGame | null = null;
-            for (let pass = 0; pass < 2 && !chosenGame; pass += 1) {
-                for (let i = 0; i < pool.length; i += 1) {
-                    const cand = pool[(i + tierIdx * 3 + lIdx) % pool.length];
-                    if (!cand || cand.sanMoves.length < minPhasePlies) continue;
-                    const key = `${cand.id}:${rawDesiredStart}`;
-                    if (pass === 0 && (usedGameKeysInTier.has(cand.id) || usedGameKeysInTier.has(key))) {
-                        continue;
-                    }
-                    if (pass === 1 && usedGameKeysInTier.has(key)) continue;
-                    chosenGame = cand;
-                    usedGameKeysInTier.add(cand.id);
-                    usedGameKeysInTier.add(key);
-                    break;
-                }
-            }
-
             const lessonCacheKey = `${phase}:${color}:${meta.name}:${lessonId}`;
-            const cachedHydrated = lessonCacheMap!.get(lessonCacheKey);
+            const cachedHydrated = universalLessonCache.get(lessonCacheKey);
             if (cachedHydrated) {
                 return cachedHydrated;
             }
 
             const shouldHydrate = hydrateAll || hydrateLessonId === lessonId;
+            const drill =
+                allCuratedForTopic.length > 0
+                    ? allCuratedForTopic[(tierIdx * 4 + lIdx) % allCuratedForTopic.length]
+                    : null;
 
             if (!shouldHydrate) {
-                // Instant lightweight metadata for PhaseCourseView (no 2-ply chess search!)
-                if (chosenGame) {
-                    const maxStart = Math.max(
-                        phase === 'middlegame' ? 14 : 32,
-                        chosenGame.sanMoves.length - desiredPlayerMoves * 2
-                    );
-                    let startPly = Math.min(rawDesiredStart, maxStart);
-                    if (startPly % 2 !== targetParity) {
-                        startPly = startPly > 0 ? startPly - 1 : startPly + 1;
-                    }
-                    startPly = Math.max(0, Math.min(startPly, chosenGame.sanMoves.length - 4));
-
-                    const gameLabel = `vs ${chosenGame.opponentName} (${chosenGame.opponentRating})`;
-                    const firstMoveNum = Math.floor(startPly / 2) + 1;
-                    const lastMoveNum = firstMoveNum + desiredPlayerMoves - 1;
-                    const stageTitles = [
-                        `${tier.name} Game Plan · ${gameLabel}`,
-                        `Critical Sequence · ${gameLabel}`,
-                        chosenGame.outcome === 'loss'
-                            ? `Fix Your Loss · ${gameLabel}`
-                            : `Sharpen Play · ${gameLabel}`,
-                        `${tier.name} Mastery Check · ${gameLabel}`,
-                    ];
-
-                    const rep = replaySanMoves(chosenGame.sanMoves, startPly);
-                    const snapPos = rep.positions[rep.positions.length - 1];
-                    const lessonPreviewFen = snapPos
-                        ? positionToFen(snapPos)
-                        : (stats.previewFenByGameId.get(chosenGame.id) ??
-                          (color === 'w' ? meta.whitePreviewFen : meta.blackPreviewFen));
-
-                    return {
-                        id: lessonId,
-                        tierId: tier.id,
-                        order: lIdx + 1,
-                        title: stageTitles[lIdx] ?? `${tier.name} · ${gameLabel}`,
-                        subtitle: `From your game (moves ${firstMoveNum}–${lastMoveNum}) · Better-play coaching`,
-                        kind: tpl.kind,
-                        xpReward: tpl.xp,
-                        isPersonalized: true,
-                        sourceGameId: chosenGame.id,
-                        sourceLabel: gameLabel,
-                        walkthrough: [],
-                        steps: makePlaceholderSteps(
-                            lessonId,
-                            desiredPlayerMoves,
-                            color,
-                            gameLabel,
-                            lessonPreviewFen
-                        ),
-                    };
-                }
-
-                const drill =
-                    allCuratedForTopic.length > 0
-                        ? allCuratedForTopic[(tierIdx * 4 + lIdx) % allCuratedForTopic.length]
-                        : null;
                 const fallbackSource = drill
                     ? `${drill.sourceTopic} · Master Sequence`
                     : `${meta.name} · Master Curriculum`;
@@ -2004,8 +1882,6 @@ export function buildPhaseCoursePlan(
 
             let walkthrough: WalkthroughStep[] = [];
             let steps: OpeningLessonStep[] = [];
-            let isPersonalized = false;
-            let firstSourceGameId: string | undefined;
             let sourceLabel = `${meta.name} · Master Curriculum`;
             let lessonTitle =
                 lIdx === 3
@@ -2013,81 +1889,7 @@ export function buildPhaseCoursePlan(
                     : `${tier.name} · ${tpl.titleLabel}`;
             let subtitle = `Curated ${meta.name.toLowerCase()} sequence · ${desiredPlayerMoves} moves`;
 
-            if (chosenGame) {
-                const maxStart = Math.max(
-                    phase === 'middlegame' ? 14 : 32,
-                    chosenGame.sanMoves.length - desiredPlayerMoves * 2
-                );
-                let startPly = Math.min(rawDesiredStart, maxStart);
-                if (startPly % 2 !== targetParity) {
-                    startPly = startPly > 0 ? startPly - 1 : startPly + 1;
-                }
-                startPly = Math.max(0, Math.min(startPly, chosenGame.sanMoves.length - 4));
-
-                const gameLabel = `vs ${chosenGame.opponentName} (${chosenGame.opponentRating})`;
-                const improved = buildImprovedGameWalkthrough({
-                    gameSanMoves: chosenGame.sanMoves,
-                    startPly,
-                    desiredPlayerMoves,
-                    playerColor: color,
-                    openingName: meta.name,
-                    sourceLabel: gameLabel,
-                    idPrefix: lessonId,
-                });
-
-                const moveSteps = improved.steps.filter((w) => !w.isPlanStep);
-                const playerSteps = moveSteps.filter((w) => w.isPlayerMove);
-
-                if (playerSteps.length >= 4) {
-                    walkthrough = improved.steps;
-                    isPersonalized = true;
-                    firstSourceGameId = chosenGame.id;
-                    sourceLabel = gameLabel;
-
-                    const firstMoveNum = moveSteps[0]?.moveNumber ?? 1;
-                    const lastMoveNum = moveSteps[moveSteps.length - 1]?.moveNumber ?? firstMoveNum;
-
-                    const stageTitles = [
-                        `${tier.name} Game Plan · ${gameLabel}`,
-                        `Critical Sequence · ${gameLabel}`,
-                        chosenGame.outcome === 'loss'
-                            ? `Fix Your Loss · ${gameLabel}`
-                            : `Sharpen Play · ${gameLabel}`,
-                        `${tier.name} Mastery Check · ${gameLabel}`,
-                    ];
-                    lessonTitle = stageTitles[lIdx] ?? `${tier.name} · ${gameLabel}`;
-
-                    const upgradeNote =
-                        improved.upgradeCount > 0
-                            ? `Coach teaches ${improved.upgradeCount} stronger ${improved.upgradeCount === 1 ? 'move' : 'moves'} & full follow-up`
-                            : `Reinforces strong ${meta.name.toLowerCase()} play & ${phase} plan`;
-                    subtitle = `Moves ${firstMoveNum}–${lastMoveNum} from your game · ${upgradeNote}`;
-
-                    steps = playerSteps.map((w) => ({
-                        id: w.id,
-                        title: `${gameLabel} · Move ${w.moveNumber}`,
-                        instruction: w.isBetterMoveUpgrade
-                            ? `In your game (${gameLabel}), you played ${w.playedInGameSan}. Play the stronger move we learned.`
-                            : `Play ${colorWord}'s strongest continuation on move ${w.moveNumber} (${gameLabel}).`,
-                        hint: w.hint,
-                        explanation: w.explanation,
-                        fen: w.beforeFen,
-                        playerColor: color,
-                        solutionUci: w.uci,
-                        expectedSan: w.san,
-                        highlightSquares: [w.from, w.to],
-                        sourceLabel: gameLabel,
-                        playedInGameSan: w.playedInGameSan,
-                        isUpgrade: w.isBetterMoveUpgrade,
-                    }));
-                }
-            }
-
-            // Fallback when the user has no real Chess.com games reaching this phase:
-            // expand a curated master drill into a full 5+ move continuous sequence
-            if (walkthrough.length === 0 && allCuratedForTopic.length > 0) {
-                const drill =
-                    allCuratedForTopic[(tierIdx * 4 + lIdx) % allCuratedForTopic.length];
+            if (drill) {
                 walkthrough = buildContinuationWalkthroughFromFen({
                     startFen: drill.fen,
                     firstMoveUci: drill.solutionUci,
@@ -2129,13 +1931,12 @@ export function buildPhaseCoursePlan(
                 subtitle,
                 kind: tpl.kind,
                 xpReward: tpl.xp,
-                isPersonalized,
-                sourceGameId: firstSourceGameId,
+                isPersonalized: false,
                 sourceLabel,
                 walkthrough,
                 steps,
             };
-            lessonCacheMap!.set(lessonCacheKey, hydratedItem);
+            universalLessonCache.set(lessonCacheKey, hydratedItem);
             return hydratedItem;
         });
 
@@ -2169,12 +1970,7 @@ export function buildPhaseCoursePlan(
     const weakGames = snapshots.filter((s) => s.outcome === 'loss');
 
     const colorWord = color === 'w' ? 'White' : 'Black';
-    const personalizedNote =
-        totalGames === 0
-            ? `Curated ${meta.name} curriculum as ${colorWord}. Play more games reaching this ${phase} theme on Chess.com or Lichess.org to unlock personalized game drills.`
-            : winRate < 48
-              ? `Analyzed ${totalGames} ${colorWord} games in ${meta.name} (${winRate}% win rate). Starter fixes core patterns, and Pro drills your ${losses} losses.`
-              : `Analyzed ${totalGames} ${colorWord} games in ${meta.name} (${winRate}% win rate). Starter reinforces winning ideas while Pro sharpens deeper precision.`;
+    const personalizedNote = `Curated ${meta.name} master curriculum as ${colorWord} — step-by-step interactive drills & plans.`;
 
     return {
         phase,

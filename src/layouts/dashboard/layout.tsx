@@ -6,13 +6,17 @@ import { useBoolean } from 'minimal-shared/hooks';
 
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
+import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { alpha, useTheme } from '@mui/material/styles';
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
+import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
+import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
 import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import PeopleOutlineOutlinedIcon from '@mui/icons-material/PeopleOutlineOutlined';
@@ -28,6 +32,7 @@ import { getFoundationsRoadmap } from 'src/api/foundations';
 import { ChessComOnboardingGate } from 'src/components/chess-com/chess-com-onboarding-gate';
 import { MuleGemIcon, getPlayerGemTotals } from 'src/components/gem';
 import { useRouter, usePathname } from 'src/routes/hooks';
+import { useAppDarkMode } from 'src/utils/app-theme-mode';
 
 import { NavMobile, NavDesktop } from './nav';
 import { layoutClasses } from '../core/classes';
@@ -186,6 +191,7 @@ export function DashboardLayout({
     const theme = useTheme();
     const router = useRouter();
     const pathname = usePathname();
+    const { darkMode, toggleDarkMode } = useAppDarkMode();
 
     const { value: open, onFalse: onClose, onTrue: onOpen } = useBoolean();
 
@@ -278,9 +284,15 @@ export function DashboardLayout({
                                     display: { xs: 'none', sm: 'flex' },
                                     alignItems: 'center',
                                     justifyContent: 'center',
-                                    bgcolor: alpha(BRAND_BLUE, 0.08),
-                                    color: BRAND_BLUE,
-                                    border: `1px solid ${alpha(BRAND_BLUE, 0.12)}`,
+                                    bgcolor: darkMode
+                                        ? alpha('#38bdf8', 0.14)
+                                        : alpha(BRAND_BLUE, 0.08),
+                                    color: darkMode ? '#38bdf8' : BRAND_BLUE,
+                                    border: `1px solid ${
+                                        darkMode
+                                            ? alpha('#38bdf8', 0.25)
+                                            : alpha(BRAND_BLUE, 0.12)
+                                    }`,
                                     flexShrink: 0,
                                 }}
                             >
@@ -295,7 +307,7 @@ export function DashboardLayout({
                                         fontWeight: 800,
                                         fontSize: '1.1rem',
                                         letterSpacing: '-0.015em',
-                                        color: '#0f172a',
+                                        color: darkMode ? '#f8fafc' : '#0f172a',
                                         lineHeight: 1.2,
                                     }}
                                 >
@@ -306,7 +318,7 @@ export function DashboardLayout({
                                     noWrap
                                     sx={{
                                         display: { xs: 'none', md: 'block' },
-                                        color: '#64748b',
+                                        color: darkMode ? '#94a3b8' : '#64748b',
                                         fontWeight: 500,
                                         lineHeight: 1.3,
                                     }}
@@ -317,7 +329,7 @@ export function DashboardLayout({
                         </Stack>
                     )}
 
-                    <NavMobile data={navData} open={open} onClose={onClose} />
+                    <NavMobile data={navData} open={open} onClose={onClose} darkMode={darkMode} />
                 </Stack>
             ),
             rightArea: (
@@ -354,10 +366,11 @@ export function DashboardLayout({
                                 px: 1.65,
                                 py: 0.65,
                                 borderRadius: 999,
-                                border: '1.5px solid #bae6fd',
-                                background:
-                                    'linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%)',
-                                color: '#0c4a6e',
+                                border: darkMode ? '1.5px solid #2b4454' : '1.5px solid #bae6fd',
+                                background: darkMode
+                                    ? 'linear-gradient(135deg, #1a2b34 0%, #14242d 100%)'
+                                    : 'linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%)',
+                                color: darkMode ? '#38bdf8' : '#0c4a6e',
                                 fontWeight: 800,
                                 fontSize: '0.88rem',
                                 letterSpacing: '-0.01em',
@@ -403,6 +416,40 @@ export function DashboardLayout({
                         </Box>
                     )}
 
+                    {/* Light / Dark Mode Switcher next to Username */}
+                    <Tooltip
+                        title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                        arrow
+                    >
+                        <IconButton
+                            onClick={toggleDarkMode}
+                            aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                            sx={{
+                                width: 38,
+                                height: 38,
+                                borderRadius: '50%',
+                                border: darkMode ? '1px solid #2b3f4b' : '1px solid #e2e8f0',
+                                bgcolor: darkMode ? '#1a2b34' : '#ffffff',
+                                color: darkMode ? '#fbbf24' : '#334155',
+                                boxShadow: darkMode
+                                    ? '0 2px 8px rgba(0, 0, 0, 0.3)'
+                                    : '0 1px 4px rgba(15, 23, 42, 0.05)',
+                                transition: 'all 150ms ease',
+                                '&:hover': {
+                                    bgcolor: darkMode ? '#243a47' : '#f8fafc',
+                                    borderColor: darkMode ? '#38bdf8' : alpha(BRAND_BLUE, 0.35),
+                                    transform: 'translateY(-1px)',
+                                },
+                            }}
+                        >
+                            {darkMode ? (
+                                <LightModeRoundedIcon sx={{ fontSize: 19 }} />
+                            ) : (
+                                <DarkModeRoundedIcon sx={{ fontSize: 19 }} />
+                            )}
+                        </IconButton>
+                    </Tooltip>
+
                     {/* Compact User Profile Pill (with Chess.com username underneath for players) */}
                     <Box
                         component="button"
@@ -416,15 +463,17 @@ export function DashboardLayout({
                             pr: { xs: 0.65, sm: 1.5 },
                             py: 0.5,
                             borderRadius: 999,
-                            border: '1px solid #e2e8f0',
-                            bgcolor: '#ffffff',
+                            border: darkMode ? '1px solid #2b3f4b' : '1px solid #e2e8f0',
+                            bgcolor: darkMode ? '#1a2b34' : '#ffffff',
                             cursor: 'pointer',
                             textAlign: 'left',
-                            boxShadow: '0 1px 4px rgba(15, 23, 42, 0.04)',
+                            boxShadow: darkMode
+                                ? '0 2px 8px rgba(0, 0, 0, 0.3)'
+                                : '0 1px 4px rgba(15, 23, 42, 0.04)',
                             transition: 'all 150ms ease',
                             '&:hover': {
-                                borderColor: alpha(BRAND_BLUE, 0.35),
-                                boxShadow: '0 3px 10px rgba(15, 23, 42, 0.08)',
+                                borderColor: darkMode ? '#38bdf8' : alpha(BRAND_BLUE, 0.35),
+                                boxShadow: '0 3px 10px rgba(15, 23, 42, 0.12)',
                             },
                         }}
                     >
@@ -455,7 +504,7 @@ export function DashboardLayout({
                                 noWrap
                                 sx={{
                                     fontWeight: 700,
-                                    color: '#0f172a',
+                                    color: darkMode ? '#f8fafc' : '#0f172a',
                                     lineHeight: 1.2,
                                     width: '100%',
                                 }}
@@ -480,7 +529,7 @@ export function DashboardLayout({
                                         sx={{
                                             fontSize: '0.68rem',
                                             fontWeight: 600,
-                                            color: '#64748b',
+                                            color: darkMode ? '#94a3b8' : '#64748b',
                                             lineHeight: 1.1,
                                         }}
                                     >
@@ -503,11 +552,12 @@ export function DashboardLayout({
                 slotProps={merge(headerSlotProps, slotProps?.header?.slotProps ?? {})}
                 sx={[
                     {
-                        borderBottom: '1px solid #e5e9f0',
-                        bgcolor: alpha('#ffffff', 0.88),
+                        borderBottom: darkMode ? '1px solid #243642' : '1px solid #e5e9f0',
+                        bgcolor: darkMode ? alpha('#131f24', 0.92) : alpha('#ffffff', 0.88),
                         backdropFilter: 'blur(12px)',
                         zIndex: theme.zIndex.appBar,
                         mb: 3,
+                        transition: 'background-color 200ms ease, border-color 200ms ease',
                     },
                     ...(Array.isArray(slotProps?.header?.sx)
                         ? slotProps.header.sx
@@ -524,17 +574,20 @@ export function DashboardLayout({
     return (
         <LayoutSection
             headerSection={renderHeader()}
-            sidebarSection={<NavDesktop data={navData} layoutQuery={layoutQuery} />}
+            sidebarSection={
+                <NavDesktop data={navData} layoutQuery={layoutQuery} darkMode={darkMode} />
+            }
             footerSection={renderFooter()}
             cssVars={{ ...dashboardLayoutVars(theme), ...cssVars }}
             sx={[
                 {
                     [`& .${layoutClasses.sidebarContainer}`]: {
                         position: 'relative',
-                        bgcolor: '#f8fafc',
+                        bgcolor: darkMode ? '#0f191e' : '#f8fafc',
+                        transition: 'background-color 200ms ease',
                         [theme.breakpoints.up(layoutQuery)]: {
                             pl: 'var(--layout-nav-vertical-width)',
-                            transition: theme.transitions.create(['padding-left'], {
+                            transition: theme.transitions.create(['padding-left', 'background-color'], {
                                 easing: 'var(--layout-transition-easing)',
                                 duration: 'var(--layout-transition-duration)',
                             }),

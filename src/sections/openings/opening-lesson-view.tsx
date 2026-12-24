@@ -1,9 +1,9 @@
 import { useRef, useMemo, useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
@@ -55,7 +55,6 @@ import {
 } from 'src/components/lesson';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import { ProSubscriptionDialog } from 'src/components/subscription/pro-subscription-dialog';
-import { useChessComData } from 'src/hooks/use-chess-com-data';
 import { useInteractiveExplain } from 'src/hooks/use-interactive-explain';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
@@ -138,8 +137,9 @@ type OpeningLessonViewProps = {
 
 export function OpeningLessonView({ color, openingName, lessonId }: OpeningLessonViewProps) {
     const router = useRouter();
+    const [searchParams] = useSearchParams();
+    const requestedModeParam = searchParams.get('mode');
     const user = getCurrentUser();
-    const { analysis, loading } = useChessComData();
 
     const [isPro, setIsPro] = useState<boolean>(() => isUserProSubscribed());
     const [upgradeOpen, setUpgradeOpen] = useState(false);
@@ -203,18 +203,10 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         return () => window.removeEventListener('current-user-updated', sync);
     }, []);
 
-    const matchingGames = useMemo(() => {
-        if (!analysis) return [];
-        return analysis.games.filter(
-            (g) =>
-                g.playerColor === color &&
-                g.openingName.toLowerCase() === openingName.toLowerCase()
-        );
-    }, [analysis, color, openingName]);
-
+    // 100% Universal curated curriculum — identical for every player
     const course = useMemo(
-        () => buildOpeningCoursePlan(openingName, color, matchingGames),
-        [openingName, color, matchingGames]
+        () => buildOpeningCoursePlan(openingName, color, []),
+        [openingName, color]
     );
 
     const found = useMemo(() => {
@@ -273,9 +265,9 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                 playerColor: color,
                 practiceSteps,
                 siblingVariations: getBookLinesForOpening(openingName),
-                matchingGames,
+                matchingGames: [],
             }),
-        [color, practiceSteps, openingName, matchingGames]
+        [color, practiceSteps, openingName]
     );
     const gemUnlockedTiers = useMemo(
         () => loadGemUnlockedTiers(user?.userId, courseKey),
@@ -302,10 +294,17 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         }
     }, [found, isLocked, user?.userId, color, openingName]);
 
-    // Reset lesson state whenever the lesson changes
+    // Reset lesson state whenever the lesson or requested entry mode changes
     useEffect(() => {
         clearTimers();
-        setMode('explain');
+        const initialMode: LessonMode =
+            requestedModeParam === 'boss'
+                ? 'boss'
+                : requestedModeParam === 'training'
+                  ? 'training'
+                  : 'explain';
+        const startFen = practiceSteps[0]?.beforeFen ?? INITIAL_FEN;
+        setMode(initialMode);
         setExplainIdx(0);
         setPracticePlyIdx(0);
         setPracticePos(practiceSteps[0] ? parseFen(practiceSteps[0].beforeFen) : null);
@@ -321,7 +320,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         setCompletionSaved(false);
         setAnalysisFlipped(false);
         setSelectedEngineLineIdx(null);
-        setBossPos(null);
+        setBossPos(initialMode === 'boss' ? parseFen(startFen) : null);
         setBossLastMove(null);
         setBossMovesSurvived(0);
         setBossShields(BOSS_MAX_SHIELDS);
@@ -332,7 +331,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         setBossBlunderArrows([]);
         setBossFeedback('idle');
         setBossDefeatedSaved(false);
-    }, [found?.lesson.id, practiceSteps, clearTimers]);
+    }, [found?.lesson.id, practiceSteps, requestedModeParam, clearTimers]);
 
     const startTrainingAtPly = useCallback(
         (targetPly = 0) => {
@@ -991,16 +990,6 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         currentTrainingStep,
         pendingComparison,
     ]);
-
-    if (loading && !analysis) {
-        return (
-            <DashboardContent maxWidth="lg" sx={{ py: 12 }}>
-                <Box sx={{ textAlign: 'center' }}>
-                    <CircularProgress sx={{ color: BRAND_BLUE }} />
-                </Box>
-            </DashboardContent>
-        );
-    }
 
     if (!found || !boardPosition || walkthrough.length === 0) {
         return (

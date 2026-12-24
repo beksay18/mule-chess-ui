@@ -1,9 +1,9 @@
 import { useRef, useMemo, useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
@@ -54,7 +54,6 @@ import {
 } from 'src/components/lesson';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import { ProSubscriptionDialog } from 'src/components/subscription/pro-subscription-dialog';
-import { useChessComData } from 'src/hooks/use-chess-com-data';
 import { useInteractiveExplain } from 'src/hooks/use-interactive-explain';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
@@ -120,8 +119,9 @@ export function PhaseLessonView({
     lessonId,
 }: PhaseLessonViewProps) {
     const router = useRouter();
+    const [searchParams] = useSearchParams();
+    const requestedModeParam = searchParams.get('mode');
     const user = getCurrentUser();
-    const { analysis, loading } = useChessComData();
 
     const [isPro, setIsPro] = useState<boolean>(() => isUserProSubscribed());
     const [upgradeOpen, setUpgradeOpen] = useState(false);
@@ -173,12 +173,13 @@ export function PhaseLessonView({
         return () => window.removeEventListener('current-user-updated', sync);
     }, []);
 
+    // 100% Universal curated curriculum — identical for every player
     const course = useMemo(
         () =>
-            buildPhaseCoursePlan(phase, topicName, color, analysis?.games ?? [], {
+            buildPhaseCoursePlan(phase, topicName, color, [], {
                 hydrateLessonId: lessonId,
             }),
-        [phase, topicName, color, analysis, lessonId]
+        [phase, topicName, color, lessonId]
     );
 
     const found = useMemo(() => {
@@ -251,10 +252,12 @@ export function PhaseLessonView({
         }
     }, [found, isLocked, user?.userId, phase, color, topicName]);
 
-    // Reset lesson state whenever the lesson changes
+    // Reset lesson state whenever the lesson or requested entry mode changes
     useEffect(() => {
         clearTimers();
-        setMode('explain');
+        const initialMode: LessonMode =
+            requestedModeParam === 'training' ? 'training' : 'explain';
+        setMode(initialMode);
         setExplainIdx(0);
         setPracticePlyIdx(0);
         setPracticePos(practiceSteps[0] ? parseFen(practiceSteps[0].beforeFen) : null);
@@ -270,7 +273,7 @@ export function PhaseLessonView({
         setCompletionSaved(false);
         setAnalysisFlipped(false);
         setSelectedEngineLineIdx(null);
-    }, [found?.lesson.id, practiceSteps, clearTimers]);
+    }, [found?.lesson.id, practiceSteps, requestedModeParam, clearTimers]);
 
     const startTraining = useCallback(() => {
         if (practiceSteps.length === 0) return;
@@ -729,16 +732,6 @@ export function PhaseLessonView({
         currentTrainingStep,
         pendingComparison,
     ]);
-
-    if (loading && !analysis) {
-        return (
-            <DashboardContent maxWidth="lg" sx={{ py: 12 }}>
-                <Box sx={{ textAlign: 'center' }}>
-                    <CircularProgress sx={{ color: BRAND_BLUE }} />
-                </Box>
-            </DashboardContent>
-        );
-    }
 
     if (!found || !boardPosition || walkthrough.length === 0) {
         return (

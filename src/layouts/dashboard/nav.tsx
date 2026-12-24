@@ -17,16 +17,25 @@ import type { NavItem } from '../nav-config-dashboard';
 
 const BRAND_BLUE = '#175195';
 const NAV_BG = '#f6f8fb';
+const NAV_BG_DARK = '#131f24';
 
-const navSurfaceSx = {
-    bgcolor: NAV_BG,
-    borderRight: `1px solid ${alpha(BRAND_BLUE, 0.08)}`,
-};
+function getNavSurfaceSx(darkMode?: boolean) {
+    return darkMode
+        ? {
+              bgcolor: NAV_BG_DARK,
+              borderRight: '1px solid #243642',
+          }
+        : {
+              bgcolor: NAV_BG,
+              borderRight: `1px solid ${alpha(BRAND_BLUE, 0.08)}`,
+          };
+}
 
 // ----------------------------------------------------------------------
 
 export type NavContentProps = {
   data: NavItem[];
+  darkMode?: boolean;
   slots?: {
     topArea?: React.ReactNode;
     bottomArea?: React.ReactNode;
@@ -38,6 +47,7 @@ export function NavDesktop({
   sx,
   data,
   slots,
+  darkMode,
   layoutQuery,
 }: NavContentProps & { layoutQuery: Breakpoint }) {
   const theme = useTheme();
@@ -55,14 +65,15 @@ export function NavDesktop({
         flexDirection: 'column',
         zIndex: 'var(--layout-nav-zIndex)',
         width: 'var(--layout-nav-vertical-width)',
-        ...navSurfaceSx,
+        transition: 'background-color 200ms ease, border-color 200ms ease',
+        ...getNavSurfaceSx(darkMode),
         [theme.breakpoints.up(layoutQuery)]: {
           display: 'flex',
         },
         ...sx,
       }}
     >
-      <NavContent data={data} slots={slots} />
+      <NavContent data={data} slots={slots} darkMode={darkMode} />
     </Box>
   );
 }
@@ -74,6 +85,7 @@ export function NavMobile({
   data,
   open,
   slots,
+  darkMode,
   onClose,
 }: NavContentProps & { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
@@ -95,20 +107,20 @@ export function NavMobile({
           px: 2.5,
           overflow: 'unset',
           width: 'var(--layout-nav-mobile-width)',
-          ...navSurfaceSx,
+          ...getNavSurfaceSx(darkMode),
           borderRight: 'none',
           ...sx,
         },
       }}
     >
-      <NavContent data={data} slots={slots}  />
+      <NavContent data={data} slots={slots} darkMode={darkMode} />
     </Drawer>
   );
 }
 
 // ----------------------------------------------------------------------
 
-export function NavContent({ data, slots, sx }: NavContentProps) {
+export function NavContent({ data, slots, darkMode, sx }: NavContentProps) {
   const pathname = usePathname();
 
   return (
@@ -118,13 +130,21 @@ export function NavContent({ data, slots, sx }: NavContentProps) {
           mb: 3,
           borderRadius: 2.5,
           overflow: 'hidden',
-          background: `linear-gradient(135deg, #ffffff 0%, ${alpha(BRAND_BLUE, 0.04)} 100%)`,
-          border: `1px solid ${alpha(BRAND_BLUE, 0.1)}`,
-          boxShadow: `0 4px 14px ${alpha(BRAND_BLUE, 0.06)}`,
+          background: darkMode
+              ? 'linear-gradient(135deg, #1a2b34 0%, #15242c 100%)'
+              : `linear-gradient(135deg, #ffffff 0%, ${alpha(BRAND_BLUE, 0.04)} 100%)`,
+          border: darkMode
+              ? '1px solid #2b3f4b'
+              : `1px solid ${alpha(BRAND_BLUE, 0.1)}`,
+          boxShadow: darkMode
+              ? '0 4px 14px rgba(0, 0, 0, 0.28)'
+              : `0 4px 14px ${alpha(BRAND_BLUE, 0.06)}`,
           transition: 'box-shadow 0.2s ease, border-color 0.2s ease',
           '&:hover': {
-            borderColor: alpha(BRAND_BLUE, 0.2),
-            boxShadow: `0 6px 18px ${alpha(BRAND_BLUE, 0.1)}`,
+            borderColor: darkMode ? '#38bdf8' : alpha(BRAND_BLUE, 0.2),
+            boxShadow: darkMode
+                ? '0 6px 18px rgba(0, 0, 0, 0.38)'
+                : `0 6px 18px ${alpha(BRAND_BLUE, 0.1)}`,
           },
         }}
       >
@@ -147,6 +167,7 @@ export function NavContent({ data, slots, sx }: NavContentProps) {
             '& .mule-logo-title': {
               fontSize: '1.2rem',
               letterSpacing: '-0.025em',
+              ...(darkMode ? { color: '#f8fafc' } : {}),
             },
           }}
         />
@@ -204,22 +225,34 @@ export function NavContent({ data, slots, sx }: NavContentProps) {
                         borderRadius: 2,
                         typography: 'body2',
                         fontWeight: isActived ? 700 : 500,
-                        color: isActived ? BRAND_BLUE : 'text.secondary',
+                        color: isActived
+                            ? darkMode
+                                ? '#38bdf8'
+                                : BRAND_BLUE
+                            : darkMode
+                              ? '#94a3b8'
+                              : 'text.secondary',
                         minHeight: 44,
                         border: '1px solid transparent',
                         transition: 'background-color 0.2s ease, box-shadow 0.2s ease',
                         ...(isActived
                             ? {
-                                  bgcolor: '#ffffff',
-                                  borderColor: alpha(BRAND_BLUE, 0.12),
-                                  boxShadow: `0 2px 8px ${alpha(BRAND_BLUE, 0.08)}`,
+                                  bgcolor: darkMode ? '#1a2b34' : '#ffffff',
+                                  borderColor: darkMode
+                                      ? alpha('#38bdf8', 0.35)
+                                      : alpha(BRAND_BLUE, 0.12),
+                                  boxShadow: darkMode
+                                      ? '0 2px 10px rgba(0, 0, 0, 0.3)'
+                                      : `0 2px 8px ${alpha(BRAND_BLUE, 0.08)}`,
                                   '&:hover': {
-                                      bgcolor: '#ffffff',
+                                      bgcolor: darkMode ? '#1f333e' : '#ffffff',
                                   },
                               }
                             : {
                                   '&:hover': {
-                                      bgcolor: alpha(BRAND_BLUE, 0.06),
+                                      bgcolor: darkMode
+                                          ? alpha('#ffffff', 0.05)
+                                          : alpha(BRAND_BLUE, 0.06),
                                   },
                               }),
                     }}

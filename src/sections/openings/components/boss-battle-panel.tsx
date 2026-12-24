@@ -14,6 +14,7 @@ import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 
+import { getMentorBossQuip } from 'src/components/course-path';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import type { BossMoveSource, BossPlayerMoveEval } from 'src/utils/boss-bot';
 
@@ -84,6 +85,13 @@ export function BossBattlePanel({
 }: BossBattlePanelProps) {
     const progressPct = Math.min(100, Math.round((playerMovesSurvived / Math.max(1, targetMoves)) * 100));
     const sourceBadge = sourceBadgeMeta(lastBotSource);
+    const mentorQuip = getMentorBossQuip({
+        status,
+        verdict: lastEvaluation?.verdict,
+        movesSurvived: playerMovesSurvived,
+        shieldsLeft,
+        openingName,
+    });
 
     return (
         <>
@@ -238,6 +246,49 @@ export function BossBattlePanel({
                                     }}
                                 />
                             )}
+                        </Stack>
+
+                        {/* Oscar-style Mule Mentor Coach Commentary Bubble */}
+                        <Stack
+                            direction="row"
+                            spacing={1.5}
+                            alignItems="center"
+                            sx={{
+                                p: 1.5,
+                                mb: 1.75,
+                                borderRadius: 2.5,
+                                bgcolor: '#f8fafc',
+                                border: '1.5px solid #e2e8f0',
+                            }}
+                        >
+                            <MuleMentorMascot
+                                variant="avatar"
+                                width={42}
+                                height={54}
+                                facing="right"
+                                greetKey={`${playerMovesSurvived}-${shieldsLeft}`}
+                            />
+                            <Box sx={{ minWidth: 0, flex: 1 }}>
+                                <Typography
+                                    variant="caption"
+                                    sx={{
+                                        fontWeight: 900,
+                                        textTransform: 'uppercase',
+                                        letterSpacing: '0.06em',
+                                        color: BOSS_PURPLE,
+                                        display: 'block',
+                                        mb: 0.2,
+                                    }}
+                                >
+                                    Mule Mentor · Boss Spar
+                                </Typography>
+                                <Typography
+                                    variant="body2"
+                                    sx={{ color: '#1e293b', fontWeight: 700, lineHeight: 1.45 }}
+                                >
+                                    &ldquo;{mentorQuip}&rdquo;
+                                </Typography>
+                            </Box>
                         </Stack>
 
                         <Typography variant="body2" sx={{ color: '#475569', mb: 2, lineHeight: 1.55 }}>
