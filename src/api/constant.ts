@@ -53,4 +53,23 @@ export const ENDPOINTS = {
         MANAGERS: "/mule-chess/api/admin/managers",
         MANAGER_STATUS: (userId: number | string) => `/mule-chess/api/admin/managers/${userId}/status`,
     },
+    OPENING_CMS: {
+        PLAYER_CATALOG: "/mule-chess/api/openings-cms/catalog",
+        PLAYER_PLAN: "/mule-chess/api/openings-cms/player-plan",
+        ADMIN_OPENINGS: "/mule-chess/api/openings-cms/admin/openings",
+        ADMIN_OPENING_DETAIL: (slug: string) =>
+            `/mule-chess/api/openings-cms/admin/openings/${encodeURIComponent(slug)}`,
+        ADMIN_SAVE_UNIT: (slug: string, unitIndex: number) =>
+            `/mule-chess/api/openings-cms/admin/openings/${encodeURIComponent(slug)}/units/${unitIndex}`,
+        ADMIN_RESET_UNIT: (slug: string, unitIndex: number) =>
+            `/mule-chess/api/openings-cms/admin/openings/${encodeURIComponent(slug)}/units/${unitIndex}/reset`,
+    },
+    PUZZLE_CMS: {
+        PLAYER_CONFIG: "/mule-chess/api/puzzles-cms/player-config",
+        ADMIN_TIERS: "/mule-chess/api/puzzles-cms/admin/tiers",
+        ADMIN_SAVE_TIER: (tierIndex: number) =>
+            `/mule-chess/api/puzzles-cms/admin/tiers/${tierIndex}`,
+        ADMIN_RESET_TIER: (tierIndex: number) =>
+            `/mule-chess/api/puzzles-cms/admin/tiers/${tierIndex}/reset`,
+    },
 };

@@ -217,6 +217,10 @@ export function NavContent({ data, slots, darkMode, isPro, sx }: NavContentProps
                 (item.path === '/puzzles' && pathname.startsWith('/puzzles')) ||
                 (item.path === '/user' && pathname.startsWith('/user')) ||
                 (item.path === '/admin/orders' && pathname.startsWith('/admin/orders')) ||
+                (item.path === '/admin/openings' && pathname.startsWith('/admin/openings')) ||
+                (item.path === '/admin/middlegame' && pathname.startsWith('/admin/middlegame')) ||
+                (item.path === '/admin/endgame' && pathname.startsWith('/admin/endgame')) ||
+                (item.path === '/admin/puzzles' && pathname.startsWith('/admin/puzzles')) ||
                 (item.path === '/admin/users' &&
                   (pathname.startsWith('/admin/users') ||
                     pathname.startsWith('/admin/pro-users') ||

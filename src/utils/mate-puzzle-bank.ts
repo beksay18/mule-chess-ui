@@ -1,3 +1,8 @@
+import type {
+    PuzzleCmsTaskDto,
+    PuzzleCmsTierDto,
+    PlayerPuzzleConfigResponse,
+} from 'src/api/puzzle-cms';
 import {
     parseFen,
     isCheckmate,
@@ -1247,15 +1252,92 @@ function getDepthPool(mateIn: 1 | 2 | 3 | 4 | 5): RawTemplate[] {
     return mixed;
 }
 
+const cmsTierOverrides = new Map<number, PuzzleCmsTierDto>();
+const cmsCustomPuzzlesByGlobalIdx = new Map<number, PuzzleCmsTaskDto>();
+
+export function applyPuzzleCmsConfig(config: PlayerPuzzleConfigResponse | null): void {
+    cmsTierOverrides.clear();
+    cmsCustomPuzzlesByGlobalIdx.clear();
+    if (!config || !Array.isArray(config.tiers)) return;
+
+    for (const tier of config.tiers) {
+        cmsTierOverrides.set(tier.tierIndex, tier);
+        const tierStart = tier.tierIndex * PUZZLES_PER_TIER;
+        for (const puz of tier.puzzles ?? []) {
+            if (!puz.enabled || !puz.fen || !puz.moves || puz.moves.length === 0) continue;
+            const slotOffset = Math.max(0, Math.min(PUZZLES_PER_TIER - 1, (puz.slotNumber || 1) - 1));
+            cmsCustomPuzzlesByGlobalIdx.set(tierStart + slotOffset, puz);
+        }
+    }
+}
+
+export function getEffectiveMateTierMeta(tierIdx: number): MateTierMeta {
+    const base = MATE_PUZZLE_TIERS[tierIdx] ?? MATE_PUZZLE_TIERS[0];
+    const override = cmsTierOverrides.get(tierIdx);
+    if (!override) return base;
+    const clampedMate = Math.max(1, Math.min(5, override.mateIn || base.mateIn)) as 1 | 2 | 3 | 4 | 5;
+    return {
+        ...base,
+        name: override.name || base.name,
+        mateIn: clampedMate,
+        tagline: override.tagline || base.tagline,
+        description: override.description || base.description,
+        accent: override.accentColor || base.accent,
+        minRating: override.minRating || base.minRating,
+        maxRating: override.maxRating || base.maxRating,
+    };
+}
+
+export function getEffectiveHintCostGems(tierIdx: number): number {
+    const override = cmsTierOverrides.get(tierIdx);
+    if (!override || typeof override.hintCostGems !== 'number') return 20;
+    return Math.max(0, override.hintCostGems);
+}
+
+export function isPuzzleTierEnabled(tierIdx: number): boolean {
+    const override = cmsTierOverrides.get(tierIdx);
+    return override ? override.enabled !== false : true;
+}
+
 function hydrateMatePuzzle(tierIdx: number, offsetInTier: number): MatePuzzle {
-    const tier = MATE_PUZZLE_TIERS[tierIdx] ?? MATE_PUZZLE_TIERS[0];
+    const tier = getEffectiveMateTierMeta(tierIdx);
+    const globalIndex = tier.startIndex + offsetInTier;
+    const number = globalIndex + 1;
+    const unitNumber = Math.floor(offsetInTier / PUZZLES_PER_UNIT) + 1;
+
+    const custom = cmsCustomPuzzlesByGlobalIdx.get(globalIndex);
+    if (custom) {
+        const clampedMate = Math.max(1, Math.min(5, custom.mateIn || tier.mateIn)) as
+            | 1
+            | 2
+            | 3
+            | 4
+            | 5;
+        const playerColor: PieceColor = custom.fen.split(' ')[1] === 'b' ? 'b' : 'w';
+        return {
+            id: `m${tier.mateIn}-${String(number).padStart(4, '0')}`,
+            globalIndex,
+            number,
+            code: `M${clampedMate}-${String(number).padStart(4, '0')}`,
+            tierId: tier.id,
+            tierIdx,
+            unitNumber,
+            mateIn: clampedMate,
+            title: custom.title || `Custom Mate #${number}`,
+            motif: (custom.motif as MateMotif) || 'Back Rank',
+            rating: custom.rating || tier.minRating,
+            fen: custom.fen,
+            moves: custom.moves,
+            playerColor,
+            hint: custom.hint || 'Look for the forcing checkmate move.',
+            explanation: custom.explanation || 'Forcing checkmate!',
+        };
+    }
+
     const pool = getDepthPool(tier.mateIn);
     const halfOffset = tierIdx % 2 === 1 ? PUZZLES_PER_TIER : 0;
     const raw = pool[(halfOffset + offsetInTier) % pool.length];
 
-    const globalIndex = tier.startIndex + offsetInTier;
-    const number = globalIndex + 1;
-    const unitNumber = Math.floor(offsetInTier / PUZZLES_PER_UNIT) + 1;
     const progressRatio = offsetInTier / Math.max(1, PUZZLES_PER_TIER - 1);
     const rating = Math.round(
         tier.minRating + (tier.maxRating - tier.minRating) * progressRatio

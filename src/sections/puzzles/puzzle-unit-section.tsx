@@ -15,8 +15,8 @@ import {
     UNITS_PER_TIER,
     type MatePuzzle,
     PUZZLES_PER_UNIT,
-    MATE_PUZZLE_TIERS,
     getMateUnitPuzzles,
+    getEffectiveMateTierMeta,
     getMatePuzzleByGlobalIndex,
 } from 'src/utils/puzzles-data';
 
@@ -96,6 +96,7 @@ export interface PuzzleUnitSectionProps {
     selectedNodeId: string | null;
     showActiveCallout: boolean;
     darkMode: boolean;
+    cmsVersion?: number;
     onSelectNode: (anchorEl: HTMLElement, node: PuzzlePathNode) => void;
 }
 
@@ -106,13 +107,19 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
     selectedNodeId,
     showActiveCallout,
     darkMode,
+    cmsVersion = 0,
     onSelectNode,
 }: PuzzleUnitSectionProps) {
-    const tier = MATE_PUZZLE_TIERS[tierIdx] ?? MATE_PUZZLE_TIERS[0];
+    const tier = useMemo(
+        () => getEffectiveMateTierMeta(tierIdx),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [tierIdx, cmsVersion]
+    );
 
     const unitPuzzles = useMemo(
         () => getMateUnitPuzzles(tierIdx, unitNumber),
-        [tierIdx, unitNumber]
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [tierIdx, unitNumber, cmsVersion]
     );
 
     const unitSolvedCount = useMemo(

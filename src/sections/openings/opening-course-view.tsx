@@ -15,6 +15,10 @@ import {
     getFoundationsRoadmap,
     type FoundationRoadmapResponse,
 } from 'src/api/foundations';
+import {
+    getPlayerOpeningCmsPlan,
+    type PlayerOpeningPlanResponse,
+} from 'src/api/opening-cms';
 import { fetchSrsSummary, SRS_UPDATED_EVENT } from 'src/api/srs';
 import {
     computeCourseElo,
@@ -45,6 +49,7 @@ import {
     buildOpeningCoursePlan,
     loadCompletedOpeningLessons,
     saveCompletedOpeningLessons,
+    applyCmsConfigToOpeningCourse,
     loadBossDefeatedOpeningLessons,
 } from 'src/utils/opening-curriculum';
 
@@ -77,6 +82,21 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
     const [isPro, setIsPro] = useState<boolean>(() => isUserProSubscribed());
     const [upgradeOpen, setUpgradeOpen] = useState(false);
     const [roadmap, setRoadmap] = useState<FoundationRoadmapResponse | null>(null);
+    const [cmsPlan, setCmsPlan] = useState<PlayerOpeningPlanResponse | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        getPlayerOpeningCmsPlan({ openingName })
+            .then((res) => {
+                if (!cancelled) setCmsPlan(res);
+            })
+            .catch(() => {
+                if (!cancelled) setCmsPlan(null);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [openingName]);
 
     const courseKey = `opening:${color}:${openingName}`;
     const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
@@ -166,17 +186,18 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         };
     }, []);
 
-    // 100% Universal curated curriculum — identical for every player
-    const course = useMemo(
-        () => buildOpeningCoursePlan(openingName, color, []),
-        [openingName, color]
-    );
+    // Dynamically driven by Manager CMS configuration (falling back to curated book curriculum)
+    const course = useMemo(() => {
+        const base = buildOpeningCoursePlan(openingName, color, []);
+        return applyCmsConfigToOpeningCourse(base, cmsPlan, color);
+    }, [openingName, color, cmsPlan]);
 
-    const currentTierEntry = course.tiers[tierIdx] ?? course.tiers[0];
-    const nextTierEntry = course.tiers[tierIdx + 1] ?? null;
+    const safeTierIdx = Math.min(tierIdx, Math.max(0, course.tiers.length - 1));
+    const currentTierEntry = course.tiers[safeTierIdx] ?? course.tiers[0];
+    const nextTierEntry = course.tiers[safeTierIdx + 1] ?? null;
     const currentUnlock = getTierUnlockState(
         course.tiers,
-        tierIdx,
+        safeTierIdx,
         completedIds,
         isPro,
         gemUnlockedTiers

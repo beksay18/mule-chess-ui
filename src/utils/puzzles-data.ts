@@ -12,7 +12,11 @@ import {
     getMateTierPuzzles,
     getMateUnitPuzzles,
     TOTAL_MATE_PUZZLES,
+    isPuzzleTierEnabled,
+    applyPuzzleCmsConfig,
     verifyForcedMatePuzzle,
+    getEffectiveMateTierMeta,
+    getEffectiveHintCostGems,
     getMatePuzzleByGlobalIndex,
 } from './mate-puzzle-bank';
 
@@ -29,7 +33,11 @@ export {
     getMateTierPuzzles,
     getMateUnitPuzzles,
     TOTAL_MATE_PUZZLES,
+    isPuzzleTierEnabled,
+    applyPuzzleCmsConfig,
     verifyForcedMatePuzzle,
+    getEffectiveMateTierMeta,
+    getEffectiveHintCostGems,
     getMatePuzzleByGlobalIndex,
 };
 

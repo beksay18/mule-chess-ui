@@ -19,6 +19,10 @@ import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import TrendingDownRoundedIcon from '@mui/icons-material/TrendingDownRounded';
 
 import { getCurrentUser } from 'src/api';
+import {
+    type OpeningCmsItemDto,
+    getPublishedOpeningCatalog,
+} from 'src/api/opening-cms';
 import type { SrsSummaryResponse } from 'src/api/srs';
 import { MiniChessBoard } from 'src/components/chess-board';
 import { SrsDueBanner } from 'src/components/srs/srs-due-banner';
@@ -57,7 +61,22 @@ export function OpeningsView() {
     const [query, setQuery] = useState('');
     const [progressTick, setProgressTick] = useState(0);
     const [srsSummary, setSrsSummary] = useState<SrsSummaryResponse | null>(null);
+    const [cmsCatalog, setCmsCatalog] = useState<OpeningCmsItemDto[]>([]);
     const currentUser = getCurrentUser();
+
+    useEffect(() => {
+        let cancelled = false;
+        getPublishedOpeningCatalog()
+            .then((res) => {
+                if (!cancelled) setCmsCatalog(res.openings ?? []);
+            })
+            .catch(() => {
+                // Keep player view resilient even if CMS catalog fails
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     const dueCountByOpening = useMemo(() => {
         const map = new Map<string, number>();
@@ -139,8 +158,34 @@ export function OpeningsView() {
                 recentGames: [],
             });
         }
+
+        // Merge manager-published openings from CMS so all configured openings are dynamically available
+        for (const cmsOp of cmsCatalog) {
+            const rec = (cmsOp.recommendedFor || 'both').toLowerCase();
+            if (rec !== 'both' && rec !== colorTab) continue;
+            const key = cmsOp.name.toLowerCase();
+            if (seen.has(key)) continue;
+            seen.add(key);
+            combined.push({
+                name: cmsOp.name,
+                ecoCode: cmsOp.ecoRange || '',
+                color: colorTab,
+                games: 0,
+                wins: 0,
+                draws: 0,
+                losses: 0,
+                winRate: 0,
+                drawRate: 0,
+                lossRate: 0,
+                sharePct: 0,
+                avgAccuracy: null,
+                previewFen: cmsOp.previewFen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+                recentGames: [],
+            });
+        }
+
         return combined;
-    }, [analysis, colorTab, startedCatalog]);
+    }, [analysis, colorTab, startedCatalog, cmsCatalog]);
 
     const currentOpenings = useMemo(() => {
         const filtered = query.trim()
@@ -200,7 +245,7 @@ export function OpeningsView() {
             .slice(0, 3);
     }, [analysis, colorTab]);
 
-    if (!chessComUsername) {
+    if (!chessComUsername && cmsCatalog.length === 0) {
         return (
             <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
                 <Paper
@@ -272,7 +317,7 @@ export function OpeningsView() {
                     </Alert>
                 )}
 
-                {overview && analysis && (
+                {(overview && analysis || cmsCatalog.length > 0) && (
                     <Box
                         sx={{
                             display: 'grid',
@@ -327,14 +372,14 @@ export function OpeningsView() {
                                                 {
                                                     color: 'w' as PieceColor,
                                                     label: 'White Openings',
-                                                    count: analysis.whiteStats.games,
-                                                    winRate: analysis.whiteStats.winRate,
+                                                    count: analysis?.whiteStats.games ?? 0,
+                                                    winRate: analysis?.whiteStats.winRate ?? 0,
                                                 },
                                                 {
                                                     color: 'b' as PieceColor,
                                                     label: 'Black Openings',
-                                                    count: analysis.blackStats.games,
-                                                    winRate: analysis.blackStats.winRate,
+                                                    count: analysis?.blackStats.games ?? 0,
+                                                    winRate: analysis?.blackStats.winRate ?? 0,
                                                 },
                                             ]
                                         ).map((tab) => {
@@ -479,11 +524,14 @@ export function OpeningsView() {
                                 >
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                         Showing {currentOpenings.length}{' '}
-                                        {colorTab === 'w' ? 'White' : 'Black'} openings ·{' '}
-                                        {colorTab === 'w'
-                                            ? analysis.whiteStats.winRate
-                                            : analysis.blackStats.winRate}
-                                        % overall win rate
+                                        {colorTab === 'w' ? 'White' : 'Black'} openings
+                                        {analysis
+                                            ? ` · ${
+                                                  colorTab === 'w'
+                                                      ? analysis.whiteStats.winRate
+                                                      : analysis.blackStats.winRate
+                                              }% overall win rate`
+                                            : ''}
                                     </Typography>
 
                                     <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>

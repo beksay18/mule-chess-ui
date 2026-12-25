@@ -2,6 +2,11 @@ import {
     upsertCourseProgress,
     deleteCourseProgress,
 } from 'src/api/course-progress';
+import type {
+    OpeningTaskType,
+    OpeningCmsTaskDto,
+    PlayerOpeningPlanResponse,
+} from 'src/api/opening-cms';
 import {
     INITIAL_FEN,
     positionToFen,
@@ -198,6 +203,23 @@ export interface OpeningLessonItem {
     bookMoves?: string[];
     walkthrough?: WalkthroughStep[];
     steps: OpeningLessonStep[];
+    /** Dynamic task type configured in Manager Opening CMS */
+    cmsTaskType?: OpeningTaskType;
+    cmsPuzzle?: {
+        fen: string;
+        solutionSan: string;
+        solutionUci: string;
+        instruction: string;
+        hint: string;
+        explanation: string;
+    };
+    cmsQuiz?: {
+        fen?: string;
+        question: string;
+        options: string[];
+        correctOptionIndex: number;
+        explanation: string;
+    };
 }
 
 export interface OpeningVariationGroup {
@@ -531,6 +553,238 @@ export function buildOpeningCoursePlan(
         tiers,
         weakLines,
         variations,
+    };
+}
+
+function buildLessonItemFromCmsTask(params: {
+    task: OpeningCmsTaskDto;
+    order: number;
+    tier: OpeningTierMeta;
+    openingName: string;
+    color: PieceColor;
+}): OpeningLessonItem {
+    const { task, order, tier, openingName, color } = params;
+    const lessonId = task.taskKey || `${color}-${tier.id}-cms-${order}`;
+
+    if (task.taskType === 'QUIZ') {
+        const fen = task.fen || INITIAL_FEN;
+        const options =
+            task.quizOptions && task.quizOptions.length >= 2
+                ? task.quizOptions
+                : ['Control the center', 'Develop passively'];
+        return {
+            id: lessonId,
+            tierId: tier.id,
+            order,
+            title: task.title,
+            subtitle: task.subtitle || 'Knowledge check quiz',
+            kind: 'lesson',
+            xpReward: task.xpReward || 15,
+            isPersonalized: false,
+            eco: task.eco || undefined,
+            keyIdea: task.keyIdea || undefined,
+            cmsTaskType: 'QUIZ',
+            cmsQuiz: {
+                fen,
+                question: task.quizQuestion || task.title,
+                options,
+                correctOptionIndex: task.correctOptionIndex ?? 0,
+                explanation: task.explanation || '',
+            },
+            walkthrough: [],
+            steps: [
+                {
+                    id: `${lessonId}-quiz`,
+                    title: task.title,
+                    instruction: task.quizQuestion || task.title,
+                    hint: '',
+                    explanation: task.explanation || '',
+                    fen,
+                    playerColor: color,
+                    solutionUci: '',
+                    expectedSan: '',
+                    highlightSquares: [],
+                    sourceLabel: 'Opening Quiz',
+                },
+            ],
+        };
+    }
+
+    if (task.taskType === 'PUZZLE') {
+        const fen = task.fen || INITIAL_FEN;
+        const solutionUci = task.solutionUci || '';
+        const solutionSan = task.solutionSan || '';
+        const fromSq = solutionUci.slice(0, 2);
+        const toSq = solutionUci.slice(2, 4);
+        return {
+            id: lessonId,
+            tierId: tier.id,
+            order,
+            title: task.title,
+            subtitle: task.subtitle || 'Tactical puzzle',
+            kind: 'drill',
+            xpReward: task.xpReward || 25,
+            isPersonalized: false,
+            eco: task.eco || undefined,
+            keyIdea: task.keyIdea || undefined,
+            cmsTaskType: 'PUZZLE',
+            cmsPuzzle: {
+                fen,
+                solutionSan,
+                solutionUci,
+                instruction: task.instruction || 'Find the best move in this position.',
+                hint: task.hint || '',
+                explanation: task.explanation || '',
+            },
+            walkthrough: [],
+            steps: [
+                {
+                    id: `${lessonId}-puzzle`,
+                    title: task.title,
+                    instruction: task.instruction || 'Find the best move.',
+                    hint: task.hint || '',
+                    explanation: task.explanation || '',
+                    fen,
+                    playerColor: color,
+                    solutionUci,
+                    expectedSan: solutionSan,
+                    highlightSquares: fromSq && toSq ? [fromSq, toSq] : [],
+                    sourceLabel: 'Tactical Puzzle',
+                },
+            ],
+        };
+    }
+
+    // THEORY, MOVE_RECOGNITION, PRACTICE_GAME, REVIEW -> build walkthrough & steps from SAN moves
+    const sanMoves =
+        task.moves && task.moves.length >= 2
+            ? task.moves
+            : getFallbackMoves(openingName);
+    const startPly = Math.max(0, task.startPly ?? 0);
+    const endPly = Math.min(
+        sanMoves.length - 1,
+        task.endPly !== null && task.endPly !== undefined ? task.endPly : sanMoves.length - 1
+    );
+    const walkthrough = buildWalkthroughFromSanSequence({
+        sanMoves,
+        startPly: startPly <= endPly ? startPly : 0,
+        endPly: Math.max(startPly, endPly),
+        playerColor: color,
+        openingName,
+        idPrefix: lessonId,
+    });
+    const moveSteps = walkthrough.filter((w) => !w.isPlanStep);
+    const steps: OpeningLessonStep[] = moveSteps
+        .filter((w) => w.isPlayerMove)
+        .map((w) => ({
+            id: w.id,
+            title: `${task.title} · Move ${w.moveNumber}`,
+            instruction: `Play ${color === 'w' ? 'White' : 'Black'}'s move on move ${w.moveNumber} in the ${openingName}.`,
+            hint: w.hint,
+            explanation: w.explanation,
+            fen: w.beforeFen,
+            playerColor: color,
+            solutionUci: w.uci,
+            expectedSan: w.san,
+            highlightSquares: [w.from, w.to],
+            sourceLabel: task.title,
+        }));
+
+    const kind: 'lesson' | 'drill' | 'boss' =
+        task.taskType === 'PRACTICE_GAME'
+            ? 'boss'
+            : task.taskType === 'MOVE_RECOGNITION' || task.taskType === 'REVIEW'
+              ? 'drill'
+              : 'lesson';
+
+    return {
+        id: lessonId,
+        tierId: tier.id,
+        order,
+        title: task.title,
+        subtitle: task.subtitle || `${openingName} · ${tier.name}`,
+        kind,
+        xpReward: task.xpReward || 20,
+        isPersonalized: false,
+        eco: task.eco || undefined,
+        keyIdea: task.keyIdea || undefined,
+        bookMoves: sanMoves,
+        walkthrough,
+        steps,
+        cmsTaskType: task.taskType,
+    };
+}
+
+/**
+ * Applies Manager CMS configuration persisted in PostgreSQL onto the opening course plan.
+ * Any customized unit's metadata, task types, and tasks dynamically drive the Player View.
+ */
+export function applyCmsConfigToOpeningCourse(
+    baseCourse: OpeningCoursePlan,
+    cmsPlan: PlayerOpeningPlanResponse | null,
+    color: PieceColor
+): OpeningCoursePlan {
+    if (!cmsPlan || !cmsPlan.found || cmsPlan.units.length === 0) {
+        return baseCourse;
+    }
+
+    const baseTierById = new Map(baseCourse.tiers.map((t) => [t.meta.id, t]));
+    const resolvedTiers: OpeningCoursePlan['tiers'] = [];
+
+    for (const unit of cmsPlan.units) {
+        if (!unit.enabled) continue;
+        const fallbackTier =
+            baseTierById.get(unit.tierId as OpeningTierId) ??
+            baseCourse.tiers[unit.unitIndex] ??
+            baseCourse.tiers[0];
+
+        const mergedMeta: OpeningTierMeta = {
+            ...fallbackTier.meta,
+            name: unit.title || fallbackTier.meta.name,
+            tagline: unit.tagline || fallbackTier.meta.tagline,
+            focusDescription: unit.focusDescription || fallbackTier.meta.focusDescription,
+            accent: unit.accentColor || fallbackTier.meta.accent,
+            isPro: unit.isPro,
+        };
+
+        let lessons: OpeningLessonItem[];
+        if (unit.tasksCustomized) {
+            lessons = unit.tasks
+                .filter((t) => t.enabled)
+                .map((task, idx) =>
+                    buildLessonItemFromCmsTask({
+                        task,
+                        order: idx + 1,
+                        tier: mergedMeta,
+                        openingName: cmsPlan.opening?.name || baseCourse.openingName,
+                        color,
+                    })
+                );
+        } else {
+            // Respect allowedTaskTypes even on default book lessons if manager restricted them
+            const allowed = new Set(unit.allowedTaskTypes ?? []);
+            lessons = fallbackTier.lessons.filter((l) => {
+                if (allowed.size === 0) return true;
+                if (l.kind === 'boss') return allowed.has('PRACTICE_GAME');
+                if (l.kind === 'drill') return allowed.has('MOVE_RECOGNITION');
+                return allowed.has('THEORY');
+            });
+            if (lessons.length === 0) {
+                lessons = fallbackTier.lessons;
+            }
+        }
+
+        resolvedTiers.push({ meta: mergedMeta, lessons });
+    }
+
+    if (resolvedTiers.length === 0) {
+        return baseCourse;
+    }
+
+    return {
+        ...baseCourse,
+        openingName: cmsPlan.opening?.name || baseCourse.openingName,
+        tiers: resolvedTiers,
     };
 }
 

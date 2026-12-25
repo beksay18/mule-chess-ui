@@ -87,6 +87,7 @@ export default defineConfig(({ command }) => ({
         useFlatConfig: true,
         lintCommand: 'eslint "./src/**/*.{js,jsx,ts,tsx}"',
         dev: { logLevel: ['error'] },
+        watchPath: './src',
       },
       overlay: {
         position: 'tl',

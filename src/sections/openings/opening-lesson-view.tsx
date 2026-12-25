@@ -30,6 +30,10 @@ import SwapVertRoundedIcon from '@mui/icons-material/SwapVertRounded';
 
 import { getCurrentUser, isUserProSubscribed } from 'src/api';
 import {
+    getPlayerOpeningCmsPlan,
+    type PlayerOpeningPlanResponse,
+} from 'src/api/opening-cms';
+import {
     enrollSrsCards,
     buildSingleSrsCard,
     buildLessonCompletionSrsCards,
@@ -81,6 +85,7 @@ import {
     buildOpeningCoursePlan,
     loadCompletedOpeningLessons,
     saveCompletedOpeningLessons,
+    applyCmsConfigToOpeningCourse,
     loadBossDefeatedOpeningLessons,
     saveBossDefeatedOpeningLessons,
 } from 'src/utils/opening-curriculum';
@@ -97,6 +102,7 @@ import {
     BossBattlePanel,
     type BossMoveTrailItem,
 } from './components/boss-battle-panel';
+import { CmsTaskRunner } from './components/cms-task-runner';
 import { getEvalBadgeColors } from './opening-book-explorer';
 
 const BRAND_BLUE = '#175195';
@@ -144,6 +150,26 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
     const [isPro, setIsPro] = useState<boolean>(() => isUserProSubscribed());
     const [upgradeOpen, setUpgradeOpen] = useState(false);
     const [boardTheme, setBoardTheme] = useState<BoardThemeKey>(loadBoardTheme);
+    const [cmsPlan, setCmsPlan] = useState<PlayerOpeningPlanResponse | null>(null);
+    const [cmsLoading, setCmsLoading] = useState(true);
+
+    useEffect(() => {
+        let cancelled = false;
+        setCmsLoading(true);
+        getPlayerOpeningCmsPlan({ openingName })
+            .then((res) => {
+                if (!cancelled) setCmsPlan(res);
+            })
+            .catch(() => {
+                if (!cancelled) setCmsPlan(null);
+            })
+            .finally(() => {
+                if (!cancelled) setCmsLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [openingName]);
 
     // Three seamless modes: Explanations -> Training (play what you learned) <-> Analysis
     const [mode, setMode] = useState<LessonMode>('explain');
@@ -203,11 +229,11 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         return () => window.removeEventListener('current-user-updated', sync);
     }, []);
 
-    // 100% Universal curated curriculum — identical for every player
-    const course = useMemo(
-        () => buildOpeningCoursePlan(openingName, color, []),
-        [openingName, color]
-    );
+    // Dynamically driven by Manager CMS configuration (falling back to curated book curriculum)
+    const course = useMemo(() => {
+        const base = buildOpeningCoursePlan(openingName, color, []);
+        return applyCmsConfigToOpeningCourse(base, cmsPlan, color);
+    }, [openingName, color, cmsPlan]);
 
     const found = useMemo(() => {
         for (let tIdx = 0; tIdx < course.tiers.length; tIdx += 1) {
@@ -990,6 +1016,43 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         currentTrainingStep,
         pendingComparison,
     ]);
+
+    if (
+        found &&
+        !isLocked &&
+        (found.lesson.cmsTaskType === 'PUZZLE' || found.lesson.cmsTaskType === 'QUIZ')
+    ) {
+        return (
+            <CmsTaskRunner
+                openingName={course.openingName}
+                color={color}
+                tier={found.tier}
+                lesson={found.lesson}
+                nextLesson={found.nextLesson}
+                boardTheme={boardTheme}
+                onComplete={persistCompletion}
+                onBackToCourse={() =>
+                    router.push(
+                        `/openings/${color}/${encodeURIComponent(openingName)}?tier=${encodeURIComponent(found.tier.id)}`
+                    )
+                }
+                onNextLesson={handleFinishOrNextLesson}
+            />
+        );
+    }
+
+    if (!found && cmsLoading) {
+        return (
+            <DashboardContent maxWidth="lg" sx={{ py: 10 }}>
+                <Stack alignItems="center" spacing={1.5}>
+                    <LinearProgress sx={{ width: 220, borderRadius: 999 }} />
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                        Loading opening task…
+                    </Typography>
+                </Stack>
+            </DashboardContent>
+        );
+    }
 
     if (!found || !boardPosition || walkthrough.length === 0) {
         return (

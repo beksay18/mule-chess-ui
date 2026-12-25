@@ -2,6 +2,7 @@ import {
     upsertCourseProgress,
     deleteCourseProgress,
 } from 'src/api/course-progress';
+import type { PlayerOpeningPlanResponse } from 'src/api/opening-cms';
 import {
     INITIAL_FEN,
     positionToFen,
@@ -17,6 +18,7 @@ import {
     type OpeningLessonItem,
     compareOpeningProgressDesc,
     type OpeningTrainingProgress,
+    applyCmsConfigToOpeningCourse,
 } from './opening-curriculum';
 import {
     type WalkthroughStep,
@@ -2269,4 +2271,43 @@ export function listStartedPhaseTopics(
             a.topicName.localeCompare(b.topicName)
     );
     return results;
+}
+
+/**
+ * Applies Manager CMS configuration persisted in PostgreSQL onto a Middlegame or Endgame course plan.
+ */
+export function applyCmsConfigToPhaseCourse(
+    baseCourse: PhaseCoursePlan,
+    cmsPlan: PlayerOpeningPlanResponse | null,
+    color: PieceColor
+): PhaseCoursePlan {
+    if (!cmsPlan || !cmsPlan.found || cmsPlan.units.length === 0) {
+        return baseCourse;
+    }
+
+    const adapted = applyCmsConfigToOpeningCourse(
+        {
+            openingName: baseCourse.topicName,
+            color: baseCourse.color,
+            totalGames: baseCourse.totalGames,
+            winRate: baseCourse.winRate,
+            wins: baseCourse.wins,
+            draws: baseCourse.draws,
+            losses: baseCourse.losses,
+            personalizedNote: baseCourse.personalizedNote,
+            bookFamily: null,
+            bookLines: [],
+            tiers: baseCourse.tiers,
+            weakLines: [],
+            variations: [],
+        },
+        cmsPlan,
+        color
+    );
+
+    return {
+        ...baseCourse,
+        topicName: cmsPlan.opening?.name || baseCourse.topicName,
+        tiers: adapted.tiers,
+    };
 }

@@ -30,6 +30,7 @@ import {
     fetchPuzzleLeaderboard,
     type PuzzleLeaderboardResponse,
 } from 'src/api/course-progress';
+import { getPlayerPuzzleCmsConfig } from 'src/api/puzzle-cms';
 import {
     ChessBoard,
     BOARD_THEMES,
@@ -65,8 +66,12 @@ import {
     getMateUnitPuzzles,
     getTodayDateString,
     TOTAL_MATE_PUZZLES,
+    isPuzzleTierEnabled,
+    applyPuzzleCmsConfig,
     countSolvedByMateDepth,
     type PuzzleProfileState,
+    getEffectiveMateTierMeta,
+    getEffectiveHintCostGems,
     getMatePuzzleByGlobalIndex,
 } from 'src/utils/puzzles-data';
 
@@ -123,6 +128,23 @@ export function PuzzlesView() {
     const [buyGemsOpen, setBuyGemsOpen] = useState(false);
     const [leaderboard, setLeaderboard] = useState<PuzzleLeaderboardResponse | null>(null);
     const [leaderboardLoading, setLeaderboardLoading] = useState(true);
+    const [cmsVersion, setCmsVersion] = useState(0);
+
+    useEffect(() => {
+        let cancelled = false;
+        getPlayerPuzzleCmsConfig()
+            .then((res) => {
+                if (cancelled) return;
+                applyPuzzleCmsConfig(res);
+                setCmsVersion((v) => v + 1);
+            })
+            .catch(() => {
+                // Keep default 5,000 Mate bank if CMS endpoint is unreachable
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     // Duolingo Continuous Roadmap State (10 Tiers × 100 Units × 5 Puzzles = 5,000 Mates)
     const tierIdx = 0;
@@ -198,16 +220,20 @@ export function PuzzlesView() {
     }, [session, visibleUnitCount, maxUnitsFromStart]);
 
     const visibleUnits = useMemo(() => {
-        const count = Math.min(visibleUnitCount, maxUnitsFromStart);
-        return Array.from({ length: count }, (_, idx) => {
+        const list: Array<{ globalUnitIdx: number; uTierIdx: number; uNumber: number }> = [];
+        for (let idx = 0; idx < maxUnitsFromStart && list.length < visibleUnitCount; idx += 1) {
             const globalUnitIdx = startGlobalUnit + idx;
-            return {
+            const uTierIdx = Math.floor(globalUnitIdx / UNITS_PER_TIER);
+            if (!isPuzzleTierEnabled(uTierIdx)) continue;
+            list.push({
                 globalUnitIdx,
-                uTierIdx: Math.floor(globalUnitIdx / UNITS_PER_TIER),
+                uTierIdx,
                 uNumber: (globalUnitIdx % UNITS_PER_TIER) + 1,
-            };
-        });
-    }, [startGlobalUnit, visibleUnitCount, maxUnitsFromStart]);
+            });
+        }
+        return list;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [startGlobalUnit, visibleUnitCount, maxUnitsFromStart, cmsVersion]);
 
     // Show the bouncing START/DRILL callout only on the first incomplete visible unit
     const activeGlobalUnitIdx = useMemo(() => {
@@ -467,22 +493,32 @@ export function PuzzlesView() {
         ]
     );
 
+    const activeHintCostGems = activePuzzle
+        ? getEffectiveHintCostGems(activePuzzle.tierIdx)
+        : PUZZLE_HINT_COST_GEMS;
+
     const handleBuyHint = useCallback(() => {
         if (!activePuzzle || puzzleStatus !== 'playing' || showHint) return;
         const currentGems = getPlayerGemTotals(user?.userId).totalGems;
-        if (currentGems < PUZZLE_HINT_COST_GEMS) {
+        if (currentGems < activeHintCostGems) {
             toast.info(
-                `You need ${PUZZLE_HINT_COST_GEMS} Mule Gems for a hint. Complete lessons or top up to earn Gems!`
+                `You need ${activeHintCostGems} Mule Gems for a hint. Complete lessons or top up to earn Gems!`
             );
             setBuyGemsOpen(true);
             return;
         }
-        addSpentGems(user?.userId, PUZZLE_HINT_COST_GEMS);
-        setWalletGems(getPlayerGemTotals(user?.userId).totalGems);
+        if (activeHintCostGems > 0) {
+            addSpentGems(user?.userId, activeHintCostGems);
+            setWalletGems(getPlayerGemTotals(user?.userId).totalGems);
+        }
         setShowHint(true);
         setUsedHint(true);
-        toast.info(`Hint unlocked (-${PUZZLE_HINT_COST_GEMS} Mule Gems)`);
-    }, [activePuzzle, puzzleStatus, showHint, user?.userId]);
+        toast.info(
+            activeHintCostGems > 0
+                ? `Hint unlocked (-${activeHintCostGems} Mule Gems)`
+                : 'Hint unlocked!'
+        );
+    }, [activePuzzle, puzzleStatus, showHint, user?.userId, activeHintCostGems]);
 
     const handleRetryPuzzle = useCallback(() => {
         if (!activePuzzle) return;
@@ -544,7 +580,7 @@ export function PuzzlesView() {
             1,
             Math.ceil((activePuzzle.moves.length - moveCursor) / 2)
         );
-        const activeTier = MATE_PUZZLE_TIERS[activePuzzle.tierIdx] ?? currentTier;
+        const activeTier = getEffectiveMateTierMeta(activePuzzle.tierIdx);
 
         return (
             <DashboardContent maxWidth="xl" sx={{ pt: { xs: 1.5, lg: 2.5 }, pb: 6 }}>
@@ -1160,7 +1196,7 @@ export function PuzzlesView() {
                                                             alignItems="center"
                                                             spacing={0.6}
                                                         >
-                                                            <span>Hint · {PUZZLE_HINT_COST_GEMS}</span>
+                                                            <span>Hint · {activeHintCostGems}</span>
                                                             <MuleGemIcon size={16} />
                                                         </Stack>
                                                     )}
@@ -1190,7 +1226,7 @@ export function PuzzlesView() {
                                                     fontSize: '0.72rem',
                                                 }}
                                             >
-                                                Stuck? Get a hint for {PUZZLE_HINT_COST_GEMS} Mule Gems
+                                                Stuck? Get a hint for {activeHintCostGems} Mule Gems
                                                 {' · '}You have {walletGems.toLocaleString()} Gems
                                             </Typography>
                                         </>
@@ -1252,6 +1288,7 @@ export function PuzzlesView() {
                                 selectedNodeId={selectedNode?.id ?? null}
                                 showActiveCallout={unit.globalUnitIdx === activeGlobalUnitIdx}
                                 darkMode={darkMode}
+                                cmsVersion={cmsVersion}
                                 onSelectNode={handleSelectNode}
                             />
                         ))}

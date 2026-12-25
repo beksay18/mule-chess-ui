@@ -37,6 +37,26 @@ export const getNavData = (role?: string | null): NavItem[] => {
                 path: '/admin/users',
                 icon: <PeopleOutlineOutlinedIcon />,
             },
+            {
+                title: 'Openings',
+                path: '/admin/openings',
+                icon: <MenuBookOutlinedIcon />,
+            },
+            {
+                title: 'Middlegame',
+                path: '/admin/middlegame',
+                icon: <TrackChangesOutlinedIcon />,
+            },
+            {
+                title: 'Endgame',
+                path: '/admin/endgame',
+                icon: <EmojiEventsOutlinedIcon />,
+            },
+            {
+                title: 'Puzzles',
+                path: '/admin/puzzles',
+                icon: <ExtensionOutlinedIcon />,
+            },
         ];
 
         if (isAdmin) {

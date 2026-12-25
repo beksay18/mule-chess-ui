@@ -1,7 +1,7 @@
 import type { OpeningTierMeta, OpeningLessonItem } from 'src/utils/opening-curriculum';
 import { PATH_CHEST_REWARD_GEMS } from 'src/components/gem';
 
-export type DuolingoNodeType = 'theory' | 'drill' | 'chest' | 'boss' | 'review';
+export type DuolingoNodeType = 'theory' | 'drill' | 'puzzle' | 'quiz' | 'chest' | 'boss' | 'review';
 
 export type DuolingoNodeStatus = 'completed' | 'active' | 'available' | 'locked';
 
@@ -145,9 +145,19 @@ export function buildDuolingoUnitNodes(params: {
 
     lessons.forEach((lesson) => {
         const isDone = !isTierLocked && completedIds.has(lesson.id);
-        const isBoss = lesson.kind === 'boss';
-        const isDrill = lesson.kind === 'drill';
-        const nodeType: DuolingoNodeType = isBoss ? 'boss' : isDrill ? 'drill' : 'theory';
+        const isPuzzle = lesson.cmsTaskType === 'PUZZLE';
+        const isQuiz = lesson.cmsTaskType === 'QUIZ';
+        const isBoss = lesson.kind === 'boss' || lesson.cmsTaskType === 'PRACTICE_GAME';
+        const isDrill = !isPuzzle && !isQuiz && !isBoss && lesson.kind === 'drill';
+        const nodeType: DuolingoNodeType = isBoss
+            ? 'boss'
+            : isPuzzle
+              ? 'puzzle'
+              : isQuiz
+                ? 'quiz'
+                : isDrill
+                  ? 'drill'
+                  : 'theory';
         const launchMode: 'explain' | 'training' | 'boss' = isBoss
             ? supportsBossBattle
                 ? 'boss'
@@ -171,11 +181,17 @@ export function buildDuolingoUnitNodes(params: {
         const bossDefeated = bossDefeatedIds.has(lesson.id);
         const badgeLabel = isBoss
             ? supportsBossBattle
-                ? 'Boss Match'
+                ? 'Practice Game'
                 : 'Unit Challenge'
-            : isDrill
-              ? 'Best-Move Drill'
-              : 'Guided Theory';
+            : isPuzzle
+              ? 'Tactical Puzzle'
+              : isQuiz
+                ? 'Knowledge Quiz'
+                : isDrill
+                  ? lesson.cmsTaskType === 'REVIEW'
+                      ? 'Memory Review'
+                      : 'Move Recognition'
+                  : 'Guided Theory';
 
         const ctaLabel = isTierLocked
             ? 'Unlock Unit to Play'
@@ -184,10 +200,14 @@ export function buildDuolingoUnitNodes(params: {
                   ? 'Rematch Boss'
                   : 'Practice Again'
               : isBoss && supportsBossBattle
-                ? `Play Boss Match · +${lesson.xpReward} Gems`
-                : isDrill
-                  ? `Start Drill · +${lesson.xpReward} Gems`
-                  : `Start Lesson · +${lesson.xpReward} Gems`;
+                ? `Play Practice Game · +${lesson.xpReward} Gems`
+                : isPuzzle
+                  ? `Solve Puzzle · +${lesson.xpReward} Gems`
+                  : isQuiz
+                    ? `Take Quiz · +${lesson.xpReward} Gems`
+                    : isDrill
+                      ? `Start Drill · +${lesson.xpReward} Gems`
+                      : `Start Lesson · +${lesson.xpReward} Gems`;
 
         nodes.push({
             id: lesson.id,

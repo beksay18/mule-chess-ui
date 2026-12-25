@@ -29,6 +29,10 @@ import SwapVertRoundedIcon from '@mui/icons-material/SwapVertRounded';
 
 import { getCurrentUser, isUserProSubscribed } from 'src/api';
 import {
+    getPlayerOpeningCmsPlan,
+    type PlayerOpeningPlanResponse,
+} from 'src/api/opening-cms';
+import {
     enrollSrsCards,
     buildSingleSrsCard,
     buildLessonCompletionSrsCards,
@@ -76,7 +80,9 @@ import {
     markPhaseTopicStarted,
     loadCompletedPhaseLessons,
     saveCompletedPhaseLessons,
+    applyCmsConfigToPhaseCourse,
 } from 'src/utils/phase-curriculum';
+import { CmsTaskRunner } from '../openings/components/cms-task-runner';
 
 const BRAND_BLUE = '#175195';
 const ACCENT_ORANGE = '#ea580c';
@@ -126,6 +132,27 @@ export function PhaseLessonView({
     const [isPro, setIsPro] = useState<boolean>(() => isUserProSubscribed());
     const [upgradeOpen, setUpgradeOpen] = useState(false);
     const [boardTheme, setBoardTheme] = useState<BoardThemeKey>(loadBoardTheme);
+    const [cmsPlan, setCmsPlan] = useState<PlayerOpeningPlanResponse | null>(null);
+    const [cmsLoading, setCmsLoading] = useState(true);
+
+    useEffect(() => {
+        let cancelled = false;
+        setCmsLoading(true);
+        const cmsSection = phase === 'middlegame' ? 'MIDDLEGAME' : 'ENDGAME';
+        getPlayerOpeningCmsPlan({ section: cmsSection, openingName: topicName })
+            .then((res) => {
+                if (!cancelled) setCmsPlan(res);
+            })
+            .catch(() => {
+                if (!cancelled) setCmsPlan(null);
+            })
+            .finally(() => {
+                if (!cancelled) setCmsLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [phase, topicName]);
 
     // Three seamless modes: 1. Explanations (+ The plan) -> 2. Training <-> Analysis
     const [mode, setMode] = useState<LessonMode>('explain');
@@ -173,14 +200,13 @@ export function PhaseLessonView({
         return () => window.removeEventListener('current-user-updated', sync);
     }, []);
 
-    // 100% Universal curated curriculum — identical for every player
-    const course = useMemo(
-        () =>
-            buildPhaseCoursePlan(phase, topicName, color, [], {
-                hydrateLessonId: lessonId,
-            }),
-        [phase, topicName, color, lessonId]
-    );
+    // Dynamically driven by Manager CMS configuration (falling back to curated curriculum)
+    const course = useMemo(() => {
+        const base = buildPhaseCoursePlan(phase, topicName, color, [], {
+            hydrateLessonId: lessonId,
+        });
+        return applyCmsConfigToPhaseCourse(base, cmsPlan, color);
+    }, [phase, topicName, color, lessonId, cmsPlan]);
 
     const found = useMemo(() => {
         for (let tIdx = 0; tIdx < course.tiers.length; tIdx += 1) {
@@ -732,6 +758,41 @@ export function PhaseLessonView({
         currentTrainingStep,
         pendingComparison,
     ]);
+
+    if (
+        found &&
+        !isLocked &&
+        (found.lesson.cmsTaskType === 'PUZZLE' || found.lesson.cmsTaskType === 'QUIZ')
+    ) {
+        return (
+            <CmsTaskRunner
+                openingName={course.topicName}
+                color={color}
+                tier={found.tier}
+                lesson={found.lesson}
+                nextLesson={found.nextLesson}
+                boardTheme={boardTheme}
+                onComplete={persistCompletion}
+                onBackToCourse={() =>
+                    router.push(`${courseBasePath}?tier=${encodeURIComponent(found.tier.id)}`)
+                }
+                onNextLesson={handleFinishOrNextLesson}
+            />
+        );
+    }
+
+    if (!found && cmsLoading) {
+        return (
+            <DashboardContent maxWidth="lg" sx={{ py: 10 }}>
+                <Stack alignItems="center" spacing={1.5}>
+                    <LinearProgress sx={{ width: 220, borderRadius: 999 }} />
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                        Loading task…
+                    </Typography>
+                </Stack>
+            </DashboardContent>
+        );
+    }
 
     if (!found || !boardPosition || walkthrough.length === 0) {
         return (

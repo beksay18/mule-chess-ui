@@ -10,10 +10,12 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { alpha, keyframes } from '@mui/material/styles';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
+import ExtensionRoundedIcon from '@mui/icons-material/ExtensionRounded';
 import FitnessCenterRoundedIcon from '@mui/icons-material/FitnessCenterRounded';
 import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import QuizRoundedIcon from '@mui/icons-material/QuizRounded';
 import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
@@ -410,7 +412,9 @@ export function DuolingoCoursePath({
 
     const getFloatingCalloutLabel = (node: DuolingoPathNode) => {
         if (node.type === 'chest') return 'OPEN CHEST';
-        if (node.type === 'boss') return supportsBossBattle ? 'BOSS MATCH' : 'CHALLENGE';
+        if (node.type === 'boss') return supportsBossBattle ? 'PLAY MATCH' : 'CHALLENGE';
+        if (node.type === 'puzzle') return 'PUZZLE';
+        if (node.type === 'quiz') return 'QUIZ';
         if (node.type === 'drill') return 'DRILL';
         if (node.type === 'review') return 'REVIEW';
         return 'START';
@@ -1024,6 +1028,10 @@ export function DuolingoCoursePath({
                                             >
                                                 {node.type === 'boss' ? (
                                                     <ChessRookIcon size={30} />
+                                                ) : node.type === 'puzzle' ? (
+                                                    <ExtensionRoundedIcon sx={{ fontSize: 30 }} />
+                                                ) : node.type === 'quiz' ? (
+                                                    <QuizRoundedIcon sx={{ fontSize: 30 }} />
                                                 ) : node.type === 'drill' ? (
                                                     <FitnessCenterRoundedIcon
                                                         sx={{ fontSize: 30 }}

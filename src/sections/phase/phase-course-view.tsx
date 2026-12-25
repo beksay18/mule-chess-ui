@@ -15,6 +15,10 @@ import {
     getFoundationsRoadmap,
     type FoundationRoadmapResponse,
 } from 'src/api/foundations';
+import {
+    getPlayerOpeningCmsPlan,
+    type PlayerOpeningPlanResponse,
+} from 'src/api/opening-cms';
 import { fetchSrsSummary, SRS_UPDATED_EVENT } from 'src/api/srs';
 import {
     computeCourseElo,
@@ -46,6 +50,7 @@ import {
     buildPhaseCoursePlan,
     loadCompletedPhaseLessons,
     saveCompletedPhaseLessons,
+    applyCmsConfigToPhaseCourse,
 } from 'src/utils/phase-curriculum';
 
 const BRAND_BLUE = '#175195';
@@ -82,6 +87,22 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
     const [isPro, setIsPro] = useState<boolean>(() => isUserProSubscribed());
     const [upgradeOpen, setUpgradeOpen] = useState(false);
     const [roadmap, setRoadmap] = useState<FoundationRoadmapResponse | null>(null);
+    const [cmsPlan, setCmsPlan] = useState<PlayerOpeningPlanResponse | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        const cmsSection = phase === 'middlegame' ? 'MIDDLEGAME' : 'ENDGAME';
+        getPlayerOpeningCmsPlan({ section: cmsSection, openingName: topicName })
+            .then((res) => {
+                if (!cancelled) setCmsPlan(res);
+            })
+            .catch(() => {
+                if (!cancelled) setCmsPlan(null);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [phase, topicName]);
 
     const courseKey = `${phase}:${color}:${topicName}`;
     const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
@@ -167,17 +188,18 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
         };
     }, []);
 
-    // 100% Universal curated curriculum — identical for every player
-    const course = useMemo(
-        () => buildPhaseCoursePlan(phase, topicName, color, []),
-        [phase, topicName, color]
-    );
+    // Dynamically driven by Manager CMS configuration (falling back to curated curriculum)
+    const course = useMemo(() => {
+        const base = buildPhaseCoursePlan(phase, topicName, color, []);
+        return applyCmsConfigToPhaseCourse(base, cmsPlan, color);
+    }, [phase, topicName, color, cmsPlan]);
 
-    const currentTierEntry = course.tiers[tierIdx] ?? course.tiers[0];
-    const nextTierEntry = course.tiers[tierIdx + 1] ?? null;
+    const safeTierIdx = Math.min(tierIdx, Math.max(0, course.tiers.length - 1));
+    const currentTierEntry = course.tiers[safeTierIdx] ?? course.tiers[0];
+    const nextTierEntry = course.tiers[safeTierIdx + 1] ?? null;
     const currentUnlock = getTierUnlockState(
         course.tiers,
-        tierIdx,
+        safeTierIdx,
         completedIds,
         isPro,
         gemUnlockedTiers

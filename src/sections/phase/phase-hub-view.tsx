@@ -19,6 +19,10 @@ import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import TrendingDownRoundedIcon from '@mui/icons-material/TrendingDownRounded';
 
 import { getCurrentUser } from 'src/api';
+import {
+    type OpeningCmsItemDto,
+    getPublishedOpeningCatalog,
+} from 'src/api/opening-cms';
 import { MiniChessBoard } from 'src/components/chess-board';
 import { SrsDueBanner } from 'src/components/srs/srs-due-banner';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
@@ -64,7 +68,23 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
     const [sortBy, setSortBy] = useState<SortKey>('progress');
     const [query, setQuery] = useState('');
     const [progressTick, setProgressTick] = useState(0);
+    const [cmsCatalog, setCmsCatalog] = useState<OpeningCmsItemDto[]>([]);
     const currentUser = getCurrentUser();
+    const cmsSection = phase === 'middlegame' ? 'MIDDLEGAME' : 'ENDGAME';
+
+    useEffect(() => {
+        let cancelled = false;
+        getPublishedOpeningCatalog(cmsSection)
+            .then((res) => {
+                if (!cancelled) setCmsCatalog(res.openings ?? []);
+            })
+            .catch(() => {
+                // Keep player hub resilient
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [cmsSection]);
 
     const phaseLabel = phase === 'middlegame' ? 'Middlegame' : 'Endgame';
     const phasePlural = phase === 'middlegame' ? 'middlegame themes' : 'endgame types';
@@ -150,8 +170,37 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                 recentGames: [],
             });
         }
+
+        // Merge manager-published themes from CMS
+        for (const cmsItem of cmsCatalog) {
+            const rec = (cmsItem.recommendedFor || 'both').toLowerCase();
+            if (rec !== 'both' && rec !== colorTab) continue;
+            const key = cmsItem.name.toLowerCase();
+            if (seen.has(key)) continue;
+            seen.add(key);
+            combined.push({
+                phase,
+                name: cmsItem.name,
+                code: cmsItem.ecoRange || (phase === 'middlegame' ? 'MG' : 'EG'),
+                tag: cmsItem.category || phaseLabel,
+                shortDescription: cmsItem.summary || cmsItem.signatureMoves || `${phaseLabel} curriculum`,
+                color: colorTab,
+                games: 0,
+                wins: 0,
+                draws: 0,
+                losses: 0,
+                winRate: 0,
+                drawRate: 0,
+                lossRate: 0,
+                sharePct: 0,
+                avgAccuracy: null,
+                previewFen: cmsItem.previewFen || INITIAL_FEN,
+                recentGames: [],
+            });
+        }
+
         return combined;
-    }, [activeSummary.topics, phase, phaseLabel, startedCatalog]);
+    }, [activeSummary.topics, phase, phaseLabel, startedCatalog, cmsCatalog, colorTab]);
 
     const currentTopics = useMemo(() => {
         const filtered = query.trim()
@@ -212,7 +261,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
         [activeSummary]
     );
 
-    if (!chessComUsername) {
+    if (!chessComUsername && cmsCatalog.length === 0) {
         return (
             <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
                 <Paper

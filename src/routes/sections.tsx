@@ -35,6 +35,13 @@ export const AccountSettingsPage = lazy(() => import('src/pages/account-settings
 export const UserPage = lazy(() => import('src/pages/user'));
 export const AdminOrdersPage = lazy(() => import('src/pages/admin-orders'));
 export const AdminUsersPage = lazy(() => import('src/pages/admin-users'));
+export const AdminOpeningsPage = lazy(() => import('../pages/admin-openings'));
+export const AdminOpeningDetailPage = lazy(() => import('../pages/admin-opening-detail'));
+export const AdminMiddlegamePage = lazy(() => import('../pages/admin-middlegame'));
+export const AdminMiddlegameDetailPage = lazy(() => import('../pages/admin-middlegame-detail'));
+export const AdminEndgamePage = lazy(() => import('../pages/admin-endgame'));
+export const AdminEndgameDetailPage = lazy(() => import('../pages/admin-endgame-detail'));
+export const AdminPuzzlesPage = lazy(() => import('../pages/admin-puzzles'));
 export const AdminMemberAchievementsPage = lazy(() => import('src/pages/admin-member-achievements'));
 export const AdminManagersPage = lazy(() => import('src/pages/admin-managers'));
 export const SignInPage = lazy(() => import('src/pages/sign-in'));
@@ -279,6 +286,62 @@ export const routesSection: RouteObject[] = [
                 element: (
                     <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
                         <Navigate to="/admin/users?plan=free" replace />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'admin/openings',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <AdminOpeningsPage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'admin/openings/:slug',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <AdminOpeningDetailPage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'admin/middlegame',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <AdminMiddlegamePage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'admin/middlegame/:slug',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <AdminMiddlegameDetailPage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'admin/endgame',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <AdminEndgamePage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'admin/endgame/:slug',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <AdminEndgameDetailPage />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'admin/puzzles',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <AdminPuzzlesPage />
                     </RoleGuard>
                 ),
             },
