@@ -23,7 +23,9 @@ import { alpha } from '@mui/material/styles';
 import AttachMoneyRoundedIcon from '@mui/icons-material/AttachMoneyRounded';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import CloseIcon from '@mui/icons-material/Close';
+import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
+import LocalFireDepartmentRoundedIcon from '@mui/icons-material/LocalFireDepartmentRounded';
 import PeopleOutlineOutlinedIcon from '@mui/icons-material/PeopleOutlineOutlined';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import SearchIcon from '@mui/icons-material/Search';
@@ -37,6 +39,8 @@ import {
 } from 'src/api/admin';
 import { Scrollbar } from 'src/components/scrollbar';
 import { DashboardContent } from 'src/layouts/dashboard';
+
+import { PlayerAchievementsDialog } from './player-achievements-dialog';
 
 const BRAND_BLUE = '#175195';
 const SUCCESS_GREEN = '#059669';
@@ -75,6 +79,7 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
     const [data, setData] = useState<AdminMembersResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [selectedPlayer, setSelectedPlayer] = useState<{ id: number; name: string } | null>(null);
 
     useEffect(() => {
         setInterval('ALL');
@@ -411,13 +416,27 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                             )}
                                             <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Status</TableCell>
                                             <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Joined</TableCell>
+                                            <TableCell align="right" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                                                Achievements
+                                            </TableCell>
                                         </TableRow>
                                     </TableHead>
                                     <TableBody>
                                         {members.map((member) => {
                                             const isAnnual = member.billingInterval?.toUpperCase() === 'ANNUAL';
+                                            const ach = member.achievements;
                                             return (
-                                                <TableRow key={member.id} hover>
+                                                <TableRow
+                                                    key={member.id}
+                                                    hover
+                                                    onClick={() =>
+                                                        setSelectedPlayer({
+                                                            id: member.id,
+                                                            name: member.fullName || member.email,
+                                                        })
+                                                    }
+                                                    sx={{ cursor: 'pointer' }}
+                                                >
                                                     <TableCell>
                                                         <Stack direction="row" alignItems="center" spacing={1.5}>
                                                             <Avatar
@@ -643,6 +662,91 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                                             {formatDate(member.dateCreated)}
                                                         </Typography>
                                                     </TableCell>
+
+                                                    <TableCell align="right">
+                                                        <Stack
+                                                            direction="row"
+                                                            spacing={0.75}
+                                                            justifyContent="flex-end"
+                                                            alignItems="center"
+                                                            flexWrap="wrap"
+                                                            useFlexGap
+                                                        >
+                                                            {ach && (
+                                                                <Tooltip
+                                                                    title={`${ach.courseLessonsCompleted} lessons · ${ach.puzzlesSolved} puzzles (Elo ${ach.puzzleRating}) · ${ach.learnStagesCompleted} learn stages`}
+                                                                    arrow
+                                                                >
+                                                                    <Stack direction="row" spacing={0.5} alignItems="center">
+                                                                        <Chip
+                                                                            size="small"
+                                                                            icon={
+                                                                                <EmojiEventsOutlinedIcon
+                                                                                    sx={{
+                                                                                        fontSize: '14px !important',
+                                                                                        color: '#f59e0b !important',
+                                                                                    }}
+                                                                                />
+                                                                            }
+                                                                            label={`${ach.badgesUnlocked}/${ach.badgesTotal}`}
+                                                                            sx={{
+                                                                                height: 22,
+                                                                                fontWeight: 800,
+                                                                                fontSize: '0.68rem',
+                                                                                bgcolor: alpha('#f59e0b', 0.14),
+                                                                                color: '#f59e0b',
+                                                                            }}
+                                                                        />
+                                                                        {ach.currentStreak > 0 && (
+                                                                            <Chip
+                                                                                size="small"
+                                                                                icon={
+                                                                                    <LocalFireDepartmentRoundedIcon
+                                                                                        sx={{
+                                                                                            fontSize: '14px !important',
+                                                                                            color: '#f97316 !important',
+                                                                                        }}
+                                                                                    />
+                                                                                }
+                                                                                label={`${ach.currentStreak}d`}
+                                                                                sx={{
+                                                                                    height: 22,
+                                                                                    fontWeight: 800,
+                                                                                    fontSize: '0.68rem',
+                                                                                    bgcolor: alpha('#f97316', 0.14),
+                                                                                    color: '#f97316',
+                                                                                }}
+                                                                            />
+                                                                        )}
+                                                                    </Stack>
+                                                                </Tooltip>
+                                                            )}
+                                                            <Button
+                                                                size="small"
+                                                                variant="outlined"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    setSelectedPlayer({
+                                                                        id: member.id,
+                                                                        name: member.fullName || member.email,
+                                                                    });
+                                                                }}
+                                                                sx={{
+                                                                    minWidth: 0,
+                                                                    px: 1.25,
+                                                                    py: 0.3,
+                                                                    borderRadius: 1.75,
+                                                                    textTransform: 'none',
+                                                                    fontWeight: 700,
+                                                                    fontSize: '0.72rem',
+                                                                    borderColor: 'divider',
+                                                                    color: 'text.primary',
+                                                                }}
+                                                            >
+                                                                View
+                                                            </Button>
+                                                        </Stack>
+                                                    </TableCell>
                                                 </TableRow>
                                             );
                                         })}
@@ -653,6 +757,12 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                     </Scrollbar>
                 </Card>
             </Stack>
+
+            <PlayerAchievementsDialog
+                playerId={selectedPlayer?.id ?? null}
+                playerName={selectedPlayer?.name}
+                onClose={() => setSelectedPlayer(null)}
+            />
         </DashboardContent>
     );
 }

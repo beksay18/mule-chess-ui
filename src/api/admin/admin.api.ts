@@ -44,6 +44,94 @@ export interface AdminOrdersResponse {
     orders: AdminOrderItem[];
 }
 
+export interface AdminMemberAchievementSummary {
+    courseLessonsCompleted: number;
+    bossesDefeated: number;
+    puzzlesSolved: number;
+    puzzleRating: number;
+    learnStagesCompleted: number;
+    foundationLessonsCompleted: number;
+    currentStreak: number;
+    totalGems: number;
+    badgesUnlocked: number;
+    badgesTotal: number;
+}
+
+export interface AdminCourseAchievementItem {
+    courseType: 'opening' | 'middlegame' | 'endgame' | string;
+    color: 'w' | 'b' | string;
+    topicName: string;
+    startedTierId: string;
+    completedLessonsCount: number;
+    bossDefeatedCount: number;
+    gemUnlockedTiersCount: number;
+    updatedAt: number | null;
+}
+
+export interface AdminAchievementBadgeItem {
+    id: string;
+    title: string;
+    description: string;
+    category: string;
+    unlocked: boolean;
+    progressLabel: string;
+    progressPct: number;
+}
+
+export interface AdminMemberAchievementsResponse {
+    player: {
+        id: number;
+        fullName: string;
+        email: string;
+        phoneNumber: string | null;
+        chessComUsername: string | null;
+        subscriptionPlan: 'PRO' | 'FREE';
+        billingInterval: 'MONTHLY' | 'ANNUAL' | null;
+        active: boolean;
+        dateCreated: number | null;
+        lastActivity: number | null;
+    };
+    overview: {
+        totalCourseLessons: number;
+        openingLessons: number;
+        middlegameLessons: number;
+        endgameLessons: number;
+        totalCoursesStarted: number;
+        bossesDefeated: number;
+        gemUnlockedTiers: number;
+        puzzlesSolved: number;
+        puzzleRating: number;
+        puzzlePeakRating: number;
+        puzzleCurrentStreak: number;
+        puzzleBestStreak: number;
+        learnStagesCompleted: number;
+        learnGemsEarned: number;
+        foundationLessonsCompleted: number;
+        foundationXp: number;
+        currentStreak: number;
+        longestStreak: number;
+        activeDaysCount: number;
+        srsTotalCards: number;
+        srsMasteredCards: number;
+        srsDueCards: number;
+        purchasedGems: number;
+        spentGems: number;
+        totalGems: number;
+        badgesUnlocked: number;
+        badgesTotal: number;
+    };
+    puzzleDepthBreakdown: {
+        m1: number;
+        m2: number;
+        m3: number;
+        m4: number;
+        m5: number;
+    };
+    courses: AdminCourseAchievementItem[];
+    recentActivityDates: string[];
+    badges: AdminAchievementBadgeItem[];
+}
+
 export interface AdminMemberItem {
     id: number;
     firstName: string;
@@ -67,6 +155,7 @@ export interface AdminMemberItem {
     lastOrderNumber?: string | null;
     lastPurchasedAt?: number | null;
     lastAmountPaidUsd?: number | null;
+    achievements?: AdminMemberAchievementSummary;
 }
 
 export interface AdminMembersResponse {
@@ -140,6 +229,13 @@ export const getAdminMembers = (params: {
         .getWithRetries<AdminMembersResponse>(`${ENDPOINTS.ADMIN.MEMBERS}?${qs.toString()}`)
         .then(({ data }) => data);
 };
+
+export const getAdminMemberAchievements = (
+    userId: number
+): Promise<AdminMemberAchievementsResponse> =>
+    axios
+        .getWithRetries<AdminMemberAchievementsResponse>(ENDPOINTS.ADMIN.MEMBER_ACHIEVEMENTS(userId))
+        .then(({ data }) => data);
 
 export const getAdminManagers = (params?: {
     search?: string;

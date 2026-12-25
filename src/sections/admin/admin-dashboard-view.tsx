@@ -32,6 +32,8 @@ import { MuleGemIcon } from 'src/components/gem';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 
+import { PlayerAchievementsDialog } from './player-achievements-dialog';
+
 const BRAND_BLUE = '#175195';
 const SUCCESS_GREEN = '#059669';
 const PRO_ORANGE = '#ea580c';
@@ -69,6 +71,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
     const [managersData, setManagersData] = useState<AdminManagersResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [selectedPlayer, setSelectedPlayer] = useState<{ id: number; name: string } | null>(null);
 
     const loadAll = useCallback(async () => {
         setLoading(true);
@@ -590,11 +593,22 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                             alignItems="center"
                                             justifyContent="space-between"
                                             spacing={1.5}
+                                            onClick={() =>
+                                                setSelectedPlayer({
+                                                    id: player.id,
+                                                    name: player.fullName || player.email,
+                                                })
+                                            }
                                             sx={{
                                                 p: 1.5,
                                                 borderRadius: 2.25,
                                                 bgcolor: 'background.neutral',
                                                 border: '1px solid var(--palette-divider)',
+                                                cursor: 'pointer',
+                                                transition: 'border-color 140ms ease',
+                                                '&:hover': {
+                                                    borderColor: alpha(BRAND_BLUE, 0.45),
+                                                },
                                             }}
                                         >
                                             <Stack direction="row" alignItems="center" spacing={1.5} sx={{ minWidth: 0 }}>
@@ -753,6 +767,12 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                     )}
                 </Box>
             </Stack>
+
+            <PlayerAchievementsDialog
+                playerId={selectedPlayer?.id ?? null}
+                playerName={selectedPlayer?.name}
+                onClose={() => setSelectedPlayer(null)}
+            />
         </DashboardContent>
     );
 }

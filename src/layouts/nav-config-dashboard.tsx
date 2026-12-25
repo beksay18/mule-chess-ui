@@ -70,6 +70,11 @@ export const getNavData = (role?: string | null): NavItem[] => {
             icon: <DashboardOutlinedIcon />,
         },
         {
+            title: 'Learn Chess',
+            path: '/foundations',
+            icon: <SchoolOutlinedIcon />,
+        },
+        {
             title: 'Openings',
             path: '/openings',
             icon: <MenuBookOutlinedIcon />,
@@ -83,11 +88,6 @@ export const getNavData = (role?: string | null): NavItem[] => {
             title: 'Endgame',
             path: '/endgame',
             icon: <EmojiEventsOutlinedIcon />,
-        },
-        {
-            title: 'Learn Chess',
-            path: '/foundations',
-            icon: <SchoolOutlinedIcon />,
         },
         {
             title: 'Puzzles',
