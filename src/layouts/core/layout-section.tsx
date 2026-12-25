@@ -71,5 +71,6 @@ const LayoutRoot = styled('div')``;
 const LayoutSidebarContainer = styled('div')(() => ({
   display: 'flex',
   flex: '1 1 auto',
+  minWidth: 0,
   flexDirection: 'column',
 }));

@@ -684,13 +684,17 @@ export function AccountProfileView() {
                 <Box
                     sx={{
                         display: 'grid',
-                        gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 320px' },
+                        gridTemplateColumns: {
+                            xs: '1fr',
+                            md: 'minmax(0, 1fr) 290px',
+                            xl: 'minmax(0, 1fr) 320px',
+                        },
                         gap: 3,
                         alignItems: 'start',
                     }}
                 >
                     {/* LEFT COLUMN: Chess.com Connection (players only) + Personal Information */}
-                    <Stack spacing={3}>
+                    <Stack spacing={3} sx={{ minWidth: 0 }}>
                         {/* Chess.com Account Card (players only) */}
                         {!initial.isStaff && (
                         <Paper
@@ -1192,7 +1196,7 @@ export function AccountProfileView() {
                     </Stack>
 
                     {/* RIGHT COLUMN: Live Chess.com Snapshot & Subscription (players only) + Security & Session */}
-                    <Stack spacing={2.5} sx={{ position: { md: 'sticky' }, top: { md: 80, lg: 24 } }}>
+                    <Stack spacing={2.5} sx={{ position: { md: 'sticky' }, top: { md: 80, lg: 24 }, minWidth: 0 }}>
                         {!initial.isStaff && (
                         <>
                         {/* Chess.com Ratings Snapshot */}

@@ -1033,8 +1033,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                         px: { xs: 2, sm: 2.5 },
                         py: 1.4,
                         borderRadius: 3,
-                        bgcolor: 'background.paper',
-                        border: '1px solid var(--palette-divider)',
+                        bgcolor: '#ffffff',
+                        border: '1px solid #e5e9f0',
                         boxShadow: '0 2px 12px rgba(15, 23, 42, 0.04)',
                     }}
                 >
@@ -1056,9 +1056,9 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     borderRadius: 2,
                                     textTransform: 'none',
                                     fontWeight: 700,
-                                    bgcolor: 'background.neutral',
-                                    border: '1px solid var(--palette-divider)',
-                                    color: 'text.secondary',
+                                    bgcolor: '#f8fafc',
+                                    border: '1px solid #e2e8f0',
+                                    color: '#334155',
                                     flexShrink: 0,
                                     '&:hover': {
                                         bgcolor: alpha(BRAND_BLUE, 0.06),
@@ -1119,8 +1119,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                 fontSize: '0.64rem',
                                                 fontWeight: 800,
                                                 fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                                bgcolor: 'background.neutral',
-                                                color: 'text.secondary',
+                                                bgcolor: '#f1f5f9',
+                                                color: '#475569',
                                             }}
                                         />
                                     )}
@@ -1147,7 +1147,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 <Typography
                                     variant="subtitle2"
                                     noWrap
-                                    sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.3 }}
+                                    sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.3 }}
                                 >
                                     {mode === 'analysis' ? `${lesson.title} · Analysis` : lesson.title}
                                 </Typography>
@@ -1163,8 +1163,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 display: { xs: 'none', md: 'flex' },
                                 p: 0.4,
                                 borderRadius: 999,
-                                bgcolor: 'background.neutral',
-                                border: '1px solid var(--palette-divider)',
+                                bgcolor: '#f1f5f9',
+                                border: '1px solid #e2e8f0',
                                 flexShrink: 0,
                             }}
                         >
@@ -1180,8 +1180,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     textTransform: 'none',
                                     fontWeight: 800,
                                     fontSize: '0.76rem',
-                                    bgcolor: mode === 'explain' ? 'background.paper' : 'transparent',
-                                    color: mode === 'explain' ? ACCENT_ORANGE : 'text.secondary',
+                                    bgcolor: mode === 'explain' ? '#ffffff' : 'transparent',
+                                    color: mode === 'explain' ? ACCENT_ORANGE : '#64748b',
                                     boxShadow:
                                         mode === 'explain'
                                             ? '0 1px 4px rgba(15, 23, 42, 0.08)'
@@ -1242,8 +1242,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     textTransform: 'none',
                                     fontWeight: 800,
                                     fontSize: '0.76rem',
-                                    bgcolor: mode === 'boss' ? 'background.paper' : 'transparent',
-                                    color: mode === 'boss' ? BOSS_PURPLE : 'text.secondary',
+                                    bgcolor: mode === 'boss' ? '#ffffff' : 'transparent',
+                                    color: mode === 'boss' ? BOSS_PURPLE : '#64748b',
                                     boxShadow:
                                         mode === 'boss'
                                             ? '0 1px 4px rgba(15, 23, 42, 0.08)'
@@ -1274,8 +1274,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     px: 0.75,
                                     py: 0.5,
                                     borderRadius: 999,
-                                    bgcolor: 'background.neutral',
-                                    border: '1px solid var(--palette-divider)',
+                                    bgcolor: '#f8fafc',
+                                    border: '1px solid #e2e8f0',
                                 }}
                             >
                                 {BOARD_THEME_KEYS.map((key) => {
@@ -1346,17 +1346,17 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                             p: 4.5,
                             textAlign: 'center',
                             borderRadius: 3.5,
-                            bgcolor: 'background.paper',
-                            border: '1px solid var(--palette-divider)',
+                            bgcolor: '#ffffff',
+                            border: '1px solid #e5e9f0',
                             boxShadow: '0 8px 28px -8px rgba(15, 23, 42, 0.08)',
                         }}
                     >
-                        <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
+                        <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 1 }}>
                             {tierUnlock?.needsPro
                                 ? `${tier.name} Tier Requires Mule Chess Pro`
                                 : `${tier.name} Tier Requires ${tierUnlock?.requiredGems ?? 85} Mule Gems`}
                         </Typography>
-                        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, lineHeight: 1.6 }}>
+                        <Typography variant="body2" sx={{ color: '#64748b', mb: 3, lineHeight: 1.6 }}>
                             {tierUnlock?.needsPro
                                 ? `Starter lessons are always free. You need Mule Chess Pro plus ${tierUnlock.requiredGems} Mule Gems to unlock ${tier.name}.`
                                 : `Unlock ${tier.name} by spending ${tierUnlock?.requiredGems ?? 85} Mule Gems on the course page.`}
@@ -1373,8 +1373,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     borderRadius: 2,
                                     textTransform: 'none',
                                     fontWeight: 700,
-                                    borderColor: 'divider',
-                                    color: 'text.secondary',
+                                    borderColor: '#cbd5e1',
+                                    color: '#334155',
                                 }}
                             >
                                 Back to Course
@@ -1405,14 +1405,15 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                             display: 'grid',
                             gridTemplateColumns: {
                                 xs: '1fr',
-                                md: 'minmax(0, 1.38fr) minmax(350px, 430px)',
+                                md: 'minmax(0, 1.25fr) minmax(300px, 380px)',
+                                xl: 'minmax(0, 1.38fr) minmax(350px, 430px)',
                             },
-                            gap: { xs: 3, md: 3.5 },
+                            gap: { xs: 2.5, md: 3 },
                             alignItems: 'start',
                         }}
                     >
                         {/* LEFT: Large Chess.com-style Board + Quick Mode Header */}
-                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
                             {/* Compact Mode Strip above board (fixed height prevents vertical board jitter) */}
                             <Stack
                                 direction="row"
@@ -1429,7 +1430,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 <Stack direction="row" alignItems="center" spacing={1.25}>
                                     <Typography
                                         variant="subtitle1"
-                                        sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.01em' }}
+                                        sx={{ fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em' }}
                                     >
                                         {mode === 'explain'
                                             ? 'Explanations'
@@ -1547,7 +1548,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     px: 0.5,
                                 }}
                             >
-                                <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                                <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
                                     {mode === 'explain'
                                         ? `Explanations · ${explainIdx + 1} of ${walkthrough.length}`
                                         : mode === 'boss'
@@ -1571,7 +1572,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     sx={{
                                         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                                         fontWeight: 600,
-                                        color: lineCompleted ? SUCCESS_GREEN : 'text.secondary',
+                                        color: lineCompleted ? SUCCESS_GREEN : '#64748b',
                                     }}
                                 >
                                     {mode === 'explain'
@@ -1590,8 +1591,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                             elevation={0}
                             sx={{
                                 borderRadius: 3.5,
-                                bgcolor: 'background.paper',
-                                border: '1px solid var(--palette-divider)',
+                                bgcolor: '#ffffff',
+                                border: '1px solid #e5e9f0',
                                 boxShadow: '0 8px 28px -8px rgba(15, 23, 42, 0.08)',
                                 display: 'flex',
                                 flexDirection: 'column',
@@ -1628,7 +1629,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     sx={{
                                         px: { xs: 2.5, sm: 3 },
                                         py: 1.75,
-                                        borderBottom: '1px solid var(--palette-divider)',
+                                        borderBottom: '1px solid #f1f5f9',
                                         bgcolor: '#fafbfd',
                                     }}
                                 >
@@ -1649,7 +1650,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             />
                                             <Typography
                                                 variant="subtitle2"
-                                                sx={{ fontWeight: 800, color: 'text.primary' }}
+                                                sx={{ fontWeight: 800, color: '#0f172a' }}
                                             >
                                                 Mule Engine analysis
                                             </Typography>
@@ -1658,7 +1659,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             variant="caption"
                                             sx={{
                                                 fontWeight: 700,
-                                                color: 'text.secondary',
+                                                color: '#64748b',
                                                 fontFamily:
                                                     'ui-monospace, SFMono-Regular, Menlo, monospace',
                                             }}
@@ -1673,7 +1674,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                         px: { xs: 2.5, sm: 3.25 },
                                         pt: 2.25,
                                         pb: 1.75,
-                                        borderBottom: '1px solid var(--palette-divider)',
+                                        borderBottom: '1px solid #f1f5f9',
                                     }}
                                 >
                                     <Stack
@@ -1722,7 +1723,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     textTransform: 'none',
                                                     fontWeight: 700,
                                                     fontSize: '0.78rem',
-                                                    color: 'text.secondary',
+                                                    color: '#64748b',
                                                     minWidth: 0,
                                                     px: 1,
                                                     '&:hover': { color: BRAND_BLUE },
@@ -1739,7 +1740,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     textTransform: 'none',
                                                     fontWeight: 700,
                                                     fontSize: '0.78rem',
-                                                    color: 'text.secondary',
+                                                    color: '#64748b',
                                                     minWidth: 0,
                                                     px: 1,
                                                     '&:hover': { color: ACCENT_ORANGE },
@@ -1756,7 +1757,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                         sx={{
                                             height: 8,
                                             borderRadius: 999,
-                                            bgcolor: 'background.neutral',
+                                            bgcolor: '#e2e8f0',
                                             '& .MuiLinearProgress-bar': {
                                                 borderRadius: 999,
                                                 bgcolor:
@@ -1793,7 +1794,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             <Typography
                                                 variant="body2"
                                                 sx={{
-                                                    color: 'text.secondary',
+                                                    color: '#64748b',
                                                     fontWeight: 600,
                                                     fontSize: '0.84rem',
                                                 }}
@@ -1805,7 +1806,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         fontFamily:
                                                             'ui-monospace, SFMono-Regular, Menlo, monospace',
                                                         fontWeight: 800,
-                                                        color: 'text.primary',
+                                                        color: '#0f172a',
                                                     }}
                                                 >
                                                     {currentExplainStep.evaluation}
@@ -1831,7 +1832,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                             ? alpha(PLAN_GREEN, 0.16)
                                                             : currentExplainStep.isPlayerMove
                                                                 ? alpha(ACCENT_ORANGE, 0.12)
-                                                                : 'background.neutral',
+                                                                : '#f1f5f9',
                                                         color: currentExplainStep.isPlanStep
                                                             ? '#15803d'
                                                             : currentExplainStep.isPlayerMove
@@ -1903,7 +1904,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                         sx={{
                                             px: { xs: 2.5, sm: 3.25 },
                                             py: 2.25,
-                                            borderTop: '1px solid var(--palette-divider)',
+                                            borderTop: '1px solid #f1f5f9',
                                             bgcolor: '#fafbfd',
                                         }}
                                     >
@@ -1916,13 +1917,13 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     width: 48,
                                                     height: 48,
                                                     borderRadius: 2.25,
-                                                    border: '1px solid var(--palette-divider)',
-                                                    bgcolor: 'background.paper',
-                                                    color: 'text.secondary',
-                                                    '&:hover': { bgcolor: 'background.neutral' },
+                                                    border: '1px solid #cbd5e1',
+                                                    bgcolor: '#ffffff',
+                                                    color: '#334155',
+                                                    '&:hover': { bgcolor: '#f1f5f9' },
                                                     '&.Mui-disabled': {
-                                                        bgcolor: 'background.neutral',
-                                                        borderColor: 'divider',
+                                                        bgcolor: '#f8fafc',
+                                                        borderColor: '#e2e8f0',
                                                         color: '#cbd5e1',
                                                     },
                                                 }}
@@ -1974,7 +1975,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             variant="h3"
                                             sx={{
                                                 fontWeight: 800,
-                                                color: 'text.primary',
+                                                color: '#0f172a',
                                                 fontFamily:
                                                     'ui-monospace, SFMono-Regular, Menlo, monospace',
                                                 letterSpacing: '-0.03em',
@@ -1985,7 +1986,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                         </Typography>
                                         <Typography
                                             variant="body2"
-                                            sx={{ color: 'text.secondary', fontWeight: 600, mt: 0.5, mb: 1.75 }}
+                                            sx={{ color: '#64748b', fontWeight: 600, mt: 0.5, mb: 1.75 }}
                                         >
                                             {analysisState.engine.verdict}
                                         </Typography>
@@ -1999,14 +2000,14 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     borderRadius: 999,
                                                     bgcolor: '#1e293b',
                                                     overflow: 'hidden',
-                                                    border: '1px solid var(--palette-divider)',
+                                                    border: '1px solid #cbd5e1',
                                                 }}
                                             >
                                                 <Box
                                                     sx={{
                                                         width: `${analysisState.engine.whiteBarPct}%`,
                                                         height: '100%',
-                                                        bgcolor: 'background.neutral',
+                                                        bgcolor: '#f8fafc',
                                                         transition: 'width 0.25s ease',
                                                     }}
                                                 />
@@ -2028,13 +2029,13 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             >
                                                 <Typography
                                                     variant="caption"
-                                                    sx={{ color: 'text.secondary', fontWeight: 700 }}
+                                                    sx={{ color: '#64748b', fontWeight: 700 }}
                                                 >
                                                     White
                                                 </Typography>
                                                 <Typography
                                                     variant="caption"
-                                                    sx={{ color: 'text.secondary', fontWeight: 700 }}
+                                                    sx={{ color: '#64748b', fontWeight: 700 }}
                                                 >
                                                     Black
                                                 </Typography>
@@ -2044,7 +2045,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                         {/* Top 3 Engine Lines */}
                                         <Typography
                                             variant="subtitle2"
-                                            sx={{ fontWeight: 800, color: 'text.primary', mb: 1.25 }}
+                                            sx={{ fontWeight: 800, color: '#0f172a', mb: 1.25 }}
                                         >
                                             Engine lines
                                         </Typography>
@@ -2072,12 +2073,12 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                 ? '#22c55e'
                                                                 : idx === 0
                                                                     ? alpha('#22c55e', 0.35)
-                                                                    : 'divider',
+                                                                    : '#e2e8f0',
                                                             bgcolor: isSelected
                                                                 ? alpha('#22c55e', 0.08)
                                                                 : idx === 0
                                                                     ? '#f8fafc'
-                                                                    : 'background.paper',
+                                                                    : '#ffffff',
                                                             cursor: 'pointer',
                                                             transition: 'all 0.14s ease',
                                                             '&:hover': {
@@ -2099,7 +2100,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                     bgcolor:
                                                                         idx === 0
                                                                             ? '#22c55e'
-                                                                            : 'background.neutral',
+                                                                            : '#e2e8f0',
                                                                     color:
                                                                         idx === 0
                                                                             ? '#ffffff'
@@ -2126,7 +2127,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                         variant="subtitle2"
                                                                         sx={{
                                                                             fontWeight: 800,
-                                                                            color: 'text.primary',
+                                                                            color: '#0f172a',
                                                                             fontFamily:
                                                                                 'ui-monospace, SFMono-Regular, Menlo, monospace',
                                                                         }}
@@ -2154,7 +2155,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                         noWrap
                                                                         sx={{
                                                                             display: 'block',
-                                                                            color: 'text.secondary',
+                                                                            color: '#64748b',
                                                                             fontFamily:
                                                                                 'ui-monospace, SFMono-Regular, Menlo, monospace',
                                                                             mt: 0.25,
@@ -2176,7 +2177,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                         sx={{
                                             px: { xs: 2, sm: 2.5 },
                                             py: 1.5,
-                                            borderTop: '1px solid var(--palette-divider)',
+                                            borderTop: '1px solid #f1f5f9',
                                             bgcolor: '#fafbfd',
                                         }}
                                     >
@@ -2189,7 +2190,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                 <IconButton
                                                     onClick={() => setAnalysisFlipped((p) => !p)}
                                                     aria-label="Flip board"
-                                                    sx={{ color: 'text.secondary' }}
+                                                    sx={{ color: '#475569' }}
                                                 >
                                                     <SwapVertRoundedIcon />
                                                 </IconButton>
@@ -2198,7 +2199,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                 onClick={() => setAnalysisPlyIdx(0)}
                                                 disabled={analysisPlyIdx <= 0}
                                                 aria-label="First move"
-                                                sx={{ color: 'text.secondary' }}
+                                                sx={{ color: '#475569' }}
                                             >
                                                 <FirstPageRoundedIcon />
                                             </IconButton>
@@ -2208,7 +2209,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                 }
                                                 disabled={analysisPlyIdx <= 0}
                                                 aria-label="Previous move"
-                                                sx={{ color: 'text.secondary' }}
+                                                sx={{ color: '#475569' }}
                                             >
                                                 <ChevronLeftRoundedIcon />
                                             </IconButton>
@@ -2220,7 +2221,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                 }
                                                 disabled={analysisPlyIdx >= practiceSteps.length}
                                                 aria-label="Next move"
-                                                sx={{ color: 'text.secondary' }}
+                                                sx={{ color: '#475569' }}
                                             >
                                                 <ChevronRightRoundedIcon />
                                             </IconButton>
@@ -2230,7 +2231,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                 }
                                                 disabled={analysisPlyIdx >= practiceSteps.length}
                                                 aria-label="Last move"
-                                                sx={{ color: 'text.secondary' }}
+                                                sx={{ color: '#475569' }}
                                             >
                                                 <LastPageRoundedIcon />
                                             </IconButton>
@@ -2261,7 +2262,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                 <Typography
                                                     variant="body2"
                                                     sx={{
-                                                        color: 'text.secondary',
+                                                        color: '#64748b',
                                                         fontWeight: 600,
                                                         fontSize: '0.84rem',
                                                     }}
@@ -2273,7 +2274,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                             fontFamily:
                                                                 'ui-monospace, SFMono-Regular, Menlo, monospace',
                                                             fontWeight: 800,
-                                                            color: 'text.primary',
+                                                            color: '#0f172a',
                                                         }}
                                                     >
                                                         {pendingComparison.engineEval}
@@ -2283,7 +2284,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                 <Typography
                                                     variant="body2"
                                                     sx={{
-                                                        color: 'text.secondary',
+                                                        color: '#64748b',
                                                         fontWeight: 600,
                                                         fontSize: '0.84rem',
                                                     }}
@@ -2295,7 +2296,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                             fontFamily:
                                                                 'ui-monospace, SFMono-Regular, Menlo, monospace',
                                                             fontWeight: 800,
-                                                            color: 'text.primary',
+                                                            color: '#0f172a',
                                                         }}
                                                     >
                                                         {pendingComparison.yourEval}
@@ -2306,7 +2307,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             <Typography
                                                 variant="body2"
                                                 sx={{
-                                                    color: 'text.secondary',
+                                                    color: '#64748b',
                                                     fontWeight: 600,
                                                     fontSize: '0.84rem',
                                                     mb: 2,
@@ -2319,7 +2320,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         fontFamily:
                                                             'ui-monospace, SFMono-Regular, Menlo, monospace',
                                                         fontWeight: 800,
-                                                        color: 'text.primary',
+                                                        color: '#0f172a',
                                                     }}
                                                 >
                                                     {currentTrainingStep?.evaluation ??
@@ -2335,7 +2336,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                         {pendingComparison ? (
                                             <Typography
                                                 sx={{
-                                                    color: 'text.primary',
+                                                    color: '#0f172a',
                                                     fontSize: '1.1rem',
                                                     fontWeight: 500,
                                                     lineHeight: 1.65,
@@ -2374,7 +2375,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                         ) : exploredAlternativeSan && currentTrainingStep ? (
                                             <Typography
                                                 sx={{
-                                                    color: 'text.primary',
+                                                    color: '#0f172a',
                                                     fontSize: '1.05rem',
                                                     fontWeight: 500,
                                                     lineHeight: 1.65,
@@ -2438,7 +2439,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         <Typography
                                                             variant="body2"
                                                             sx={{
-                                                                color: 'text.secondary',
+                                                                color: '#334155',
                                                                 lineHeight: 1.55,
                                                                 fontWeight: 500,
                                                             }}
@@ -2459,7 +2460,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                     height: 22,
                                                                     fontSize: '0.7rem',
                                                                     fontWeight: 800,
-                                                                    bgcolor: missedPlies.size === 0 ? '#dcfce7' : 'rgba(245, 158, 11, 0.14)',
+                                                                    bgcolor: missedPlies.size === 0 ? '#dcfce7' : '#fef3c7',
                                                                     color: missedPlies.size === 0 ? '#15803d' : '#b45309',
                                                                 }}
                                                             />
@@ -2513,7 +2514,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             <>
                                                 <Typography
                                                     sx={{
-                                                        color: 'text.primary',
+                                                        color: '#0f172a',
                                                         fontSize: '1.15rem',
                                                         fontWeight: 700,
                                                         lineHeight: 1.5,
@@ -2550,7 +2551,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                             <Typography
                                                                 variant="body2"
                                                                 sx={{
-                                                                    color: 'text.secondary',
+                                                                    color: '#334155',
                                                                     fontWeight: 500,
                                                                     lineHeight: 1.55,
                                                                 }}
@@ -2599,7 +2600,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         <Typography
                                                             variant="body2"
                                                             sx={{
-                                                                color: 'text.secondary',
+                                                                color: '#334155',
                                                                 lineHeight: 1.55,
                                                             }}
                                                         >
@@ -2647,7 +2648,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                                 ? '#fef3c7'
                                                                                 : st.isPlayerMove
                                                                                     ? '#ecfdf5'
-                                                                                    : 'background.neutral',
+                                                                                    : '#f1f5f9',
                                                                             color: wasMissed
                                                                                 ? '#b45309'
                                                                                 : st.isPlayerMove
@@ -2658,7 +2659,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                                 ? '#fde68a'
                                                                                 : st.isPlayerMove
                                                                                     ? '#a7f3d0'
-                                                                                    : 'divider',
+                                                                                    : '#e2e8f0',
                                                                         }}
                                                                     >
                                                                         {formatMoveLabel(st)}
@@ -2677,7 +2678,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                         sx={{
                                             px: { xs: 2.5, sm: 3.25 },
                                             py: 2.25,
-                                            borderTop: '1px solid var(--palette-divider)',
+                                            borderTop: '1px solid #f1f5f9',
                                             bgcolor: '#fafbfd',
                                         }}
                                     >
@@ -2709,11 +2710,11 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                             width: 46,
                                                             height: 46,
                                                             borderRadius: 2.25,
-                                                            border: '1px solid var(--palette-divider)',
-                                                            color: 'text.secondary',
-                                                            bgcolor: 'background.paper',
+                                                            border: '1px solid #cbd5e1',
+                                                            color: '#334155',
+                                                            bgcolor: '#ffffff',
                                                             flexShrink: 0,
-                                                            '&:hover': { bgcolor: 'background.neutral' },
+                                                            '&:hover': { bgcolor: '#f8fafc' },
                                                         }}
                                                     >
                                                         <RestartAltRoundedIcon />
@@ -2771,12 +2772,12 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         textTransform: 'none',
                                                         fontWeight: 800,
                                                         fontSize: '0.96rem',
-                                                        borderColor: 'divider',
-                                                        color: 'text.secondary',
-                                                        bgcolor: 'background.paper',
+                                                        borderColor: '#cbd5e1',
+                                                        color: '#334155',
+                                                        bgcolor: '#ffffff',
                                                         '&:hover': {
                                                             borderColor: '#94a3b8',
-                                                            bgcolor: 'background.neutral',
+                                                            bgcolor: '#f8fafc',
                                                         },
                                                     }}
                                                 >
@@ -2834,9 +2835,9 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         borderRadius: 2.25,
                                                         textTransform: 'none',
                                                         fontWeight: 700,
-                                                        borderColor: 'divider',
-                                                        color: 'text.secondary',
-                                                        bgcolor: 'background.paper',
+                                                        borderColor: '#cbd5e1',
+                                                        color: '#334155',
+                                                        bgcolor: '#ffffff',
                                                     }}
                                                 >
                                                     Undo
@@ -2908,11 +2909,11 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         fontWeight: 700,
                                                         borderColor: showHint
                                                             ? alpha(AMBER_XP, 0.5)
-                                                            : 'divider',
-                                                        color: showHint ? AMBER_XP : 'text.secondary',
+                                                            : '#cbd5e1',
+                                                        color: showHint ? AMBER_XP : '#334155',
                                                         bgcolor: showHint
                                                             ? alpha(AMBER_XP, 0.08)
-                                                            : 'background.paper',
+                                                            : '#ffffff',
                                                         '&:hover': {
                                                             borderColor: AMBER_XP,
                                                             bgcolor: alpha(AMBER_XP, 0.08),
@@ -2930,11 +2931,11 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                             width: 44,
                                                             height: 44,
                                                             borderRadius: 2.25,
-                                                            border: '1px solid var(--palette-divider)',
-                                                            bgcolor: 'background.paper',
-                                                            color: 'text.secondary',
+                                                            border: '1px solid #cbd5e1',
+                                                            bgcolor: '#ffffff',
+                                                            color: '#334155',
                                                             flexShrink: 0,
-                                                            '&:hover': { bgcolor: 'background.neutral' },
+                                                            '&:hover': { bgcolor: '#f8fafc' },
                                                         }}
                                                     >
                                                         <RestartAltRoundedIcon />

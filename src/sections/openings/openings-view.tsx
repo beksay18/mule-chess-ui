@@ -276,8 +276,12 @@ export function OpeningsView() {
                     <Box
                         sx={{
                             display: 'grid',
-                            gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 310px' },
-                            gap: { xs: 3, lg: 3.5 },
+                            gridTemplateColumns: {
+                                xs: '1fr',
+                                lg: 'minmax(0, 1fr) 280px',
+                                xl: 'minmax(0, 1fr) 310px',
+                            },
+                            gap: { xs: 3, lg: 3 },
                             alignItems: 'start',
                         }}
                     >
@@ -297,20 +301,25 @@ export function OpeningsView() {
                                 }}
                             >
                                 <Stack
-                                    direction={{ xs: 'column', sm: 'row' }}
-                                    alignItems={{ xs: 'stretch', sm: 'center' }}
+                                    direction="row"
+                                    alignItems="center"
                                     justifyContent="space-between"
-                                    spacing={1.5}
+                                    flexWrap="wrap"
+                                    useFlexGap
+                                    spacing={1.25}
                                 >
                                     {/* White / Black Segmented Toggle */}
                                     <Stack
                                         direction="row"
-                                        spacing={0.75}
+                                        spacing={0.5}
                                         sx={{
                                             p: 0.5,
                                             borderRadius: 2.5,
                                             bgcolor: 'background.neutral',
                                             border: '1px solid var(--palette-divider)',
+                                            flex: { xs: '1 1 100%', sm: '1 1 auto' },
+                                            maxWidth: '100%',
+                                            minWidth: 0,
                                         }}
                                     >
                                         {(
@@ -337,20 +346,22 @@ export function OpeningsView() {
                                                     type="button"
                                                     onClick={() => handleColorChange(tab.color)}
                                                     sx={{
-                                                        flex: { xs: 1, sm: 'initial' },
-                                                        px: 2,
-                                                        py: 0.9,
+                                                        flex: 1,
+                                                        minWidth: 0,
+                                                        px: { xs: 1.25, sm: 1.75 },
+                                                        py: 0.85,
                                                         borderRadius: 2,
                                                         border: 'none',
                                                         cursor: 'pointer',
                                                         display: 'flex',
                                                         alignItems: 'center',
                                                         justifyContent: 'center',
-                                                        gap: 1,
+                                                        gap: 0.75,
                                                         bgcolor: active ? 'background.paper' : 'transparent',
                                                         color: active ? 'text.primary' : 'text.secondary',
                                                         fontWeight: active ? 800 : 600,
-                                                        fontSize: '0.85rem',
+                                                        fontSize: { xs: '0.78rem', sm: '0.84rem' },
+                                                        whiteSpace: 'nowrap',
                                                         boxShadow: active
                                                             ? '0 2px 8px rgba(15, 23, 42, 0.08)'
                                                             : 'none',
@@ -359,8 +370,8 @@ export function OpeningsView() {
                                                 >
                                                     <Box
                                                         sx={{
-                                                            width: 14,
-                                                            height: 14,
+                                                            width: 13,
+                                                            height: 13,
                                                             borderRadius: 0.6,
                                                             bgcolor:
                                                                 tab.color === 'w'
@@ -374,15 +385,21 @@ export function OpeningsView() {
                                                             flexShrink: 0,
                                                         }}
                                                     />
-                                                    <span>{tab.label}</span>
+                                                    <Box
+                                                        component="span"
+                                                        sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}
+                                                    >
+                                                        {tab.label}
+                                                    </Box>
                                                     <Box
                                                         component="span"
                                                         sx={{
-                                                            px: 0.75,
+                                                            px: 0.7,
                                                             py: 0.15,
                                                             borderRadius: 999,
                                                             fontSize: '0.7rem',
                                                             fontWeight: 800,
+                                                            flexShrink: 0,
                                                             bgcolor: active
                                                                 ? alpha(BRAND_BLUE, 0.1)
                                                                 : 'background.neutral',
@@ -397,9 +414,15 @@ export function OpeningsView() {
                                     </Stack>
 
                                     {/* Search + Sync */}
-                                    <Stack direction="row" spacing={1} alignItems="center">
+                                    <Stack
+                                        direction="row"
+                                        spacing={1}
+                                        alignItems="center"
+                                        sx={{ flex: '1 1 200px', minWidth: 0 }}
+                                    >
                                         <TextField
                                             size="small"
+                                            fullWidth
                                             placeholder="Search openings…"
                                             value={query}
                                             onChange={(e) => setQuery(e.target.value)}
@@ -415,7 +438,8 @@ export function OpeningsView() {
                                                 },
                                             }}
                                             sx={{
-                                                width: { xs: '100%', sm: 190 },
+                                                minWidth: 0,
+                                                flex: 1,
                                                 '& .MuiOutlinedInput-root': {
                                                     borderRadius: 2,
                                                     bgcolor: 'background.neutral',
@@ -432,6 +456,7 @@ export function OpeningsView() {
                                                 bgcolor: 'background.neutral',
                                                 width: 36,
                                                 height: 36,
+                                                flexShrink: 0,
                                             }}
                                         >
                                             {loading ? (
@@ -519,8 +544,7 @@ export function OpeningsView() {
                                         display: 'grid',
                                         gridTemplateColumns: {
                                             xs: '1fr',
-                                            sm: 'repeat(2, minmax(0, 1fr))',
-                                            md: 'repeat(3, minmax(0, 1fr))',
+                                            sm: 'repeat(auto-fill, minmax(230px, 1fr))',
                                         },
                                         gap: 2.25,
                                     }}
@@ -817,7 +841,7 @@ export function OpeningsView() {
                         </Stack>
 
                         {/* RIGHT STICKY SIDEBAR: Weakest / Strongest Openings */}
-                        <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 24 } }}>
+                        <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 24 }, minWidth: 0 }}>
                             {/* Weaker Openings Spotlight */}
                             {weakerOpenings.length > 0 && (
                                 <Paper

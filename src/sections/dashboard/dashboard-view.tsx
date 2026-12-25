@@ -207,8 +207,12 @@ export function DashboardView() {
                     <Box
                         sx={{
                             display: 'grid',
-                            gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 320px' },
-                            gap: { xs: 3, lg: 3.5 },
+                            gridTemplateColumns: {
+                                xs: '1fr',
+                                lg: 'minmax(0, 1fr) 290px',
+                                xl: 'minmax(0, 1fr) 320px',
+                            },
+                            gap: { xs: 3, lg: 3 },
                             alignItems: 'start',
                         }}
                     >
@@ -613,7 +617,7 @@ export function DashboardView() {
                         </Stack>
 
                         {/* RIGHT STICKY SIDEBAR: Ratings + Streak + Connected Account */}
-                        <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 24 } }}>
+                        <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 24 }, minWidth: 0 }}>
                             {/* Blitz / Rapid / Bullet Rating Cards */}
                             <Stack direction="row" spacing={1.25}>
                                 {ratingTiles.map((tile) => (

@@ -195,8 +195,12 @@ export function FoundationsView() {
                 <Box
                     sx={{
                         display: 'grid',
-                        gridTemplateColumns: { xs: '1fr', md: '260px minmax(0, 1fr)' },
-                        gap: { xs: 3, md: 3.5 },
+                        gridTemplateColumns: {
+                            xs: '1fr',
+                            md: '240px minmax(0, 1fr)',
+                            xl: '260px minmax(0, 1fr)',
+                        },
+                        gap: { xs: 3, md: 3 },
                         alignItems: 'start',
                     }}
                 >
@@ -349,7 +353,7 @@ export function FoundationsView() {
                                         display: 'grid',
                                         gridTemplateColumns: {
                                             xs: '1fr',
-                                            sm: 'repeat(2, minmax(0, 1fr))',
+                                            sm: 'repeat(auto-fill, minmax(235px, 1fr))',
                                         },
                                         gap: 1.75,
                                     }}

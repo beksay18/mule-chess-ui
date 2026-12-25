@@ -873,14 +873,15 @@ export function PuzzlesView() {
                                 display: 'grid',
                                 gridTemplateColumns: {
                                     xs: '1fr',
-                                    md: 'minmax(0, 1.35fr) minmax(330px, 410px)',
+                                    md: 'minmax(0, 1.25fr) minmax(300px, 380px)',
+                                    xl: 'minmax(0, 1.35fr) minmax(340px, 410px)',
                                 },
-                                gap: { xs: 3, md: 3.5 },
+                                gap: { xs: 2.5, md: 3 },
                                 alignItems: 'start',
                             }}
                         >
                             {/* LEFT: ChessBoard */}
-                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
                                 <Box sx={{ width: '100%', maxWidth: 'min(620px, calc(100vh - 185px))' }}>
                                     <ChessBoard
                                         position={position}
@@ -1291,13 +1292,17 @@ export function PuzzlesView() {
                 <Box
                     sx={{
                         display: 'grid',
-                        gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 320px' },
-                        gap: { xs: 3, lg: 3.5 },
+                        gridTemplateColumns: {
+                            xs: '1fr',
+                            lg: 'minmax(0, 1fr) 280px',
+                            xl: 'minmax(0, 1fr) 310px',
+                        },
+                        gap: { xs: 3, lg: 3 },
                         alignItems: 'start',
                     }}
                 >
                     {/* LEFT: All Puzzle Units Displayed Continuously (Zero Hidden Next Unit) */}
-                    <Stack spacing={3}>
+                    <Stack spacing={3} sx={{ minWidth: 0 }}>
                         {visibleUnits.map((unit) => (
                             <PuzzleUnitSection
                                 key={unit.globalUnitIdx}
@@ -1318,7 +1323,7 @@ export function PuzzlesView() {
                     </Stack>
 
                     {/* RIGHT STICKY SIDEBAR: Quick Play + 5,000 Mate Mastery + Quests */}
-                    <Stack spacing={2.25} sx={{ position: { lg: 'sticky' }, top: { lg: 24 } }}>
+                    <Stack spacing={2.25} sx={{ position: { lg: 'sticky' }, top: { lg: 24 }, minWidth: 0 }}>
                         {/* 1. Quick Play Arcade Card */}
                         <Paper
                             elevation={0}

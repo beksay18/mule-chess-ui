@@ -230,8 +230,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                         display: 'grid',
                         gridTemplateColumns: {
                             xs: '1fr',
-                            sm: 'repeat(2, 1fr)',
-                            lg: 'repeat(4, 1fr)',
+                            sm: 'repeat(auto-fit, minmax(210px, 1fr))',
                         },
                         gap: 2,
                     }}
@@ -306,7 +305,10 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                 <Box
                     sx={{
                         display: 'grid',
-                        gridTemplateColumns: { xs: '1fr', lg: '1.5fr 1fr' },
+                        gridTemplateColumns: {
+                            xs: '1fr',
+                            lg: 'minmax(0, 1.45fr) minmax(0, 1fr)',
+                        },
                         gap: 2.5,
                     }}
                 >
@@ -547,7 +549,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                         display: 'grid',
                         gridTemplateColumns: {
                             xs: '1fr',
-                            lg: isAdmin ? '1fr 1fr' : '1fr',
+                            lg: isAdmin ? 'minmax(0, 1fr) minmax(0, 1fr)' : '1fr',
                         },
                         gap: 2.5,
                     }}

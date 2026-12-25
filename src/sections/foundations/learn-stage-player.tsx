@@ -541,14 +541,15 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                         display: 'grid',
                         gridTemplateColumns: {
                             xs: '1fr',
-                            md: 'minmax(0, 1.38fr) minmax(350px, 430px)',
+                            md: 'minmax(0, 1.25fr) minmax(300px, 380px)',
+                            xl: 'minmax(0, 1.38fr) minmax(350px, 430px)',
                         },
-                        gap: { xs: 3, md: 3.5 },
+                        gap: { xs: 2.5, md: 3 },
                         alignItems: 'stretch',
                     }}
                 >
                     {/* LEFT: Large Chess.com-style Board */}
-                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
                         <Box sx={{ width: '100%', maxWidth: 'min(660px, calc(100vh - 175px))' }}>
                             <ChessBoard
                                 position={position}

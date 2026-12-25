@@ -31,9 +31,11 @@ export function DashboardContent({
         (theme) => ({
           display: 'flex',
           flex: '1 1 auto',
+          minWidth: 0,
           flexDirection: 'column',
           pt: 'var(--layout-dashboard-content-pt)',
           pb: 'var(--layout-dashboard-content-pb)',
+          px: { xs: 2, sm: 3 },
           [theme.breakpoints.up(layoutQuery)]: {
             px: 'var(--layout-dashboard-content-px)',
           },

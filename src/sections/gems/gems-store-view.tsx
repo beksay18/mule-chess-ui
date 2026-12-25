@@ -218,7 +218,10 @@ export function GemsStoreView() {
                 <Box
                     sx={{
                         display: 'grid',
-                        gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
+                        gridTemplateColumns: {
+                            xs: '1fr',
+                            sm: 'repeat(auto-fit, minmax(230px, 1fr))',
+                        },
                         gap: 2.5,
                     }}
                 >

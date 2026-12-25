@@ -641,21 +641,23 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                     {/* Trail Landmark: Mule Chess Logo Emblem */}
                     <Box
                         sx={{
-                            display: { xs: 'none', sm: 'flex' },
+                            display: { xs: 'none', md: 'flex' },
                             flexDirection: 'column',
                             alignItems: 'center',
                             position: 'absolute',
                             top: 186,
-                            ...((tierIdx + unitNumber) % 2 === 0 ? { right: 16 } : { left: 16 }),
-                            width: 148,
+                            ...((tierIdx + unitNumber) % 2 === 0
+                                ? { right: { md: 4, xl: 16 } }
+                                : { left: { md: 4, xl: 16 } }),
+                            width: { md: 112, xl: 148 },
                             zIndex: 2,
                             pointerEvents: 'none',
                         }}
                     >
                         <Box
                             sx={{
-                                width: 112,
-                                height: 112,
+                                width: { md: 92, xl: 112 },
+                                height: { md: 92, xl: 112 },
                                 borderRadius: '50%',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -672,8 +674,8 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                                 src="/assets/images/mule-chess-logo.png"
                                 alt="Mule Chess"
                                 sx={{
-                                    width: 72,
-                                    height: 72,
+                                    width: { md: 58, xl: 72 },
+                                    height: { md: 58, xl: 72 },
                                     objectFit: 'contain',
                                     display: 'block',
                                     filter: darkMode ? 'brightness(0) invert(1)' : 'none',
@@ -683,7 +685,7 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                         <Box
                             sx={{
                                 mt: 1.25,
-                                width: 82,
+                                width: { md: 68, xl: 82 },
                                 height: 12,
                                 borderRadius: '50%',
                                 bgcolor: darkMode

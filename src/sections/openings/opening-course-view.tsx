@@ -428,8 +428,12 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                 <Box
                     sx={{
                         display: 'grid',
-                        gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 320px' },
-                        gap: { xs: 3, lg: 3.5 },
+                        gridTemplateColumns: {
+                            xs: '1fr',
+                            lg: 'minmax(0, 1fr) 280px',
+                            xl: 'minmax(0, 1fr) 310px',
+                        },
+                        gap: { xs: 3, lg: 3 },
                         alignItems: 'start',
                     }}
                 >

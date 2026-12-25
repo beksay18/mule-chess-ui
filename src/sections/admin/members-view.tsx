@@ -181,8 +181,7 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                         display: 'grid',
                         gridTemplateColumns: {
                             xs: '1fr',
-                            sm: 'repeat(2, 1fr)',
-                            lg: isPro ? 'repeat(4, 1fr)' : 'repeat(3, 1fr)',
+                            sm: 'repeat(auto-fit, minmax(210px, 1fr))',
                         },
                         gap: 2,
                     }}
