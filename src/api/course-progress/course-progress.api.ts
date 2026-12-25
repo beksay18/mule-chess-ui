@@ -79,6 +79,29 @@ export const saveLearnProgressRemote = (
         >(ENDPOINTS.COURSE_PROGRESS.LEARN, { learnProgress, replace })
         .then(({ data }) => data);
 
+export interface PuzzleLeaderboardEntry {
+    rank: number;
+    userId: number;
+    displayName: string;
+    initials: string;
+    handle?: string | null;
+    solvedCount: number;
+    rating: number;
+    bestStreak: number;
+    isCurrentUser: boolean;
+}
+
+export interface PuzzleLeaderboardResponse {
+    topSolvers: PuzzleLeaderboardEntry[];
+    myRank: PuzzleLeaderboardEntry | null;
+    totalRankedPlayers: number;
+}
+
+export const fetchPuzzleLeaderboard = (): Promise<PuzzleLeaderboardResponse> =>
+    axios
+        .getWithRetries<PuzzleLeaderboardResponse>(ENDPOINTS.COURSE_PROGRESS.PUZZLES_LEADERBOARD)
+        .then(({ data }) => data);
+
 export const savePuzzleStateRemote = (
     puzzleState: unknown
 ): Promise<{ puzzleState: Record<string, unknown> }> =>

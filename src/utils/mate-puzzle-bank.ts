@@ -49,7 +49,7 @@ export interface MateTierMeta {
     accent: string;
     tagline: string;
     description: string;
-    unitSize: number; // puzzles per Duolingo unit (10)
+    unitSize: number; // puzzles per Duolingo unit (5)
 }
 
 export interface MatePuzzle {
@@ -73,8 +73,8 @@ export interface MatePuzzle {
 }
 
 export const PUZZLES_PER_TIER = 500;
-export const PUZZLES_PER_UNIT = 10;
-export const UNITS_PER_TIER = PUZZLES_PER_TIER / PUZZLES_PER_UNIT; // 50 units per tier
+export const PUZZLES_PER_UNIT = 5;
+export const UNITS_PER_TIER = PUZZLES_PER_TIER / PUZZLES_PER_UNIT; // 100 units per tier
 export const TOTAL_MATE_PUZZLES = 5000;
 
 export const MATE_PUZZLE_TIERS: MateTierMeta[] = [

@@ -835,8 +835,7 @@ export function LandingView() {
                                     facing="right"
                                     pointStep={mentorIdx}
                                     greetKey={activeMentor.id}
-                                    width={{ xs: 136, sm: 168 }}
-                                    height={{ xs: 178, sm: 218 }}
+                                    width={{ xs: 100, sm: 120 }}
                                 />
                                 <Chip
                                     size="small"

@@ -11,13 +11,13 @@ import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 
 import { darkenHex, lightenHex } from 'src/components/course-path';
-import { PATH_CHEST_REWARD_GEMS } from 'src/components/gem';
 import {
     UNITS_PER_TIER,
     type MatePuzzle,
     PUZZLES_PER_UNIT,
     MATE_PUZZLE_TIERS,
     getMateUnitPuzzles,
+    getMatePuzzleByGlobalIndex,
 } from 'src/utils/puzzles-data';
 
 const SUCCESS_GREEN = '#10b981';
@@ -37,14 +37,6 @@ const floatBounce = keyframes`
     50% { transform: translate(-50%, -6px); }
 `;
 
-const chestWiggle = keyframes`
-    0%, 100% { transform: rotate(0deg) scale(1); }
-    20% { transform: rotate(-6deg) scale(1.06); }
-    40% { transform: rotate(6deg) scale(1.06); }
-    60% { transform: rotate(-3deg) scale(1.03); }
-    80% { transform: rotate(0deg) scale(1); }
-`;
-
 const ringPulse = keyframes`
     0%, 100% { transform: scale(1); opacity: 0.78; }
     50% { transform: scale(1.06); opacity: 1; }
@@ -54,8 +46,8 @@ const dashMarch = keyframes`
     to { stroke-dashoffset: -28; }
 `;
 
-export type PuzzleNodeKind = 'lesson' | 'drill' | 'chest' | 'boss';
-export type PuzzleNodeStatus = 'completed' | 'active' | 'available' | 'locked';
+export type PuzzleNodeKind = 'lesson' | 'drill' | 'boss';
+export type PuzzleNodeStatus = 'completed' | 'active' | 'locked';
 
 export interface PuzzlePathNode {
     id: string;
@@ -67,7 +59,7 @@ export interface PuzzlePathNode {
     badge: string;
     puzzles: MatePuzzle[];
     solvedCount: number;
-    gemReward: number;
+    prevPuzzleNumber?: number;
     isBoss: boolean;
     accentColor: string;
     offsetX: number;
@@ -97,92 +89,24 @@ function ChessRookIcon({ color = 'currentColor', size = 28 }: { color?: string; 
     );
 }
 
-function TreasureChestGraphic({
-    state,
-    darkCanvas,
-}: {
-    state: 'locked' | 'ready' | 'opened';
-    darkCanvas: boolean;
-}) {
-    const isLocked = state === 'locked';
-    const isOpened = state === 'opened';
-    const lidFill = isLocked ? (darkCanvas ? '#374c58' : '#cbd5e1') : '#f59e0b';
-    const bodyFill = isLocked ? (darkCanvas ? '#2c3e49' : '#94a3b8') : '#d97706';
-    const trimFill = isLocked ? (darkCanvas ? '#4a606d' : '#e2e8f0') : '#fde047';
-    const lockFill = isLocked ? (darkCanvas ? '#1c2b33' : '#64748b') : '#ffffff';
-
-    return (
-        <Box
-            component="svg"
-            viewBox="0 0 68 58"
-            sx={{
-                width: 68,
-                height: 58,
-                display: 'block',
-                overflow: 'visible',
-                animation: state === 'ready' ? `${chestWiggle} 2.1s ease-in-out infinite` : 'none',
-                filter:
-                    state === 'ready'
-                        ? 'drop-shadow(0 8px 16px rgba(245, 158, 11, 0.5))'
-                        : 'drop-shadow(0 4px 8px rgba(15, 23, 42, 0.16))',
-            }}
-        >
-            <ellipse cx="34" cy="52" rx="25" ry="5" fill="rgba(0,0,0,0.16)" />
-            <rect x="8" y="24" width="52" height="26" rx="6" fill={bodyFill} />
-            <rect x="12" y="24" width="6" height="26" fill={trimFill} opacity={isLocked ? 0.5 : 0.9} />
-            <rect x="50" y="24" width="6" height="26" fill={trimFill} opacity={isLocked ? 0.5 : 0.9} />
-            {isOpened ? (
-                <>
-                    <path
-                        d="M8 22 C8 10, 14 6, 34 6 C54 6, 60 10, 60 22 Z"
-                        fill="#b45309"
-                        transform="translate(0, -6) rotate(-14 8 22)"
-                    />
-                    <polygon points="26,24 31,15 36,24" fill="#38bdf8" />
-                    <polygon points="34,24 40,13 46,24" fill="#60a5fa" />
-                    <polygon points="20,24 24,18 28,24" fill="#fde047" />
-                </>
-            ) : (
-                <>
-                    <path d="M8 25 C8 13, 14 9, 34 9 C54 9, 60 13, 60 25 Z" fill={lidFill} />
-                    <rect x="8" y="22" width="52" height="5" rx="2" fill={trimFill} />
-                    <rect x="28" y="20" width="12" height="13" rx="3" fill={trimFill} />
-                    <circle cx="34" cy="26.5" r="2.5" fill={lockFill} />
-                </>
-            )}
-            {state === 'ready' && (
-                <>
-                    <circle cx="9" cy="8" r="2.6" fill="#fde047" />
-                    <circle cx="59" cy="10" r="3" fill="#fef08a" />
-                    <circle cx="34" cy="2" r="2.2" fill="#ffffff" />
-                </>
-            )}
-        </Box>
-    );
-}
-
 export interface PuzzleUnitSectionProps {
     tierIdx: number;
-    unitNumber: number; // 1..50
+    unitNumber: number; // 1..100
     solvedSet: Set<string>;
-    claimedChests: Set<string>;
     selectedNodeId: string | null;
     showActiveCallout: boolean;
     darkMode: boolean;
     onSelectNode: (anchorEl: HTMLElement, node: PuzzlePathNode) => void;
-    onClaimChest: (chestId: string) => void;
 }
 
 export const PuzzleUnitSection = memo(function PuzzleUnitSection({
     tierIdx,
     unitNumber,
     solvedSet,
-    claimedChests,
     selectedNodeId,
     showActiveCallout,
     darkMode,
     onSelectNode,
-    onClaimChest,
 }: PuzzleUnitSectionProps) {
     const tier = MATE_PUZZLE_TIERS[tierIdx] ?? MATE_PUZZLE_TIERS[0];
 
@@ -197,148 +121,98 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
     );
 
     const pathNodes: PuzzlePathNode[] = useMemo(() => {
-        const groups: Array<{
+        const stepConfigs: Array<{
             slug: string;
-            kind: Exclude<PuzzleNodeKind, 'chest'>;
-            title: string;
-            shortLabel: string;
+            kind: PuzzleNodeKind;
             badge: string;
-            slice: [number, number];
-            gemReward: number;
+            index: number;
             isBoss: boolean;
         }> = [
             {
                 slug: 'step-1',
                 kind: 'lesson',
-                title: `Warm-Up Mate in ${tier.mateIn}`,
-                shortLabel: `#${unitPuzzles[0]?.number}–#${unitPuzzles[1]?.number}`,
                 badge: `Mate in ${tier.mateIn}`,
-                slice: [0, 2],
-                gemReward: 15,
+                index: 0,
                 isBoss: false,
             },
             {
                 slug: 'step-2',
                 kind: 'drill',
-                title: `Pattern Drill · Mate in ${tier.mateIn}`,
-                shortLabel: `#${unitPuzzles[2]?.number}–#${unitPuzzles[3]?.number}`,
                 badge: 'Pattern Drill',
-                slice: [2, 4],
-                gemReward: 20,
+                index: 1,
                 isBoss: false,
             },
             {
                 slug: 'step-3',
                 kind: 'lesson',
-                title: `Tactical Strike · Mate in ${tier.mateIn}`,
-                shortLabel: `#${unitPuzzles[4]?.number}–#${unitPuzzles[5]?.number}`,
                 badge: `Mate in ${tier.mateIn}`,
-                slice: [4, 6],
-                gemReward: 20,
+                index: 2,
                 isBoss: false,
             },
             {
                 slug: 'step-4',
                 kind: 'drill',
-                title: `Calculation Drill · Mate in ${tier.mateIn}`,
-                shortLabel: `#${unitPuzzles[6]?.number}–#${unitPuzzles[7]?.number}`,
                 badge: 'Sharp Drill',
-                slice: [6, 8],
-                gemReward: 25,
+                index: 3,
                 isBoss: false,
             },
             {
                 slug: 'boss',
                 kind: 'boss',
-                title: `${tier.name} Unit ${unitNumber} Boss Sprint`,
-                shortLabel: 'Boss Sprint',
-                badge: '3-Heart Boss',
-                slice: [8, 10],
-                gemReward: 35,
+                badge: 'Boss Mate',
+                index: 4,
                 isBoss: true,
             },
         ];
 
         const nodes: PuzzlePathNode[] = [];
-        let foundActive = false;
 
-        const firstFourDone = unitPuzzles.slice(0, 4).filter((p) => solvedSet.has(p.id)).length;
-        const chestId = `puzzles:${tier.id}:u${unitNumber}:chest`;
-        const chestClaimed = claimedChests.has(chestId);
-        const chestReady = firstFourDone >= 4;
+        stepConfigs.forEach((step) => {
+            const puzzle = unitPuzzles[step.index];
+            if (!puzzle) return;
 
-        groups.forEach((g, idx) => {
-            if (idx === 2) {
-                let chestStatus: PuzzleNodeStatus = 'locked';
-                if (chestClaimed) {
-                    chestStatus = 'completed';
-                } else if (chestReady) {
-                    chestStatus = !foundActive ? 'active' : 'available';
-                    if (!foundActive) foundActive = true;
-                }
-                const offsetIdx = nodes.length;
-                const rawOffset = S_CURVE_OFFSETS[offsetIdx % S_CURVE_OFFSETS.length];
-                nodes.push({
-                    id: chestId,
-                    kind: 'chest',
-                    status: chestStatus,
-                    title: `${tier.name} Unit ${unitNumber} Gem Chest`,
-                    shortLabel: chestClaimed ? 'Opened' : `+${PATH_CHEST_REWARD_GEMS} Gems`,
-                    subtitle: chestClaimed
-                        ? `Opened! You claimed +${PATH_CHEST_REWARD_GEMS} Mule Gems.`
-                        : chestReady
-                          ? `Milestone unlocked! Tap to grab +${PATH_CHEST_REWARD_GEMS} Mule Gems.`
-                          : `Solve the first 4 puzzles in Unit ${unitNumber} to unlock this chest.`,
-                    badge: chestClaimed ? 'Claimed' : 'Unit Reward',
-                    puzzles: [],
-                    solvedCount: chestClaimed ? 1 : 0,
-                    gemReward: PATH_CHEST_REWARD_GEMS,
-                    isBoss: false,
-                    accentColor: GOLD_CHEST,
-                    offsetX: (tierIdx + unitNumber) % 2 === 1 ? -rawOffset : rawOffset,
-                    ringProgress: chestClaimed ? 1 : firstFourDone / 4,
-                });
-            }
-
-            const slicePuzzles = unitPuzzles.slice(g.slice[0], g.slice[1]);
-            const solvedInNode = slicePuzzles.filter((p) => solvedSet.has(p.id)).length;
-            const isDone = slicePuzzles.length > 0 && solvedInNode >= slicePuzzles.length;
+            const prevPuzzle =
+                puzzle.globalIndex > 0
+                    ? getMatePuzzleByGlobalIndex(puzzle.globalIndex - 1)
+                    : null;
+            const isPrevSolved = !prevPuzzle || solvedSet.has(prevPuzzle.id);
+            const isDone = solvedSet.has(puzzle.id);
 
             let status: PuzzleNodeStatus;
             if (isDone) {
                 status = 'completed';
-            } else if (!foundActive) {
+            } else if (isPrevSolved) {
                 status = 'active';
-                foundActive = true;
             } else {
-                status = 'available';
+                status = 'locked';
             }
 
             const offsetIdx = nodes.length;
             const rawOffset = S_CURVE_OFFSETS[offsetIdx % S_CURVE_OFFSETS.length];
-            const primaryMotif = slicePuzzles[0]?.motif ?? 'Checkmate';
 
             nodes.push({
-                id: `puzzles:${tier.id}:u${unitNumber}:${g.slug}`,
-                kind: g.kind,
+                id: `puzzles:${tier.id}:u${unitNumber}:${step.slug}`,
+                kind: step.kind,
                 status,
-                title: g.title,
-                shortLabel: g.shortLabel,
-                subtitle: `${slicePuzzles.length} forced Mate-in-${tier.mateIn} puzzles · ${primaryMotif}`,
-                badge: g.badge,
-                puzzles: slicePuzzles,
-                solvedCount: solvedInNode,
-                gemReward: g.gemReward,
-                isBoss: g.isBoss,
-                accentColor: g.isBoss ? BOSS_PURPLE : tier.accent,
+                title: `#${puzzle.number} ${puzzle.title}`,
+                shortLabel: `#${puzzle.number} · ${puzzle.title}`,
+                subtitle:
+                    status === 'locked' && prevPuzzle
+                        ? `Complete #${prevPuzzle.number} (${prevPuzzle.title}) first to unlock.`
+                        : `Forced Mate in ${tier.mateIn} · ${puzzle.motif} · Rated ${puzzle.rating}`,
+                badge: status === 'locked' ? 'Locked' : step.badge,
+                puzzles: [puzzle],
+                solvedCount: isDone ? 1 : 0,
+                prevPuzzleNumber: prevPuzzle?.number,
+                isBoss: step.isBoss,
+                accentColor: step.isBoss ? BOSS_PURPLE : tier.accent,
                 offsetX: (tierIdx + unitNumber) % 2 === 1 ? -rawOffset : rawOffset,
-                ringProgress:
-                    slicePuzzles.length > 0 ? Math.max(0.2, solvedInNode / slicePuzzles.length) : 0,
+                ringProgress: isDone ? 1 : status === 'active' ? 0.25 : 0,
             });
         });
 
         return nodes;
-    }, [tier, unitNumber, unitPuzzles, solvedSet, claimedChests, tierIdx]);
+    }, [tier, unitNumber, unitPuzzles, solvedSet, tierIdx]);
 
     const nodePoints = useMemo(
         () =>
@@ -702,12 +576,6 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                         const palette = getNodePalette(node);
                         const isActive = node.status === 'active';
                         const isCompleted = node.status === 'completed';
-                        const isChest = node.kind === 'chest';
-                        const chestState: 'locked' | 'ready' | 'opened' = isCompleted
-                            ? 'opened'
-                            : node.status === 'active' || node.status === 'available'
-                              ? 'ready'
-                              : 'locked';
 
                         const circumference = 2 * Math.PI * 44;
                         const strokeOffset =
@@ -731,18 +599,14 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                                     <Box
                                         sx={{
                                             position: 'absolute',
-                                            top: isChest ? -40 : -36,
+                                            top: -36,
                                             left: '50%',
                                             zIndex: 6,
                                             px: 1.65,
                                             py: 0.55,
                                             borderRadius: 2.25,
                                             bgcolor: cardBg,
-                                            border: `2px solid ${
-                                                isChest
-                                                    ? GOLD_CHEST
-                                                    : alpha(palette.accentColor, 0.45)
-                                            }`,
+                                            border: `2px solid ${alpha(palette.accentColor, 0.45)}`,
                                             boxShadow: darkMode
                                                 ? '0 6px 16px rgba(0, 0, 0, 0.4)'
                                                 : '0 6px 16px rgba(15, 23, 42, 0.12)',
@@ -758,16 +622,8 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                                                 width: 10,
                                                 height: 10,
                                                 bgcolor: cardBg,
-                                                borderRight: `2px solid ${
-                                                    isChest
-                                                        ? GOLD_CHEST
-                                                        : alpha(palette.accentColor, 0.45)
-                                                }`,
-                                                borderBottom: `2px solid ${
-                                                    isChest
-                                                        ? GOLD_CHEST
-                                                        : alpha(palette.accentColor, 0.45)
-                                                }`,
+                                                borderRight: `2px solid ${alpha(palette.accentColor, 0.45)}`,
+                                                borderBottom: `2px solid ${alpha(palette.accentColor, 0.45)}`,
                                             },
                                         }}
                                     >
@@ -777,59 +633,156 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                                                 fontWeight: 900,
                                                 fontSize: '0.7rem',
                                                 letterSpacing: '0.07em',
-                                                color: isChest ? GOLD_CHEST : palette.accentColor,
+                                                color: palette.accentColor,
                                             }}
                                         >
-                                            {isChest
-                                                ? 'OPEN CHEST'
-                                                : node.isBoss
-                                                  ? 'BOSS SPRINT'
-                                                  : node.kind === 'drill'
-                                                    ? 'DRILL'
-                                                    : 'START'}
+                                            {node.isBoss
+                                                ? 'BOSS MATE'
+                                                : node.kind === 'drill'
+                                                  ? 'DRILL'
+                                                  : 'START'}
                                         </Typography>
                                     </Box>
                                 )}
 
-                                {isChest ? (
+                                <Box
+                                    sx={{
+                                        position: 'relative',
+                                        width: 96,
+                                        height: 92,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                    }}
+                                >
+                                    {isActive && (
+                                        <Box
+                                            component="svg"
+                                            viewBox="0 0 96 96"
+                                            sx={{
+                                                position: 'absolute',
+                                                inset: 0,
+                                                width: '100%',
+                                                height: '100%',
+                                                transform: 'rotate(-90deg)',
+                                                animation: `${ringPulse} 2.4s ease-in-out infinite`,
+                                                pointerEvents: 'none',
+                                            }}
+                                        >
+                                            <circle
+                                                cx="48"
+                                                cy="48"
+                                                r="44"
+                                                fill="none"
+                                                stroke={darkMode ? '#243642' : '#e2e8f0'}
+                                                strokeWidth="6"
+                                            />
+                                            <circle
+                                                cx="48"
+                                                cy="48"
+                                                r="44"
+                                                fill="none"
+                                                stroke={palette.bg}
+                                                strokeWidth="6"
+                                                strokeLinecap="round"
+                                                strokeDasharray={circumference}
+                                                strokeDashoffset={strokeOffset}
+                                            />
+                                        </Box>
+                                    )}
+
                                     <Box
                                         component="button"
                                         type="button"
-                                        onClick={(e) => {
-                                            if (chestState === 'ready') {
-                                                onClaimChest(node.id);
-                                            }
-                                            onSelectNode(e.currentTarget, node);
-                                        }}
+                                        onClick={(e) => onSelectNode(e.currentTarget, node)}
                                         aria-label={node.title}
                                         sx={{
                                             position: 'relative',
-                                            border: 'none',
-                                            background: 'transparent',
-                                            p: 0.75,
+                                            width: 74,
+                                            height: 66,
+                                            borderRadius: '50%',
+                                            border: palette.ringBorder
+                                                ? `2px solid ${palette.ringBorder}`
+                                                : 'none',
+                                            p: 0,
                                             cursor: 'pointer',
                                             display: 'flex',
                                             alignItems: 'center',
                                             justifyContent: 'center',
-                                            borderRadius: 3,
-                                            transition: 'transform 140ms ease',
-                                            '&:hover': { transform: 'scale(1.08)' },
+                                            bgcolor: palette.bg,
+                                            color: palette.icon,
+                                            boxShadow: `0 7px 0 ${palette.bevel}, 0 12px 22px -6px ${alpha(
+                                                palette.bevel,
+                                                isActive ? 0.55 : 0.28
+                                            )}`,
+                                            transition:
+                                                'transform 110ms ease, box-shadow 110ms ease, filter 140ms ease',
+                                            '&::before': {
+                                                content: '""',
+                                                position: 'absolute',
+                                                top: 7,
+                                                left: 14,
+                                                width: 24,
+                                                height: 10,
+                                                borderRadius: 999,
+                                                bgcolor: alpha(
+                                                    '#ffffff',
+                                                    isActive || isCompleted ? 0.25 : 0.14
+                                                ),
+                                                transform: 'rotate(-16deg)',
+                                                pointerEvents: 'none',
+                                            },
+                                            '&:hover': {
+                                                filter: 'brightness(1.05)',
+                                                transform: 'translateY(-1px)',
+                                            },
+                                            '&:active': {
+                                                transform: 'translateY(5px)',
+                                                boxShadow: `0 2px 0 ${palette.bevel}`,
+                                            },
                                         }}
                                     >
-                                        <TreasureChestGraphic
-                                            state={chestState}
-                                            darkCanvas={darkMode}
-                                        />
-                                        {chestState === 'opened' && (
+                                        {node.kind === 'boss' ? (
+                                            <ChessRookIcon size={30} />
+                                        ) : node.kind === 'drill' ? (
+                                            <FitnessCenterRoundedIcon sx={{ fontSize: 30 }} />
+                                        ) : (
+                                            <StarRoundedIcon sx={{ fontSize: 34 }} />
+                                        )}
+
+                                        {isCompleted && (
                                             <Box
                                                 sx={{
                                                     position: 'absolute',
-                                                    bottom: 2,
-                                                    right: 2,
+                                                    bottom: -2,
+                                                    right: -2,
+                                                    width: 24,
+                                                    height: 24,
+                                                    borderRadius: '50%',
+                                                    bgcolor: node.isBoss
+                                                        ? BOSS_PURPLE
+                                                        : SUCCESS_GREEN,
+                                                    color: '#ffffff',
+                                                    border: `2.5px solid ${surfaceBg}`,
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                }}
+                                            >
+                                                <CheckRoundedIcon sx={{ fontSize: 14 }} />
+                                            </Box>
+                                        )}
+
+                                        {node.status === 'locked' && (
+                                            <Box
+                                                sx={{
+                                                    position: 'absolute',
+                                                    bottom: -2,
+                                                    right: -2,
                                                     width: 22,
                                                     height: 22,
                                                     borderRadius: '50%',
-                                                    bgcolor: SUCCESS_GREEN,
+                                                    bgcolor: '#64748b',
                                                     color: '#ffffff',
                                                     border: `2px solid ${surfaceBg}`,
                                                     display: 'flex',
@@ -837,169 +790,20 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                                                     justifyContent: 'center',
                                                 }}
                                             >
-                                                <CheckRoundedIcon sx={{ fontSize: 13 }} />
+                                                <LockRoundedIcon sx={{ fontSize: 11 }} />
                                             </Box>
                                         )}
                                     </Box>
-                                ) : (
-                                    <Box
-                                        sx={{
-                                            position: 'relative',
-                                            width: 96,
-                                            height: 92,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                        }}
-                                    >
-                                        {isActive && (
-                                            <Box
-                                                component="svg"
-                                                viewBox="0 0 96 96"
-                                                sx={{
-                                                    position: 'absolute',
-                                                    inset: 0,
-                                                    width: '100%',
-                                                    height: '100%',
-                                                    transform: 'rotate(-90deg)',
-                                                    animation: `${ringPulse} 2.4s ease-in-out infinite`,
-                                                    pointerEvents: 'none',
-                                                }}
-                                            >
-                                                <circle
-                                                    cx="48"
-                                                    cy="48"
-                                                    r="44"
-                                                    fill="none"
-                                                    stroke={darkMode ? '#243642' : '#e2e8f0'}
-                                                    strokeWidth="6"
-                                                />
-                                                <circle
-                                                    cx="48"
-                                                    cy="48"
-                                                    r="44"
-                                                    fill="none"
-                                                    stroke={palette.bg}
-                                                    strokeWidth="6"
-                                                    strokeLinecap="round"
-                                                    strokeDasharray={circumference}
-                                                    strokeDashoffset={strokeOffset}
-                                                />
-                                            </Box>
-                                        )}
-
-                                        <Box
-                                            component="button"
-                                            type="button"
-                                            onClick={(e) => onSelectNode(e.currentTarget, node)}
-                                            aria-label={node.title}
-                                            sx={{
-                                                position: 'relative',
-                                                width: 74,
-                                                height: 66,
-                                                borderRadius: '50%',
-                                                border: palette.ringBorder
-                                                    ? `2px solid ${palette.ringBorder}`
-                                                    : 'none',
-                                                p: 0,
-                                                cursor: 'pointer',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                bgcolor: palette.bg,
-                                                color: palette.icon,
-                                                boxShadow: `0 7px 0 ${palette.bevel}, 0 12px 22px -6px ${alpha(
-                                                    palette.bevel,
-                                                    isActive ? 0.55 : 0.28
-                                                )}`,
-                                                transition:
-                                                    'transform 110ms ease, box-shadow 110ms ease, filter 140ms ease',
-                                                '&::before': {
-                                                    content: '""',
-                                                    position: 'absolute',
-                                                    top: 7,
-                                                    left: 14,
-                                                    width: 24,
-                                                    height: 10,
-                                                    borderRadius: 999,
-                                                    bgcolor: alpha(
-                                                        '#ffffff',
-                                                        isActive || isCompleted ? 0.25 : 0.14
-                                                    ),
-                                                    transform: 'rotate(-16deg)',
-                                                    pointerEvents: 'none',
-                                                },
-                                                '&:hover': {
-                                                    filter: 'brightness(1.05)',
-                                                    transform: 'translateY(-1px)',
-                                                },
-                                                '&:active': {
-                                                    transform: 'translateY(5px)',
-                                                    boxShadow: `0 2px 0 ${palette.bevel}`,
-                                                },
-                                            }}
-                                        >
-                                            {node.kind === 'boss' ? (
-                                                <ChessRookIcon size={30} />
-                                            ) : node.kind === 'drill' ? (
-                                                <FitnessCenterRoundedIcon sx={{ fontSize: 30 }} />
-                                            ) : (
-                                                <StarRoundedIcon sx={{ fontSize: 34 }} />
-                                            )}
-
-                                            {isCompleted && (
-                                                <Box
-                                                    sx={{
-                                                        position: 'absolute',
-                                                        bottom: -2,
-                                                        right: -2,
-                                                        width: 24,
-                                                        height: 24,
-                                                        borderRadius: '50%',
-                                                        bgcolor: node.isBoss
-                                                            ? BOSS_PURPLE
-                                                            : SUCCESS_GREEN,
-                                                        color: '#ffffff',
-                                                        border: `2.5px solid ${surfaceBg}`,
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                    }}
-                                                >
-                                                    <CheckRoundedIcon sx={{ fontSize: 14 }} />
-                                                </Box>
-                                            )}
-
-                                            {node.status === 'locked' && (
-                                                <Box
-                                                    sx={{
-                                                        position: 'absolute',
-                                                        bottom: -2,
-                                                        right: -2,
-                                                        width: 22,
-                                                        height: 22,
-                                                        borderRadius: '50%',
-                                                        bgcolor: '#64748b',
-                                                        color: '#ffffff',
-                                                        border: `2px solid ${surfaceBg}`,
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                    }}
-                                                >
-                                                    <LockRoundedIcon sx={{ fontSize: 11 }} />
-                                                </Box>
-                                            )}
-                                        </Box>
-                                    </Box>
-                                )}
+                                </Box>
 
                                 <Box
+                                    title={node.shortLabel}
                                     sx={{
                                         position: 'absolute',
-                                        top: isChest ? 62 : 88,
+                                        top: 88,
                                         px: 1.15,
                                         py: 0.25,
+                                        maxWidth: { xs: 175, sm: 220 },
                                         borderRadius: 999,
                                         bgcolor: darkMode
                                             ? alpha('#131f24', 0.88)
@@ -1009,13 +813,14 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                                                 ? alpha(palette.accentColor, 0.35)
                                                 : cardBorder
                                         }`,
-                                        whiteSpace: 'nowrap',
                                         pointerEvents: 'none',
                                     }}
                                 >
                                     <Typography
                                         variant="caption"
+                                        noWrap
                                         sx={{
+                                            display: 'block',
                                             fontWeight: isActive ? 900 : 700,
                                             fontSize: '0.69rem',
                                             color:

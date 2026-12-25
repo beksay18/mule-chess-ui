@@ -1,7 +1,10 @@
 import { useRef, useMemo, useState, useEffect, useCallback } from 'react';
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
+import Divider from '@mui/material/Divider';
 import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
 import Popover from '@mui/material/Popover';
@@ -11,19 +14,22 @@ import { alpha } from '@mui/material/styles';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
-import CalendarTodayRoundedIcon from '@mui/icons-material/CalendarTodayRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import FavoriteBorderRoundedIcon from '@mui/icons-material/FavoriteBorderRounded';
 import FavoriteRoundedIcon from '@mui/icons-material/FavoriteRounded';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
+import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 
 import { toast } from 'react-toastify';
 import { getCurrentUser } from 'src/api';
+import {
+    fetchPuzzleLeaderboard,
+    type PuzzleLeaderboardResponse,
+} from 'src/api/course-progress';
 import {
     ChessBoard,
     BOARD_THEMES,
@@ -33,11 +39,10 @@ import {
 } from 'src/components/chess-board';
 import { darkenHex } from 'src/components/course-path';
 import {
-    claimPathChest,
-    claimDailyQuestReward,
-    loadClaimedPathChests,
-    PATH_CHEST_REWARD_GEMS,
-    loadClaimedDailyQuests,
+    MuleGemIcon,
+    addSpentGems,
+    BuyGemsDialog,
+    getPlayerGemTotals,
 } from 'src/components/gem';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -55,15 +60,13 @@ import {
     computeEloDelta,
     loadPuzzleState,
     savePuzzleState,
-    PUZZLES_PER_TIER,
     PUZZLES_PER_UNIT,
     MATE_PUZZLE_TIERS,
-    getDailyMatePuzzle,
     getMateUnitPuzzles,
     getTodayDateString,
+    TOTAL_MATE_PUZZLES,
     countSolvedByMateDepth,
     type PuzzleProfileState,
-    isDailyPuzzleSolvedToday,
     getMatePuzzleByGlobalIndex,
 } from 'src/utils/puzzles-data';
 
@@ -73,10 +76,10 @@ const SUCCESS_GREEN = '#10b981';
 const DUO_GREEN = '#58cc02';
 const DUO_GREEN_DARK = '#46a302';
 const GOLD_CHEST = '#f59e0b';
-const GOLD_CHEST_DARK = '#b45309';
 const LOSS_RED = '#ef4444';
 const BOSS_PURPLE = '#7c3aed';
 const BOSS_PURPLE_DARK = '#5b21b6';
+const PUZZLE_HINT_COST_GEMS = 20;
 
 const BOARD_THEME_STORAGE_KEY = 'mule-chess:board-theme';
 const BOARD_THEME_KEYS: BoardThemeKey[] = ['walnut', 'nordic', 'emerald'];
@@ -108,25 +111,22 @@ interface ActiveSession {
     sessionFailed: boolean;
 }
 
-type QuickPlayMode = 'continue' | 'daily' | 'blitz';
-
 export function PuzzlesView() {
     const user = getCurrentUser();
     const { darkMode } = useAppDarkMode();
 
     const [profile, setProfile] = useState<PuzzleProfileState>(() => loadPuzzleState(user?.userId));
     const [boardTheme, setBoardTheme] = useState<BoardThemeKey>(loadBoardTheme);
-    const [claimedChests, setClaimedChests] = useState<Set<string>>(() =>
-        loadClaimedPathChests(user?.userId)
+    const [walletGems, setWalletGems] = useState<number>(
+        () => getPlayerGemTotals(user?.userId).totalGems
     );
-    const [claimedQuests, setClaimedQuests] = useState<Record<string, number>>(() =>
-        loadClaimedDailyQuests(user?.userId)
-    );
+    const [buyGemsOpen, setBuyGemsOpen] = useState(false);
+    const [leaderboard, setLeaderboard] = useState<PuzzleLeaderboardResponse | null>(null);
+    const [leaderboardLoading, setLeaderboardLoading] = useState(true);
 
-    // Duolingo Continuous Roadmap State (10 Tiers × 50 Units × 10 Puzzles = 5,000 Mates)
-    const [tierIdx, setTierIdx] = useState(0);
+    // Duolingo Continuous Roadmap State (10 Tiers × 100 Units × 5 Puzzles = 5,000 Mates)
+    const tierIdx = 0;
     const [visibleUnitCount, setVisibleUnitCount] = useState(INITIAL_VISIBLE_UNITS);
-    const [quickPlay, setQuickPlay] = useState<QuickPlayMode>('continue');
 
     // Floating node popover (shared across all visible units)
     const [popoverAnchorEl, setPopoverAnchorEl] = useState<HTMLElement | null>(null);
@@ -162,8 +162,7 @@ export function PuzzlesView() {
     useEffect(() => {
         const syncAll = () => {
             setProfile(loadPuzzleState(user?.userId));
-            setClaimedChests(loadClaimedPathChests(user?.userId));
-            setClaimedQuests(loadClaimedDailyQuests(user?.userId));
+            setWalletGems(getPlayerGemTotals(user?.userId).totalGems);
         };
         window.addEventListener('mule-gems-updated', syncAll);
         return () => {
@@ -222,9 +221,6 @@ export function PuzzlesView() {
         return visibleUnits[0]?.globalUnitIdx ?? startGlobalUnit;
     }, [visibleUnits, solvedSet, startGlobalUnit]);
 
-    const dailyPuzzle = useMemo(() => getDailyMatePuzzle(), []);
-    const dailySolved = isDailyPuzzleSolvedToday(profile);
-
     const depthCounts = useMemo(() => countSolvedByMateDepth(solvedSet), [solvedSet]);
     const totalMateSolved = useMemo(
         () =>
@@ -236,6 +232,29 @@ export function PuzzlesView() {
         [depthCounts]
     );
 
+    // Fetch live Top 10 Puzzle Solvers + current user's rank (refreshes whenever user solves a puzzle)
+    useEffect(() => {
+        let cancelled = false;
+        const timer = window.setTimeout(() => {
+            fetchPuzzleLeaderboard()
+                .then((data) => {
+                    if (!cancelled) {
+                        setLeaderboard(data);
+                        setLeaderboardLoading(false);
+                    }
+                })
+                .catch(() => {
+                    if (!cancelled) {
+                        setLeaderboardLoading(false);
+                    }
+                });
+        }, 250);
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, [totalMateSolved, profile.rating]);
+
     const handleClosePopover = useCallback(() => {
         setPopoverAnchorEl(null);
         setSelectedNode(null);
@@ -246,28 +265,7 @@ export function PuzzlesView() {
         setSelectedNode(node);
     }, []);
 
-    const handleClaimChest = useCallback(
-        (chestId: string) => {
-            const { claimed, newlyClaimed } = claimPathChest(user?.userId, chestId);
-            setClaimedChests(claimed);
-            if (newlyClaimed) {
-                playChessSound('complete');
-                toast.success(`Treasure Chest opened! +${PATH_CHEST_REWARD_GEMS} Mule Gems!`);
-            }
-        },
-        [user?.userId]
-    );
-
-    const handleClaimQuest = (questKey: string, reward: number, title: string) => {
-        const { claimed, newlyClaimed } = claimDailyQuestReward(user?.userId, questKey, reward);
-        setClaimedQuests(claimed);
-        if (newlyClaimed) {
-            playChessSound('complete');
-            toast.success(`Quest "${title}" claimed! +${reward} Mule Gems!`);
-        }
-    };
-
-    // Launch a puzzle session (stepping stone, Daily Mate, or Blitz!)
+    // Launch a puzzle session (stepping stone)
     const loadPuzzleAtIndex = useCallback(
         (puzzle: MatePuzzle) => {
             clearTimer();
@@ -313,65 +311,15 @@ export function PuzzlesView() {
         [handleClosePopover, loadPuzzleAtIndex]
     );
 
-    const handleQuickPlayAction = () => {
-        if (quickPlay === 'daily') {
-            startPuzzleSession({
-                title: `Daily Mate Challenge · Mate in ${dailyPuzzle.mateIn}`,
-                puzzles: [dailyPuzzle],
-                isDaily: true,
-            });
-            return;
-        }
-        if (quickPlay === 'blitz') {
-            const blitz: MatePuzzle[] = [];
-            const used = new Set<number>();
-            while (blitz.length < 5) {
-                const randOffset = Math.floor(Math.random() * PUZZLES_PER_TIER);
-                if (used.has(randOffset)) continue;
-                used.add(randOffset);
-                blitz.push(getMatePuzzleByGlobalIndex(currentTier.startIndex + randOffset));
-            }
-            startPuzzleSession({
-                title: `${currentTier.name} 5-Mate Blitz`,
-                puzzles: blitz,
-                isBoss: true,
-            });
-            return;
-        }
-        // Continue Path -> launch the first incomplete 2-puzzle step in the current tier
-        for (let u = 1; u <= UNITS_PER_TIER; u += 1) {
-            const puzzles = getMateUnitPuzzles(tierIdx, u);
-            const firstUnsolvedIdx = puzzles.findIndex((p) => !solvedSet.has(p.id));
-            if (firstUnsolvedIdx >= 0) {
-                const groupStart = Math.floor(firstUnsolvedIdx / 2) * 2;
-                const slice = puzzles.slice(groupStart, groupStart + 2);
-                const isBoss = groupStart === 8;
-                startPuzzleSession({
-                    title: isBoss
-                        ? `${currentTier.name} Unit ${u} Boss Sprint`
-                        : `${currentTier.name} Unit ${u} · Mate in ${currentTier.mateIn}`,
-                    puzzles: slice,
-                    isBoss,
-                });
-                return;
-            }
-        }
-        const fallback = getMateUnitPuzzles(tierIdx, 1).slice(0, 2);
-        startPuzzleSession({
-            title: `${currentTier.name} Unit 1 · Mate in ${currentTier.mateIn}`,
-            puzzles: fallback,
-        });
-    };
-
     const activePuzzle = session ? (session.puzzles[session.index] ?? null) : null;
 
     const recordAttempt = useCallback(
-        (puzzle: MatePuzzle, solvedCleanly: boolean, isDaily: boolean) => {
+        (puzzle: MatePuzzle, solved: boolean, solvedCleanly: boolean, isDaily: boolean) => {
             const delta = computeEloDelta(profile.rating, puzzle.rating, solvedCleanly);
             const nextRating = Math.max(400, profile.rating + delta);
             const nextStreak = solvedCleanly ? profile.currentStreak + 1 : 0;
             const nextSolvedIds =
-                solvedCleanly && !profile.solvedIds.includes(puzzle.id)
+                solved && !profile.solvedIds.includes(puzzle.id)
                     ? [...profile.solvedIds, puzzle.id]
                     : profile.solvedIds;
 
@@ -383,14 +331,12 @@ export function PuzzlesView() {
                 bestStreak: Math.max(profile.bestStreak, nextStreak),
                 solvedIds: nextSolvedIds,
                 solvedTodayDate: getTodayDateString(),
-                solvedTodayCount: solvedCleanly
-                    ? profile.solvedTodayCount + 1
-                    : profile.solvedTodayCount,
+                solvedTodayCount: solved ? profile.solvedTodayCount + 1 : profile.solvedTodayCount,
                 dailySolvedDate:
-                    isDaily && solvedCleanly ? getTodayDateString() : profile.dailySolvedDate,
+                    isDaily && solved ? getTodayDateString() : profile.dailySolvedDate,
                 recentHistory: [
                     ...profile.recentHistory.slice(-11),
-                    { puzzleId: puzzle.id, solved: solvedCleanly, delta },
+                    { puzzleId: puzzle.id, solved, delta },
                 ],
             };
             setProfile(nextState);
@@ -486,7 +432,7 @@ export function PuzzlesView() {
                         sessionCombo: nextCombo,
                     };
                 });
-                recordAttempt(activePuzzle, clean, session.isDaily);
+                recordAttempt(activePuzzle, true, clean, session.isDaily);
                 return;
             }
 
@@ -521,21 +467,22 @@ export function PuzzlesView() {
         ]
     );
 
-    const handleShowSolution = () => {
-        if (!activePuzzle || !position || puzzleStatus !== 'playing') return;
-        const expected = activePuzzle.moves[moveCursor];
-        if (!expected) return;
-        const after = applyUciMove(position, expected);
-        if (after) {
-            setPosition(after);
-            setLastMove({ from: expected.slice(0, 2), to: expected.slice(2, 4) });
+    const handleBuyHint = useCallback(() => {
+        if (!activePuzzle || puzzleStatus !== 'playing' || showHint) return;
+        const currentGems = getPlayerGemTotals(user?.userId).totalGems;
+        if (currentGems < PUZZLE_HINT_COST_GEMS) {
+            toast.info(
+                `You need ${PUZZLE_HINT_COST_GEMS} Mule Gems for a hint. Complete lessons or top up to earn Gems!`
+            );
+            setBuyGemsOpen(true);
+            return;
         }
-        setPuzzleStatus('revealed');
-        setHadMistake(true);
-        if (session) {
-            recordAttempt(activePuzzle, false, session.isDaily);
-        }
-    };
+        addSpentGems(user?.userId, PUZZLE_HINT_COST_GEMS);
+        setWalletGems(getPlayerGemTotals(user?.userId).totalGems);
+        setShowHint(true);
+        setUsedHint(true);
+        toast.info(`Hint unlocked (-${PUZZLE_HINT_COST_GEMS} Mule Gems)`);
+    }, [activePuzzle, puzzleStatus, showHint, user?.userId]);
 
     const handleRetryPuzzle = useCallback(() => {
         if (!activePuzzle) return;
@@ -559,17 +506,16 @@ export function PuzzlesView() {
             if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
             const k = e.key.toLowerCase();
             if (k === 'h' && puzzleStatus === 'playing') {
-                setShowHint(true);
-                setUsedHint(true);
+                handleBuyHint();
             } else if (k === 'r') {
                 handleRetryPuzzle();
-            } else if (k === 'enter' && (puzzleStatus === 'solved' || puzzleStatus === 'revealed')) {
+            } else if (k === 'enter' && puzzleStatus === 'solved') {
                 handleAdvanceSession();
             }
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [session, activePuzzle, puzzleStatus, handleRetryPuzzle, handleAdvanceSession]);
+    }, [session, activePuzzle, puzzleStatus, handleBuyHint, handleRetryPuzzle, handleAdvanceSession]);
 
     // Theme tokens
     const cardBg = darkMode ? '#1a2b34' : '#ffffff';
@@ -599,7 +545,6 @@ export function PuzzlesView() {
             Math.ceil((activePuzzle.moves.length - moveCursor) / 2)
         );
         const activeTier = MATE_PUZZLE_TIERS[activePuzzle.tierIdx] ?? currentTier;
-        const accentDark = darkenHex(activeTier.accent, 0.28);
 
         return (
             <DashboardContent maxWidth="xl" sx={{ pt: { xs: 1.5, lg: 2.5 }, pb: 6 }}>
@@ -850,20 +795,52 @@ export function PuzzlesView() {
                                 <Button
                                     fullWidth
                                     size="large"
-                                    variant="contained"
+                                    variant="outlined"
                                     onClick={() => setSession(null)}
                                     sx={{
                                         py: 1.25,
                                         borderRadius: 2.75,
                                         fontWeight: 900,
                                         textTransform: 'uppercase',
-                                        bgcolor: DUO_GREEN,
-                                        boxShadow: `0 4px 0 ${DUO_GREEN_DARK}`,
-                                        '&:hover': { bgcolor: '#61d800' },
+                                        borderColor: cardBorder,
+                                        color: textPrimary,
                                     }}
                                 >
-                                    Continue Path →
+                                    Back to Path
                                 </Button>
+                                {!session.sessionFailed &&
+                                    !session.isDaily &&
+                                    activePuzzle.globalIndex + 1 < TOTAL_MATE_PUZZLES && (
+                                        <Button
+                                            fullWidth
+                                            size="large"
+                                            variant="contained"
+                                            onClick={() => {
+                                                const nextP = getMatePuzzleByGlobalIndex(
+                                                    activePuzzle.globalIndex + 1
+                                                );
+                                                const nextIsBoss =
+                                                    (nextP.globalIndex + 1) % PUZZLES_PER_UNIT === 0;
+                                                startPuzzleSession({
+                                                    title: `#${nextP.number} ${nextP.title}`,
+                                                    puzzles: [nextP],
+                                                    isBoss: nextIsBoss,
+                                                });
+                                            }}
+                                            sx={{
+                                                py: 1.25,
+                                                borderRadius: 2.75,
+                                                fontWeight: 900,
+                                                textTransform: 'uppercase',
+                                                bgcolor: DUO_GREEN,
+                                                color: '#ffffff',
+                                                boxShadow: `0 4px 0 ${DUO_GREEN_DARK}`,
+                                                '&:hover': { bgcolor: '#61d800' },
+                                            }}
+                                        >
+                                            Next Puzzle (#{activePuzzle.number + 1}) →
+                                        </Button>
+                                    )}
                             </Stack>
                         </Paper>
                     ) : (
@@ -1121,7 +1098,7 @@ export function PuzzlesView() {
 
                                 {/* Action Buttons */}
                                 <Stack spacing={1.25}>
-                                    {puzzleStatus === 'solved' || puzzleStatus === 'revealed' ? (
+                                    {puzzleStatus === 'solved' ? (
                                         <Button
                                             fullWidth
                                             size="large"
@@ -1145,92 +1122,92 @@ export function PuzzlesView() {
                                             }}
                                         >
                                             {session.index + 1 >= session.puzzles.length
-                                                ? 'Finish Step'
+                                                ? 'Continue'
                                                 : 'Next Checkmate'}
                                         </Button>
                                     ) : (
-                                        <Stack direction="row" spacing={1}>
-                                            <Button
-                                                fullWidth
-                                                variant="outlined"
-                                                startIcon={<LightbulbOutlinedIcon />}
-                                                onClick={() => {
-                                                    setShowHint(true);
-                                                    setUsedHint(true);
-                                                }}
+                                        <>
+                                            <Stack direction="row" spacing={1}>
+                                                <Button
+                                                    fullWidth
+                                                    variant="outlined"
+                                                    disabled={showHint}
+                                                    startIcon={<LightbulbOutlinedIcon />}
+                                                    onClick={handleBuyHint}
+                                                    sx={{
+                                                        py: 1.05,
+                                                        borderRadius: 2.25,
+                                                        textTransform: 'none',
+                                                        fontWeight: 800,
+                                                        borderColor: showHint
+                                                            ? alpha(SUCCESS_GREEN, 0.45)
+                                                            : alpha(GOLD_CHEST, 0.55),
+                                                        bgcolor: showHint
+                                                            ? alpha(SUCCESS_GREEN, 0.08)
+                                                            : alpha(GOLD_CHEST, darkMode ? 0.1 : 0.06),
+                                                        color: textPrimary,
+                                                        '&:hover': {
+                                                            borderColor: GOLD_CHEST,
+                                                            bgcolor: alpha(GOLD_CHEST, 0.14),
+                                                        },
+                                                    }}
+                                                >
+                                                    {showHint ? (
+                                                        'Hint Active'
+                                                    ) : (
+                                                        <Stack
+                                                            direction="row"
+                                                            alignItems="center"
+                                                            spacing={0.6}
+                                                        >
+                                                            <span>Hint · {PUZZLE_HINT_COST_GEMS}</span>
+                                                            <MuleGemIcon size={16} />
+                                                        </Stack>
+                                                    )}
+                                                </Button>
+                                                <Button
+                                                    variant="outlined"
+                                                    onClick={handleRetryPuzzle}
+                                                    aria-label="Retry puzzle"
+                                                    sx={{
+                                                        minWidth: 44,
+                                                        px: 1.25,
+                                                        borderRadius: 2.25,
+                                                        borderColor: cardBorder,
+                                                        color: textPrimary,
+                                                    }}
+                                                >
+                                                    <RestartAltRoundedIcon />
+                                                </Button>
+                                            </Stack>
+                                            <Typography
+                                                variant="caption"
                                                 sx={{
-                                                    py: 1,
-                                                    borderRadius: 2.25,
-                                                    textTransform: 'none',
-                                                    fontWeight: 800,
-                                                    borderColor: cardBorder,
-                                                    color: textPrimary,
+                                                    display: 'block',
+                                                    textAlign: 'center',
+                                                    color: textSecondary,
+                                                    fontWeight: 600,
+                                                    fontSize: '0.72rem',
                                                 }}
                                             >
-                                                Hint
-                                            </Button>
-                                            <Button
-                                                fullWidth
-                                                variant="outlined"
-                                                startIcon={<VisibilityOutlinedIcon />}
-                                                onClick={handleShowSolution}
-                                                sx={{
-                                                    py: 1,
-                                                    borderRadius: 2.25,
-                                                    textTransform: 'none',
-                                                    fontWeight: 800,
-                                                    borderColor: cardBorder,
-                                                    color: textPrimary,
-                                                }}
-                                            >
-                                                Solution
-                                            </Button>
-                                            <Button
-                                                variant="outlined"
-                                                onClick={handleRetryPuzzle}
-                                                aria-label="Retry puzzle"
-                                                sx={{
-                                                    minWidth: 44,
-                                                    px: 1.25,
-                                                    borderRadius: 2.25,
-                                                    borderColor: cardBorder,
-                                                    color: textPrimary,
-                                                }}
-                                            >
-                                                <RestartAltRoundedIcon />
-                                            </Button>
-                                        </Stack>
-                                    )}
-
-                                    {puzzleStatus === 'playing' && (
-                                        <Button
-                                            fullWidth
-                                            size="medium"
-                                            variant="contained"
-                                            onClick={handleAdvanceSession}
-                                            sx={{
-                                                py: 1.1,
-                                                borderRadius: 2.5,
-                                                textTransform: 'uppercase',
-                                                letterSpacing: '0.04em',
-                                                fontWeight: 900,
-                                                fontSize: '0.76rem',
-                                                bgcolor: activeTier.accent,
-                                                boxShadow: `0 4px 0 ${accentDark}`,
-                                                '&:hover': {
-                                                    bgcolor: activeTier.accent,
-                                                    filter: 'brightness(1.06)',
-                                                },
-                                            }}
-                                        >
-                                            Skip Puzzle →
-                                        </Button>
+                                                Stuck? Get a hint for {PUZZLE_HINT_COST_GEMS} Mule Gems
+                                                {' · '}You have {walletGems.toLocaleString()} Gems
+                                            </Typography>
+                                        </>
                                     )}
                                 </Stack>
                             </Paper>
                         </Box>
                     )}
                 </Box>
+                <BuyGemsDialog
+                    open={buyGemsOpen}
+                    currentGems={walletGems}
+                    onClose={() => setBuyGemsOpen(false)}
+                    onPurchased={() =>
+                        setWalletGems(getPlayerGemTotals(user?.userId).totalGems)
+                    }
+                />
             </DashboardContent>
         );
     }
@@ -1238,36 +1215,6 @@ export function PuzzlesView() {
     // =========================================================================
     // VIEW 1: DUOLINGO 5,000-PUZZLE CHECKMATE ROADMAP (Easy Mate-in-1 -> Legend Mate-in-5)
     // =========================================================================
-    const puzzleQuests = [
-        {
-            key: `pq:${getTodayDateString()}:solve3`,
-            title: 'Checkmate Warm-Up',
-            subtitle: 'Solve 3 checkmates today',
-            current: Math.min(3, profile.solvedTodayCount),
-            target: 3,
-            reward: 15,
-            accent: currentTier.accent,
-        },
-        {
-            key: `pq:${getTodayDateString()}:streak5`,
-            title: 'Hot Hand Streak',
-            subtitle: 'Reach a 5-puzzle streak',
-            current: Math.min(5, profile.bestStreak),
-            target: 5,
-            reward: 25,
-            accent: GOLD_CHEST,
-        },
-        {
-            key: `pq:${getTodayDateString()}:solve10`,
-            title: 'Checkmate Marathon',
-            subtitle: 'Solve 10 checkmates today',
-            current: Math.min(10, profile.solvedTodayCount),
-            target: 10,
-            reward: 40,
-            accent: BOSS_PURPLE,
-        },
-    ];
-
     const selectedAccent = selectedNode
         ? selectedNode.status === 'locked'
             ? textSecondary
@@ -1277,13 +1224,6 @@ export function PuzzlesView() {
                 ? GOLD_CHEST
                 : selectedNode.accentColor
         : currentTier.accent;
-
-    const selectedChestState: 'locked' | 'ready' | 'opened' =
-        selectedNode?.status === 'completed'
-            ? 'opened'
-            : selectedNode?.status === 'active' || selectedNode?.status === 'available'
-              ? 'ready'
-              : 'locked';
 
     return (
         <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
@@ -1309,12 +1249,10 @@ export function PuzzlesView() {
                                 tierIdx={unit.uTierIdx}
                                 unitNumber={unit.uNumber}
                                 solvedSet={solvedSet}
-                                claimedChests={claimedChests}
                                 selectedNodeId={selectedNode?.id ?? null}
                                 showActiveCallout={unit.globalUnitIdx === activeGlobalUnitIdx}
                                 darkMode={darkMode}
                                 onSelectNode={handleSelectNode}
-                                onClaimChest={handleClaimChest}
                             />
                         ))}
                         {visibleUnitCount < maxUnitsFromStart && (
@@ -1322,427 +1260,349 @@ export function PuzzlesView() {
                         )}
                     </Stack>
 
-                    {/* RIGHT STICKY SIDEBAR: Quick Play + 5,000 Mate Mastery + Quests */}
+                    {/* RIGHT STICKY SIDEBAR: Top 10 Puzzle Solvers Leaderboard + Your Position */}
                     <Stack spacing={2.25} sx={{ position: { lg: 'sticky' }, top: { lg: 24 }, minWidth: 0 }}>
-                        {/* 1. Quick Play Arcade Card */}
-                        <Paper
-                            elevation={0}
-                            sx={{
-                                p: 2.25,
-                                borderRadius: 3.5,
-                                bgcolor: cardBg,
-                                border: `1.5px solid ${cardBorder}`,
-                            }}
-                        >
-                            <Stack
-                                direction="row"
-                                alignItems="center"
-                                justifyContent="space-between"
-                                mb={1.75}
-                            >
-                                <Typography
-                                    variant="caption"
+                        {(() => {
+                            const firstName = user?.person?.firstName || '';
+                            const lastName = user?.person?.lastName || '';
+                            const fallbackName =
+                                `${firstName} ${lastName}`.trim() ||
+                                user?.person?.chessComUsername ||
+                                user?.username?.split('@')[0] ||
+                                'You';
+                            const fallbackInitials =
+                                `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() ||
+                                fallbackName.slice(0, 2).toUpperCase();
+
+                            const fallbackMe = {
+                                rank: 1,
+                                userId: user?.userId ?? 0,
+                                displayName: fallbackName,
+                                initials: fallbackInitials,
+                                handle: user?.person?.chessComUsername ?? null,
+                                solvedCount: totalMateSolved,
+                                rating: profile.rating,
+                                bestStreak: profile.bestStreak,
+                                isCurrentUser: true,
+                            };
+
+                            const topSolvers =
+                                leaderboard && leaderboard.topSolvers.length > 0
+                                    ? leaderboard.topSolvers.map((entry) =>
+                                          entry.isCurrentUser
+                                              ? {
+                                                    ...entry,
+                                                    solvedCount: Math.max(
+                                                        entry.solvedCount,
+                                                        totalMateSolved
+                                                    ),
+                                                    rating: profile.rating,
+                                                }
+                                              : entry
+                                      )
+                                    : [fallbackMe];
+
+                            const myRank = leaderboard?.myRank
+                                ? {
+                                      ...leaderboard.myRank,
+                                      solvedCount: Math.max(
+                                          leaderboard.myRank.solvedCount,
+                                          totalMateSolved
+                                      ),
+                                      rating: profile.rating,
+                                  }
+                                : fallbackMe;
+
+                            const totalRanked = Math.max(
+                                leaderboard?.totalRankedPlayers ?? topSolvers.length,
+                                topSolvers.length
+                            );
+                            const isInTopTen = topSolvers.some((e) => e.isCurrentUser);
+
+                            const rankBadgeStyle = (rank: number) => {
+                                if (rank === 1) {
+                                    return {
+                                        bgcolor: alpha('#f59e0b', darkMode ? 0.22 : 0.16),
+                                        color: '#d97706',
+                                        border: `1.5px solid ${alpha('#f59e0b', 0.45)}`,
+                                    };
+                                }
+                                if (rank === 2) {
+                                    return {
+                                        bgcolor: alpha('#94a3b8', darkMode ? 0.22 : 0.18),
+                                        color: darkMode ? '#cbd5e1' : '#475569',
+                                        border: `1.5px solid ${alpha('#94a3b8', 0.45)}`,
+                                    };
+                                }
+                                if (rank === 3) {
+                                    return {
+                                        bgcolor: alpha('#ea580c', darkMode ? 0.2 : 0.14),
+                                        color: '#ea580c',
+                                        border: `1.5px solid ${alpha('#ea580c', 0.4)}`,
+                                    };
+                                }
+                                return {
+                                    bgcolor: subtleBg,
+                                    color: textSecondary,
+                                    border: `1px solid ${cardBorder}`,
+                                };
+                            };
+
+                            return (
+                                <Paper
+                                    elevation={0}
                                     sx={{
-                                        fontWeight: 900,
-                                        letterSpacing: '0.07em',
-                                        textTransform: 'uppercase',
-                                        color: textPrimary,
-                                        fontSize: '0.76rem',
+                                        p: 2.25,
+                                        borderRadius: 3.5,
+                                        bgcolor: cardBg,
+                                        border: `1.5px solid ${cardBorder}`,
                                     }}
                                 >
-                                    Checkmate Arena
-                                </Typography>
-                                <Chip
-                                    size="small"
-                                    label="5,000 MATES"
-                                    sx={{
-                                        height: 20,
-                                        fontSize: '0.62rem',
-                                        fontWeight: 900,
-                                        bgcolor: alpha(currentTier.accent, 0.14),
-                                        color: currentTier.accent,
-                                    }}
-                                />
-                            </Stack>
-
-                            <Box
-                                sx={{
-                                    display: 'grid',
-                                    gridTemplateColumns: 'repeat(3, 1fr)',
-                                    gap: 1,
-                                    mb: 2,
-                                }}
-                            >
-                                {(
-                                    [
-                                        {
-                                            key: 'continue' as QuickPlayMode,
-                                            label: 'Path',
-                                            badge: `M${currentTier.mateIn}`,
-                                            accent: currentTier.accent,
-                                            icon: <PlayArrowRoundedIcon sx={{ fontSize: 22 }} />,
-                                        },
-                                        {
-                                            key: 'daily' as QuickPlayMode,
-                                            label: 'Daily',
-                                            badge: dailySolved ? 'DONE' : `M${dailyPuzzle.mateIn}`,
-                                            accent: '#f97316',
-                                            icon: <CalendarTodayRoundedIcon sx={{ fontSize: 19 }} />,
-                                        },
-                                        {
-                                            key: 'blitz' as QuickPlayMode,
-                                            label: 'Blitz',
-                                            badge: '5x',
-                                            accent: BOSS_PURPLE,
-                                            icon: <BoltRoundedIcon sx={{ fontSize: 22 }} />,
-                                        },
-                                    ] as const
-                                ).map((opt) => {
-                                    const active = quickPlay === opt.key;
-                                    return (
-                                        <Box
-                                            key={opt.key}
-                                            component="button"
-                                            type="button"
-                                            onClick={() => setQuickPlay(opt.key)}
-                                            sx={{
-                                                p: 1.15,
-                                                borderRadius: 2.5,
-                                                cursor: 'pointer',
-                                                display: 'flex',
-                                                flexDirection: 'column',
-                                                alignItems: 'center',
-                                                gap: 0.65,
-                                                bgcolor: active
-                                                    ? alpha(opt.accent, darkMode ? 0.16 : 0.08)
-                                                    : subtleBg,
-                                                border: active
-                                                    ? `2px solid ${opt.accent}`
-                                                    : `1.5px solid ${cardBorder}`,
-                                            }}
-                                        >
-                                            <Box
-                                                sx={{
-                                                    width: 38,
-                                                    height: 38,
-                                                    borderRadius: '50%',
-                                                    bgcolor: alpha(opt.accent, 0.16),
-                                                    color: opt.accent,
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                }}
-                                            >
-                                                {opt.icon}
-                                            </Box>
-                                            <Typography
-                                                variant="caption"
-                                                sx={{
-                                                    fontWeight: 800,
-                                                    color: active ? opt.accent : textPrimary,
-                                                }}
-                                            >
-                                                {opt.label}
-                                            </Typography>
-                                            <Typography
-                                                variant="caption"
-                                                sx={{
-                                                    fontSize: '0.58rem',
-                                                    fontWeight: 900,
-                                                    px: 0.65,
-                                                    py: 0.1,
-                                                    borderRadius: 999,
-                                                    bgcolor: active ? opt.accent : cardBorder,
-                                                    color: active ? '#ffffff' : textSecondary,
-                                                }}
-                                            >
-                                                {opt.badge}
-                                            </Typography>
-                                        </Box>
-                                    );
-                                })}
-                            </Box>
-
-                            <Button
-                                fullWidth
-                                size="large"
-                                variant="contained"
-                                onClick={handleQuickPlayAction}
-                                sx={{
-                                    py: 1.25,
-                                    borderRadius: 2.75,
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.04em',
-                                    fontWeight: 900,
-                                    fontSize: '0.78rem',
-                                    bgcolor: DUO_GREEN,
-                                    color: '#ffffff',
-                                    boxShadow: `0 4px 0 ${DUO_GREEN_DARK}`,
-                                    '&:hover': { bgcolor: '#61d800' },
-                                    '&:active': { transform: 'translateY(3px)', boxShadow: 'none' },
-                                }}
-                            >
-                                {quickPlay === 'daily'
-                                    ? `Play Daily Mate in ${dailyPuzzle.mateIn}`
-                                    : quickPlay === 'blitz'
-                                      ? `Start 5-Mate Blitz (${currentTier.name})`
-                                      : `Continue Mate in ${currentTier.mateIn} →`}
-                            </Button>
-                        </Paper>
-
-                        {/* 3. 5,000-Checkmate Grand Mastery Tracker */}
-                        <Paper
-                            elevation={0}
-                            sx={{
-                                p: 2.25,
-                                borderRadius: 3.5,
-                                bgcolor: cardBg,
-                                border: `1.5px solid ${cardBorder}`,
-                            }}
-                        >
-                            <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.25}>
-                                <Typography variant="subtitle2" sx={{ fontWeight: 900, color: textPrimary }}>
-                                    5,000 Mate Roadmap
-                                </Typography>
-                                <Typography variant="caption" sx={{ fontWeight: 900, color: currentTier.accent }}>
-                                    {totalMateSolved.toLocaleString()} / 5,000
-                                </Typography>
-                            </Stack>
-
-                            <Stack spacing={1.1}>
-                                {([1, 2, 3, 4, 5] as const).map((depth) => {
-                                    const count = depthCounts[depth];
-                                    const pct = Math.min(100, Math.round((count / 1000) * 100));
-                                    const barColor = MATE_PUZZLE_TIERS[(depth - 1) * 2].accent;
-                                    const label =
-                                        depth === 1
-                                            ? 'Mate in 1 (Easy–Beg)'
-                                            : depth === 2
-                                              ? 'Mate in 2 (Nov–App)'
-                                              : depth === 3
-                                                ? 'Mate in 3 (Adp–Grad)'
-                                                : depth === 4
-                                                  ? 'Mate in 4 (Exp–Mst)'
-                                                  : 'Mate in 5 (GM–Legend)';
-                                    return (
-                                        <Box
-                                            key={depth}
-                                            onClick={() => {
-                                                setTierIdx((depth - 1) * 2);
-                                                setVisibleUnitCount(INITIAL_VISIBLE_UNITS);
-                                                handleClosePopover();
-                                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                                            }}
-                                            role="button"
-                                            tabIndex={0}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter' || e.key === ' ') {
-                                                    e.preventDefault();
-                                                    setTierIdx((depth - 1) * 2);
-                                                    setVisibleUnitCount(INITIAL_VISIBLE_UNITS);
-                                                    handleClosePopover();
-                                                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                                                }
-                                            }}
-                                            sx={{
-                                                cursor: 'pointer',
-                                                p: 0.5,
-                                                mx: -0.5,
-                                                borderRadius: 1.5,
-                                                transition: 'background-color 140ms ease',
-                                                '&:hover': {
-                                                    bgcolor: subtleBg,
-                                                },
-                                            }}
-                                        >
-                                            <Stack direction="row" justifyContent="space-between" mb={0.35}>
-                                                <Typography
-                                                    variant="caption"
-                                                    sx={{ fontWeight: 800, color: textPrimary, fontSize: '0.7rem' }}
-                                                >
-                                                    {label}
-                                                </Typography>
-                                                <Typography
-                                                    variant="caption"
-                                                    sx={{ fontWeight: 800, color: textSecondary, fontSize: '0.68rem' }}
-                                                >
-                                                    {count}/1,000
-                                                </Typography>
-                                            </Stack>
-                                            <LinearProgress
-                                                variant="determinate"
-                                                value={pct}
-                                                sx={{
-                                                    height: 6,
-                                                    borderRadius: 999,
-                                                    bgcolor: darkMode ? '#243642' : '#eef2f7',
-                                                    '& .MuiLinearProgress-bar': {
-                                                        borderRadius: 999,
-                                                        bgcolor: barColor,
-                                                    },
-                                                }}
+                                    <Stack
+                                        direction="row"
+                                        justifyContent="space-between"
+                                        alignItems="center"
+                                        spacing={1}
+                                        mb={1.5}
+                                    >
+                                        <Stack direction="row" alignItems="center" spacing={0.85}>
+                                            <EmojiEventsRoundedIcon
+                                                sx={{ fontSize: 19, color: GOLD_CHEST }}
                                             />
-                                        </Box>
-                                    );
-                                })}
-                            </Stack>
-                        </Paper>
-
-                        {/* 4. Claimable Puzzle Quests */}
-                        <Paper
-                            elevation={0}
-                            sx={{
-                                p: 2.25,
-                                borderRadius: 3.5,
-                                bgcolor: cardBg,
-                                border: `1.5px solid ${cardBorder}`,
-                            }}
-                        >
-                            <Typography
-                                variant="caption"
-                                sx={{
-                                    display: 'block',
-                                    fontWeight: 900,
-                                    letterSpacing: '0.06em',
-                                    textTransform: 'uppercase',
-                                    color: textSecondary,
-                                    mb: 1.5,
-                                }}
-                            >
-                                Daily Puzzle Quests
-                            </Typography>
-                            <Stack spacing={1.25}>
-                                {puzzleQuests.map((q) => {
-                                    const isClaimed = Boolean(claimedQuests[q.key]);
-                                    const isReady = q.current >= q.target && !isClaimed;
-                                    const pct = Math.round((q.current / q.target) * 100);
-                                    return (
-                                        <Box
-                                            key={q.key}
-                                            sx={{
-                                                p: 1.25,
-                                                borderRadius: 2.25,
-                                                bgcolor: isReady
-                                                    ? alpha(GOLD_CHEST, darkMode ? 0.14 : 0.08)
-                                                    : subtleBg,
-                                                border: `1.5px solid ${
-                                                    isReady ? alpha(GOLD_CHEST, 0.55) : cardBorder
-                                                }`,
-                                            }}
-                                        >
-                                            <Stack
-                                                direction="row"
-                                                alignItems="center"
-                                                justifyContent="space-between"
-                                                spacing={1}
-                                                mb={0.75}
+                                            <Typography
+                                                variant="subtitle2"
+                                                sx={{ fontWeight: 900, color: textPrimary }}
                                             >
-                                                <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
+                                                Top 10 Solvers
+                                            </Typography>
+                                        </Stack>
+                                        <Chip
+                                            size="small"
+                                            label={`Your Rank #${myRank.rank}`}
+                                            sx={{
+                                                height: 22,
+                                                fontSize: '0.66rem',
+                                                fontWeight: 900,
+                                                bgcolor: alpha(DUO_GREEN, darkMode ? 0.18 : 0.14),
+                                                color: darkMode ? '#86efac' : DUO_GREEN_DARK,
+                                                border: `1px solid ${alpha(DUO_GREEN, 0.35)}`,
+                                            }}
+                                        />
+                                    </Stack>
+
+                                    {leaderboardLoading && !leaderboard ? (
+                                        <Stack alignItems="center" py={4}>
+                                            <CircularProgress size={22} />
+                                        </Stack>
+                                    ) : (
+                                        <Stack spacing={0.85}>
+                                            {topSolvers.map((entry) => {
+                                                const badgeSx = rankBadgeStyle(entry.rank);
+                                                return (
                                                     <Box
+                                                        key={entry.userId || entry.rank}
                                                         sx={{
-                                                            width: 28,
-                                                            height: 28,
-                                                            borderRadius: 1.5,
-                                                            bgcolor: alpha(q.accent, 0.16),
-                                                            color: q.accent,
                                                             display: 'flex',
                                                             alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            flexShrink: 0,
+                                                            gap: 1,
+                                                            px: 1.15,
+                                                            py: 0.85,
+                                                            borderRadius: 2.25,
+                                                            bgcolor: entry.isCurrentUser
+                                                                ? alpha(
+                                                                      DUO_GREEN,
+                                                                      darkMode ? 0.14 : 0.08
+                                                                  )
+                                                                : subtleBg,
+                                                            border: entry.isCurrentUser
+                                                                ? `1.5px solid ${alpha(DUO_GREEN, 0.45)}`
+                                                                : `1px solid ${cardBorder}`,
                                                         }}
                                                     >
-                                                        <EmojiEventsRoundedIcon sx={{ fontSize: 16 }} />
-                                                    </Box>
-                                                    <Box sx={{ minWidth: 0 }}>
-                                                        <Typography
-                                                            variant="caption"
-                                                            noWrap
+                                                        <Box
                                                             sx={{
-                                                                display: 'block',
+                                                                width: 24,
+                                                                height: 24,
+                                                                borderRadius: '50%',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'center',
                                                                 fontWeight: 900,
-                                                                color: textPrimary,
-                                                                lineHeight: 1.15,
+                                                                fontSize: '0.68rem',
+                                                                flexShrink: 0,
+                                                                ...badgeSx,
                                                             }}
                                                         >
-                                                            {q.title}
-                                                        </Typography>
+                                                            {entry.rank}
+                                                        </Box>
+
+                                                        <Avatar
+                                                            sx={{
+                                                                width: 28,
+                                                                height: 28,
+                                                                fontSize: '0.66rem',
+                                                                fontWeight: 800,
+                                                                flexShrink: 0,
+                                                                bgcolor: entry.isCurrentUser
+                                                                    ? DUO_GREEN_DARK
+                                                                    : '#175195',
+                                                                color: '#ffffff',
+                                                            }}
+                                                        >
+                                                            {entry.initials}
+                                                        </Avatar>
+
+                                                        <Box sx={{ minWidth: 0, flex: 1 }}>
+                                                            <Stack
+                                                                direction="row"
+                                                                alignItems="center"
+                                                                spacing={0.5}
+                                                                sx={{ minWidth: 0 }}
+                                                            >
+                                                                <Typography
+                                                                    variant="caption"
+                                                                    noWrap
+                                                                    sx={{
+                                                                        fontWeight: 800,
+                                                                        fontSize: '0.74rem',
+                                                                        color: textPrimary,
+                                                                        lineHeight: 1.2,
+                                                                    }}
+                                                                >
+                                                                    {entry.displayName}
+                                                                </Typography>
+                                                                {entry.isCurrentUser && (
+                                                                    <Box
+                                                                        component="span"
+                                                                        sx={{
+                                                                            px: 0.55,
+                                                                            py: '1px',
+                                                                            borderRadius: 999,
+                                                                            bgcolor: DUO_GREEN,
+                                                                            color: '#ffffff',
+                                                                            fontSize: '0.56rem',
+                                                                            fontWeight: 900,
+                                                                            textTransform:
+                                                                                'uppercase',
+                                                                            flexShrink: 0,
+                                                                        }}
+                                                                    >
+                                                                        You
+                                                                    </Box>
+                                                                )}
+                                                            </Stack>
+                                                            <Typography
+                                                                variant="caption"
+                                                                noWrap
+                                                                sx={{
+                                                                    display: 'block',
+                                                                    fontSize: '0.64rem',
+                                                                    fontWeight: 600,
+                                                                    color: textSecondary,
+                                                                    lineHeight: 1.15,
+                                                                }}
+                                                            >
+                                                                {entry.rating} Elo
+                                                            </Typography>
+                                                        </Box>
+
                                                         <Typography
                                                             variant="caption"
-                                                            noWrap
                                                             sx={{
-                                                                display: 'block',
-                                                                color: textSecondary,
-                                                                fontSize: '0.66rem',
+                                                                fontWeight: 900,
+                                                                fontSize: '0.74rem',
+                                                                color:
+                                                                    entry.rank <= 3
+                                                                        ? GOLD_CHEST
+                                                                        : textPrimary,
+                                                                fontVariantNumeric: 'tabular-nums',
+                                                                flexShrink: 0,
                                                             }}
                                                         >
-                                                            {q.subtitle}
+                                                            {entry.solvedCount.toLocaleString()}
                                                         </Typography>
                                                     </Box>
-                                                </Stack>
+                                                );
+                                            })}
+                                        </Stack>
+                                    )}
 
-                                                {isClaimed ? (
-                                                    <Chip
-                                                        size="small"
-                                                        label="Done"
-                                                        sx={{
-                                                            height: 22,
-                                                            fontSize: '0.64rem',
-                                                            fontWeight: 900,
-                                                            bgcolor: alpha(SUCCESS_GREEN, 0.14),
-                                                            color: SUCCESS_GREEN,
-                                                        }}
-                                                    />
-                                                ) : isReady ? (
-                                                    <Button
-                                                        size="small"
-                                                        variant="contained"
-                                                        onClick={() =>
-                                                            handleClaimQuest(q.key, q.reward, q.title)
-                                                        }
-                                                        sx={{
-                                                            minWidth: 0,
-                                                            px: 1.25,
-                                                            py: 0.35,
-                                                            borderRadius: 1.75,
-                                                            fontWeight: 900,
-                                                            fontSize: '0.64rem',
-                                                            bgcolor: GOLD_CHEST,
-                                                            boxShadow: `0 2.5px 0 ${GOLD_CHEST_DARK}`,
-                                                        }}
-                                                    >
-                                                        +{q.reward}
-                                                    </Button>
-                                                ) : (
-                                                    <Typography
-                                                        variant="caption"
-                                                        sx={{
-                                                            fontWeight: 900,
-                                                            color: textSecondary,
-                                                            fontSize: '0.7rem',
-                                                        }}
-                                                    >
-                                                        {q.current}/{q.target}
-                                                    </Typography>
-                                                )}
-                                            </Stack>
-                                            <LinearProgress
-                                                variant="determinate"
-                                                value={pct}
-                                                sx={{
-                                                    height: 6,
-                                                    borderRadius: 999,
-                                                    bgcolor: darkMode ? '#243642' : '#e2e8f0',
-                                                    '& .MuiLinearProgress-bar': {
-                                                        borderRadius: 999,
-                                                        bgcolor: isClaimed ? SUCCESS_GREEN : q.accent,
-                                                    },
-                                                }}
-                                            />
-                                        </Box>
-                                    );
-                                })}
-                            </Stack>
-                        </Paper>
+                                    {/* Always display your exact position footer */}
+                                    <Divider sx={{ my: 1.5, borderColor: cardBorder }} />
+                                    <Box
+                                        sx={{
+                                            px: 1.25,
+                                            py: 1,
+                                            borderRadius: 2.25,
+                                            bgcolor: alpha(DUO_GREEN, darkMode ? 0.14 : 0.08),
+                                            border: `1.5px solid ${alpha(DUO_GREEN, 0.35)}`,
+                                        }}
+                                    >
+                                        <Stack
+                                            direction="row"
+                                            alignItems="center"
+                                            justifyContent="space-between"
+                                            spacing={1}
+                                        >
+                                            <Box sx={{ minWidth: 0 }}>
+                                                <Typography
+                                                    variant="caption"
+                                                    sx={{
+                                                        display: 'block',
+                                                        fontWeight: 900,
+                                                        fontSize: '0.64rem',
+                                                        letterSpacing: '0.06em',
+                                                        textTransform: 'uppercase',
+                                                        color: darkMode ? '#86efac' : DUO_GREEN_DARK,
+                                                    }}
+                                                >
+                                                    Your Position
+                                                </Typography>
+                                                <Typography
+                                                    variant="caption"
+                                                    noWrap
+                                                    sx={{
+                                                        display: 'block',
+                                                        fontWeight: 800,
+                                                        fontSize: '0.76rem',
+                                                        color: textPrimary,
+                                                    }}
+                                                >
+                                                    #{myRank.rank} of {totalRanked.toLocaleString()}{' '}
+                                                    {totalRanked === 1 ? 'solver' : 'solvers'}
+                                                    {!isInTopTen ? ` · ${myRank.displayName}` : ''}
+                                                </Typography>
+                                            </Box>
+                                            <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
+                                                <Typography
+                                                    variant="caption"
+                                                    sx={{
+                                                        display: 'block',
+                                                        fontWeight: 900,
+                                                        fontSize: '0.8rem',
+                                                        color: textPrimary,
+                                                        fontVariantNumeric: 'tabular-nums',
+                                                    }}
+                                                >
+                                                    {myRank.solvedCount.toLocaleString()} solved
+                                                </Typography>
+                                                <Typography
+                                                    variant="caption"
+                                                    sx={{
+                                                        display: 'block',
+                                                        fontSize: '0.64rem',
+                                                        fontWeight: 700,
+                                                        color: textSecondary,
+                                                    }}
+                                                >
+                                                    {myRank.rating} Elo
+                                                </Typography>
+                                            </Box>
+                                        </Stack>
+                                    </Box>
+                                </Paper>
+                            );
+                        })()}
                     </Stack>
                 </Box>
             </Box>
@@ -1806,14 +1666,16 @@ export function PuzzlesView() {
                                             color: selectedAccent,
                                         }}
                                     />
-                                    {selectedNode.kind !== 'chest' && (
-                                        <Typography
-                                            variant="caption"
-                                            sx={{ fontWeight: 800, color: textSecondary }}
-                                        >
-                                            {selectedNode.solvedCount}/{selectedNode.puzzles.length} solved
-                                        </Typography>
-                                    )}
+                                    <Typography
+                                        variant="caption"
+                                        sx={{ fontWeight: 800, color: textSecondary }}
+                                    >
+                                        {selectedNode.status === 'locked'
+                                            ? 'Locked'
+                                            : selectedNode.solvedCount >= 1
+                                              ? 'Completed'
+                                              : 'Ready'}
+                                    </Typography>
                                 </Stack>
                                 <Typography
                                     variant="subtitle2"
@@ -1840,18 +1702,19 @@ export function PuzzlesView() {
                             fullWidth
                             size="medium"
                             variant="contained"
-                            disabled={selectedNode.kind === 'chest' && selectedChestState !== 'ready'}
+                            disabled={selectedNode.status === 'locked'}
+                            startIcon={
+                                selectedNode.status === 'locked' ? (
+                                    <LockRoundedIcon sx={{ fontSize: 16 }} />
+                                ) : undefined
+                            }
                             endIcon={
-                                selectedNode.kind !== 'chest' ? (
+                                selectedNode.status !== 'locked' ? (
                                     <PlayArrowRoundedIcon sx={{ fontSize: 18 }} />
                                 ) : undefined
                             }
                             onClick={() => {
-                                if (selectedNode.kind === 'chest') {
-                                    handleClaimChest(selectedNode.id);
-                                    handleClosePopover();
-                                    return;
-                                }
+                                if (selectedNode.status === 'locked') return;
                                 startPuzzleSession({
                                     title: selectedNode.title,
                                     puzzles: selectedNode.puzzles,
@@ -1865,29 +1728,23 @@ export function PuzzlesView() {
                                 letterSpacing: '0.04em',
                                 fontWeight: 900,
                                 fontSize: '0.76rem',
-                                bgcolor:
-                                    selectedNode.kind === 'chest' ? GOLD_CHEST : selectedAccent,
+                                bgcolor: selectedAccent,
                                 color: '#ffffff',
-                                boxShadow: `0 4px 0 ${
-                                    selectedNode.kind === 'chest'
-                                        ? GOLD_CHEST_DARK
-                                        : darkenHex(selectedAccent, 0.28)
-                                }`,
+                                boxShadow:
+                                    selectedNode.status === 'locked'
+                                        ? 'none'
+                                        : `0 4px 0 ${darkenHex(selectedAccent, 0.28)}`,
                                 '&:hover': { filter: 'brightness(1.06)' },
                                 '&:active': { transform: 'translateY(3px)', boxShadow: 'none' },
                             }}
                         >
-                            {selectedNode.kind === 'chest'
-                                ? selectedChestState === 'opened'
-                                    ? 'Chest Opened'
-                                    : selectedChestState === 'ready'
-                                      ? `Open Chest · +${PATH_CHEST_REWARD_GEMS} Gems`
-                                      : 'Solve First 4 Mates'
+                            {selectedNode.status === 'locked'
+                                ? `Complete #${selectedNode.prevPuzzleNumber ?? 1} First`
                                 : selectedNode.status === 'completed'
                                   ? 'Practice Again'
                                   : selectedNode.isBoss
-                                    ? `Play Boss Sprint · +${selectedNode.gemReward} Gems`
-                                    : `Start · +${selectedNode.gemReward} Gems`}
+                                    ? 'Play Boss Mate'
+                                    : 'Start Puzzle'}
                         </Button>
                     </>
                 )}

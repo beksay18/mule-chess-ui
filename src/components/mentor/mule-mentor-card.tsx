@@ -224,8 +224,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                             facing="right"
                             pointStep={safeSelectedIdx}
                             greetKey={`${activeInsight.id}-${timerNonce}`}
-                            width={{ xs: 132, sm: 162 }}
-                            height={{ xs: 172, sm: 212 }}
+                            width={{ xs: 96, sm: 116 }}
                         />
                         <Chip
                             size="small"

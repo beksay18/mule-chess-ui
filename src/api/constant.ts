@@ -36,6 +36,7 @@ export const ENDPOINTS = {
         SYNC: "/mule-chess/api/course-progress/sync",
         LEARN: "/mule-chess/api/course-progress/learn",
         PUZZLES: "/mule-chess/api/course-progress/puzzles",
+        PUZZLES_LEADERBOARD: "/mule-chess/api/course-progress/puzzles/leaderboard",
         GEMS: "/mule-chess/api/course-progress/gems",
     },
     SRS: {

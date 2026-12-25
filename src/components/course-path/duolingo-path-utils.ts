@@ -122,7 +122,6 @@ export function buildDuolingoUnitNodes(params: {
         lessons,
         completedIds,
         bossDefeatedIds,
-        claimedChests,
         isTierLocked,
         supportsBossBattle,
         srsDueCount,
@@ -143,45 +142,8 @@ export function buildDuolingoUnitNodes(params: {
     let foundActive = false;
 
     const lessonCountDone = lessons.filter((l) => completedIds.has(l.id)).length;
-    const chestId = `${courseKey}:${tier.id}:chest`;
-    const chestClaimed = claimedChests.has(chestId);
-    const chestReady = !isTierLocked && lessonCountDone >= Math.min(2, lessons.length);
 
-    lessons.forEach((lesson, idx) => {
-        // Insert Treasure Chest after the 2nd lesson (just like Duolingo's mid-unit chest!)
-        if (idx === 2) {
-            let chestStatus: DuolingoNodeStatus = 'locked';
-            if (isTierLocked) {
-                chestStatus = 'locked';
-            } else if (chestClaimed) {
-                chestStatus = 'completed';
-            } else if (chestReady) {
-                chestStatus = !foundActive ? 'active' : 'available';
-                if (!foundActive) foundActive = true;
-            }
-
-            nodes.push({
-                id: chestId,
-                type: 'chest',
-                status: chestStatus,
-                title: `${tier.name} Treasure Chest`,
-                subtitle: chestClaimed
-                    ? `Opened! You collected +${PATH_CHEST_REWARD_GEMS} bonus Mule Gems.`
-                    : chestReady
-                      ? `Milestone reached! Open this chest to claim +${PATH_CHEST_REWARD_GEMS} Mule Gems.`
-                      : 'Complete the first 2 lessons in this unit to unlock this bonus Gem chest.',
-                badgeLabel: chestClaimed ? 'Claimed' : 'Unit Reward',
-                ctaLabel: chestClaimed
-                    ? 'Chest Opened'
-                    : chestReady
-                      ? `Open Chest · +${PATH_CHEST_REWARD_GEMS} Gems`
-                      : 'Complete 2 Lessons First',
-                gemReward: PATH_CHEST_REWARD_GEMS,
-                offsetX: getSCurveOffset(nodes.length, tierIdx),
-                ringProgress: chestClaimed ? 1 : chestReady ? 1 : lessonCountDone / 2,
-            });
-        }
-
+    lessons.forEach((lesson) => {
         const isDone = !isTierLocked && completedIds.has(lesson.id);
         const isBoss = lesson.kind === 'boss';
         const isDrill = lesson.kind === 'drill';
