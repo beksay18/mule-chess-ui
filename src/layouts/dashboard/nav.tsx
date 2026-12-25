@@ -162,7 +162,9 @@ export function NavContent({ data, slots, darkMode, sx }: NavContentProps) {
             '& img': {
               height: 44,
               width: 'auto',
-              filter: `drop-shadow(0 2px 4px ${alpha(BRAND_BLUE, 0.15)})`,
+              filter: darkMode
+                ? 'brightness(0) invert(1)'
+                : `drop-shadow(0 2px 4px ${alpha(BRAND_BLUE, 0.15)})`,
             },
             '& .mule-logo-title': {
               fontSize: '1.2rem',

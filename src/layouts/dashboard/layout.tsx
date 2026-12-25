@@ -256,6 +256,132 @@ export function DashboardLayout({
     const displayName = `${firstName} ${lastName}`.trim() || userSnapshot.user?.username || 'Player';
     const initials = `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() || 'MC';
 
+    const isProfileRoute = pathname.startsWith('/account/');
+
+    const renderSidebarProfile = () => (
+        <Box
+            sx={{
+                pt: 1.75,
+                pb: 2.25,
+                mt: 1,
+                borderTop: darkMode ? '1px solid #243642' : `1px solid ${alpha(BRAND_BLUE, 0.08)}`,
+            }}
+        >
+            <Box
+                component="button"
+                type="button"
+                onClick={() => router.push('/account/profile')}
+                sx={{
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1.25,
+                    px: 1.25,
+                    py: 1,
+                    borderRadius: 2.5,
+                    border: isProfileRoute
+                        ? darkMode
+                            ? `1px solid ${alpha('#38bdf8', 0.45)}`
+                            : `1px solid ${alpha(BRAND_BLUE, 0.25)}`
+                        : darkMode
+                          ? '1px solid #2b3f4b'
+                          : '1px solid #e2e8f0',
+                    bgcolor: darkMode ? '#1a2b34' : '#ffffff',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    boxShadow: darkMode
+                        ? '0 2px 10px rgba(0, 0, 0, 0.28)'
+                        : '0 2px 8px rgba(15, 23, 42, 0.05)',
+                    transition: 'all 150ms ease',
+                    '&:hover': {
+                        borderColor: darkMode ? '#38bdf8' : alpha(BRAND_BLUE, 0.35),
+                        boxShadow: darkMode
+                            ? '0 4px 14px rgba(0, 0, 0, 0.38)'
+                            : '0 4px 12px rgba(15, 23, 42, 0.1)',
+                    },
+                }}
+            >
+                <Avatar
+                    sx={{
+                        width: 36,
+                        height: 36,
+                        fontSize: '0.8rem',
+                        fontWeight: 800,
+                        bgcolor: BRAND_BLUE,
+                        color: '#ffffff',
+                        flexShrink: 0,
+                    }}
+                >
+                    {initials}
+                </Avatar>
+                <Box
+                    sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'flex-start',
+                        minWidth: 0,
+                        flex: 1,
+                    }}
+                >
+                    <Typography
+                        variant="subtitle2"
+                        noWrap
+                        sx={{
+                            fontWeight: 700,
+                            fontSize: '0.84rem',
+                            color: darkMode ? '#f8fafc' : '#0f172a',
+                            lineHeight: 1.2,
+                            width: '100%',
+                        }}
+                    >
+                        {displayName}
+                    </Typography>
+                    {!isStaff && userSnapshot.chessCom ? (
+                        <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mt: 0.25 }}>
+                            <Box
+                                component="span"
+                                sx={{
+                                    width: 6,
+                                    height: 6,
+                                    borderRadius: '50%',
+                                    bgcolor: SUCCESS_GREEN,
+                                    flexShrink: 0,
+                                }}
+                            />
+                            <Typography
+                                variant="caption"
+                                noWrap
+                                sx={{
+                                    fontSize: '0.7rem',
+                                    fontWeight: 600,
+                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                    lineHeight: 1.1,
+                                }}
+                            >
+                                {userSnapshot.chessCom}
+                            </Typography>
+                        </Stack>
+                    ) : (
+                        <Typography
+                            variant="caption"
+                            noWrap
+                            sx={{
+                                fontSize: '0.7rem',
+                                fontWeight: 600,
+                                color: darkMode ? '#94a3b8' : '#64748b',
+                                lineHeight: 1.1,
+                                mt: 0.2,
+                                width: '100%',
+                            }}
+                        >
+                            Profile &amp; Settings
+                        </Typography>
+                    )}
+                </Box>
+            </Box>
+        </Box>
+    );
+
     const renderHeader = () => {
         const headerSlotProps: HeaderSectionProps['slotProps'] = {
             container: {
@@ -329,7 +455,13 @@ export function DashboardLayout({
                         </Stack>
                     )}
 
-                    <NavMobile data={navData} open={open} onClose={onClose} darkMode={darkMode} />
+                    <NavMobile
+                        data={navData}
+                        open={open}
+                        onClose={onClose}
+                        darkMode={darkMode}
+                        slots={{ bottomArea: renderSidebarProfile() }}
+                    />
                 </Stack>
             ),
             rightArea: (
@@ -423,7 +555,7 @@ export function DashboardLayout({
                         </Box>
                     )}
 
-                    {/* Light / Dark Mode Switcher next to Username */}
+                    {/* Light / Dark Mode Switcher */}
                     <Tooltip
                         title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                         arrow
@@ -456,96 +588,6 @@ export function DashboardLayout({
                             )}
                         </IconButton>
                     </Tooltip>
-
-                    {/* Compact User Profile Pill (with Chess.com username underneath for players) */}
-                    <Box
-                        component="button"
-                        type="button"
-                        onClick={() => router.push('/account/profile')}
-                        sx={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 1,
-                            pl: 0.65,
-                            pr: { xs: 0.65, sm: 1.5 },
-                            py: 0.5,
-                            borderRadius: 999,
-                            border: darkMode ? '1px solid #2b3f4b' : '1px solid #e2e8f0',
-                            bgcolor: darkMode ? '#1a2b34' : '#ffffff',
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            boxShadow: darkMode
-                                ? '0 2px 8px rgba(0, 0, 0, 0.3)'
-                                : '0 1px 4px rgba(15, 23, 42, 0.04)',
-                            transition: 'all 150ms ease',
-                            '&:hover': {
-                                borderColor: darkMode ? '#38bdf8' : alpha(BRAND_BLUE, 0.35),
-                                boxShadow: '0 3px 10px rgba(15, 23, 42, 0.12)',
-                            },
-                        }}
-                    >
-                        <Avatar
-                            sx={{
-                                width: 32,
-                                height: 32,
-                                fontSize: '0.75rem',
-                                fontWeight: 800,
-                                bgcolor: BRAND_BLUE,
-                                color: '#ffffff',
-                                flexShrink: 0,
-                            }}
-                        >
-                            {initials}
-                        </Avatar>
-                        <Box
-                            sx={{
-                                display: { xs: 'none', sm: 'flex' },
-                                flexDirection: 'column',
-                                alignItems: 'flex-start',
-                                minWidth: 0,
-                                maxWidth: 145,
-                            }}
-                        >
-                            <Typography
-                                variant="caption"
-                                noWrap
-                                sx={{
-                                    fontWeight: 700,
-                                    color: darkMode ? '#f8fafc' : '#0f172a',
-                                    lineHeight: 1.2,
-                                    width: '100%',
-                                }}
-                            >
-                                {displayName}
-                            </Typography>
-                            {!isStaff && userSnapshot.chessCom && (
-                                <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mt: 0.15 }}>
-                                    <Box
-                                        component="span"
-                                        sx={{
-                                            width: 6,
-                                            height: 6,
-                                            borderRadius: '50%',
-                                            bgcolor: SUCCESS_GREEN,
-                                            flexShrink: 0,
-                                        }}
-                                    />
-                                    <Typography
-                                        variant="caption"
-                                        noWrap
-                                        sx={{
-                                            fontSize: '0.68rem',
-                                            fontWeight: 600,
-                                            color: darkMode ? '#94a3b8' : '#64748b',
-                                            lineHeight: 1.1,
-                                        }}
-                                    >
-                                        {userSnapshot.chessCom}
-                                    </Typography>
-                                </Stack>
-                            )}
-                        </Box>
-                    </Box>
                 </Stack>
             ),
         };
@@ -582,7 +624,12 @@ export function DashboardLayout({
         <LayoutSection
             headerSection={renderHeader()}
             sidebarSection={
-                <NavDesktop data={navData} layoutQuery={layoutQuery} darkMode={darkMode} />
+                <NavDesktop
+                    data={navData}
+                    layoutQuery={layoutQuery}
+                    darkMode={darkMode}
+                    slots={{ bottomArea: renderSidebarProfile() }}
+                />
             }
             footerSection={renderFooter()}
             cssVars={{ ...dashboardLayoutVars(theme), ...cssVars }}

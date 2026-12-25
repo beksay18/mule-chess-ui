@@ -1,4 +1,3 @@
-import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
@@ -54,12 +53,6 @@ export const getNavData = (role?: string | null): NavItem[] => {
             });
         }
 
-        items.push({
-            title: 'Profile',
-            path: '/account/profile',
-            icon: <AccountCircleOutlinedIcon />,
-        });
-
         return items;
     }
 
@@ -93,11 +86,6 @@ export const getNavData = (role?: string | null): NavItem[] => {
             title: 'Puzzles',
             path: '/puzzles',
             icon: <ExtensionOutlinedIcon />,
-        },
-        {
-            title: 'Profile',
-            path: '/account/profile',
-            icon: <AccountCircleOutlinedIcon />,
         },
     ];
 };
