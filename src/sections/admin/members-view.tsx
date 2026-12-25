@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import Alert from '@mui/material/Alert';
 import Avatar from '@mui/material/Avatar';
@@ -25,6 +26,7 @@ import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined
 import CloseIcon from '@mui/icons-material/Close';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import LocalFireDepartmentRoundedIcon from '@mui/icons-material/LocalFireDepartmentRounded';
 import PeopleOutlineOutlinedIcon from '@mui/icons-material/PeopleOutlineOutlined';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
@@ -35,17 +37,18 @@ import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOu
 
 import {
     getAdminMembers,
+    type AdminMemberItem,
     type AdminMembersResponse,
 } from 'src/api/admin';
 import { Scrollbar } from 'src/components/scrollbar';
 import { DashboardContent } from 'src/layouts/dashboard';
-
-import { PlayerAchievementsDialog } from './player-achievements-dialog';
+import { useRouter } from 'src/routes/hooks';
 
 const BRAND_BLUE = '#175195';
 const SUCCESS_GREEN = '#059669';
-const PRO_ORANGE = '#ea580c';
+const PREMIUM_ORANGE = '#ea580c';
 
+type PlanFilter = 'ALL' | 'PRO' | 'FREE';
 type IntervalFilter = 'ALL' | 'MONTHLY' | 'ANNUAL';
 
 function formatMoney(amount: number | null | undefined): string {
@@ -71,21 +74,58 @@ function initialsOf(name: string): string {
     return (name || 'MC').slice(0, 2).toUpperCase();
 }
 
-export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
-    const isPro = plan === 'PRO';
+function parsePlanParam(raw: string | null): PlanFilter {
+    const normalized = (raw || '').trim().toUpperCase();
+    if (normalized === 'PRO' || normalized === 'PREMIUM') return 'PRO';
+    if (normalized === 'FREE') return 'FREE';
+    return 'ALL';
+}
+
+export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {}) {
+    const router = useRouter();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const planFilter: PlanFilter = forcedPlan ?? parsePlanParam(searchParams.get('plan'));
+    const isAll = planFilter === 'ALL';
+    const isPremiumTab = planFilter === 'PRO';
+    const isFreeTab = planFilter === 'FREE';
+
     const [interval, setInterval] = useState<IntervalFilter>('ALL');
     const [searchInput, setSearchInput] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
-    const [data, setData] = useState<AdminMembersResponse | null>(null);
+    const [proData, setProData] = useState<AdminMembersResponse | null>(null);
+    const [freeData, setFreeData] = useState<AdminMembersResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [selectedPlayer, setSelectedPlayer] = useState<{ id: number; name: string } | null>(null);
+
+    const handlePlanChange = useCallback(
+        (nextPlan: PlanFilter) => {
+            if (nextPlan === planFilter) return;
+            if (nextPlan === 'ALL') {
+                setSearchParams({}, { replace: true });
+            } else {
+                setSearchParams(
+                    { plan: nextPlan === 'PRO' ? 'premium' : 'free' },
+                    { replace: true }
+                );
+            }
+        },
+        [planFilter, setSearchParams]
+    );
+
+    const openMemberAchievements = useCallback(
+        (memberId: number) => {
+            const fromKey =
+                planFilter === 'PRO' ? 'premium' : planFilter === 'FREE' ? 'free' : 'users';
+            router.push(`/admin/members/${memberId}/achievements?from=${fromKey}`);
+        },
+        [planFilter, router]
+    );
 
     useEffect(() => {
-        setInterval('ALL');
-        setSearchInput('');
-        setSearchQuery('');
-    }, [plan]);
+        if (!isPremiumTab) {
+            setInterval('ALL');
+        }
+    }, [isPremiumTab]);
 
     useEffect(() => {
         const timer = window.setTimeout(() => setSearchQuery(searchInput.trim()), 320);
@@ -96,85 +136,243 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
         setLoading(true);
         setError('');
         try {
-            const response = await getAdminMembers({
-                plan,
-                search: searchQuery || undefined,
-                interval: isPro ? interval : 'ALL',
-            });
-            setData(response);
+            const [proRes, freeRes] = await Promise.all([
+                getAdminMembers({
+                    plan: 'PRO',
+                    search: searchQuery || undefined,
+                    interval: isPremiumTab ? interval : 'ALL',
+                }),
+                getAdminMembers({
+                    plan: 'FREE',
+                    search: searchQuery || undefined,
+                }),
+            ]);
+            setProData(proRes);
+            setFreeData(freeRes);
         } catch (err) {
-            console.error(`Failed to load ${plan} members:`, err);
-            setError(`Could not load Mule Chess ${isPro ? 'Pro' : 'Free'} users. Please try again.`);
+            console.error('Failed to load users:', err);
+            setError('Could not load Mule Chess users. Please try again.');
         } finally {
             setLoading(false);
         }
-    }, [plan, isPro, searchQuery, interval]);
+    }, [searchQuery, isPremiumTab, interval]);
 
     useEffect(() => {
         void loadMembers();
     }, [loadMembers]);
 
-    const summary = data?.summary;
-    const members = data?.members ?? [];
+    const proSummary = proData?.summary;
+    const freeSummary = freeData?.summary;
 
-    const kpiCards = isPro
+    const proCount = proSummary?.total ?? 0;
+    const freeCount = freeSummary?.total ?? 0;
+    const totalCount = proCount + freeCount;
+
+    const members: AdminMemberItem[] = useMemo(() => {
+        const proList = proData?.members ?? [];
+        const freeList = freeData?.members ?? [];
+        if (isPremiumTab) return proList;
+        if (isFreeTab) return freeList;
+        return [...proList, ...freeList].sort((a, b) => {
+            // Premium users first, then newest registered first
+            if (a.subscriptionPlan !== b.subscriptionPlan) {
+                return a.subscriptionPlan === 'PRO' ? -1 : 1;
+            }
+            return (b.dateCreated ?? 0) - (a.dateCreated ?? 0);
+        });
+    }, [proData, freeData, isPremiumTab, isFreeTab]);
+
+    const kpiCards = isAll
         ? [
               {
-                  label: 'Total Pro Users',
-                  value: String(summary?.total ?? 0),
-                  sub: `${summary?.activeCount ?? 0} active accounts`,
-                  color: PRO_ORANGE,
+                  label: 'Total Users',
+                  value: String(totalCount),
+                  sub: `${proCount} Premium · ${freeCount} Free`,
+                  color: BRAND_BLUE,
+                  icon: <GroupsOutlinedIcon sx={{ fontSize: 22 }} />,
+              },
+              {
+                  label: 'Premium Users',
+                  value: String(proCount),
+                  sub: `${proSummary?.monthlyCount ?? 0} Monthly · ${proSummary?.annualCount ?? 0} Annual`,
+                  color: PREMIUM_ORANGE,
                   icon: <WorkspacePremiumOutlinedIcon sx={{ fontSize: 22 }} />,
               },
               {
-                  label: 'Monthly Plan',
-                  value: String(summary?.monthlyCount ?? 0),
-                  sub: '$5.99 / month subscribers',
-                  color: BRAND_BLUE,
-                  icon: <EventRepeatOutlinedIcon sx={{ fontSize: 22 }} />,
+                  label: 'Free Users',
+                  value: String(freeCount),
+                  sub: `${freeSummary?.activeCount ?? 0} active accounts`,
+                  color: '#0284c7',
+                  icon: <PeopleOutlineOutlinedIcon sx={{ fontSize: 22 }} />,
               },
               {
-                  label: 'Annual Plan',
-                  value: String(summary?.annualCount ?? 0),
-                  sub: '$53.88 / year subscribers',
-                  color: '#7c3aed',
-                  icon: <CalendarMonthOutlinedIcon sx={{ fontSize: 22 }} />,
-              },
-              {
-                  label: 'Total Paid by Pro Users',
-                  value: formatMoney(summary?.totalPaidUsd ?? 0),
-                  sub: `${summary?.chessComConnectedCount ?? 0} Chess.com linked`,
+                  label: 'Total Paid by Premium',
+                  value: formatMoney(proSummary?.totalPaidUsd ?? 0),
+                  sub: `${(proSummary?.chessComConnectedCount ?? 0) + (freeSummary?.chessComConnectedCount ?? 0)} Chess.com linked`,
                   color: SUCCESS_GREEN,
                   icon: <AttachMoneyRoundedIcon sx={{ fontSize: 22 }} />,
               },
           ]
-        : [
-              {
-                  label: 'Total Free Users',
-                  value: String(summary?.total ?? 0),
-                  sub: 'Registered Free plan players',
-                  color: BRAND_BLUE,
-                  icon: <PeopleOutlineOutlinedIcon sx={{ fontSize: 22 }} />,
-              },
-              {
-                  label: 'Active Accounts',
-                  value: String(summary?.activeCount ?? 0),
-                  sub: `${Math.max(0, (summary?.total ?? 0) - (summary?.activeCount ?? 0))} inactive`,
-                  color: SUCCESS_GREEN,
-                  icon: <VerifiedUserOutlinedIcon sx={{ fontSize: 22 }} />,
-              },
-              {
-                  label: 'Chess.com Connected',
-                  value: String(summary?.chessComConnectedCount ?? 0),
-                  sub: 'Players with linked Chess.com profiles',
-                  color: '#0284c7',
-                  icon: <SportsEsportsOutlinedIcon sx={{ fontSize: 22 }} />,
-              },
-          ];
+        : isPremiumTab
+          ? [
+                {
+                    label: 'Total Premium Users',
+                    value: String(proCount),
+                    sub: `${proSummary?.activeCount ?? 0} active accounts`,
+                    color: PREMIUM_ORANGE,
+                    icon: <WorkspacePremiumOutlinedIcon sx={{ fontSize: 22 }} />,
+                },
+                {
+                    label: 'Monthly Plan',
+                    value: String(proSummary?.monthlyCount ?? 0),
+                    sub: '$5.99 / month subscribers',
+                    color: BRAND_BLUE,
+                    icon: <EventRepeatOutlinedIcon sx={{ fontSize: 22 }} />,
+                },
+                {
+                    label: 'Annual Plan',
+                    value: String(proSummary?.annualCount ?? 0),
+                    sub: '$53.88 / year subscribers',
+                    color: '#7c3aed',
+                    icon: <CalendarMonthOutlinedIcon sx={{ fontSize: 22 }} />,
+                },
+                {
+                    label: 'Total Paid by Premium',
+                    value: formatMoney(proSummary?.totalPaidUsd ?? 0),
+                    sub: `${proSummary?.chessComConnectedCount ?? 0} Chess.com linked`,
+                    color: SUCCESS_GREEN,
+                    icon: <AttachMoneyRoundedIcon sx={{ fontSize: 22 }} />,
+                },
+            ]
+          : [
+                {
+                    label: 'Total Free Users',
+                    value: String(freeCount),
+                    sub: 'Registered Free plan players',
+                    color: BRAND_BLUE,
+                    icon: <PeopleOutlineOutlinedIcon sx={{ fontSize: 22 }} />,
+                },
+                {
+                    label: 'Active Accounts',
+                    value: String(freeSummary?.activeCount ?? 0),
+                    sub: `${Math.max(0, freeCount - (freeSummary?.activeCount ?? 0))} inactive`,
+                    color: SUCCESS_GREEN,
+                    icon: <VerifiedUserOutlinedIcon sx={{ fontSize: 22 }} />,
+                },
+                {
+                    label: 'Chess.com Connected',
+                    value: String(freeSummary?.chessComConnectedCount ?? 0),
+                    sub: 'Players with linked Chess.com profiles',
+                    color: '#0284c7',
+                    icon: <SportsEsportsOutlinedIcon sx={{ fontSize: 22 }} />,
+                },
+            ];
 
     return (
         <DashboardContent maxWidth="xl" sx={{ mb: 4 }}>
             <Stack spacing={3}>
+                {/* Plan Switcher (All / Premium / Free Users) */}
+                {!forcedPlan && (
+                    <Stack
+                        direction={{ xs: 'column', sm: 'row' }}
+                        alignItems={{ xs: 'stretch', sm: 'center' }}
+                        justifyContent="space-between"
+                        spacing={1.5}
+                    >
+                        <Box
+                            sx={{
+                                display: 'inline-flex',
+                                flexWrap: 'wrap',
+                                p: 0.5,
+                                borderRadius: 2.5,
+                                bgcolor: 'background.neutral',
+                                border: '1px solid var(--palette-divider)',
+                                gap: 0.5,
+                                alignSelf: { xs: 'stretch', sm: 'flex-start' },
+                            }}
+                        >
+                            {(
+                                [
+                                    {
+                                        key: 'ALL' as const,
+                                        label: 'All Users',
+                                        count: proData && freeData ? totalCount : undefined,
+                                        accent: BRAND_BLUE,
+                                        icon: <GroupsOutlinedIcon sx={{ fontSize: 18 }} />,
+                                    },
+                                    {
+                                        key: 'PRO' as const,
+                                        label: 'Premium Users',
+                                        count: proData ? proCount : undefined,
+                                        accent: PREMIUM_ORANGE,
+                                        icon: <WorkspacePremiumOutlinedIcon sx={{ fontSize: 18 }} />,
+                                    },
+                                    {
+                                        key: 'FREE' as const,
+                                        label: 'Free Users',
+                                        count: freeData ? freeCount : undefined,
+                                        accent: BRAND_BLUE,
+                                        icon: <PeopleOutlineOutlinedIcon sx={{ fontSize: 18 }} />,
+                                    },
+                                ]
+                            ).map((tab) => {
+                                const active = planFilter === tab.key;
+                                return (
+                                    <Button
+                                        key={tab.key}
+                                        onClick={() => handlePlanChange(tab.key)}
+                                        startIcon={tab.icon}
+                                        sx={{
+                                            flex: { xs: '1 1 auto', sm: '0 0 auto' },
+                                            px: 2,
+                                            py: 0.85,
+                                            borderRadius: 2,
+                                            textTransform: 'none',
+                                            fontWeight: active ? 800 : 600,
+                                            fontSize: '0.84rem',
+                                            bgcolor: active ? 'background.paper' : 'transparent',
+                                            color: active ? tab.accent : 'text.secondary',
+                                            border: '1px solid',
+                                            borderColor: active
+                                                ? alpha(tab.accent, 0.28)
+                                                : 'transparent',
+                                            boxShadow: active
+                                                ? '0 2px 8px rgba(15, 23, 42, 0.06)'
+                                                : 'none',
+                                            '&:hover': {
+                                                bgcolor: active
+                                                    ? 'background.paper'
+                                                    : alpha(tab.accent, 0.06),
+                                            },
+                                        }}
+                                    >
+                                        <span>{tab.label}</span>
+                                        {typeof tab.count === 'number' && (
+                                            <Box
+                                                component="span"
+                                                sx={{
+                                                    ml: 0.9,
+                                                    px: 0.8,
+                                                    py: 0.1,
+                                                    borderRadius: 999,
+                                                    fontSize: '0.7rem',
+                                                    fontWeight: 800,
+                                                    bgcolor: active
+                                                        ? alpha(tab.accent, 0.14)
+                                                        : 'background.paper',
+                                                    color: active ? tab.accent : 'text.secondary',
+                                                }}
+                                            >
+                                                {tab.count}
+                                            </Box>
+                                        )}
+                                    </Button>
+                                );
+                            })}
+                        </Box>
+                    </Stack>
+                )}
+
                 {/* KPI Cards */}
                 <Box
                     sx={{
@@ -310,10 +508,10 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                         />
 
                         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                            {isPro &&
+                            {isPremiumTab &&
                                 (
                                     [
-                                        { value: 'ALL', label: 'All Pro' },
+                                        { value: 'ALL', label: 'All Premium' },
                                         { value: 'MONTHLY', label: 'Monthly' },
                                         { value: 'ANNUAL', label: 'Annual' },
                                     ] as const
@@ -368,9 +566,9 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                 </Box>
                             ) : members.length === 0 ? (
                                 <Box sx={{ py: 10, px: 3, textAlign: 'center' }}>
-                                    {isPro ? (
+                                    {isPremiumTab ? (
                                         <WorkspacePremiumOutlinedIcon
-                                            sx={{ fontSize: 48, color: alpha(PRO_ORANGE, 0.3), mb: 1.5 }}
+                                            sx={{ fontSize: 48, color: alpha(PREMIUM_ORANGE, 0.3), mb: 1.5 }}
                                         />
                                     ) : (
                                         <PeopleOutlineOutlinedIcon
@@ -378,14 +576,16 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                         />
                                     )}
                                     <Typography sx={{ fontWeight: 700, color: 'text.primary', mb: 0.5 }}>
-                                        {searchQuery || (isPro && interval !== 'ALL')
-                                            ? `No ${isPro ? 'Pro' : 'Free'} users match your filters`
-                                            : `No Mule Chess ${isPro ? 'Pro' : 'Free'} users yet`}
+                                        {searchQuery || (isPremiumTab && interval !== 'ALL')
+                                            ? `No ${isPremiumTab ? 'Premium' : isFreeTab ? 'Free' : ''} users match your filters`
+                                            : `No Mule Chess ${isPremiumTab ? 'Premium ' : isFreeTab ? 'Free ' : ''}users yet`}
                                     </Typography>
                                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                                        {isPro
-                                            ? 'Players who subscribe to Mule Chess Pro (Monthly or Annual) will appear here.'
-                                            : 'Registered users on the Free plan will appear here.'}
+                                        {isPremiumTab
+                                            ? 'Players who subscribe to Mule Chess Premium (Monthly or Annual) will appear here.'
+                                            : isFreeTab
+                                              ? 'Registered users on the Free plan will appear here.'
+                                              : 'Registered Premium and Free users will appear here.'}
                                     </Typography>
                                 </Box>
                             ) : (
@@ -395,7 +595,7 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                             <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>User</TableCell>
                                             <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Phone</TableCell>
                                             <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Chess.com</TableCell>
-                                            {isPro ? (
+                                            {isPremiumTab ? (
                                                 <>
                                                     <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                                         Subscription
@@ -405,6 +605,15 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                                     </TableCell>
                                                     <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                                         Cancel Reason
+                                                    </TableCell>
+                                                    <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                                                        Total Paid
+                                                    </TableCell>
+                                                </>
+                                            ) : isAll ? (
+                                                <>
+                                                    <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                                                        Plan
                                                     </TableCell>
                                                     <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                                         Total Paid
@@ -422,18 +631,14 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                     </TableHead>
                                     <TableBody>
                                         {members.map((member) => {
+                                            const memberIsPremium = member.subscriptionPlan === 'PRO';
                                             const isAnnual = member.billingInterval?.toUpperCase() === 'ANNUAL';
                                             const ach = member.achievements;
                                             return (
                                                 <TableRow
                                                     key={member.id}
                                                     hover
-                                                    onClick={() =>
-                                                        setSelectedPlayer({
-                                                            id: member.id,
-                                                            name: member.fullName || member.email,
-                                                        })
-                                                    }
+                                                    onClick={() => openMemberAchievements(member.id)}
                                                     sx={{ cursor: 'pointer' }}
                                                 >
                                                     <TableCell>
@@ -444,10 +649,12 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                                                     height: 34,
                                                                     fontSize: '0.78rem',
                                                                     fontWeight: 800,
-                                                                    bgcolor: isPro
-                                                                        ? alpha(PRO_ORANGE, 0.14)
+                                                                    bgcolor: memberIsPremium
+                                                                        ? alpha(PREMIUM_ORANGE, 0.14)
                                                                         : alpha(BRAND_BLUE, 0.12),
-                                                                    color: isPro ? PRO_ORANGE : BRAND_BLUE,
+                                                                    color: memberIsPremium
+                                                                        ? PREMIUM_ORANGE
+                                                                        : BRAND_BLUE,
                                                                 }}
                                                             >
                                                                 {initialsOf(member.fullName || member.email)}
@@ -495,20 +702,20 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                                         )}
                                                     </TableCell>
 
-                                                    {isPro ? (
+                                                    {isPremiumTab ? (
                                                         <>
                                                             <TableCell>
                                                                 <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
                                                                     <Chip
                                                                         size="small"
-                                                                        label="PRO"
+                                                                        label="PREMIUM"
                                                                         sx={{
                                                                             height: 22,
                                                                             fontWeight: 800,
-                                                                            fontSize: '0.68rem',
-                                                                            bgcolor: alpha(PRO_ORANGE, 0.14),
-                                                                            color: PRO_ORANGE,
-                                                                            border: `1px solid ${alpha(PRO_ORANGE, 0.35)}`,
+                                                                            fontSize: '0.66rem',
+                                                                            bgcolor: alpha(PREMIUM_ORANGE, 0.14),
+                                                                            color: PREMIUM_ORANGE,
+                                                                            border: `1px solid ${alpha(PREMIUM_ORANGE, 0.35)}`,
                                                                         }}
                                                                     />
                                                                     <Chip
@@ -605,6 +812,73 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                                                         ? ` · ${member.lastOrderNumber}`
                                                                         : ''}
                                                                 </Typography>
+                                                            </TableCell>
+                                                        </>
+                                                    ) : isAll ? (
+                                                        <>
+                                                            <TableCell>
+                                                                {memberIsPremium ? (
+                                                                    <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
+                                                                        <Chip
+                                                                            size="small"
+                                                                            label="PREMIUM"
+                                                                            sx={{
+                                                                                height: 22,
+                                                                                fontWeight: 800,
+                                                                                fontSize: '0.66rem',
+                                                                                bgcolor: alpha(PREMIUM_ORANGE, 0.14),
+                                                                                color: PREMIUM_ORANGE,
+                                                                                border: `1px solid ${alpha(PREMIUM_ORANGE, 0.35)}`,
+                                                                            }}
+                                                                        />
+                                                                        <Chip
+                                                                            size="small"
+                                                                            label={isAnnual ? 'Annual' : 'Monthly'}
+                                                                            sx={{
+                                                                                height: 22,
+                                                                                fontWeight: 800,
+                                                                                fontSize: '0.68rem',
+                                                                                bgcolor: isAnnual
+                                                                                    ? alpha('#7c3aed', 0.16)
+                                                                                    : alpha('#38bdf8', 0.14),
+                                                                                color: isAnnual ? '#a78bfa' : '#38bdf8',
+                                                                            }}
+                                                                        />
+                                                                    </Stack>
+                                                                ) : (
+                                                                    <Chip
+                                                                        size="small"
+                                                                        label="FREE"
+                                                                        sx={{
+                                                                            height: 24,
+                                                                            fontWeight: 800,
+                                                                            fontSize: '0.72rem',
+                                                                            bgcolor: 'background.neutral',
+                                                                            color: 'text.secondary',
+                                                                        }}
+                                                                    />
+                                                                )}
+                                                            </TableCell>
+
+                                                            <TableCell>
+                                                                {member.totalPaidUsd > 0 || member.orderCount > 0 ? (
+                                                                    <>
+                                                                        <Typography
+                                                                            variant="subtitle2"
+                                                                            sx={{ fontWeight: 800, color: 'text.primary' }}
+                                                                        >
+                                                                            {formatMoney(member.totalPaidUsd)}
+                                                                        </Typography>
+                                                                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                                                            {member.orderCount}{' '}
+                                                                            {member.orderCount === 1 ? 'order' : 'orders'}
+                                                                        </Typography>
+                                                                    </>
+                                                                ) : (
+                                                                    <Typography variant="caption" sx={{ color: 'text.disabled' }}>
+                                                                        —
+                                                                    </Typography>
+                                                                )}
                                                             </TableCell>
                                                         </>
                                                     ) : (
@@ -725,10 +999,7 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                                                                 variant="outlined"
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
-                                                                    setSelectedPlayer({
-                                                                        id: member.id,
-                                                                        name: member.fullName || member.email,
-                                                                    });
+                                                                    openMemberAchievements(member.id);
                                                                 }}
                                                                 sx={{
                                                                     minWidth: 0,
@@ -756,12 +1027,6 @@ export function AdminMembersView({ plan }: { plan: 'PRO' | 'FREE' }) {
                     </Scrollbar>
                 </Card>
             </Stack>
-
-            <PlayerAchievementsDialog
-                playerId={selectedPlayer?.id ?? null}
-                playerName={selectedPlayer?.name}
-                onClose={() => setSelectedPlayer(null)}
-            />
         </DashboardContent>
     );
 }

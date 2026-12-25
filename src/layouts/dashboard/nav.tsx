@@ -1,6 +1,7 @@
 import type { Theme, SxProps, Breakpoint } from '@mui/material/styles';
 
 import { useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import ListItem from '@mui/material/ListItem';
 import { alpha, useTheme } from '@mui/material/styles';
@@ -125,6 +126,9 @@ export function NavMobile({
 
 export function NavContent({ data, slots, darkMode, isPro, sx }: NavContentProps) {
   const pathname = usePathname();
+  const [searchParams] = useSearchParams();
+  const isMemberAchievements = pathname.startsWith('/admin/members/');
+  const achievementsFrom = isMemberAchievements ? searchParams.get('from') : null;
 
   return (
     <>
@@ -204,7 +208,8 @@ export function NavContent({ data, slots, darkMode, isPro, sx }: NavContentProps
             {data.map((item) => {
               const isActived =
                 item.path === pathname ||
-                (item.path === '/dashboard' && pathname.startsWith('/dashboard')) ||
+                (item.path === '/dashboard' &&
+                  (pathname.startsWith('/dashboard') || achievementsFrom === 'dashboard')) ||
                 (item.path === '/openings' && pathname.startsWith('/openings')) ||
                 (item.path === '/middlegame' && pathname.startsWith('/middlegame')) ||
                 (item.path === '/endgame' && pathname.startsWith('/endgame')) ||
@@ -212,8 +217,11 @@ export function NavContent({ data, slots, darkMode, isPro, sx }: NavContentProps
                 (item.path === '/puzzles' && pathname.startsWith('/puzzles')) ||
                 (item.path === '/user' && pathname.startsWith('/user')) ||
                 (item.path === '/admin/orders' && pathname.startsWith('/admin/orders')) ||
-                (item.path === '/admin/pro-users' && pathname.startsWith('/admin/pro-users')) ||
-                (item.path === '/admin/free-users' && pathname.startsWith('/admin/free-users')) ||
+                (item.path === '/admin/users' &&
+                  (pathname.startsWith('/admin/users') ||
+                    pathname.startsWith('/admin/pro-users') ||
+                    pathname.startsWith('/admin/free-users') ||
+                    (isMemberAchievements && achievementsFrom !== 'dashboard'))) ||
                 (item.path === '/admin/managers' && pathname.startsWith('/admin/managers')) ||
                 (item.path === '/account/profile' && pathname.startsWith('/account/'));
 

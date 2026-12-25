@@ -1,7 +1,7 @@
 import type { RouteObject } from 'react-router';
 
 import { lazy, Suspense } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, Navigate } from 'react-router-dom';
 import { varAlpha } from 'minimal-shared/utils';
 
 import Box from '@mui/material/Box';
@@ -34,8 +34,8 @@ export const AccountProfilePage = lazy(() => import('src/pages/account-profile')
 export const AccountSettingsPage = lazy(() => import('src/pages/account-settings'));
 export const UserPage = lazy(() => import('src/pages/user'));
 export const AdminOrdersPage = lazy(() => import('src/pages/admin-orders'));
-export const AdminProUsersPage = lazy(() => import('src/pages/admin-pro-users'));
-export const AdminFreeUsersPage = lazy(() => import('src/pages/admin-free-users'));
+export const AdminUsersPage = lazy(() => import('src/pages/admin-users'));
+export const AdminMemberAchievementsPage = lazy(() => import('src/pages/admin-member-achievements'));
 export const AdminManagersPage = lazy(() => import('src/pages/admin-managers'));
 export const SignInPage = lazy(() => import('src/pages/sign-in'));
 export const ForgotPasswordPage = lazy(() => import('src/pages/forgot-password'));
@@ -259,10 +259,18 @@ export const routesSection: RouteObject[] = [
                 ),
             },
             {
+                path: 'admin/users',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <AdminUsersPage />
+                    </RoleGuard>
+                ),
+            },
+            {
                 path: 'admin/pro-users',
                 element: (
                     <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
-                        <AdminProUsersPage />
+                        <Navigate to="/admin/users?plan=premium" replace />
                     </RoleGuard>
                 ),
             },
@@ -270,7 +278,15 @@ export const routesSection: RouteObject[] = [
                 path: 'admin/free-users',
                 element: (
                     <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
-                        <AdminFreeUsersPage />
+                        <Navigate to="/admin/users?plan=free" replace />
+                    </RoleGuard>
+                ),
+            },
+            {
+                path: 'admin/members/:userId/achievements',
+                element: (
+                    <RoleGuard allowedRoles={['ROLE_ADMIN', 'ROLE_MANAGER']}>
+                        <AdminMemberAchievementsPage />
                     </RoleGuard>
                 ),
             },

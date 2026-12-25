@@ -7,7 +7,6 @@ import PeopleOutlineOutlinedIcon from '@mui/icons-material/PeopleOutlineOutlined
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import TrackChangesOutlinedIcon from '@mui/icons-material/TrackChangesOutlined';
-import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
 
 export type NavItem = {
     title: string;
@@ -34,13 +33,8 @@ export const getNavData = (role?: string | null): NavItem[] => {
                 icon: <ReceiptLongOutlinedIcon />,
             },
             {
-                title: 'Mule Chess Pro Users',
-                path: '/admin/pro-users',
-                icon: <WorkspacePremiumOutlinedIcon />,
-            },
-            {
-                title: 'Mule Chess Free Users',
-                path: '/admin/free-users',
+                title: 'Users',
+                path: '/admin/users',
                 icon: <PeopleOutlineOutlinedIcon />,
             },
         ];

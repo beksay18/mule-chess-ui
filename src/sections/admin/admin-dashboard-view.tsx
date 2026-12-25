@@ -32,8 +32,6 @@ import { MuleGemIcon } from 'src/components/gem';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 
-import { PlayerAchievementsDialog } from './player-achievements-dialog';
-
 const BRAND_BLUE = '#175195';
 const SUCCESS_GREEN = '#059669';
 const PRO_ORANGE = '#ea580c';
@@ -71,7 +69,6 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
     const [managersData, setManagersData] = useState<AdminManagersResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [selectedPlayer, setSelectedPlayer] = useState<{ id: number; name: string } | null>(null);
 
     const loadAll = useCallback(async () => {
         setLoading(true);
@@ -137,12 +134,12 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
             onClick: () => router.push('/admin/orders'),
         },
         {
-            label: 'Mule Chess Pro Users',
+            label: 'Mule Chess Premium Users',
             value: String(totalPro),
             sub: `${monthlyPro} Monthly · ${annualPro} Annual`,
             color: PRO_ORANGE,
             icon: <WorkspacePremiumOutlinedIcon sx={{ fontSize: 22 }} />,
-            onClick: () => router.push('/admin/pro-users'),
+            onClick: () => router.push('/admin/users?plan=premium'),
         },
         {
             label: 'Mule Chess Free Users',
@@ -150,7 +147,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
             sub: `${freeSummary?.chessComConnectedCount ?? 0} Chess.com connected`,
             color: '#0284c7',
             icon: <PeopleOutlineOutlinedIcon sx={{ fontSize: 22 }} />,
-            onClick: () => router.push('/admin/free-users'),
+            onClick: () => router.push('/admin/users?plan=free'),
         },
     ];
 
@@ -512,7 +509,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                             <Button
                                 fullWidth
                                 variant="outlined"
-                                onClick={() => router.push('/admin/pro-users')}
+                                onClick={() => router.push('/admin/users?plan=premium')}
                                 sx={{
                                     textTransform: 'none',
                                     fontWeight: 700,
@@ -522,12 +519,12 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                     '&:hover': { borderColor: PRO_ORANGE, bgcolor: alpha(PRO_ORANGE, 0.05) },
                                 }}
                             >
-                                Pro Users
+                                Premium Users
                             </Button>
                             <Button
                                 fullWidth
                                 variant="outlined"
-                                onClick={() => router.push('/admin/free-users')}
+                                onClick={() => router.push('/admin/users?plan=free')}
                                 sx={{
                                     textTransform: 'none',
                                     fontWeight: 700,
@@ -573,7 +570,7 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                             <Button
                                 size="small"
                                 endIcon={<ArrowForwardRoundedIcon sx={{ fontSize: 16 }} />}
-                                onClick={() => router.push('/admin/free-users')}
+                                onClick={() => router.push('/admin/users')}
                                 sx={{ textTransform: 'none', fontWeight: 700, color: BRAND_BLUE }}
                             >
                                 View users
@@ -596,10 +593,9 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                                             justifyContent="space-between"
                                             spacing={1.5}
                                             onClick={() =>
-                                                setSelectedPlayer({
-                                                    id: player.id,
-                                                    name: player.fullName || player.email,
-                                                })
+                                                router.push(
+                                                    `/admin/members/${player.id}/achievements?from=dashboard`
+                                                )
                                             }
                                             sx={{
                                                 p: 1.5,
@@ -769,12 +765,6 @@ export function AdminDashboardView({ isAdmin }: { isAdmin: boolean }) {
                     )}
                 </Box>
             </Stack>
-
-            <PlayerAchievementsDialog
-                playerId={selectedPlayer?.id ?? null}
-                playerName={selectedPlayer?.name}
-                onClose={() => setSelectedPlayer(null)}
-            />
         </DashboardContent>
     );
 }
