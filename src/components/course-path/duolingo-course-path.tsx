@@ -20,7 +20,6 @@ import StarRoundedIcon from '@mui/icons-material/StarRounded';
 
 import { MiniChessBoard } from 'src/components/chess-board';
 import { MuleGemIcon, TierLockBanner, type TierUnlockState } from 'src/components/gem';
-import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import type { PieceColor } from 'src/utils/chess-engine';
 import { playChessSound } from 'src/utils/chess-sounds';
 import type { OpeningTierMeta, OpeningLessonItem } from 'src/utils/opening-curriculum';
@@ -28,7 +27,6 @@ import {
     darkenHex,
     lightenHex,
     getUnitTargetElo,
-    getMentorPathQuip,
     type DuolingoPathNode,
     buildDuolingoUnitNodes,
 } from './duolingo-path-utils';
@@ -38,7 +36,6 @@ const GOLD_CHEST = '#f59e0b';
 const GOLD_CHEST_DARK = '#b45309';
 const BOSS_PURPLE = '#7c3aed';
 const BOSS_PURPLE_DARK = '#5b21b6';
-const DEFAULT_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 // Deterministic SVG trail canvas dimensions (keeps nodes & winding road pixel-locked)
 const TRAIL_CANVAS_W = 560;
@@ -66,11 +63,6 @@ const ringPulse = keyframes`
 
 const dashMarch = keyframes`
     to { stroke-dashoffset: -28; }
-`;
-
-const subtleFloat = keyframes`
-    0%, 100% { transform: translateY(0px) rotate(-3deg); }
-    50% { transform: translateY(-5px) rotate(-1.5deg); }
 `;
 
 function ChessRookIcon({ color = 'currentColor', size = 28 }: { color?: string; size?: number }) {
@@ -208,7 +200,6 @@ export interface DuolingoCoursePathProps {
 
 export function DuolingoCoursePath({
     courseKey,
-    topicName,
     color,
     tier,
     tierIdx,
@@ -232,7 +223,6 @@ export function DuolingoCoursePath({
     const isTierLocked = currentUnlock.isLocked;
     const [popoverAnchorEl, setPopoverAnchorEl] = useState<HTMLElement | null>(null);
     const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-    const [mentorTipCycle, setMentorTipCycle] = useState(0);
 
     const nodes = useMemo(
         () =>
@@ -270,53 +260,9 @@ export function DuolingoCoursePath({
     useEffect(() => {
         setSelectedNodeId(null);
         setPopoverAnchorEl(null);
-        setMentorTipCycle(0);
     }, [tier.id, courseKey]);
 
     const completedInTier = lessons.filter((l) => completedIds.has(l.id)).length;
-    const chestNode = nodes.find((n) => n.type === 'chest');
-    const chestClaimed = chestNode ? claimedChests.has(chestNode.id) : false;
-    const chestReady = !isTierLocked && completedInTier >= Math.min(2, lessons.length);
-
-    // Signature position for the decorative floating chess medallion landmark on the curve
-    const signatureFen = useMemo(() => {
-        const firstLesson = lessons[0];
-        if (!firstLesson) return DEFAULT_FEN;
-        const nonPlan = (firstLesson.walkthrough ?? []).filter((w) => !w.isPlanStep);
-        return (
-            nonPlan[nonPlan.length - 1]?.afterFen ??
-            firstLesson.steps[firstLesson.steps.length - 1]?.fen ??
-            DEFAULT_FEN
-        );
-    }, [lessons]);
-
-    const mentorQuip = useMemo(
-        () =>
-            getMentorPathQuip({
-                topicName,
-                tierName: tier.name,
-                tierIdx,
-                completedInTier,
-                totalInTier: lessons.length,
-                isTierLocked,
-                chestReady,
-                chestClaimed,
-                srsDueCount,
-                tipCycle: mentorTipCycle,
-            }),
-        [
-            topicName,
-            tier.name,
-            tierIdx,
-            completedInTier,
-            lessons.length,
-            isTierLocked,
-            chestReady,
-            chestClaimed,
-            srsDueCount,
-            mentorTipCycle,
-        ]
-    );
 
     const unitTargetElo = getUnitTargetElo(tierIdx);
 
@@ -762,178 +708,71 @@ export function DuolingoCoursePath({
                             )}
                         </Box>
 
-                        {/* Landmark 1 (Upper-Right Curve Pocket): Interactive Mule Mentor Companion */}
+                        {/* Trail Landmark: Mule Chess Logo Emblem */}
                         <Box
-                            onClick={() => setMentorTipCycle((c) => c + 1)}
-                            role="button"
-                            tabIndex={0}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                    e.preventDefault();
-                                    setMentorTipCycle((c) => c + 1);
-                                }
-                            }}
                             sx={{
                                 display: { xs: 'none', sm: 'flex' },
                                 flexDirection: 'column',
                                 alignItems: 'center',
                                 position: 'absolute',
-                                top: 132,
-                                ...(tierIdx % 2 === 0 ? { right: 8 } : { left: 8 }),
-                                width: 176,
+                                top: 186,
+                                ...(tierIdx % 2 === 0 ? { right: 16 } : { left: 16 }),
+                                width: 148,
                                 zIndex: 2,
-                                cursor: 'pointer',
-                                '&:hover .mentor-bubble': {
-                                    transform: 'translateY(-2px)',
-                                    borderColor: tier.accent,
-                                },
+                                pointerEvents: 'none',
                             }}
                         >
                             <Box
-                                className="mentor-bubble"
                                 sx={{
-                                    position: 'relative',
-                                    px: 1.5,
-                                    py: 1.15,
-                                    mb: 1.15,
-                                    borderRadius: 2.75,
-                                    bgcolor: darkCanvas ? '#1d2f3a' : '#ffffff',
-                                    border: `1.5px solid ${darkCanvas ? '#314856' : '#e2e8f0'}`,
-                                    boxShadow: darkCanvas
-                                        ? '0 8px 20px rgba(0, 0, 0, 0.35)'
-                                        : '0 8px 20px -8px rgba(15, 23, 42, 0.12)',
-                                    transition: 'transform 160ms ease, border-color 160ms ease',
-                                    '&::after': {
-                                        content: '""',
-                                        position: 'absolute',
-                                        bottom: -6,
-                                        left: '50%',
-                                        transform: 'translateX(-50%) rotate(45deg)',
-                                        width: 11,
-                                        height: 11,
-                                        bgcolor: darkCanvas ? '#1d2f3a' : '#ffffff',
-                                        borderRight: `1.5px solid ${darkCanvas ? '#314856' : '#e2e8f0'}`,
-                                        borderBottom: `1.5px solid ${darkCanvas ? '#314856' : '#e2e8f0'}`,
-                                    },
-                                }}
-                            >
-                                <Typography
-                                    variant="caption"
-                                    sx={{
-                                        display: 'block',
-                                        fontWeight: 900,
-                                        color: isTierLocked ? mutedText : tier.accent,
-                                        fontSize: '0.72rem',
-                                        mb: 0.2,
-                                    }}
-                                >
-                                    {mentorQuip.headline}
-                                </Typography>
-                                <Typography
-                                    variant="caption"
-                                    sx={{
-                                        display: 'block',
-                                        color: darkCanvas ? '#cbd5e1' : '#475569',
-                                        lineHeight: 1.38,
-                                        fontSize: '0.7rem',
-                                        fontWeight: 600,
-                                    }}
-                                >
-                                    {mentorQuip.body}
-                                </Typography>
-                            </Box>
-
-                            <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                                <MuleMentorMascot
-                                    variant="full"
-                                    width={102}
-                                    height={132}
-                                    facing={tierIdx % 2 === 0 ? 'left' : 'right'}
-                                    greetKey={`${tier.id}-${completedInTier}-${mentorTipCycle}`}
-                                />
-                                {/* Soft floating stage pad beneath Mentor's boots */}
-                                <Box
-                                    sx={{
-                                        mt: -1.1,
-                                        width: 82,
-                                        height: 14,
-                                        borderRadius: '50%',
-                                        bgcolor: darkCanvas
-                                            ? alpha('#000000', 0.35)
-                                            : alpha(tier.accent, 0.14),
-                                    }}
-                                />
-                            </Box>
-                        </Box>
-
-                        {/* Landmark 2 (Lower-Left Curve Pocket): Floating Signature Position Medallion */}
-                        <Tooltip title="Jump into this unit's signature position" arrow>
-                            <Box
-                                onClick={() => {
-                                    const target =
-                                        lessons.find((l) => !completedIds.has(l.id)) ?? lessons[0];
-                                    if (target) onStartLesson(target, 'explain');
-                                }}
-                                role="button"
-                                tabIndex={0}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
-                                        const target =
-                                            lessons.find((l) => !completedIds.has(l.id)) ??
-                                            lessons[0];
-                                        if (target) onStartLesson(target, 'explain');
-                                    }
-                                }}
-                                sx={{
-                                    display: { xs: 'none', sm: 'flex' },
-                                    flexDirection: 'column',
+                                    width: 112,
+                                    height: 112,
+                                    borderRadius: '50%',
+                                    display: 'flex',
                                     alignItems: 'center',
-                                    position: 'absolute',
-                                    top: TRAIL_TOP_Y + 3.6 * TRAIL_STEP_Y,
-                                    ...(tierIdx % 2 === 0 ? { left: 16 } : { right: 16 }),
-                                    zIndex: 2,
-                                    cursor: 'pointer',
-                                    animation: `${subtleFloat} 5.2s ease-in-out infinite`,
-                                    '&:hover': {
-                                        filter: 'brightness(1.04)',
-                                    },
+                                    justifyContent: 'center',
+                                    bgcolor: darkCanvas ? '#1d2f3a' : '#ffffff',
+                                    border: `2.5px solid ${
+                                        isTierLocked
+                                            ? darkCanvas
+                                                ? '#314856'
+                                                : '#cbd5e1'
+                                            : alpha(tier.accent, darkCanvas ? 0.55 : 0.38)
+                                    }`,
+                                    boxShadow: isTierLocked
+                                        ? darkCanvas
+                                            ? '0 6px 0 #101b22, 0 12px 24px rgba(0, 0, 0, 0.35)'
+                                            : '0 6px 0 #cbd5e1, 0 12px 20px rgba(15, 23, 42, 0.08)'
+                                        : darkCanvas
+                                          ? `0 6px 0 ${darkenHex(tier.accent, 0.45)}, 0 14px 28px rgba(0, 0, 0, 0.42)`
+                                          : `0 6px 0 ${alpha(tier.accent, 0.24)}, 0 14px 24px -6px ${alpha(tier.accent, 0.28)}`,
+                                    opacity: isTierLocked ? 0.72 : 1,
                                 }}
                             >
                                 <Box
+                                    component="img"
+                                    src="/assets/images/mule-chess-logo.png"
+                                    alt="Mule Chess"
                                     sx={{
-                                        p: 1,
-                                        borderRadius: 3,
-                                        bgcolor: darkCanvas ? '#1a2b34' : '#ffffff',
-                                        border: `2px solid ${alpha(BOSS_PURPLE, darkCanvas ? 0.45 : 0.25)}`,
-                                        boxShadow: darkCanvas
-                                            ? '0 12px 26px rgba(0, 0, 0, 0.45)'
-                                            : '0 12px 26px -10px rgba(124, 58, 237, 0.24)',
-                                    }}
-                                >
-                                    <MiniChessBoard
-                                        fen={signatureFen}
-                                        orientation={color}
-                                        boardTheme="emerald"
-                                        size={92}
-                                        borderRadius={1.5}
-                                    />
-                                </Box>
-                                <Chip
-                                    size="small"
-                                    label={`${tier.name} Key Idea`}
-                                    sx={{
-                                        mt: -1.1,
-                                        height: 21,
-                                        fontSize: '0.63rem',
-                                        fontWeight: 900,
-                                        bgcolor: BOSS_PURPLE,
-                                        color: '#ffffff',
-                                        boxShadow: `0 3px 0 ${BOSS_PURPLE_DARK}`,
+                                        width: 72,
+                                        height: 72,
+                                        objectFit: 'contain',
+                                        display: 'block',
+                                        filter: darkCanvas ? 'brightness(0) invert(1)' : 'none',
                                     }}
                                 />
                             </Box>
-                        </Tooltip>
+                            <Box
+                                sx={{
+                                    mt: 1.25,
+                                    width: 82,
+                                    height: 12,
+                                    borderRadius: '50%',
+                                    bgcolor: darkCanvas
+                                        ? alpha('#000000', 0.35)
+                                        : alpha(tier.accent, 0.14),
+                                }}
+                            />
+                        </Box>
 
                         {/* Positioned Stepping-Stone Nodes locked directly onto the SVG Curve */}
                         {nodes.map((node, idx) => {

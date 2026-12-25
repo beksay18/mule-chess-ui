@@ -17,7 +17,9 @@ import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded';
 import KeyRoundedIcon from '@mui/icons-material/KeyRounded';
+import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
@@ -56,6 +58,7 @@ import { CancelProSubscriptionDialog } from 'src/components/subscription/cancel-
 import { ProSubscriptionDialog } from 'src/components/subscription/pro-subscription-dialog';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
+import { useAppDarkMode } from 'src/utils/app-theme-mode';
 import { stripPhoneDigits, formatUsPhoneNumber } from 'src/utils/validator';
 
 const BRAND_BLUE = '#175195';
@@ -87,6 +90,7 @@ function readUser() {
 
 export function AccountProfileView() {
     const router = useRouter();
+    const { darkMode, setDarkMode } = useAppDarkMode();
     const initial = readUser();
 
     const [firstName, setFirstName] = useState(initial.firstName);
@@ -1188,7 +1192,7 @@ export function AccountProfileView() {
                     </Stack>
 
                     {/* RIGHT COLUMN: Live Chess.com Snapshot & Subscription (players only) + Security & Session */}
-                    <Stack spacing={2.5} sx={{ position: { md: 'sticky' }, top: { md: 88 } }}>
+                    <Stack spacing={2.5} sx={{ position: { md: 'sticky' }, top: { md: 80, lg: 24 } }}>
                         {!initial.isStaff && (
                         <>
                         {/* Chess.com Ratings Snapshot */}
@@ -1497,6 +1501,101 @@ export function AccountProfileView() {
                         </Paper>
                         </>
                         )}
+
+                        {/* Appearance (Light / Dark Mode) Card */}
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                p: 2.5,
+                                borderRadius: 3.5,
+                                bgcolor: 'background.paper',
+                                border: '1px solid var(--palette-divider)',
+                                boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
+                            }}
+                        >
+                            <Stack
+                                direction="row"
+                                alignItems="center"
+                                justifyContent="space-between"
+                                mb={1.5}
+                            >
+                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                                    Appearance
+                                </Typography>
+                                <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                                    {darkMode ? 'Dark Mode' : 'Light Mode'}
+                                </Typography>
+                            </Stack>
+
+                            <Stack
+                                direction="row"
+                                spacing={0.75}
+                                sx={{
+                                    p: 0.5,
+                                    borderRadius: 2.25,
+                                    bgcolor: 'background.neutral',
+                                    border: '1px solid var(--palette-divider)',
+                                }}
+                            >
+                                <Button
+                                    fullWidth
+                                    size="small"
+                                    startIcon={<LightModeRoundedIcon sx={{ fontSize: 17 }} />}
+                                    onClick={() => setDarkMode(false)}
+                                    sx={{
+                                        py: 0.85,
+                                        borderRadius: 1.75,
+                                        textTransform: 'none',
+                                        fontWeight: 700,
+                                        fontSize: '0.82rem',
+                                        bgcolor: !darkMode ? 'background.paper' : 'transparent',
+                                        color: !darkMode ? 'text.primary' : 'text.secondary',
+                                        boxShadow: !darkMode
+                                            ? '0 2px 8px rgba(15, 23, 42, 0.08)'
+                                            : 'none',
+                                        '&:hover': {
+                                            bgcolor: !darkMode
+                                                ? 'background.paper'
+                                                : alpha(BRAND_BLUE, 0.06),
+                                        },
+                                    }}
+                                >
+                                    Light
+                                </Button>
+                                <Button
+                                    fullWidth
+                                    size="small"
+                                    startIcon={
+                                        <DarkModeRoundedIcon
+                                            sx={{
+                                                fontSize: 17,
+                                                color: darkMode ? '#fbbf24' : 'inherit',
+                                            }}
+                                        />
+                                    }
+                                    onClick={() => setDarkMode(true)}
+                                    sx={{
+                                        py: 0.85,
+                                        borderRadius: 1.75,
+                                        textTransform: 'none',
+                                        fontWeight: 700,
+                                        fontSize: '0.82rem',
+                                        bgcolor: darkMode ? 'background.paper' : 'transparent',
+                                        color: darkMode ? 'text.primary' : 'text.secondary',
+                                        boxShadow: darkMode
+                                            ? '0 2px 10px rgba(0, 0, 0, 0.35)'
+                                            : 'none',
+                                        '&:hover': {
+                                            bgcolor: darkMode
+                                                ? 'background.paper'
+                                                : alpha(BRAND_BLUE, 0.06),
+                                        },
+                                    }}
+                                >
+                                    Dark
+                                </Button>
+                            </Stack>
+                        </Paper>
 
                         {/* Security & Session Card */}
                         <Paper

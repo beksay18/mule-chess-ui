@@ -205,7 +205,7 @@ export function FoundationsView() {
                         elevation={0}
                         sx={{
                             position: { md: 'sticky' },
-                            top: { md: 88 },
+                            top: { md: 80, lg: 24 },
                             p: 3,
                             borderRadius: 3.5,
                             bgcolor: 'background.paper',

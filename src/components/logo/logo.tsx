@@ -13,6 +13,7 @@ const LOGO_SRC = '/assets/images/mule-chess-logo.png';
 export type LogoProps = LinkProps & {
     isSingle?: boolean;
     disabled?: boolean;
+    showProBadge?: boolean;
 };
 
 export function Logo({
@@ -21,6 +22,7 @@ export function Logo({
     disabled,
     className,
     isSingle = true,
+    showProBadge = false,
     ...other
 }: LogoProps) {
     return (
@@ -81,23 +83,63 @@ export function Logo({
                     Mule Chess
                 </Box>
                 <Box
-                    component="small"
-                    className="mule-logo-beta"
+                    component="span"
                     sx={{
-                        mt: '2px',
-                        color: '#64748b',
-                        fontSize: '7px',
-                        fontWeight: 700,
-                        letterSpacing: '0.14em',
-                        lineHeight: 1,
-                        textTransform: 'uppercase',
-                        whiteSpace: 'nowrap',
-                        '[data-color-scheme="dark"] &': {
-                            color: '#94a3b8',
-                        },
+                        mt: '3px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
                     }}
                 >
-                    Beta
+                    <Box
+                        component="small"
+                        className="mule-logo-beta"
+                        sx={{
+                            color: '#64748b',
+                            fontSize: '7.5px',
+                            fontWeight: 700,
+                            letterSpacing: '0.14em',
+                            lineHeight: 1,
+                            textTransform: 'uppercase',
+                            whiteSpace: 'nowrap',
+                            '[data-color-scheme="dark"] &': {
+                                color: '#94a3b8',
+                            },
+                        }}
+                    >
+                        Beta
+                    </Box>
+                    {showProBadge && (
+                        <Box
+                            component="span"
+                            className="mule-logo-pro"
+                            sx={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                px: '6px',
+                                py: '2.5px',
+                                borderRadius: '4px',
+                                background: 'linear-gradient(135deg, #f59e0b 0%, #ea580c 100%)',
+                                color: '#ffffff',
+                                fontSize: '7.5px',
+                                fontWeight: 900,
+                                letterSpacing: '0.1em',
+                                lineHeight: 1,
+                                textTransform: 'uppercase',
+                                whiteSpace: 'nowrap',
+                                boxShadow:
+                                    '0 1px 4px rgba(234, 88, 12, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28)',
+                                '[data-color-scheme="dark"] &': {
+                                    background: 'linear-gradient(135deg, #f59e0b 0%, #ea580c 100%)',
+                                    boxShadow:
+                                        '0 1px 6px rgba(249, 115, 22, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25)',
+                                },
+                            }}
+                        >
+                            PREMIUM
+                        </Box>
+                    )}
                 </Box>
             </Box>
         </LogoRoot>

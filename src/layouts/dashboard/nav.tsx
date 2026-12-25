@@ -36,6 +36,7 @@ function getNavSurfaceSx(darkMode?: boolean) {
 export type NavContentProps = {
   data: NavItem[];
   darkMode?: boolean;
+  isPro?: boolean;
   slots?: {
     topArea?: React.ReactNode;
     bottomArea?: React.ReactNode;
@@ -48,6 +49,7 @@ export function NavDesktop({
   data,
   slots,
   darkMode,
+  isPro,
   layoutQuery,
 }: NavContentProps & { layoutQuery: Breakpoint }) {
   const theme = useTheme();
@@ -73,7 +75,7 @@ export function NavDesktop({
         ...sx,
       }}
     >
-      <NavContent data={data} slots={slots} darkMode={darkMode} />
+      <NavContent data={data} slots={slots} darkMode={darkMode} isPro={isPro} />
     </Box>
   );
 }
@@ -86,6 +88,7 @@ export function NavMobile({
   open,
   slots,
   darkMode,
+  isPro,
   onClose,
 }: NavContentProps & { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
@@ -113,14 +116,14 @@ export function NavMobile({
         },
       }}
     >
-      <NavContent data={data} slots={slots} darkMode={darkMode} />
+      <NavContent data={data} slots={slots} darkMode={darkMode} isPro={isPro} />
     </Drawer>
   );
 }
 
 // ----------------------------------------------------------------------
 
-export function NavContent({ data, slots, darkMode, sx }: NavContentProps) {
+export function NavContent({ data, slots, darkMode, isPro, sx }: NavContentProps) {
   const pathname = usePathname();
 
   return (
@@ -150,6 +153,7 @@ export function NavContent({ data, slots, darkMode, sx }: NavContentProps) {
       >
         <Logo
           href="/dashboard"
+          showProBadge={isPro}
           sx={{
             width: 1,
             py: 1.5,

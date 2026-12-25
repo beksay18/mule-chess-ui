@@ -47,11 +47,8 @@ import {
     saveCompletedOpeningLessons,
     loadBossDefeatedOpeningLessons,
 } from 'src/utils/opening-curriculum';
-import { OpeningBookExplorer } from './opening-book-explorer';
 
 const BRAND_BLUE = '#175195';
-
-type CourseTab = 'course' | 'variations';
 
 type OpeningCourseViewProps = {
     color: PieceColor;
@@ -65,7 +62,6 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
     const { darkMode } = useAppDarkMode();
 
     const tierParam = searchParams.get('tier');
-    const [activeTab, setActiveTab] = useState<CourseTab>('course');
     const [tierIdx, setTierIdx] = useState(() => {
         if (!tierParam) return 0;
         const idx = OPENING_TIERS.findIndex((t) => t.id === tierParam);
@@ -338,46 +334,9 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         router.push(`/openings/review?${qs.toString()}`);
     };
 
-    const handleTrainVariationFromBook = (variationName: string, lineIndex: number) => {
-        const targetTierIdx = Math.min(OPENING_TIERS.length - 1, Math.floor(lineIndex / 4));
-        const tierEntry = course.tiers[targetTierIdx] ?? course.tiers[0];
-        const targetLesson =
-            tierEntry.lessons.find((l) => l.title.startsWith(variationName)) ??
-            tierEntry.lessons[lineIndex % tierEntry.lessons.length] ??
-            tierEntry.lessons[0];
-
-        const unlockState = getTierUnlockState(
-            course.tiers,
-            targetTierIdx,
-            completedIds,
-            isPro,
-            gemUnlockedTiers
-        );
-        if (unlockState.needsPro) {
-            setTierIdx(targetTierIdx);
-            setActiveTab('course');
-            setUpgradeOpen(true);
-            return;
-        }
-        if (unlockState.needsGems) {
-            setTierIdx(targetTierIdx);
-            setActiveTab('course');
-            toast.info(
-                `Unlock ${unlockState.tierName} with ${unlockState.missingGems} Mule Gems to train "${variationName}".`
-            );
-            return;
-        }
-        if (targetLesson) {
-            router.push(
-                `/openings/${color}/${encodeURIComponent(openingName)}/lesson/${encodeURIComponent(targetLesson.id)}`
-            );
-        }
-    };
-
     const cardBg = darkMode ? '#1a2b34' : '#ffffff';
     const cardBorder = darkMode ? '#2b3f4b' : '#e5e9f0';
     const textPrimary = darkMode ? '#f8fafc' : '#0f172a';
-    const textSecondary = darkMode ? '#94a3b8' : '#64748b';
 
     return (
         <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
@@ -459,79 +418,8 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                                     : '#ffffff',
                                         }}
                                     />
-                                    {course.bookFamily && (
-                                        <Chip
-                                            size="small"
-                                            label={`${course.bookFamily.ecoRange} · ${course.bookFamily.signatureMoves}`}
-                                            sx={{
-                                                height: 22,
-                                                fontWeight: 700,
-                                                fontSize: '0.7rem',
-                                                fontFamily:
-                                                    'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                                bgcolor: darkMode
-                                                    ? alpha('#38bdf8', 0.14)
-                                                    : alpha(BRAND_BLUE, 0.08),
-                                                color: darkMode ? '#38bdf8' : BRAND_BLUE,
-                                            }}
-                                        />
-                                    )}
                                 </Stack>
                             </Box>
-                        </Stack>
-
-                        {/* Course | Book Explorer Switcher */}
-                        <Stack
-                            direction="row"
-                            spacing={0.5}
-                            sx={{
-                                p: 0.5,
-                                borderRadius: 2.5,
-                                bgcolor: darkMode ? '#131f24' : '#f1f5f9',
-                                border: `1px solid ${cardBorder}`,
-                                flexShrink: 0,
-                            }}
-                        >
-                            {(
-                                [
-                                    { key: 'course', label: 'Course' },
-                                    {
-                                        key: 'variations',
-                                        label: `Book Explorer (${course.bookLines.length})`,
-                                    },
-                                ] as Array<{ key: CourseTab; label: string }>
-                            ).map((tab) => {
-                                const active = activeTab === tab.key;
-                                return (
-                                    <Box
-                                        key={tab.key}
-                                        component="button"
-                                        type="button"
-                                        onClick={() => setActiveTab(tab.key)}
-                                        sx={{
-                                            px: 1.75,
-                                            py: 0.7,
-                                            borderRadius: 2,
-                                            border: 'none',
-                                            cursor: 'pointer',
-                                            fontWeight: 700,
-                                            fontSize: '0.8rem',
-                                            bgcolor: active
-                                                ? darkMode
-                                                    ? '#243a47'
-                                                    : '#ffffff'
-                                                : 'transparent',
-                                            color: active ? textPrimary : textSecondary,
-                                            boxShadow: active
-                                                ? '0 2px 6px rgba(15, 23, 42, 0.12)'
-                                                : 'none',
-                                            transition: 'all 140ms ease',
-                                        }}
-                                    >
-                                        {tab.label}
-                                    </Box>
-                                );
-                            })}
                         </Stack>
                     </Stack>
                 </Paper>
@@ -547,71 +435,60 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                 >
                     {/* LEFT / MAIN COLUMN: ALL 10 Units Displayed Continuously */}
                     <Box sx={{ minWidth: 0 }}>
-                        {activeTab === 'course' && (
-                            <Stack spacing={3}>
-                                {course.tiers.map((tierEntry, idx) => {
-                                    const unlock = getTierUnlockState(
-                                        course.tiers,
-                                        idx,
-                                        completedIds,
-                                        isPro,
-                                        gemUnlockedTiers
-                                    );
-                                    return (
-                                        <Box
-                                            key={tierEntry.meta.id}
-                                            id={`opening-unit-${tierEntry.meta.id}`}
-                                            sx={{ scrollMarginTop: 92 }}
-                                        >
-                                            <DuolingoCoursePath
-                                                courseKey={courseKey}
-                                                topicName={openingName}
-                                                color={color}
-                                                tier={tierEntry.meta}
-                                                tierIdx={idx}
-                                                lessons={tierEntry.lessons}
-                                                completedIds={completedIds}
-                                                bossDefeatedIds={bossDefeatedIds}
-                                                claimedChests={claimedChests}
-                                                currentUnlock={unlock}
-                                                walletGems={walletGems}
-                                                srsDueCount={srsDueCount}
-                                                supportsBossBattle
-                                                darkCanvas={darkMode}
-                                                onStartLesson={(lesson, mode) =>
-                                                    handleLessonClick(lesson, mode, idx)
-                                                }
-                                                onClaimChest={handleClaimChest}
-                                                onOpenSrsReview={handleOpenSrsReview}
-                                                onUpgradePro={() => {
-                                                    setTierIdx(idx);
-                                                    setUpgradeOpen(true);
-                                                }}
-                                                onGoToPreviousTier={() =>
-                                                    handleJumpToTier(unlock.previousTierIdx)
-                                                }
-                                                onUnlockWithGems={() =>
-                                                    handleUnlockTierWithGems(idx)
-                                                }
-                                                onBuyMoreGems={() => router.push('/gems')}
-                                            />
-                                        </Box>
-                                    );
-                                })}
-                            </Stack>
-                        )}
-
-                        {activeTab === 'variations' && (
-                            <OpeningBookExplorer
-                                openingName={openingName}
-                                color={color}
-                                bookLines={course.bookLines}
-                                onTrainVariation={handleTrainVariationFromBook}
-                            />
-                        )}
+                        <Stack spacing={3}>
+                            {course.tiers.map((tierEntry, idx) => {
+                                const unlock = getTierUnlockState(
+                                    course.tiers,
+                                    idx,
+                                    completedIds,
+                                    isPro,
+                                    gemUnlockedTiers
+                                );
+                                return (
+                                    <Box
+                                        key={tierEntry.meta.id}
+                                        id={`opening-unit-${tierEntry.meta.id}`}
+                                        sx={{ scrollMarginTop: 92 }}
+                                    >
+                                        <DuolingoCoursePath
+                                            courseKey={courseKey}
+                                            topicName={openingName}
+                                            color={color}
+                                            tier={tierEntry.meta}
+                                            tierIdx={idx}
+                                            lessons={tierEntry.lessons}
+                                            completedIds={completedIds}
+                                            bossDefeatedIds={bossDefeatedIds}
+                                            claimedChests={claimedChests}
+                                            currentUnlock={unlock}
+                                            walletGems={walletGems}
+                                            srsDueCount={srsDueCount}
+                                            supportsBossBattle
+                                            darkCanvas={darkMode}
+                                            onStartLesson={(lesson, mode) =>
+                                                handleLessonClick(lesson, mode, idx)
+                                            }
+                                            onClaimChest={handleClaimChest}
+                                            onOpenSrsReview={handleOpenSrsReview}
+                                            onUpgradePro={() => {
+                                                setTierIdx(idx);
+                                                setUpgradeOpen(true);
+                                            }}
+                                            onGoToPreviousTier={() =>
+                                                handleJumpToTier(unlock.previousTierIdx)
+                                            }
+                                            onUnlockWithGems={() =>
+                                                handleUnlockTierWithGems(idx)
+                                            }
+                                            onBuyMoreGems={() => router.push('/gems')}
+                                        />
+                                    </Box>
+                                );
+                            })}
+                        </Stack>
                     </Box>
 
-                    {/* RIGHT STICKY SIDEBAR (Duolingo Chess HUD + Sparring + Quests) */}
+                    {/* RIGHT STICKY SIDEBAR */}
                     <DuolingoCourseSidebar
                         topicName={openingName}
                         currentTier={currentTierEntry.meta}
@@ -640,7 +517,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                         onPlayMentorBoss={handlePlayMentorBoss}
                         onOpenSrsReview={handleOpenSrsReview}
                         onOpenPuzzles={() => router.push('/puzzles')}
-                        onOpenBookExplorer={() => setActiveTab('variations')}
+                        onOpenBookExplorer={() => router.push('/puzzles')}
                         onClaimQuest={handleClaimQuest}
                         onStartTraining={() =>
                             nextPlayableLesson && handleLessonClick(nextPlayableLesson)

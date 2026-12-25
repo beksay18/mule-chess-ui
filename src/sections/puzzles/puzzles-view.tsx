@@ -313,13 +313,6 @@ export function PuzzlesView() {
         [handleClosePopover, loadPuzzleAtIndex]
     );
 
-    const handleQuickStartUnit = useCallback(
-        (title: string, puzzles: MatePuzzle[]) => {
-            startPuzzleSession({ title, puzzles });
-        },
-        [startPuzzleSession]
-    );
-
     const handleQuickPlayAction = () => {
         if (quickPlay === 'daily') {
             startPuzzleSession({
@@ -1317,7 +1310,6 @@ export function PuzzlesView() {
                                 darkMode={darkMode}
                                 onSelectNode={handleSelectNode}
                                 onClaimChest={handleClaimChest}
-                                onQuickStartUnit={handleQuickStartUnit}
                             />
                         ))}
                         {visibleUnitCount < maxUnitsFromStart && (
@@ -1326,7 +1318,7 @@ export function PuzzlesView() {
                     </Stack>
 
                     {/* RIGHT STICKY SIDEBAR: Quick Play + 5,000 Mate Mastery + Quests */}
-                    <Stack spacing={2.25} sx={{ position: { lg: 'sticky' }, top: { lg: 84 } }}>
+                    <Stack spacing={2.25} sx={{ position: { lg: 'sticky' }, top: { lg: 24 } }}>
                         {/* 1. Quick Play Arcade Card */}
                         <Paper
                             elevation={0}

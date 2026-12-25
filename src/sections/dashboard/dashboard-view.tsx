@@ -613,7 +613,7 @@ export function DashboardView() {
                         </Stack>
 
                         {/* RIGHT STICKY SIDEBAR: Ratings + Streak + Connected Account */}
-                        <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 88 } }}>
+                        <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 24 } }}>
                             {/* Blitz / Rapid / Bullet Rating Cards */}
                             <Stack direction="row" spacing={1.25}>
                                 {ratingTiles.map((tile) => (

@@ -817,7 +817,7 @@ export function OpeningsView() {
                         </Stack>
 
                         {/* RIGHT STICKY SIDEBAR: Weakest / Strongest Openings */}
-                        <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 88 } }}>
+                        <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 24 } }}>
                             {/* Weaker Openings Spotlight */}
                             {weakerOpenings.length > 0 && (
                                 <Paper

@@ -1,9 +1,8 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo } from 'react';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { alpha, keyframes } from '@mui/material/styles';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
@@ -11,10 +10,8 @@ import FitnessCenterRoundedIcon from '@mui/icons-material/FitnessCenterRounded';
 import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 
-import { MiniChessBoard } from 'src/components/chess-board';
 import { darkenHex, lightenHex } from 'src/components/course-path';
 import { PATH_CHEST_REWARD_GEMS } from 'src/components/gem';
-import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import {
     UNITS_PER_TIER,
     type MatePuzzle,
@@ -55,11 +52,6 @@ const ringPulse = keyframes`
 
 const dashMarch = keyframes`
     to { stroke-dashoffset: -28; }
-`;
-
-const subtleFloat = keyframes`
-    0%, 100% { transform: translateY(0px) rotate(-3deg); }
-    50% { transform: translateY(-5px) rotate(-1.5deg); }
 `;
 
 export type PuzzleNodeKind = 'lesson' | 'drill' | 'chest' | 'boss';
@@ -179,7 +171,6 @@ export interface PuzzleUnitSectionProps {
     darkMode: boolean;
     onSelectNode: (anchorEl: HTMLElement, node: PuzzlePathNode) => void;
     onClaimChest: (chestId: string) => void;
-    onQuickStartUnit: (title: string, puzzles: MatePuzzle[]) => void;
 }
 
 export const PuzzleUnitSection = memo(function PuzzleUnitSection({
@@ -192,9 +183,7 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
     darkMode,
     onSelectNode,
     onClaimChest,
-    onQuickStartUnit,
 }: PuzzleUnitSectionProps) {
-    const [mentorTipCycle, setMentorTipCycle] = useState(0);
     const tier = MATE_PUZZLE_TIERS[tierIdx] ?? MATE_PUZZLE_TIERS[0];
 
     const unitPuzzles = useMemo(
@@ -394,36 +383,6 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
     const lockedNodeBevel = darkMode ? '#1e2c35' : '#cbd5e1';
     const lockedNodeIcon = darkMode ? '#566b78' : '#94a3b8';
     const bannerDark = darkenHex(tier.accent, 0.25);
-
-    const mentorQuip = (() => {
-        if (mentorTipCycle > 0) {
-            const tips = [
-                {
-                    headline: 'Always Check Checks!',
-                    body: 'Every puzzle ends in checkmate — scan forcing checks and sacrifices first!',
-                },
-                {
-                    headline: 'Cut Off Escape Squares',
-                    body: 'Count which squares the enemy king can flee to before sacrificing.',
-                },
-                {
-                    headline: 'Climb to Legend!',
-                    body: 'Keep scrolling down — all 5,000 mates from M1 to M5 await!',
-                },
-            ];
-            return tips[(mentorTipCycle - 1) % tips.length];
-        }
-        if (unitSolvedCount >= PUZZLES_PER_UNIT) {
-            return {
-                headline: `Unit ${unitNumber} mastered!`,
-                body: `10/10 checkmates crushed! Scroll down for the next unit!`,
-            };
-        }
-        return {
-            headline: `Mate in ${tier.mateIn} · Unit ${unitNumber}`,
-            body: `Solve ${PUZZLES_PER_UNIT - unitSolvedCount} forced checkmates in this unit!`,
-        };
-    })();
 
     const getNodePalette = (node: PuzzlePathNode) => {
         if (node.status === 'locked') {
@@ -679,92 +638,53 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                         )}
                     </Box>
 
-                    {/* Mule Mentor Companion */}
+                    {/* Trail Landmark: Mule Chess Logo Emblem */}
                     <Box
-                        onClick={() => setMentorTipCycle((c) => c + 1)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                setMentorTipCycle((c) => c + 1);
-                            }
-                        }}
                         sx={{
                             display: { xs: 'none', sm: 'flex' },
                             flexDirection: 'column',
                             alignItems: 'center',
                             position: 'absolute',
-                            top: 132,
-                            ...((tierIdx + unitNumber) % 2 === 0 ? { right: 8 } : { left: 8 }),
-                            width: 176,
+                            top: 186,
+                            ...((tierIdx + unitNumber) % 2 === 0 ? { right: 16 } : { left: 16 }),
+                            width: 148,
                             zIndex: 2,
-                            cursor: 'pointer',
+                            pointerEvents: 'none',
                         }}
                     >
                         <Box
                             sx={{
-                                position: 'relative',
-                                px: 1.5,
-                                py: 1.15,
-                                mb: 1.15,
-                                borderRadius: 2.75,
+                                width: 112,
+                                height: 112,
+                                borderRadius: '50%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
                                 bgcolor: cardBg,
-                                border: `1.5px solid ${cardBorder}`,
+                                border: `2.5px solid ${alpha(tier.accent, darkMode ? 0.55 : 0.38)}`,
                                 boxShadow: darkMode
-                                    ? '0 8px 20px rgba(0, 0, 0, 0.35)'
-                                    : '0 8px 20px -8px rgba(15, 23, 42, 0.12)',
-                                '&::after': {
-                                    content: '""',
-                                    position: 'absolute',
-                                    bottom: -6,
-                                    left: '50%',
-                                    transform: 'translateX(-50%) rotate(45deg)',
-                                    width: 11,
-                                    height: 11,
-                                    bgcolor: cardBg,
-                                    borderRight: `1.5px solid ${cardBorder}`,
-                                    borderBottom: `1.5px solid ${cardBorder}`,
-                                },
+                                    ? `0 6px 0 ${darkenHex(tier.accent, 0.45)}, 0 14px 28px rgba(0, 0, 0, 0.42)`
+                                    : `0 6px 0 ${alpha(tier.accent, 0.24)}, 0 14px 24px -6px ${alpha(tier.accent, 0.28)}`,
                             }}
                         >
-                            <Typography
-                                variant="caption"
+                            <Box
+                                component="img"
+                                src="/assets/images/mule-chess-logo.png"
+                                alt="Mule Chess"
                                 sx={{
+                                    width: 72,
+                                    height: 72,
+                                    objectFit: 'contain',
                                     display: 'block',
-                                    fontWeight: 900,
-                                    color: tier.accent,
-                                    fontSize: '0.72rem',
-                                    mb: 0.2,
+                                    filter: darkMode ? 'brightness(0) invert(1)' : 'none',
                                 }}
-                            >
-                                {mentorQuip.headline}
-                            </Typography>
-                            <Typography
-                                variant="caption"
-                                sx={{
-                                    display: 'block',
-                                    color: darkMode ? '#cbd5e1' : '#475569',
-                                    lineHeight: 1.38,
-                                    fontSize: '0.7rem',
-                                    fontWeight: 600,
-                                }}
-                            >
-                                {mentorQuip.body}
-                            </Typography>
+                            />
                         </Box>
-                        <MuleMentorMascot
-                            variant="full"
-                            width={102}
-                            height={132}
-                            facing={(tierIdx + unitNumber) % 2 === 0 ? 'left' : 'right'}
-                            greetKey={`${tierIdx}-${unitNumber}-${mentorTipCycle}`}
-                        />
                         <Box
                             sx={{
-                                mt: -1.1,
+                                mt: 1.25,
                                 width: 82,
-                                height: 14,
+                                height: 12,
                                 borderRadius: '50%',
                                 bgcolor: darkMode
                                     ? alpha('#000000', 0.35)
@@ -772,77 +692,6 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                             }}
                         />
                     </Box>
-
-                    {/* Floating Unit Signature Board Medallion */}
-                    {unitPuzzles[0] && (
-                        <Tooltip title="Tap to solve this checkmate!" arrow>
-                            <Box
-                                onClick={() =>
-                                    onQuickStartUnit(
-                                        `${tier.name} Unit ${unitNumber} · Mate in ${tier.mateIn}`,
-                                        unitPuzzles.slice(0, 2)
-                                    )
-                                }
-                                role="button"
-                                tabIndex={0}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
-                                        onQuickStartUnit(
-                                            `${tier.name} Unit ${unitNumber} · Mate in ${tier.mateIn}`,
-                                            unitPuzzles.slice(0, 2)
-                                        );
-                                    }
-                                }}
-                                sx={{
-                                    display: { xs: 'none', sm: 'flex' },
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    position: 'absolute',
-                                    top: TRAIL_TOP_Y + 3.55 * TRAIL_STEP_Y,
-                                    ...((tierIdx + unitNumber) % 2 === 0
-                                        ? { left: 16 }
-                                        : { right: 16 }),
-                                    zIndex: 2,
-                                    cursor: 'pointer',
-                                    animation: `${subtleFloat} 5.2s ease-in-out infinite`,
-                                }}
-                            >
-                                <Box
-                                    sx={{
-                                        p: 1,
-                                        borderRadius: 3,
-                                        bgcolor: cardBg,
-                                        border: `2px solid ${alpha(BOSS_PURPLE, darkMode ? 0.45 : 0.25)}`,
-                                        boxShadow: darkMode
-                                            ? '0 12px 26px rgba(0, 0, 0, 0.45)'
-                                            : '0 12px 26px -10px rgba(124, 58, 237, 0.24)',
-                                    }}
-                                >
-                                    <MiniChessBoard
-                                        fen={unitPuzzles[0].fen}
-                                        orientation={unitPuzzles[0].playerColor}
-                                        boardTheme="emerald"
-                                        size={92}
-                                        borderRadius={1.5}
-                                    />
-                                </Box>
-                                <Chip
-                                    size="small"
-                                    label={`Mate in ${tier.mateIn}`}
-                                    sx={{
-                                        mt: -1.1,
-                                        height: 21,
-                                        fontSize: '0.63rem',
-                                        fontWeight: 900,
-                                        bgcolor: BOSS_PURPLE,
-                                        color: '#ffffff',
-                                        boxShadow: `0 3px 0 ${BOSS_PURPLE_DARK}`,
-                                    }}
-                                />
-                            </Box>
-                        </Tooltip>
-                    )}
 
                     {/* Stepping Stones */}
                     {pathNodes.map((node, idx) => {
