@@ -25,7 +25,6 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
 import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
-import AutoStoriesOutlinedIcon from '@mui/icons-material/AutoStoriesOutlined';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
@@ -66,11 +65,7 @@ import {
     positionToFen,
     replaySanMoves,
 } from 'src/utils/chess-engine';
-import {
-    MCO_CATEGORIES,
-    getBookLinesForOpening,
-    getBookVariationsForTier,
-} from 'src/utils/opening-repertoire-book';
+import { MCO_CATEGORIES } from 'src/utils/opening-repertoire-book';
 
 const BRAND_BLUE = '#175195';
 const SUCCESS_GREEN = '#059669';
@@ -170,53 +165,11 @@ function validatePuzzleSolution(fen: string, solutionSan: string): {
     return { valid: true, uci: result.move.uci, error: null };
 }
 
-function buildDefaultBookTasksForUnit(
-    openingName: string,
-    slug: string,
-    tierId: string,
-    unitIndex: number
-): OpeningCmsTaskDto[] {
-    const variations = getBookVariationsForTier(openingName, unitIndex);
-    const slotTypes: Array<{ type: OpeningTaskType; xp: number }> = [
-        { type: 'THEORY', xp: 15 },
-        { type: 'MOVE_RECOGNITION', xp: 20 },
-        { type: 'THEORY', xp: 20 },
-        { type: 'PRACTICE_GAME', xp: 30 },
-    ];
-    return slotTypes.map((slot, idx) => {
-        const v = variations[idx % variations.length];
-        return {
-            taskKey: `${slug}-${tierId}-task-${idx + 1}`,
-            orderIndex: idx,
-            taskType: slot.type,
-            title: v.name,
-            subtitle: v.subtitle,
-            keyIdea: v.keyIdea || '',
-            eco: v.eco || '',
-            xpReward: slot.xp,
-            enabled: true,
-            moves: [...v.moves],
-            startPly: v.startPly ?? null,
-            endPly: v.endPly ?? null,
-            fen: null,
-            solutionSan: null,
-            solutionUci: null,
-            instruction: null,
-            hint: null,
-            explanation: null,
-            quizQuestion: null,
-            quizOptions: [],
-            correctOptionIndex: null,
-        };
-    });
-}
-
 function createBlankTask(
     type: OpeningTaskType,
     slug: string,
     tierId: string,
     orderIndex: number,
-    defaultMoves: string[],
     defaultFen: string
 ): OpeningCmsTaskDto {
     const key = `${slug}-${tierId}-${type.toLowerCase()}-${Date.now().toString(36).slice(-4)}`;
@@ -225,23 +178,18 @@ function createBlankTask(
             taskKey: key,
             orderIndex,
             taskType: 'QUIZ',
-            title: 'Strategic Concept Quiz',
-            subtitle: 'Test your understanding of the core opening plan.',
+            title: '',
+            subtitle: '',
             keyIdea: '',
             eco: '',
             xpReward: 15,
             enabled: true,
             moves: [],
             fen: defaultFen || INITIAL_FEN,
-            quizQuestion: 'What is the primary strategic goal in this opening position?',
-            quizOptions: [
-                'Control the center and develop pieces harmoniously',
-                'Push edge pawns immediately',
-                'Trade all minor pieces on move 3',
-                'Delay castling indefinitely',
-            ],
+            quizQuestion: '',
+            quizOptions: ['', '', '', ''],
             correctOptionIndex: 0,
-            explanation: 'Classical opening principles prioritize central control and rapid development.',
+            explanation: '',
         };
     }
     if (type === 'PUZZLE') {
@@ -249,39 +197,32 @@ function createBlankTask(
             taskKey: key,
             orderIndex,
             taskType: 'PUZZLE',
-            title: 'Opening Tactical Puzzle',
-            subtitle: 'Spot the sharp tactical blow in this opening line.',
+            title: '',
+            subtitle: '',
             keyIdea: '',
             eco: '',
             xpReward: 25,
             enabled: true,
             moves: [],
-            fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3',
-            solutionSan: 'Bc5',
-            solutionUci: 'f8c5',
-            instruction: 'Find the strongest developing move in this position.',
-            hint: 'Develop your dark-squared bishop to an active diagonal.',
-            explanation: '3...Bc5 targets f2 and prepares rapid kingside castling.',
+            fen: defaultFen || INITIAL_FEN,
+            solutionSan: '',
+            solutionUci: '',
+            instruction: '',
+            hint: '',
+            explanation: '',
         };
     }
     return {
         taskKey: key,
         orderIndex,
         taskType: type,
-        title:
-            type === 'PRACTICE_GAME'
-                ? 'Mentor Boss Sparring Match'
-                : type === 'MOVE_RECOGNITION'
-                  ? 'Key Move Recall Drill'
-                  : type === 'REVIEW'
-                    ? 'Quick Variation Review'
-                    : 'Core Opening Theory',
-        subtitle: OPENING_TASK_TYPE_META[type].description,
+        title: '',
+        subtitle: '',
         keyIdea: '',
         eco: '',
         xpReward: type === 'PRACTICE_GAME' ? 30 : 20,
         enabled: true,
-        moves: defaultMoves.length > 0 ? defaultMoves : ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'],
+        moves: [],
         startPly: null,
         endPly: null,
     };
@@ -363,11 +304,6 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
         void loadDetail();
     }, [loadDetail]);
 
-    const bookVariations = useMemo(
-        () => (opening ? getBookLinesForOpening(opening.name) : []),
-        [opening]
-    );
-
     const selectUnit = (idx: number) => {
         if (idx === selectedUnitIdx) return;
         if (dirty) {
@@ -399,35 +335,18 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
         updateDraftUnit({ allowedTaskTypes: next });
     };
 
-    const handleLoadDefaultBookTasks = () => {
-        if (!opening || !draftUnit) return;
-        const defaults = buildDefaultBookTasksForUnit(
-            opening.name,
-            opening.slug,
-            draftUnit.tierId,
-            draftUnit.unitIndex
-        );
-        updateDraftUnit({
-            tasksCustomized: true,
-            tasks: defaults,
-        });
-        toast.info('Loaded default book tasks into editor. Click "Save Unit & Tasks" to persist.');
-    };
-
     const openNewTaskDialog = (type: OpeningTaskType) => {
         if (!opening || !draftUnit) return;
-        const defaultMoves = bookVariations[0]?.moves ?? parseMovesString(opening.signatureMoves || '');
         const blank = createBlankTask(
             type,
             opening.slug,
             draftUnit.tierId,
             draftUnit.tasks.length,
-            defaultMoves,
             opening.previewFen || INITIAL_FEN
         );
         setEditingTaskIdx(null);
         setTaskForm(blank);
-        setMovesText((blank.moves ?? []).join(' '));
+        setMovesText('');
         setFenHelperMoves('');
         setTaskDialogOpen(true);
     };
@@ -988,9 +907,7 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                                                         noWrap
                                                         sx={{ color: 'text.secondary', display: 'block', fontSize: '0.7rem' }}
                                                     >
-                                                        {u.tasksCustomized
-                                                            ? `${u.tasks.length} custom task${u.tasks.length === 1 ? '' : 's'}`
-                                                            : 'Default book tasks'}
+                                                        {u.tasks.length} {u.tasks.length === 1 ? 'task' : 'tasks'}
                                                     </Typography>
                                                 </Box>
                                             </Stack>
@@ -1306,55 +1223,14 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                                 boxShadow: 'none',
                             }}
                         >
-                            <Stack
-                                direction={{ xs: 'column', md: 'row' }}
-                                alignItems={{ xs: 'flex-start', md: 'center' }}
-                                justifyContent="space-between"
-                                spacing={1.5}
-                                mb={2}
-                            >
-                                <Box>
-                                    <Stack direction="row" alignItems="center" spacing={1}>
-                                        <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                                            Unit Tasks ({draftUnit.tasks.length})
-                                        </Typography>
-                                        <Chip
-                                            size="small"
-                                            label={draftUnit.tasksCustomized ? 'Custom Tasks Active' : 'Using Default Book'}
-                                            sx={{
-                                                height: 22,
-                                                fontSize: '0.68rem',
-                                                fontWeight: 800,
-                                                bgcolor: draftUnit.tasksCustomized
-                                                    ? alpha(PREMIUM_ORANGE, 0.14)
-                                                    : 'background.neutral',
-                                                color: draftUnit.tasksCustomized
-                                                    ? PREMIUM_ORANGE
-                                                    : 'text.secondary',
-                                            }}
-                                        />
-                                    </Stack>
-                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                                        The Player View renders these tasks in exact order on the learning path.
-                                    </Typography>
-                                </Box>
-
-                                <Button
-                                    size="small"
-                                    variant="outlined"
-                                    startIcon={<AutoStoriesOutlinedIcon fontSize="small" />}
-                                    onClick={handleLoadDefaultBookTasks}
-                                    sx={{
-                                        borderRadius: 2,
-                                        textTransform: 'none',
-                                        fontWeight: 700,
-                                        borderColor: 'divider',
-                                        color: 'text.primary',
-                                    }}
-                                >
-                                    Load Default Book Tasks
-                                </Button>
-                            </Stack>
+                            <Box mb={2}>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                                    Unit Tasks ({draftUnit.tasks.length})
+                                </Typography>
+                                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                    Add and arrange tasks manually. The Player View renders these tasks in exact order.
+                                </Typography>
+                            </Box>
 
                             {/* Quick Add Task Bar */}
                             <Box
@@ -1422,13 +1298,10 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                                     }}
                                 >
                                     <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                                        {draftUnit.tasksCustomized
-                                            ? 'No tasks configured in this unit yet'
-                                            : 'Currently using default Opening Book tasks in Player View'}
+                                        No tasks added to this unit yet
                                     </Typography>
                                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
-                                        Click any &ldquo;+ Add&rdquo; button above or &ldquo;Load Default Book Tasks&rdquo; to
-                                        customize this unit&apos;s exact tasks.
+                                        Click any &ldquo;+ Add&rdquo; button above to add tasks manually for this unit.
                                     </Typography>
                                 </Box>
                             ) : (
@@ -1893,41 +1766,6 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                                 </Stack>
                             ) : (
                                 <Stack spacing={1.75}>
-                                    {bookVariations.length > 0 && (
-                                        <TextField
-                                            select
-                                            label="Quick-Fill from Opening Book Variation"
-                                            value=""
-                                            onChange={(e) => {
-                                                const chosen = bookVariations[Number(e.target.value)];
-                                                if (!chosen) return;
-                                                setMovesText(chosen.moves.join(' '));
-                                                setTaskForm((prev) =>
-                                                    prev
-                                                        ? {
-                                                              ...prev,
-                                                              title: chosen.name,
-                                                              subtitle: chosen.subtitle,
-                                                              keyIdea: chosen.keyIdea || prev.keyIdea,
-                                                              eco: chosen.eco || prev.eco,
-                                                              moves: [...chosen.moves],
-                                                              startPly: chosen.startPly ?? null,
-                                                              endPly: chosen.endPly ?? null,
-                                                          }
-                                                        : prev
-                                                );
-                                            }}
-                                            size="small"
-                                            fullWidth
-                                        >
-                                            {bookVariations.map((v, vIdx) => (
-                                                <MenuItem key={`${v.name}-${vIdx}`} value={String(vIdx)}>
-                                                    {v.name} {v.eco ? `(${v.eco})` : ''}
-                                                </MenuItem>
-                                            ))}
-                                        </TextField>
-                                    )}
-
                                     <TextField
                                         label="SAN Move Sequence"
                                         value={movesText}

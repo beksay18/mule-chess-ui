@@ -22,7 +22,6 @@ import { alpha } from '@mui/material/styles';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
 import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
-import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -53,11 +52,7 @@ import {
     positionToFen,
     replaySanMoves,
 } from 'src/utils/chess-engine';
-import {
-    type MateMotif,
-    MATE_PUZZLE_TIERS,
-    getMatePuzzleByGlobalIndex,
-} from 'src/utils/mate-puzzle-bank';
+import type { MateMotif } from 'src/utils/mate-puzzle-bank';
 
 const BRAND_BLUE = '#175195';
 const SUCCESS_GREEN = '#059669';
@@ -266,21 +261,21 @@ export function AdminPuzzlesView() {
             puzzleKey: `cms-puz-${draftTier.tierId}-${Date.now().toString(36).slice(-4)}`,
             orderIndex: draftTier.puzzles.length,
             slotNumber: nextSlot,
-            title: `${draftTier.name} Custom Mate #${nextSlot}`,
+            title: '',
             motif: 'Back Rank',
             mateIn: draftTier.mateIn,
             rating: Math.round((draftTier.minRating + draftTier.maxRating) / 2),
-            fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1',
-            moves: ['a1a8'],
-            sanMoves: ['Ra8#'],
+            fen: INITIAL_FEN,
+            moves: [],
+            sanMoves: [],
             playerColor: 'w',
-            hint: 'Deliver checkmate along the vulnerable back rank.',
-            explanation: 'Ra8# traps the black king behind its own pawns.',
+            hint: '',
+            explanation: '',
             enabled: true,
         };
         setEditingIdx(null);
         setPuzzleForm(blank);
-        setSanSolutionText((blank.sanMoves ?? []).join(' '));
+        setSanSolutionText('');
         setFenBuilderMoves('');
         setDialogOpen(true);
     };
@@ -294,31 +289,6 @@ export function AdminPuzzlesView() {
         setSanSolutionText((target.sanMoves && target.sanMoves.length > 0 ? target.sanMoves : target.moves).join(' '));
         setFenBuilderMoves('');
         setDialogOpen(true);
-    };
-
-    const handleImportBuiltInSample = () => {
-        if (!draftTier) return;
-        const tierMeta = MATE_PUZZLE_TIERS[draftTier.tierIndex] ?? MATE_PUZZLE_TIERS[0];
-        const nextSlot = draftTier.puzzles.length + 1;
-        const sample = getMatePuzzleByGlobalIndex(tierMeta.startIndex + Math.min(499, nextSlot - 1));
-        const imported: PuzzleCmsTaskDto = {
-            puzzleKey: `cms-puz-${draftTier.tierId}-${Date.now().toString(36).slice(-4)}`,
-            orderIndex: draftTier.puzzles.length,
-            slotNumber: nextSlot,
-            title: sample.title,
-            motif: sample.motif,
-            mateIn: sample.mateIn,
-            rating: sample.rating,
-            fen: sample.fen,
-            moves: [...sample.moves],
-            sanMoves: [],
-            playerColor: sample.playerColor,
-            hint: sample.hint,
-            explanation: sample.explanation,
-            enabled: true,
-        };
-        updateDraftTier({ puzzles: [...draftTier.puzzles, imported] });
-        toast.info(`Imported sample Mate in ${sample.mateIn} ("${sample.title}") into slot #${nextSlot}.`);
     };
 
     const lineValidation = useMemo(() => {
@@ -706,9 +676,7 @@ export function AdminPuzzlesView() {
                                                             noWrap
                                                             sx={{ color: 'text.secondary', display: 'block', fontSize: '0.7rem' }}
                                                         >
-                                                            {t.puzzles.length > 0
-                                                                ? `${t.puzzles.length} custom puzzle${t.puzzles.length === 1 ? '' : 's'}`
-                                                                : '500 built-in mates'}
+                                                            {t.puzzles.length} {t.puzzles.length === 1 ? 'puzzle' : 'puzzles'}
                                                         </Typography>
                                                     </Box>
                                                 </Stack>
@@ -981,39 +949,22 @@ export function AdminPuzzlesView() {
                                         </Typography>
                                     </Box>
 
-                                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                                        <Button
-                                            size="small"
-                                            variant="outlined"
-                                            startIcon={<AutoAwesomeOutlinedIcon fontSize="small" />}
-                                            onClick={handleImportBuiltInSample}
-                                            sx={{
-                                                borderRadius: 2,
-                                                textTransform: 'none',
-                                                fontWeight: 700,
-                                                borderColor: 'divider',
-                                                color: 'text.primary',
-                                            }}
-                                        >
-                                            Import Sample
-                                        </Button>
-                                        <Button
-                                            size="small"
-                                            variant="contained"
-                                            startIcon={<AddRoundedIcon fontSize="small" />}
-                                            onClick={openNewPuzzleDialog}
-                                            sx={{
-                                                borderRadius: 2,
-                                                textTransform: 'none',
-                                                fontWeight: 700,
-                                                bgcolor: BRAND_BLUE,
-                                                boxShadow: 'none',
-                                                '&:hover': { bgcolor: '#124578', boxShadow: 'none' },
-                                            }}
-                                        >
-                                            Add Custom Puzzle
-                                        </Button>
-                                    </Stack>
+                                    <Button
+                                        size="small"
+                                        variant="contained"
+                                        startIcon={<AddRoundedIcon fontSize="small" />}
+                                        onClick={openNewPuzzleDialog}
+                                        sx={{
+                                            borderRadius: 2,
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            bgcolor: BRAND_BLUE,
+                                            boxShadow: 'none',
+                                            '&:hover': { bgcolor: '#124578', boxShadow: 'none' },
+                                        }}
+                                    >
+                                        Add Puzzle
+                                    </Button>
                                 </Stack>
 
                                 {draftTier.puzzles.length === 0 ? (
@@ -1027,14 +978,13 @@ export function AdminPuzzlesView() {
                                         }}
                                     >
                                         <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                                            Using the 500 built-in Mate in {draftTier.mateIn} puzzles for this tier
+                                            No puzzles added to this tier yet
                                         </Typography>
                                         <Typography
                                             variant="caption"
                                             sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}
                                         >
-                                            Click &ldquo;Add Custom Puzzle&rdquo; or &ldquo;Import Sample&rdquo; to customize
-                                            positions, motifs, hints, and solutions.
+                                            Click &ldquo;Add Puzzle&rdquo; above to add checkmate puzzles manually for this tier.
                                         </Typography>
                                     </Box>
                                 ) : (

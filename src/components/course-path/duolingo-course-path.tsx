@@ -625,6 +625,28 @@ export function DuolingoCoursePath({
                     </Typography>
 
                     {/* Centered Pixel-Locked Winding Trail Stage */}
+                    {lessons.length === 0 ? (
+                        <Box
+                            sx={{
+                                py: 6,
+                                px: 3,
+                                textAlign: 'center',
+                            }}
+                        >
+                            <Typography
+                                variant="subtitle1"
+                                sx={{ fontWeight: 800, color: primaryText }}
+                            >
+                                No tasks added to this unit yet
+                            </Typography>
+                            <Typography
+                                variant="body2"
+                                sx={{ color: mutedText, mt: 0.5 }}
+                            >
+                                Tasks configured by your coach or manager will appear here automatically.
+                            </Typography>
+                        </Box>
+                    ) : (
                     <Box
                         sx={{
                             position: 'relative',
@@ -1142,6 +1164,7 @@ export function DuolingoCoursePath({
                             );
                         })}
                     </Box>
+                    )}
 
                     {/* Minimalist Path Legend (shown once on Unit 1) */}
                     {tierIdx === 0 && (

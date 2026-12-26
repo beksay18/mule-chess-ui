@@ -747,32 +747,18 @@ export function applyCmsConfigToOpeningCourse(
             isPro: unit.isPro,
         };
 
-        let lessons: OpeningLessonItem[];
-        if (unit.tasksCustomized) {
-            lessons = unit.tasks
-                .filter((t) => t.enabled)
-                .map((task, idx) =>
-                    buildLessonItemFromCmsTask({
-                        task,
-                        order: idx + 1,
-                        tier: mergedMeta,
-                        openingName: cmsPlan.opening?.name || baseCourse.openingName,
-                        color,
-                    })
-                );
-        } else {
-            // Respect allowedTaskTypes even on default book lessons if manager restricted them
-            const allowed = new Set(unit.allowedTaskTypes ?? []);
-            lessons = fallbackTier.lessons.filter((l) => {
-                if (allowed.size === 0) return true;
-                if (l.kind === 'boss') return allowed.has('PRACTICE_GAME');
-                if (l.kind === 'drill') return allowed.has('MOVE_RECOGNITION');
-                return allowed.has('THEORY');
-            });
-            if (lessons.length === 0) {
-                lessons = fallbackTier.lessons;
-            }
-        }
+        // Strictly render only the tasks manually added & enabled by the manager in CMS (no default book fallback)
+        const lessons: OpeningLessonItem[] = unit.tasks
+            .filter((t) => t.enabled)
+            .map((task, idx) =>
+                buildLessonItemFromCmsTask({
+                    task,
+                    order: idx + 1,
+                    tier: mergedMeta,
+                    openingName: cmsPlan.opening?.name || baseCourse.openingName,
+                    color,
+                })
+            );
 
         resolvedTiers.push({ meta: mergedMeta, lessons });
     }
