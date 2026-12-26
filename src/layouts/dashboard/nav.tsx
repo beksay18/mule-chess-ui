@@ -1,9 +1,11 @@
 import type { Theme, SxProps, Breakpoint } from '@mui/material/styles';
 
-import { useEffect } from 'react';
+import { useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import ListItem from '@mui/material/ListItem';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import { alpha, useTheme } from '@mui/material/styles';
 import ListItemButton from '@mui/material/ListItemButton';
 import Drawer, { drawerClasses } from '@mui/material/Drawer';
@@ -129,6 +131,27 @@ export function NavContent({ data, slots, darkMode, isPro, sx }: NavContentProps
   const [searchParams] = useSearchParams();
   const isMemberAchievements = pathname.startsWith('/admin/members/');
   const achievementsFrom = isMemberAchievements ? searchParams.get('from') : null;
+  const hasGroups = data.some((item) => Boolean(item.group));
+
+  const groupedSections = useMemo(() => {
+    if (!hasGroups) {
+      return [{ name: '', items: data }];
+    }
+    const orderNames: string[] = [];
+    const byGroup = new Map<string, NavItem[]>();
+    for (const item of data) {
+      const g = item.group || 'General';
+      if (!byGroup.has(g)) {
+        orderNames.push(g);
+        byGroup.set(g, []);
+      }
+      byGroup.get(g)!.push(item);
+    }
+    return orderNames.map((groupName) => ({
+      name: groupName,
+      items: byGroup.get(groupName) ?? [],
+    }));
+  }, [data, hasGroups]);
 
   return (
     <>
@@ -197,98 +220,122 @@ export function NavContent({ data, slots, darkMode, isPro, sx }: NavContentProps
             ...(Array.isArray(sx) ? sx : [sx]),
           ]}
         >
-          <Box
-            component="ul"
-            sx={{
-              gap: 0.5,
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            {data.map((item) => {
-              const isActived =
-                item.path === pathname ||
-                (item.path === '/dashboard' &&
-                  (pathname.startsWith('/dashboard') || achievementsFrom === 'dashboard')) ||
-                (item.path === '/openings' && pathname.startsWith('/openings')) ||
-                (item.path === '/middlegame' && pathname.startsWith('/middlegame')) ||
-                (item.path === '/endgame' && pathname.startsWith('/endgame')) ||
-                (item.path === '/foundations' && pathname.startsWith('/foundations')) ||
-                (item.path === '/puzzles' && pathname.startsWith('/puzzles')) ||
-                (item.path === '/user' && pathname.startsWith('/user')) ||
-                (item.path === '/admin/orders' && pathname.startsWith('/admin/orders')) ||
-                (item.path === '/admin/openings' && pathname.startsWith('/admin/openings')) ||
-                (item.path === '/admin/middlegame' && pathname.startsWith('/admin/middlegame')) ||
-                (item.path === '/admin/endgame' && pathname.startsWith('/admin/endgame')) ||
-                (item.path === '/admin/puzzles' && pathname.startsWith('/admin/puzzles')) ||
-                (item.path === '/admin/users' &&
-                  (pathname.startsWith('/admin/users') ||
-                    pathname.startsWith('/admin/pro-users') ||
-                    pathname.startsWith('/admin/free-users') ||
-                    (isMemberAchievements && achievementsFrom !== 'dashboard'))) ||
-                (item.path === '/admin/managers' && pathname.startsWith('/admin/managers')) ||
-                (item.path === '/account/profile' && pathname.startsWith('/account/'));
-
-              return (
-                <ListItem disableGutters disablePadding key={item.title}>
-                  <ListItemButton
-                    disableGutters
-                    component={RouterLink}
-                    href={item.path}
+          <Stack spacing={hasGroups ? 2 : 0}>
+            {groupedSections.map((section) => (
+              <Box key={section.name || 'default'}>
+                {hasGroups && section.name && (
+                  <Typography
+                    variant="caption"
                     sx={{
-                        pl: 1.75,
-                        py: 1,
-                        gap: 1.5,
-                        pr: 1.5,
-                        borderRadius: 2,
-                        typography: 'body2',
-                        fontWeight: isActived ? 700 : 500,
-                        color: isActived
-                            ? darkMode
-                                ? '#38bdf8'
-                                : BRAND_BLUE
-                            : darkMode
-                              ? '#94a3b8'
-                              : 'text.secondary',
-                        minHeight: 44,
-                        border: '1px solid transparent',
-                        transition: 'background-color 0.2s ease, box-shadow 0.2s ease',
-                        ...(isActived
-                            ? {
-                                  bgcolor: darkMode ? '#1a2b34' : '#ffffff',
-                                  borderColor: darkMode
-                                      ? alpha('#38bdf8', 0.35)
-                                      : alpha(BRAND_BLUE, 0.12),
-                                  boxShadow: darkMode
-                                      ? '0 2px 10px rgba(0, 0, 0, 0.3)'
-                                      : `0 2px 8px ${alpha(BRAND_BLUE, 0.08)}`,
-                                  '&:hover': {
-                                      bgcolor: darkMode ? '#1f333e' : '#ffffff',
-                                  },
-                              }
-                            : {
-                                  '&:hover': {
-                                      bgcolor: darkMode
-                                          ? alpha('#ffffff', 0.05)
-                                          : alpha(BRAND_BLUE, 0.06),
-                                  },
-                              }),
+                      display: 'block',
+                      px: 1.5,
+                      mb: 0.75,
+                      fontWeight: 800,
+                      fontSize: '0.66rem',
+                      letterSpacing: '0.08em',
+                      textTransform: 'uppercase',
+                      color: darkMode ? '#64748b' : '#94a3b8',
                     }}
                   >
-                    <Box component="span" sx={{ width: 24, height: 24 }}>
-                      {item.icon}
-                    </Box>
+                    {section.name}
+                  </Typography>
+                )}
 
-                    <Box component="span" sx={{ flexGrow: 1 }}>
-                      {item.title}
-                    </Box>
+                <Box
+                  component="ul"
+                  sx={{
+                    gap: 0.5,
+                    display: 'flex',
+                    flexDirection: 'column',
+                  }}
+                >
+                  {section.items.map((item) => {
+                    const isActived =
+                      item.path === pathname ||
+                      (item.path === '/dashboard' &&
+                        (pathname.startsWith('/dashboard') || achievementsFrom === 'dashboard')) ||
+                      (item.path === '/openings' && pathname.startsWith('/openings')) ||
+                      (item.path === '/middlegame' && pathname.startsWith('/middlegame')) ||
+                      (item.path === '/endgame' && pathname.startsWith('/endgame')) ||
+                      (item.path === '/foundations' && pathname.startsWith('/foundations')) ||
+                      (item.path === '/puzzles' && pathname.startsWith('/puzzles')) ||
+                      (item.path === '/user' && pathname.startsWith('/user')) ||
+                      (item.path === '/admin/orders' && pathname.startsWith('/admin/orders')) ||
+                      (item.path === '/admin/openings' && pathname.startsWith('/admin/openings')) ||
+                      (item.path === '/admin/middlegame' && pathname.startsWith('/admin/middlegame')) ||
+                      (item.path === '/admin/endgame' && pathname.startsWith('/admin/endgame')) ||
+                      (item.path === '/admin/puzzles' && pathname.startsWith('/admin/puzzles')) ||
+                      (item.path === '/admin/users' &&
+                        (pathname.startsWith('/admin/users') ||
+                          pathname.startsWith('/admin/pro-users') ||
+                          pathname.startsWith('/admin/free-users') ||
+                          (isMemberAchievements && achievementsFrom !== 'dashboard'))) ||
+                      (item.path === '/admin/managers' && pathname.startsWith('/admin/managers')) ||
+                      (item.path === '/account/profile' && pathname.startsWith('/account/'));
 
-                    {item.info && item.info}
-                  </ListItemButton>
-                </ListItem>
-              );
-            })}
-          </Box>
+                    return (
+                      <ListItem disableGutters disablePadding key={item.path}>
+                        <ListItemButton
+                          disableGutters
+                          component={RouterLink}
+                          href={item.path}
+                          sx={{
+                            pl: 1.75,
+                            py: 1,
+                            gap: 1.5,
+                            pr: 1.5,
+                            borderRadius: 2,
+                            typography: 'body2',
+                            fontWeight: isActived ? 700 : 500,
+                            color: isActived
+                              ? darkMode
+                                ? '#38bdf8'
+                                : BRAND_BLUE
+                              : darkMode
+                                ? '#94a3b8'
+                                : 'text.secondary',
+                            minHeight: 44,
+                            border: '1px solid transparent',
+                            transition: 'background-color 0.2s ease, box-shadow 0.2s ease',
+                            ...(isActived
+                              ? {
+                                  bgcolor: darkMode ? '#1a2b34' : '#ffffff',
+                                  borderColor: darkMode
+                                    ? alpha('#38bdf8', 0.35)
+                                    : alpha(BRAND_BLUE, 0.12),
+                                  boxShadow: darkMode
+                                    ? '0 2px 10px rgba(0, 0, 0, 0.3)'
+                                    : `0 2px 8px ${alpha(BRAND_BLUE, 0.08)}`,
+                                  '&:hover': {
+                                    bgcolor: darkMode ? '#1f333e' : '#ffffff',
+                                  },
+                                }
+                              : {
+                                  '&:hover': {
+                                    bgcolor: darkMode
+                                      ? alpha('#ffffff', 0.05)
+                                      : alpha(BRAND_BLUE, 0.06),
+                                  },
+                                }),
+                          }}
+                        >
+                          <Box component="span" sx={{ width: 24, height: 24 }}>
+                            {item.icon}
+                          </Box>
+
+                          <Box component="span" sx={{ flexGrow: 1 }}>
+                            {item.title}
+                          </Box>
+
+                          {item.info && item.info}
+                        </ListItemButton>
+                      </ListItem>
+                    );
+                  })}
+                </Box>
+              </Box>
+            ))}
+          </Stack>
         </Box>
       </Scrollbar>
 

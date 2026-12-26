@@ -13,6 +13,7 @@ export type NavItem = {
     path: string;
     icon: React.ReactNode;
     info?: React.ReactNode;
+    group?: string;
 };
 
 export const getNavData = (role?: string | null): NavItem[] => {
@@ -26,46 +27,55 @@ export const getNavData = (role?: string | null): NavItem[] => {
                 title: 'Dashboard',
                 path: '/dashboard',
                 icon: <DashboardOutlinedIcon />,
+                group: 'Management',
             },
             {
                 title: 'Orders',
                 path: '/admin/orders',
                 icon: <ReceiptLongOutlinedIcon />,
+                group: 'Management',
             },
             {
                 title: 'Users',
                 path: '/admin/users',
                 icon: <PeopleOutlineOutlinedIcon />,
+                group: 'Management',
             },
+            ...(isAdmin
+                ? [
+                      {
+                          title: 'Managers',
+                          path: '/admin/managers',
+                          icon: <ManageAccountsOutlinedIcon />,
+                          group: 'Management',
+                      },
+                  ]
+                : []),
             {
                 title: 'Openings',
                 path: '/admin/openings',
                 icon: <MenuBookOutlinedIcon />,
+                group: 'Curriculum',
             },
             {
                 title: 'Middlegame',
                 path: '/admin/middlegame',
                 icon: <TrackChangesOutlinedIcon />,
+                group: 'Curriculum',
             },
             {
                 title: 'Endgame',
                 path: '/admin/endgame',
                 icon: <EmojiEventsOutlinedIcon />,
+                group: 'Curriculum',
             },
             {
                 title: 'Puzzles',
                 path: '/admin/puzzles',
                 icon: <ExtensionOutlinedIcon />,
+                group: 'Curriculum',
             },
         ];
-
-        if (isAdmin) {
-            items.push({
-                title: 'Managers',
-                path: '/admin/managers',
-                icon: <ManageAccountsOutlinedIcon />,
-            });
-        }
 
         return items;
     }
