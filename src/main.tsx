@@ -6,8 +6,10 @@ import App from './app';
 import {routesSection} from './routes/sections';
 import {ErrorBoundary} from './routes/components';
 import {applyReleaseSession} from "./api/release-session";
+import {registerViteChunkErrorRecovery} from './utils/chunk-reload';
 
 applyReleaseSession();
+registerViteChunkErrorRecovery();
 
 // ----------------------------------------------------------------------
 

@@ -1,20 +1,58 @@
+import { useEffect } from 'react';
 import type { Theme, CSSObject } from '@mui/material/styles';
 
 import { useRouteError, isRouteErrorResponse } from 'react-router';
 
 import GlobalStyles from '@mui/material/GlobalStyles';
 
+import { isDynamicImportError, triggerChunkRecoveryReload } from 'src/utils/chunk-reload';
+
 // ----------------------------------------------------------------------
 
 export function ErrorBoundary() {
   const error = useRouteError();
+  const isChunkError = isDynamicImportError(error);
+
+  useEffect(() => {
+    if (isChunkError) {
+      triggerChunkRecoveryReload();
+    }
+  }, [isChunkError]);
 
   return (
     <>
       {inputGlobalStyles()}
 
       <div className={errorBoundaryClasses.root}>
-        <div className={errorBoundaryClasses.container}>{renderErrorMessage(error)}</div>
+        <div className={errorBoundaryClasses.container}>
+          {isChunkError ? (
+            <>
+              <h1 className={errorBoundaryClasses.title}>Updating Mule Chess…</h1>
+              <p className={errorBoundaryClasses.message}>
+                A newer version of Mule Chess was just deployed. Reloading to load the latest files.
+              </p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                style={{
+                  alignSelf: 'flex-start',
+                  padding: '10px 18px',
+                  borderRadius: 8,
+                  border: 'none',
+                  backgroundColor: '#175195',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: 14,
+                  cursor: 'pointer',
+                }}
+              >
+                Reload Now
+              </button>
+            </>
+          ) : (
+            renderErrorMessage(error)
+          )}
+        </div>
       </div>
     </>
   );

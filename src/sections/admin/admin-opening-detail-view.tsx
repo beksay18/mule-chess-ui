@@ -1823,58 +1823,66 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                                         )
                                     )}
 
-                                    <Box
-                                        sx={{
-                                            display: 'grid',
-                                            gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' },
-                                            gap: 1.5,
-                                        }}
-                                    >
-                                        <TextField
-                                            label="ECO Code"
-                                            value={taskForm.eco || ''}
-                                            onChange={(e) => setTaskForm({ ...taskForm, eco: e.target.value })}
-                                            placeholder="e.g. C54"
-                                            size="small"
-                                        />
-                                        <TextField
-                                            label="Start Ply (Optional)"
-                                            type="number"
-                                            value={taskForm.startPly ?? ''}
-                                            onChange={(e) =>
-                                                setTaskForm({
-                                                    ...taskForm,
-                                                    startPly:
-                                                        e.target.value === '' ? null : Math.max(0, Number(e.target.value)),
-                                                })
-                                            }
-                                            size="small"
-                                        />
-                                        <TextField
-                                            label="End Ply (Optional)"
-                                            type="number"
-                                            value={taskForm.endPly ?? ''}
-                                            onChange={(e) =>
-                                                setTaskForm({
-                                                    ...taskForm,
-                                                    endPly:
-                                                        e.target.value === '' ? null : Math.max(0, Number(e.target.value)),
-                                                })
-                                            }
-                                            size="small"
-                                        />
-                                    </Box>
+                                    {taskForm.taskType !== 'THEORY' && (
+                                        <>
+                                            <Box
+                                                sx={{
+                                                    display: 'grid',
+                                                    gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' },
+                                                    gap: 1.5,
+                                                }}
+                                            >
+                                                <TextField
+                                                    label="ECO Code"
+                                                    value={taskForm.eco || ''}
+                                                    onChange={(e) => setTaskForm({ ...taskForm, eco: e.target.value })}
+                                                    placeholder="e.g. C54"
+                                                    size="small"
+                                                />
+                                                <TextField
+                                                    label="Start Ply (Optional)"
+                                                    type="number"
+                                                    value={taskForm.startPly ?? ''}
+                                                    onChange={(e) =>
+                                                        setTaskForm({
+                                                            ...taskForm,
+                                                            startPly:
+                                                                e.target.value === ''
+                                                                    ? null
+                                                                    : Math.max(0, Number(e.target.value)),
+                                                        })
+                                                    }
+                                                    size="small"
+                                                />
+                                                <TextField
+                                                    label="End Ply (Optional)"
+                                                    type="number"
+                                                    value={taskForm.endPly ?? ''}
+                                                    onChange={(e) =>
+                                                        setTaskForm({
+                                                            ...taskForm,
+                                                            endPly:
+                                                                e.target.value === ''
+                                                                    ? null
+                                                                    : Math.max(0, Number(e.target.value)),
+                                                        })
+                                                    }
+                                                    size="small"
+                                                />
+                                            </Box>
 
-                                    <TextField
-                                        label="Coaching Key Idea"
-                                        value={taskForm.keyIdea || ''}
-                                        onChange={(e) => setTaskForm({ ...taskForm, keyIdea: e.target.value })}
-                                        placeholder="Concise coaching takeaway shown to players…"
-                                        size="small"
-                                        multiline
-                                        minRows={2}
-                                        fullWidth
-                                    />
+                                            <TextField
+                                                label="Coaching Key Idea"
+                                                value={taskForm.keyIdea || ''}
+                                                onChange={(e) => setTaskForm({ ...taskForm, keyIdea: e.target.value })}
+                                                placeholder="Concise coaching takeaway shown to players…"
+                                                size="small"
+                                                multiline
+                                                minRows={2}
+                                                fullWidth
+                                            />
+                                        </>
+                                    )}
                                 </Stack>
                             )}
                         </Stack>

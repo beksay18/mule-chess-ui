@@ -1,6 +1,6 @@
 import type { RouteObject } from 'react-router';
 
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { Outlet, Navigate } from 'react-router-dom';
 import { varAlpha } from 'minimal-shared/utils';
 
@@ -8,46 +8,47 @@ import Box from '@mui/material/Box';
 import LinearProgress, { linearProgressClasses } from '@mui/material/LinearProgress';
 
 import { DashboardLayout } from 'src/layouts/dashboard';
+import { lazyWithRetry } from 'src/utils/chunk-reload';
 import AuthGuard from './auth-guard';
 import RoleGuard from './role-guard';
 
 // ----------------------------------------------------------------------
 
-export const LandingPage = lazy(() => import('src/pages/landing'));
-export const PrivacyPage = lazy(() => import('src/pages/privacy'));
-export const TermsPage = lazy(() => import('src/pages/terms'));
-export const DashboardPage = lazy(() => import('src/pages/dashboard'));
-export const OpeningsPage = lazy(() => import('src/pages/openings'));
-export const OpeningSrsReviewPage = lazy(() => import('src/pages/opening-srs-review'));
-export const OpeningCoursePage = lazy(() => import('src/pages/opening-course'));
-export const OpeningLessonPage = lazy(() => import('src/pages/opening-lesson'));
-export const MiddlegamePage = lazy(() => import('src/pages/middlegame'));
-export const EndgamePage = lazy(() => import('src/pages/endgame'));
-export const PhaseCoursePage = lazy(() => import('src/pages/phase-course'));
-export const PhaseLessonPage = lazy(() => import('src/pages/phase-lesson'));
-export const FoundationsPage = lazy(() => import('src/pages/foundations'));
-export const LearnModulePage = lazy(() => import('src/pages/learn-module'));
-export const FoundationLessonPage = lazy(() => import('src/pages/foundation-lesson'));
-export const PuzzlesPage = lazy(() => import('src/pages/puzzles'));
-export const GemsPage = lazy(() => import('src/pages/gems'));
-export const AccountProfilePage = lazy(() => import('src/pages/account-profile'));
-export const AccountSettingsPage = lazy(() => import('src/pages/account-settings'));
-export const UserPage = lazy(() => import('src/pages/user'));
-export const AdminOrdersPage = lazy(() => import('src/pages/admin-orders'));
-export const AdminUsersPage = lazy(() => import('src/pages/admin-users'));
-export const AdminOpeningsPage = lazy(() => import('../pages/admin-openings'));
-export const AdminOpeningDetailPage = lazy(() => import('../pages/admin-opening-detail'));
-export const AdminMiddlegamePage = lazy(() => import('../pages/admin-middlegame'));
-export const AdminMiddlegameDetailPage = lazy(() => import('../pages/admin-middlegame-detail'));
-export const AdminEndgamePage = lazy(() => import('../pages/admin-endgame'));
-export const AdminEndgameDetailPage = lazy(() => import('../pages/admin-endgame-detail'));
-export const AdminPuzzlesPage = lazy(() => import('../pages/admin-puzzles'));
-export const AdminMemberAchievementsPage = lazy(() => import('src/pages/admin-member-achievements'));
-export const AdminManagersPage = lazy(() => import('src/pages/admin-managers'));
-export const SignInPage = lazy(() => import('src/pages/sign-in'));
-export const ForgotPasswordPage = lazy(() => import('src/pages/forgot-password'));
-export const SignUpPage = lazy(() => import('src/pages/sign-up'));
-export const Page404 = lazy(() => import('src/pages/page-not-found'));
+export const LandingPage = lazyWithRetry(() => import('src/pages/landing'));
+export const PrivacyPage = lazyWithRetry(() => import('src/pages/privacy'));
+export const TermsPage = lazyWithRetry(() => import('src/pages/terms'));
+export const DashboardPage = lazyWithRetry(() => import('src/pages/dashboard'));
+export const OpeningsPage = lazyWithRetry(() => import('src/pages/openings'));
+export const OpeningSrsReviewPage = lazyWithRetry(() => import('src/pages/opening-srs-review'));
+export const OpeningCoursePage = lazyWithRetry(() => import('src/pages/opening-course'));
+export const OpeningLessonPage = lazyWithRetry(() => import('src/pages/opening-lesson'));
+export const MiddlegamePage = lazyWithRetry(() => import('src/pages/middlegame'));
+export const EndgamePage = lazyWithRetry(() => import('src/pages/endgame'));
+export const PhaseCoursePage = lazyWithRetry(() => import('src/pages/phase-course'));
+export const PhaseLessonPage = lazyWithRetry(() => import('src/pages/phase-lesson'));
+export const FoundationsPage = lazyWithRetry(() => import('src/pages/foundations'));
+export const LearnModulePage = lazyWithRetry(() => import('src/pages/learn-module'));
+export const FoundationLessonPage = lazyWithRetry(() => import('src/pages/foundation-lesson'));
+export const PuzzlesPage = lazyWithRetry(() => import('src/pages/puzzles'));
+export const GemsPage = lazyWithRetry(() => import('src/pages/gems'));
+export const AccountProfilePage = lazyWithRetry(() => import('src/pages/account-profile'));
+export const AccountSettingsPage = lazyWithRetry(() => import('src/pages/account-settings'));
+export const UserPage = lazyWithRetry(() => import('src/pages/user'));
+export const AdminOrdersPage = lazyWithRetry(() => import('src/pages/admin-orders'));
+export const AdminUsersPage = lazyWithRetry(() => import('src/pages/admin-users'));
+export const AdminOpeningsPage = lazyWithRetry(() => import('../pages/admin-openings'));
+export const AdminOpeningDetailPage = lazyWithRetry(() => import('../pages/admin-opening-detail'));
+export const AdminMiddlegamePage = lazyWithRetry(() => import('../pages/admin-middlegame'));
+export const AdminMiddlegameDetailPage = lazyWithRetry(() => import('../pages/admin-middlegame-detail'));
+export const AdminEndgamePage = lazyWithRetry(() => import('../pages/admin-endgame'));
+export const AdminEndgameDetailPage = lazyWithRetry(() => import('../pages/admin-endgame-detail'));
+export const AdminPuzzlesPage = lazyWithRetry(() => import('../pages/admin-puzzles'));
+export const AdminMemberAchievementsPage = lazyWithRetry(() => import('src/pages/admin-member-achievements'));
+export const AdminManagersPage = lazyWithRetry(() => import('src/pages/admin-managers'));
+export const SignInPage = lazyWithRetry(() => import('src/pages/sign-in'));
+export const ForgotPasswordPage = lazyWithRetry(() => import('src/pages/forgot-password'));
+export const SignUpPage = lazyWithRetry(() => import('src/pages/sign-up'));
+export const Page404 = lazyWithRetry(() => import('src/pages/page-not-found'));
 
 const renderFallback = () => (
     <Box
