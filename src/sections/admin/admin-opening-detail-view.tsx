@@ -56,6 +56,7 @@ import {
     type OpeningSourcePlatform,
 } from 'src/api/opening-cms';
 import { MiniChessBoard } from 'src/components/chess-board';
+import { MuleGemIcon } from 'src/components/gem';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import {
@@ -767,6 +768,37 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                                 <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                     {opening.name}
                                 </Typography>
+                                <Chip
+                                    size="small"
+                                    label={
+                                        opening.recommendedFor === 'w'
+                                            ? 'White Opening'
+                                            : opening.recommendedFor === 'b'
+                                              ? 'Black Opening'
+                                              : 'White & Black'
+                                    }
+                                    sx={{
+                                        height: 22,
+                                        fontWeight: 800,
+                                        fontSize: '0.7rem',
+                                        bgcolor:
+                                            opening.recommendedFor === 'b'
+                                                ? '#0f172a'
+                                                : opening.recommendedFor === 'w'
+                                                  ? '#ffffff'
+                                                  : alpha(BRAND_BLUE, 0.1),
+                                        color:
+                                            opening.recommendedFor === 'b'
+                                                ? '#ffffff'
+                                                : opening.recommendedFor === 'w'
+                                                  ? '#0f172a'
+                                                  : BRAND_BLUE,
+                                        border:
+                                            opening.recommendedFor === 'w'
+                                                ? '1px solid #cbd5e1'
+                                                : 'none',
+                                    }}
+                                />
                                 {opening.ecoRange && (
                                     <Chip
                                         size="small"
@@ -1383,7 +1415,8 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                                                                 />
                                                                 <Chip
                                                                     size="small"
-                                                                    label={`+${task.xpReward} XP`}
+                                                                    icon={<MuleGemIcon size={13} />}
+                                                                    label={`+${task.xpReward} Gems`}
                                                                     sx={{
                                                                         height: 20,
                                                                         fontSize: '0.64rem',
@@ -1513,7 +1546,7 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                                     <Box
                                         sx={{
                                             display: 'grid',
-                                            gridTemplateColumns: { xs: '1fr', sm: '1fr 120px' },
+                                            gridTemplateColumns: { xs: '1fr', sm: '1fr 145px' },
                                             gap: 1.5,
                                         }}
                                     >
@@ -1556,13 +1589,13 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                                         </TextField>
 
                                         <TextField
-                                            label="XP Reward"
+                                            label="Mule Gems"
                                             type="number"
                                             value={taskForm.xpReward}
                                             onChange={(e) =>
                                                 setTaskForm({
                                                     ...taskForm,
-                                                    xpReward: Math.max(5, Number(e.target.value) || 15),
+                                                    xpReward: Math.max(0, Number(e.target.value) || 0),
                                                 })
                                             }
                                             size="small"

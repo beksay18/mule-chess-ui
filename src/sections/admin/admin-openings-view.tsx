@@ -51,6 +51,42 @@ const LICHESS_SLATE = '#475569';
 const PREMIUM_ORANGE = '#ea580c';
 
 type SourceFilter = 'ALL' | 'CHESS_COM' | 'LICHESS';
+type SideFilter = 'ALL' | 'w' | 'b';
+
+function getSideBadgeMeta(recommendedFor?: string): {
+    label: string;
+    bg: string;
+    color: string;
+    border: string;
+    dot: 'w' | 'b' | 'both';
+} {
+    const rec = (recommendedFor || 'both').toLowerCase();
+    if (rec === 'w') {
+        return {
+            label: 'White',
+            bg: '#ffffff',
+            color: '#0f172a',
+            border: '#cbd5e1',
+            dot: 'w',
+        };
+    }
+    if (rec === 'b') {
+        return {
+            label: 'Black',
+            bg: '#0f172a',
+            color: '#ffffff',
+            border: '#0f172a',
+            dot: 'b',
+        };
+    }
+    return {
+        label: 'White & Black',
+        bg: 'rgba(23, 81, 149, 0.08)',
+        color: BRAND_BLUE,
+        border: 'rgba(23, 81, 149, 0.25)',
+        dot: 'both',
+    };
+}
 
 function computePreviewFenFromSignature(movesText: string): string {
     const tokens = movesText
@@ -178,6 +214,7 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
     const [searchInput, setSearchInput] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
     const [sourceFilter, setSourceFilter] = useState<SourceFilter>('ALL');
+    const [sideFilter, setSideFilter] = useState<SideFilter>('ALL');
     const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
 
     // Add Item dialog state
@@ -195,6 +232,7 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
     useEffect(() => {
         setCategoryFilter('ALL');
         setSourceFilter('ALL');
+        setSideFilter('ALL');
         setSearchInput('');
         setSearchQuery('');
         setNewCategory(copy.defaultCategory);
@@ -230,7 +268,14 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
     }, [loadOpenings]);
 
     const summary = data?.summary;
-    const openings: OpeningCmsItemDto[] = data?.openings ?? [];
+    const allOpenings: OpeningCmsItemDto[] = data?.openings ?? [];
+    const openings: OpeningCmsItemDto[] =
+        sideFilter === 'ALL'
+            ? allOpenings
+            : allOpenings.filter((o) => {
+                  const rec = (o.recommendedFor || 'both').toLowerCase();
+                  return rec === sideFilter || rec === 'both';
+              });
 
     const previewFen = computePreviewFenFromSignature(newSignatureMoves);
 
@@ -471,44 +516,116 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
                                 }}
                             />
 
-                            {/* Platform Filter (Openings only) */}
-                            {isOpeningSection && (
-                                <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
-                                    {(
-                                        [
-                                            { value: 'ALL', label: 'All Platforms' },
-                                            { value: 'CHESS_COM', label: 'Chess.com' },
-                                            { value: 'LICHESS', label: 'Lichess' },
-                                        ] as const
-                                    ).map((opt) => {
-                                        const active = sourceFilter === opt.value;
-                                        return (
-                                            <Button
-                                                key={opt.value}
-                                                size="small"
-                                                onClick={() => setSourceFilter(opt.value)}
-                                                sx={{
-                                                    borderRadius: 50,
-                                                    px: 1.75,
-                                                    py: 0.5,
-                                                    textTransform: 'none',
-                                                    fontWeight: 700,
-                                                    fontSize: '0.8rem',
-                                                    bgcolor: active ? BRAND_BLUE : 'background.neutral',
-                                                    color: active ? '#ffffff' : 'text.secondary',
-                                                    border: '1px solid',
-                                                    borderColor: active ? BRAND_BLUE : 'divider',
-                                                    '&:hover': {
-                                                        bgcolor: active ? '#124578' : alpha(BRAND_BLUE, 0.08),
-                                                    },
-                                                }}
-                                            >
-                                                {opt.label}
-                                            </Button>
-                                        );
-                                    })}
-                                </Stack>
-                            )}
+                            {/* Side & Platform Filters */}
+                            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+                                {isOpeningSection && (
+                                    <Stack direction="row" spacing={0.6} flexWrap="wrap" useFlexGap>
+                                        {(
+                                            [
+                                                { value: 'ALL', label: 'All Sides' },
+                                                { value: 'w', label: 'White' },
+                                                { value: 'b', label: 'Black' },
+                                            ] as const
+                                        ).map((opt) => {
+                                            const active = sideFilter === opt.value;
+                                            return (
+                                                <Button
+                                                    key={opt.value}
+                                                    size="small"
+                                                    onClick={() => setSideFilter(opt.value)}
+                                                    sx={{
+                                                        borderRadius: 50,
+                                                        px: 1.5,
+                                                        py: 0.5,
+                                                        gap: 0.65,
+                                                        textTransform: 'none',
+                                                        fontWeight: 700,
+                                                        fontSize: '0.8rem',
+                                                        bgcolor: active
+                                                            ? opt.value === 'b'
+                                                                ? '#0f172a'
+                                                                : BRAND_BLUE
+                                                            : 'background.neutral',
+                                                        color: active ? '#ffffff' : 'text.secondary',
+                                                        border: '1px solid',
+                                                        borderColor: active
+                                                            ? opt.value === 'b'
+                                                                ? '#0f172a'
+                                                                : BRAND_BLUE
+                                                            : 'divider',
+                                                        '&:hover': {
+                                                            bgcolor: active
+                                                                ? opt.value === 'b'
+                                                                    ? '#1e293b'
+                                                                    : '#124578'
+                                                                : alpha(BRAND_BLUE, 0.08),
+                                                        },
+                                                    }}
+                                                >
+                                                    {opt.value !== 'ALL' && (
+                                                        <Box
+                                                            component="span"
+                                                            sx={{
+                                                                width: 10,
+                                                                height: 10,
+                                                                borderRadius: '3px',
+                                                                bgcolor:
+                                                                    opt.value === 'w'
+                                                                        ? '#ffffff'
+                                                                        : '#0f172a',
+                                                                border:
+                                                                    opt.value === 'w'
+                                                                        ? '1.5px solid #94a3b8'
+                                                                        : '1.5px solid #64748b',
+                                                                display: 'inline-block',
+                                                            }}
+                                                        />
+                                                    )}
+                                                    <span>{opt.label}</span>
+                                                </Button>
+                                            );
+                                        })}
+                                    </Stack>
+                                )}
+
+                                {isOpeningSection && (
+                                    <Stack direction="row" spacing={0.6} flexWrap="wrap" useFlexGap>
+                                        {(
+                                            [
+                                                { value: 'ALL', label: 'All Platforms' },
+                                                { value: 'CHESS_COM', label: 'Chess.com' },
+                                                { value: 'LICHESS', label: 'Lichess' },
+                                            ] as const
+                                        ).map((opt) => {
+                                            const active = sourceFilter === opt.value;
+                                            return (
+                                                <Button
+                                                    key={opt.value}
+                                                    size="small"
+                                                    onClick={() => setSourceFilter(opt.value)}
+                                                    sx={{
+                                                        borderRadius: 50,
+                                                        px: 1.5,
+                                                        py: 0.5,
+                                                        textTransform: 'none',
+                                                        fontWeight: 700,
+                                                        fontSize: '0.8rem',
+                                                        bgcolor: active ? BRAND_BLUE : 'background.neutral',
+                                                        color: active ? '#ffffff' : 'text.secondary',
+                                                        border: '1px solid',
+                                                        borderColor: active ? BRAND_BLUE : 'divider',
+                                                        '&:hover': {
+                                                            bgcolor: active ? '#124578' : alpha(BRAND_BLUE, 0.08),
+                                                        },
+                                                    }}
+                                                >
+                                                    {opt.label}
+                                                </Button>
+                                            );
+                                        })}
+                                    </Stack>
+                                )}
+                            </Stack>
                         </Stack>
 
                         {/* Category Pills */}
@@ -694,6 +811,23 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
                                                 useFlexGap
                                                 sx={{ mt: 1 }}
                                             >
+                                                {isOpeningSection && (() => {
+                                                    const side = getSideBadgeMeta(opening.recommendedFor);
+                                                    return (
+                                                        <Chip
+                                                            size="small"
+                                                            label={side.label}
+                                                            sx={{
+                                                                height: 20,
+                                                                fontSize: '0.64rem',
+                                                                fontWeight: 800,
+                                                                bgcolor: side.bg,
+                                                                color: side.color,
+                                                                border: `1px solid ${side.border}`,
+                                                            }}
+                                                        />
+                                                    );
+                                                })()}
                                                 {opening.ecoRange && (
                                                     <Chip
                                                         size="small"
