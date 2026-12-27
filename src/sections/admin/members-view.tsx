@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
+import { toast } from 'react-toastify';
 import Alert from '@mui/material/Alert';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
@@ -12,6 +13,7 @@ import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
+import Switch from '@mui/material/Switch';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -38,6 +40,7 @@ import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOu
 import {
     getAdminMembers,
     type AdminMemberItem,
+    updateAdminMemberStatus,
     type AdminMembersResponse,
 } from 'src/api/admin';
 import { Scrollbar } from 'src/components/scrollbar';
@@ -47,9 +50,11 @@ import { useRouter } from 'src/routes/hooks';
 const BRAND_BLUE = '#175195';
 const SUCCESS_GREEN = '#059669';
 const PREMIUM_ORANGE = '#ea580c';
+const DANGER_RED = '#dc2626';
 
 type PlanFilter = 'ALL' | 'PRO' | 'FREE';
 type IntervalFilter = 'ALL' | 'MONTHLY' | 'ANNUAL';
+type StatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE';
 
 function formatMoney(amount: number | null | undefined): string {
     const val = typeof amount === 'number' ? amount : 0;
@@ -90,12 +95,14 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
     const isFreeTab = planFilter === 'FREE';
 
     const [interval, setInterval] = useState<IntervalFilter>('ALL');
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
     const [searchInput, setSearchInput] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
     const [proData, setProData] = useState<AdminMembersResponse | null>(null);
     const [freeData, setFreeData] = useState<AdminMembersResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [updatingId, setUpdatingId] = useState<number | null>(null);
 
     const handlePlanChange = useCallback(
         (nextPlan: PlanFilter) => {
@@ -161,6 +168,26 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
         void loadMembers();
     }, [loadMembers]);
 
+    const handleToggleStatus = async (member: AdminMemberItem, nextActive: boolean) => {
+        setUpdatingId(member.id);
+        try {
+            await updateAdminMemberStatus(member.id, nextActive);
+            toast.success(
+                `${member.fullName || member.email} is now ${nextActive ? 'Active' : 'Inactive'}.`
+            );
+            await loadMembers();
+        } catch (err: unknown) {
+            const message =
+                err && typeof err === 'object' && 'response' in err
+                    ? (err as { response?: { data?: { message?: string } } }).response?.data
+                          ?.message
+                    : undefined;
+            toast.error(message || 'Failed to update user status.');
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
     const proSummary = proData?.summary;
     const freeSummary = freeData?.summary;
 
@@ -171,16 +198,21 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
     const members: AdminMemberItem[] = useMemo(() => {
         const proList = proData?.members ?? [];
         const freeList = freeData?.members ?? [];
-        if (isPremiumTab) return proList;
-        if (isFreeTab) return freeList;
-        return [...proList, ...freeList].sort((a, b) => {
-            // Premium users first, then newest registered first
-            if (a.subscriptionPlan !== b.subscriptionPlan) {
-                return a.subscriptionPlan === 'PRO' ? -1 : 1;
-            }
-            return (b.dateCreated ?? 0) - (a.dateCreated ?? 0);
-        });
-    }, [proData, freeData, isPremiumTab, isFreeTab]);
+        const baseList = isPremiumTab
+            ? proList
+            : isFreeTab
+              ? freeList
+              : [...proList, ...freeList].sort((a, b) => {
+                    // Premium users first, then newest registered first
+                    if (a.subscriptionPlan !== b.subscriptionPlan) {
+                        return a.subscriptionPlan === 'PRO' ? -1 : 1;
+                    }
+                    return (b.dateCreated ?? 0) - (a.dateCreated ?? 0);
+                });
+        if (statusFilter === 'ACTIVE') return baseList.filter((m) => m.active);
+        if (statusFilter === 'INACTIVE') return baseList.filter((m) => !m.active);
+        return baseList;
+    }, [proData, freeData, isPremiumTab, isFreeTab, statusFilter]);
 
     const kpiCards = isAll
         ? [
@@ -542,6 +574,41 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
                                     );
                                 })}
 
+                            {(
+                                [
+                                    { value: 'ALL', label: 'All' },
+                                    { value: 'ACTIVE', label: 'Active' },
+                                    { value: 'INACTIVE', label: 'Inactive' },
+                                ] as const
+                            ).map((option) => {
+                                const selected = statusFilter === option.value;
+                                return (
+                                    <Button
+                                        key={option.value}
+                                        size="small"
+                                        onClick={() => setStatusFilter(option.value)}
+                                        sx={{
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            fontSize: '0.82rem',
+                                            borderRadius: 50,
+                                            px: 1.75,
+                                            py: 0.5,
+                                            bgcolor: selected ? BRAND_BLUE : 'background.paper',
+                                            color: selected ? '#ffffff' : 'text.primary',
+                                            border: `1px solid ${selected ? BRAND_BLUE : 'var(--palette-divider)'}`,
+                                            '&:hover': {
+                                                bgcolor: selected
+                                                    ? '#124578'
+                                                    : alpha(BRAND_BLUE, 0.06),
+                                            },
+                                        }}
+                                    >
+                                        {option.label}
+                                    </Button>
+                                );
+                            })}
+
                             <Tooltip title="Refresh list">
                                 <IconButton
                                     size="small"
@@ -576,7 +643,9 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
                                         />
                                     )}
                                     <Typography sx={{ fontWeight: 700, color: 'text.primary', mb: 0.5 }}>
-                                        {searchQuery || (isPremiumTab && interval !== 'ALL')
+                                        {searchQuery ||
+                                        statusFilter !== 'ALL' ||
+                                        (isPremiumTab && interval !== 'ALL')
                                             ? `No ${isPremiumTab ? 'Premium' : isFreeTab ? 'Free' : ''} users match your filters`
                                             : `No Mule Chess ${isPremiumTab ? 'Premium ' : isFreeTab ? 'Free ' : ''}users yet`}
                                     </Typography>
@@ -589,7 +658,7 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
                                     </Typography>
                                 </Box>
                             ) : (
-                                <Table sx={{ minWidth: 920 }}>
+                                <Table sx={{ minWidth: 1060 }}>
                                     <TableHead>
                                         <TableRow sx={{ bgcolor: 'background.neutral' }}>
                                             <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>User</TableCell>
@@ -627,6 +696,9 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
                                             <TableCell align="right" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                                 Achievements
                                             </TableCell>
+                                            <TableCell align="right" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                                                Active / Inactive
+                                            </TableCell>
                                         </TableRow>
                                     </TableHead>
                                     <TableBody>
@@ -634,6 +706,11 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
                                             const memberIsPremium = member.subscriptionPlan === 'PRO';
                                             const isAnnual = member.billingInterval?.toUpperCase() === 'ANNUAL';
                                             const ach = member.achievements;
+                                            const busy = updatingId === member.id;
+                                            const normalizedRole = (member.role || 'user').toLowerCase();
+                                            const canToggleStatus =
+                                                normalizedRole !== 'admin' &&
+                                                normalizedRole !== 'manager';
                                             return (
                                                 <TableRow
                                                     key={member.id}
@@ -1016,6 +1093,92 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
                                                                 View
                                                             </Button>
                                                         </Stack>
+                                                    </TableCell>
+
+                                                    <TableCell
+                                                        align="right"
+                                                        onClick={(e) => e.stopPropagation()}
+                                                    >
+                                                        <Tooltip
+                                                            title={
+                                                                canToggleStatus
+                                                                    ? member.active
+                                                                        ? 'Deactivate user account'
+                                                                        : 'Activate user account'
+                                                                    : 'Admin and Manager accounts are managed separately'
+                                                            }
+                                                            arrow
+                                                        >
+                                                            <span>
+                                                                <Stack
+                                                                    direction="row"
+                                                                    spacing={0.75}
+                                                                    justifyContent="flex-end"
+                                                                    alignItems="center"
+                                                                >
+                                                                    <Switch
+                                                                        size="small"
+                                                                        checked={member.active}
+                                                                        disabled={busy || !canToggleStatus}
+                                                                        color="success"
+                                                                        onChange={(_, checked) =>
+                                                                            void handleToggleStatus(
+                                                                                member,
+                                                                                checked
+                                                                            )
+                                                                        }
+                                                                        inputProps={{
+                                                                            'aria-label': `Toggle ${member.fullName || member.email} active status`,
+                                                                        }}
+                                                                    />
+                                                                    <Button
+                                                                        size="small"
+                                                                        variant="outlined"
+                                                                        disabled={busy || !canToggleStatus}
+                                                                        onClick={() =>
+                                                                            void handleToggleStatus(
+                                                                                member,
+                                                                                !member.active
+                                                                            )
+                                                                        }
+                                                                        sx={{
+                                                                            textTransform: 'none',
+                                                                            fontWeight: 700,
+                                                                            fontSize: '0.72rem',
+                                                                            borderRadius: 1.75,
+                                                                            px: 1.25,
+                                                                            py: 0.3,
+                                                                            minWidth: 88,
+                                                                            borderColor: member.active
+                                                                                ? alpha(DANGER_RED, 0.4)
+                                                                                : alpha(SUCCESS_GREEN, 0.45),
+                                                                            color: member.active
+                                                                                ? DANGER_RED
+                                                                                : SUCCESS_GREEN,
+                                                                            '&:hover': {
+                                                                                borderColor: member.active
+                                                                                    ? DANGER_RED
+                                                                                    : SUCCESS_GREEN,
+                                                                                bgcolor: member.active
+                                                                                    ? alpha(DANGER_RED, 0.06)
+                                                                                    : alpha(SUCCESS_GREEN, 0.06),
+                                                                            },
+                                                                        }}
+                                                                    >
+                                                                        {busy ? (
+                                                                            <CircularProgress
+                                                                                size={14}
+                                                                                color="inherit"
+                                                                            />
+                                                                        ) : member.active ? (
+                                                                            'Deactivate'
+                                                                        ) : (
+                                                                            'Activate'
+                                                                        )}
+                                                                    </Button>
+                                                                </Stack>
+                                                            </span>
+                                                        </Tooltip>
                                                     </TableCell>
                                                 </TableRow>
                                             );

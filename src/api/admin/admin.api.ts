@@ -230,6 +230,25 @@ export const getAdminMembers = (params: {
         .then(({ data }) => data);
 };
 
+export interface AdminMemberStatusResponse {
+    id: number;
+    fullName: string;
+    email: string;
+    role: string;
+    active: boolean;
+}
+
+export const updateAdminMemberStatus = (
+    userId: number,
+    active: boolean
+): Promise<AdminMemberStatusResponse> =>
+    axios
+        .putWithRetries<AdminMemberStatusResponse, { active: boolean }>(
+            ENDPOINTS.ADMIN.MEMBER_STATUS(userId),
+            { active }
+        )
+        .then(({ data }) => data);
+
 export const getAdminMemberAchievements = (
     userId: number
 ): Promise<AdminMemberAchievementsResponse> =>

@@ -49,6 +49,7 @@ export const ENDPOINTS = {
     ADMIN: {
         ORDERS: "/mule-chess/api/admin/orders",
         MEMBERS: "/mule-chess/api/admin/members",
+        MEMBER_STATUS: (userId: number | string) => `/mule-chess/api/admin/members/${userId}/status`,
         MEMBER_ACHIEVEMENTS: (userId: number | string) => `/mule-chess/api/admin/members/${userId}/achievements`,
         MANAGERS: "/mule-chess/api/admin/managers",
         MANAGER_STATUS: (userId: number | string) => `/mule-chess/api/admin/managers/${userId}/status`,
