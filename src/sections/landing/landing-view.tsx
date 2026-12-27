@@ -127,58 +127,116 @@ const MENTOR_PREVIEW_INSIGHTS = [
 
 const FEATURE_CARDS = [
     {
-        icon: <MenuBookOutlinedIcon sx={{ fontSize: 22 }} />,
+        id: 'openings',
+        icon: <MenuBookOutlinedIcon sx={{ fontSize: 21 }} />,
         accent: BRAND_BLUE,
+        boardTheme: 'walnut' as const,
         title: 'Openings (White & Black)',
         description:
             'Auto-maps every opening from your Chess.com history with real win rates, total games, and personalized 10-tier courses.',
         fen: 'r1bqkbnr/pp1ppppp/2n5/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+        lastMove: { from: 'g1', to: 'f3' },
         tag: '10 Tiers',
+        cta: 'Explore Openings',
+        previewTitle: 'Sicilian Defense',
+        previewMove: '1. e4 c5 2. Nf3 Nc6',
+        metrics: [
+            { label: 'White', value: '62%', pct: 62, color: SUCCESS_GREEN },
+            { label: 'Black', value: '54%', pct: 54, color: BRAND_BLUE },
+        ],
+        pill: '+14% win rate lift',
     },
     {
-        icon: <TrackChangesOutlinedIcon sx={{ fontSize: 22 }} />,
+        id: 'middlegame',
+        icon: <TrackChangesOutlinedIcon sx={{ fontSize: 21 }} />,
         accent: '#0284c7',
+        boardTheme: 'nordic' as const,
         title: 'Middlegame Mastery',
         description:
             'Analyzes Kingside Attacks, Pawn Breaks, Outposts, Rook Lifts, and Opposite-Side Castling directly from your games.',
         fen: 'r1bq1rk1/ppp2ppp/2np1n2/2b1p1N1/2B1P3/3P4/PPP2PPP/RNBQ1RK1 w - - 0 7',
+        lastMove: { from: 'f3', to: 'g5' },
         tag: '8 Themes',
+        cta: 'Explore Middlegame',
+        previewTitle: 'Kingside Attack',
+        previewMove: '7. Ng5! · Attack f7',
+        chips: ['Outposts', 'Pawn Breaks', 'Rook Lifts'],
+        evalBadge: '+2.4',
+        pill: 'Game-matched drills',
     },
     {
-        icon: <EmojiEventsOutlinedIcon sx={{ fontSize: 22 }} />,
+        id: 'endgame',
+        icon: <EmojiEventsOutlinedIcon sx={{ fontSize: 21 }} />,
         accent: SUCCESS_GREEN,
+        boardTheme: 'emerald' as const,
         title: 'Endgame Conversions',
         description:
             'Turn winning advantages into full points across Rook, Pawn, Queen, Bishop, and Knight endgames.',
         fen: '8/3k1P2/8/3K4/8/8/r7/4R3 w - - 0 50',
+        lastMove: { from: 'f6', to: 'f7' },
         tag: '8 Endgames',
+        cta: 'Explore Endgames',
+        previewTitle: 'Lucena Bridge',
+        previewMove: '50. f7! · Winning',
+        metrics: [{ label: 'Conversion', value: '92%', pct: 92, color: SUCCESS_GREEN }],
+        evalBadge: '+5.8',
+        pill: 'Rook & Pawn technique',
     },
     {
-        icon: <SchoolOutlinedIcon sx={{ fontSize: 22 }} />,
+        id: 'learn',
+        icon: <SchoolOutlinedIcon sx={{ fontSize: 21 }} />,
         accent: '#7c3aed',
+        boardTheme: 'emerald' as const,
         title: 'Learn Chess & Practice',
         description:
             '25 interactive modules & 85 stages covering piece movement, tactical motifs, and checkmate patterns with Mule Gems.',
         fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 4',
+        lastMove: { from: 'd1', to: 'h5' },
         tag: '85 Stages',
+        cta: 'Start Learning',
+        previewTitle: 'Checkmate Motifs',
+        previewMove: 'Stage 14 / 85',
+        metrics: [{ label: 'Module', value: '85%', pct: 85, color: '#7c3aed' }],
+        pill: '+30 Mule Gems',
     },
     {
-        icon: <ExtensionOutlinedIcon sx={{ fontSize: 22 }} />,
+        id: 'puzzles',
+        icon: <ExtensionOutlinedIcon sx={{ fontSize: 21 }} />,
         accent: ACCENT_ORANGE,
+        boardTheme: 'walnut' as const,
         title: 'Rated Tactical Puzzles',
         description:
             'Climb your live Puzzle Elo with adaptive Rated Mix, Daily Puzzle challenges, and 7 focused tactical themes.',
         fen: 'r5rk/6pp/7N/8/8/1Q6/8/6K1 w - - 0 1',
+        lastMove: { from: 'b3', to: 'g8' },
         tag: 'Live Elo',
+        cta: 'Solve Puzzles',
+        previewTitle: 'Smothered Mate',
+        previewMove: '1. Qg8+!! Rxg8 2. Nf7#',
+        elo: '1680',
+        eloDelta: '+14',
+        pill: 'Daily Streak · 6d',
     },
     {
-        icon: <SpeedRoundedIcon sx={{ fontSize: 22 }} />,
+        id: 'diagnostics',
+        icon: <SpeedRoundedIcon sx={{ fontSize: 21 }} />,
         accent: '#0f766e',
+        boardTheme: 'nordic' as const,
         title: 'Weaker Sides Diagnostics',
         description:
             'Instant Chess.com game review showing color splits, Opening/Middlegame/Endgame accuracy, and timeout leaks.',
         fen: 'r1bq1rk1/pp2bppp/2n1pn2/2pp4/3P4/2PBPN2/PP1N1PPP/R1BQR1K1 w - - 0 10',
+        lastMove: { from: 'f1', to: 'e1' },
         tag: 'Chess.com Sync',
+        cta: 'Run Diagnostics',
+        previewTitle: 'Phase Accuracy',
+        previewMove: 'Last 50 games',
+        metrics: [
+            { label: 'Opening', value: '84%', pct: 84, color: SUCCESS_GREEN },
+            { label: 'Middlegame', value: '71%', pct: 71, color: '#0284c7' },
+            { label: 'Endgame', value: '58%', pct: 58, color: ACCENT_ORANGE },
+        ],
+        pill: 'Leak spotted: Endgame',
     },
 ];
 
@@ -1045,48 +1103,74 @@ export function LandingView() {
                             gridTemplateColumns: {
                                 xs: '1fr',
                                 sm: 'repeat(2, minmax(0, 1fr))',
-                                md: 'repeat(3, minmax(0, 1fr))',
+                                lg: 'repeat(3, minmax(0, 1fr))',
                             },
-                            gap: 2.5,
+                            gap: 2.75,
                         }}
                     >
                         {FEATURE_CARDS.map((card) => (
                             <Paper
-                                key={card.title}
+                                key={card.id}
                                 elevation={0}
+                                onClick={() => router.push('/sign-in')}
                                 sx={{
-                                    p: 2.5,
+                                    position: 'relative',
+                                    overflow: 'hidden',
+                                    p: 2.75,
                                     borderRadius: 3.5,
                                     bgcolor: '#ffffff',
-                                    border: '1px solid #e5e9f0',
-                                    boxShadow: '0 6px 24px -10px rgba(15, 23, 42, 0.06)',
+                                    border: '1px solid #e2e8f0',
+                                    boxShadow: '0 8px 28px -12px rgba(15, 23, 42, 0.08)',
                                     display: 'flex',
                                     flexDirection: 'column',
                                     justifyContent: 'space-between',
-                                    gap: 2,
-                                    transition: 'transform 180ms ease, border-color 180ms ease',
+                                    gap: 2.25,
+                                    cursor: 'pointer',
+                                    transition:
+                                        'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 220ms ease',
+                                    '&::before': {
+                                        content: '""',
+                                        position: 'absolute',
+                                        top: 0,
+                                        left: 0,
+                                        right: 0,
+                                        height: 3,
+                                        background: `linear-gradient(90deg, ${card.accent} 0%, ${alpha(card.accent, 0.35)} 100%)`,
+                                        opacity: 0.72,
+                                        transition: 'opacity 220ms ease',
+                                    },
                                     '&:hover': {
-                                        transform: 'translateY(-4px)',
-                                        borderColor: alpha(BRAND_BLUE, 0.35),
+                                        transform: 'translateY(-5px)',
+                                        borderColor: alpha(card.accent, 0.42),
+                                        boxShadow: `0 20px 40px -16px ${alpha(card.accent, 0.24)}`,
+                                        '&::before': { opacity: 1 },
+                                        '& .feature-board-frame': {
+                                            transform: 'scale(1.035)',
+                                        },
+                                        '& .feature-cta-arrow': {
+                                            transform: 'translateX(4px)',
+                                        },
                                     },
                                 }}
                             >
+                                {/* Header + Copy */}
                                 <Box>
                                     <Stack
                                         direction="row"
                                         alignItems="center"
                                         justifyContent="space-between"
-                                        mb={1.5}
+                                        mb={1.75}
                                     >
                                         <Box
                                             sx={{
-                                                width: 42,
-                                                height: 42,
-                                                borderRadius: 2.25,
+                                                width: 44,
+                                                height: 44,
+                                                borderRadius: 2.5,
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
                                                 bgcolor: alpha(card.accent, 0.1),
+                                                border: `1px solid ${alpha(card.accent, 0.18)}`,
                                                 color: card.accent,
                                             }}
                                         >
@@ -1096,34 +1180,306 @@ export function LandingView() {
                                             size="small"
                                             label={card.tag}
                                             sx={{
-                                                height: 22,
-                                                fontSize: '0.68rem',
+                                                height: 24,
+                                                px: 0.5,
+                                                fontSize: '0.7rem',
                                                 fontWeight: 800,
-                                                bgcolor: '#f1f5f9',
-                                                color: '#334155',
+                                                letterSpacing: '0.01em',
+                                                bgcolor: alpha(card.accent, 0.09),
+                                                color: card.accent,
+                                                border: `1px solid ${alpha(card.accent, 0.22)}`,
                                             }}
                                         />
                                     </Stack>
 
                                     <Typography
                                         variant="subtitle1"
-                                        sx={{ fontWeight: 800, color: '#0f172a', mb: 0.75 }}
+                                        sx={{
+                                            fontWeight: 800,
+                                            fontSize: '1.05rem',
+                                            letterSpacing: '-0.015em',
+                                            color: '#0f172a',
+                                            mb: 0.75,
+                                        }}
                                     >
                                         {card.title}
                                     </Typography>
-                                    <Typography variant="body2" sx={{ color: '#64748b', lineHeight: 1.6 }}>
+                                    <Typography
+                                        variant="body2"
+                                        sx={{ color: '#475569', lineHeight: 1.58, fontSize: '0.855rem' }}
+                                    >
                                         {card.description}
                                     </Typography>
                                 </Box>
 
-                                <Box sx={{ maxWidth: 180, mx: 'auto', width: '100%' }}>
-                                    <MiniChessBoard
-                                        fen={card.fen}
-                                        orientation="w"
-                                        boardTheme="walnut"
-                                        size="100%"
-                                        borderRadius={0}
-                                    />
+                                {/* Framed Product Preview Stage */}
+                                <Box>
+                                    <Box
+                                        sx={{
+                                            p: 1.5,
+                                            borderRadius: 2.75,
+                                            background: `linear-gradient(145deg, ${alpha(card.accent, 0.06)} 0%, #f8fafc 65%, ${alpha(card.accent, 0.03)} 100%)`,
+                                            border: `1px solid ${alpha(card.accent, 0.14)}`,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: 1.75,
+                                        }}
+                                    >
+                                        {/* Crisp Framed Mini Board with Last-Move Highlight */}
+                                        <Box
+                                            className="feature-board-frame"
+                                            sx={{
+                                                width: 122,
+                                                flexShrink: 0,
+                                                p: 0.5,
+                                                borderRadius: 1.75,
+                                                bgcolor: '#ffffff',
+                                                border: '1px solid rgba(15, 23, 42, 0.09)',
+                                                boxShadow: '0 8px 18px -6px rgba(15, 23, 42, 0.18)',
+                                                transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+                                            }}
+                                        >
+                                            <Box sx={{ borderRadius: 1, overflow: 'hidden' }}>
+                                                <MiniChessBoard
+                                                    fen={card.fen}
+                                                    lastMove={card.lastMove}
+                                                    orientation="w"
+                                                    boardTheme={card.boardTheme}
+                                                    size="100%"
+                                                    borderRadius={0}
+                                                />
+                                            </Box>
+                                        </Box>
+
+                                        {/* Feature-Specific Live UI Telemetry */}
+                                        <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
+                                            <Box>
+                                                <Stack
+                                                    direction="row"
+                                                    alignItems="center"
+                                                    justifyContent="space-between"
+                                                    spacing={0.5}
+                                                >
+                                                    <Typography
+                                                        variant="caption"
+                                                        noWrap
+                                                        sx={{
+                                                            fontWeight: 800,
+                                                            color: '#0f172a',
+                                                            fontSize: '0.76rem',
+                                                        }}
+                                                    >
+                                                        {card.previewTitle}
+                                                    </Typography>
+                                                    {'evalBadge' in card && card.evalBadge && (
+                                                        <Box
+                                                            component="span"
+                                                            sx={{
+                                                                px: 0.65,
+                                                                py: 0.15,
+                                                                borderRadius: 1,
+                                                                fontSize: '0.64rem',
+                                                                fontWeight: 800,
+                                                                bgcolor: '#0f172a',
+                                                                color: '#ffffff',
+                                                                flexShrink: 0,
+                                                            }}
+                                                        >
+                                                            {card.evalBadge}
+                                                        </Box>
+                                                    )}
+                                                </Stack>
+                                                <Typography
+                                                    variant="caption"
+                                                    noWrap
+                                                    sx={{
+                                                        display: 'block',
+                                                        color: '#64748b',
+                                                        fontSize: '0.69rem',
+                                                        fontWeight: 600,
+                                                        mt: 0.15,
+                                                    }}
+                                                >
+                                                    {card.previewMove}
+                                                </Typography>
+                                            </Box>
+
+                                            {'metrics' in card && card.metrics && (
+                                                <Stack spacing={0.65}>
+                                                    {card.metrics.map((m) => (
+                                                        <Box key={m.label}>
+                                                            <Stack
+                                                                direction="row"
+                                                                justifyContent="space-between"
+                                                                alignItems="center"
+                                                                mb={0.25}
+                                                            >
+                                                                <Typography
+                                                                    sx={{
+                                                                        fontSize: '0.66rem',
+                                                                        fontWeight: 700,
+                                                                        color: '#475569',
+                                                                    }}
+                                                                >
+                                                                    {m.label}
+                                                                </Typography>
+                                                                <Typography
+                                                                    sx={{
+                                                                        fontSize: '0.66rem',
+                                                                        fontWeight: 800,
+                                                                        color: m.color,
+                                                                    }}
+                                                                >
+                                                                    {m.value}
+                                                                </Typography>
+                                                            </Stack>
+                                                            <Box
+                                                                sx={{
+                                                                    height: 5,
+                                                                    borderRadius: 99,
+                                                                    bgcolor: alpha('#0f172a', 0.08),
+                                                                    overflow: 'hidden',
+                                                                }}
+                                                            >
+                                                                <Box
+                                                                    sx={{
+                                                                        width: `${m.pct}%`,
+                                                                        height: '100%',
+                                                                        borderRadius: 99,
+                                                                        bgcolor: m.color,
+                                                                    }}
+                                                                />
+                                                            </Box>
+                                                        </Box>
+                                                    ))}
+                                                </Stack>
+                                            )}
+
+                                            {'chips' in card && card.chips && (
+                                                <Stack direction="row" flexWrap="wrap" gap={0.5}>
+                                                    {card.chips.map((label) => (
+                                                        <Box
+                                                            key={label}
+                                                            component="span"
+                                                            sx={{
+                                                                px: 0.75,
+                                                                py: 0.25,
+                                                                borderRadius: 1,
+                                                                fontSize: '0.64rem',
+                                                                fontWeight: 700,
+                                                                bgcolor: '#ffffff',
+                                                                color: '#334155',
+                                                                border: '1px solid #e2e8f0',
+                                                            }}
+                                                        >
+                                                            {label}
+                                                        </Box>
+                                                    ))}
+                                                </Stack>
+                                            )}
+
+                                            {'elo' in card && card.elo && (
+                                                <Box
+                                                    sx={{
+                                                        p: 0.9,
+                                                        borderRadius: 1.5,
+                                                        bgcolor: '#ffffff',
+                                                        border: '1px solid #e2e8f0',
+                                                        display: 'flex',
+                                                        alignItems: 'baseline',
+                                                        justifyContent: 'space-between',
+                                                    }}
+                                                >
+                                                    <Box>
+                                                        <Typography
+                                                            sx={{
+                                                                fontSize: '0.6rem',
+                                                                fontWeight: 700,
+                                                                color: '#64748b',
+                                                                textTransform: 'uppercase',
+                                                                letterSpacing: '0.04em',
+                                                            }}
+                                                        >
+                                                            Puzzle Elo
+                                                        </Typography>
+                                                        <Typography
+                                                            sx={{
+                                                                fontSize: '1.1rem',
+                                                                fontWeight: 900,
+                                                                color: '#0f172a',
+                                                                lineHeight: 1.1,
+                                                            }}
+                                                        >
+                                                            {card.elo}
+                                                        </Typography>
+                                                    </Box>
+                                                    <Box
+                                                        component="span"
+                                                        sx={{
+                                                            px: 0.65,
+                                                            py: 0.2,
+                                                            borderRadius: 1,
+                                                            fontSize: '0.68rem',
+                                                            fontWeight: 800,
+                                                            bgcolor: alpha(SUCCESS_GREEN, 0.12),
+                                                            color: SUCCESS_GREEN,
+                                                        }}
+                                                    >
+                                                        {card.eloDelta}
+                                                    </Box>
+                                                </Box>
+                                            )}
+
+                                            <Typography
+                                                noWrap
+                                                sx={{
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    alignSelf: 'flex-start',
+                                                    px: 0.8,
+                                                    py: 0.25,
+                                                    borderRadius: 99,
+                                                    fontSize: '0.64rem',
+                                                    fontWeight: 800,
+                                                    bgcolor: alpha(card.accent, 0.1),
+                                                    color: card.accent,
+                                                }}
+                                            >
+                                                {card.pill}
+                                            </Typography>
+                                        </Stack>
+                                    </Box>
+
+                                    {/* Subtle Footer Action */}
+                                    <Stack
+                                        direction="row"
+                                        alignItems="center"
+                                        justifyContent="space-between"
+                                        sx={{
+                                            mt: 1.5,
+                                            pt: 1.25,
+                                            borderTop: '1px solid #f1f5f9',
+                                        }}
+                                    >
+                                        <Typography
+                                            variant="caption"
+                                            sx={{
+                                                fontWeight: 800,
+                                                fontSize: '0.78rem',
+                                                color: card.accent,
+                                            }}
+                                        >
+                                            {card.cta}
+                                        </Typography>
+                                        <ArrowForwardRoundedIcon
+                                            className="feature-cta-arrow"
+                                            sx={{
+                                                fontSize: 16,
+                                                color: card.accent,
+                                                transition: 'transform 180ms ease',
+                                            }}
+                                        />
+                                    </Stack>
                                 </Box>
                             </Paper>
                         ))}
