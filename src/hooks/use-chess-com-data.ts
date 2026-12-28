@@ -13,11 +13,20 @@ import {
     type LichessOverviewData,
 } from 'src/api/lichess';
 import {
+    discoverPlayerOpenings,
+    type OpeningSourcePlatform,
+    type DiscoveredOpeningInput,
+} from 'src/api/opening-cms';
+import {
     getPlayerChessSnapshot,
     savePlayerChessSnapshot,
     refreshPlayerChessSnapshot,
 } from 'src/api/player-chess-data';
-import { analyzePlayerGames, type PlayerAnalysisSummary } from 'src/utils/chess-analysis';
+import {
+    analyzePlayerGames,
+    isPlaceholderOpeningName,
+    type PlayerAnalysisSummary,
+} from 'src/utils/chess-analysis';
 
 // Cache parsed game analysis per merged overview object so navigating across
 // Openings, Middlegame, Endgame, and Lesson routes reuses the exact analysis in 0ms.
@@ -29,6 +38,22 @@ const dbSnapshotMemoryCache = new Map<
     string,
     { overview: ChessComOverviewData; lastSyncedAt: number | null }
 >();
+
+// Track opening sets already reported to /openings-cms/discover in this browser session
+const reportedDiscoverySignatures = new Set<string>();
+
+function formatSignatureMoves(sanMoves: string[]): string {
+    const slice = sanMoves.slice(0, 6);
+    if (slice.length === 0) return '';
+    const parts: string[] = [];
+    for (let i = 0; i < slice.length; i += 2) {
+        const moveNo = Math.floor(i / 2) + 1;
+        const w = slice[i];
+        const b = slice[i + 1];
+        parts.push(b ? `${moveNo}. ${w} ${b}` : `${moveNo}. ${w}`);
+    }
+    return parts.join(' ');
+}
 
 function buildCacheKey(userId: number | string | undefined, cc: string, li: string): string {
     return `${userId ?? 'guest'}:${cc.trim().toLowerCase()}:${li.trim().toLowerCase()}`;
@@ -307,6 +332,84 @@ export function useChessComData(): UseChessComDataResult {
         if (!overview || connectedUsernames.length === 0) return null;
         return getMemoizedAnalysis(overview, connectedUsernames);
     }, [overview, connectedUsernames]);
+
+    // Auto-register any new Chess.com / Lichess openings into Manager CMS as Unpublished
+    useEffect(() => {
+        if (!userId || !analysis) return;
+        const combined = [...analysis.whiteOpenings, ...analysis.blackOpenings];
+        if (combined.length === 0) return;
+
+        const byName = new Map<
+            string,
+            {
+                name: string;
+                ecoCode: string;
+                signatureMoves: string;
+                previewFen: string;
+                hasWhite: boolean;
+                hasBlack: boolean;
+                hasChessCom: boolean;
+                hasLichess: boolean;
+            }
+        >();
+
+        for (const op of combined) {
+            if (isPlaceholderOpeningName(op.name)) continue;
+            const key = op.name.trim().toLowerCase();
+            const existing = byName.get(key) ?? {
+                name: op.name.trim(),
+                ecoCode: op.ecoCode || '',
+                signatureMoves: '',
+                previewFen: op.previewFen || '',
+                hasWhite: false,
+                hasBlack: false,
+                hasChessCom: false,
+                hasLichess: false,
+            };
+            if (op.color === 'w') existing.hasWhite = true;
+            if (op.color === 'b') existing.hasBlack = true;
+            if (!existing.ecoCode && op.ecoCode) existing.ecoCode = op.ecoCode;
+            if (!existing.previewFen && op.previewFen) existing.previewFen = op.previewFen;
+            for (const g of op.recentGames) {
+                if (g.source === 'chess.com') existing.hasChessCom = true;
+                if (g.source === 'lichess') existing.hasLichess = true;
+                if (!existing.signatureMoves && g.sanMoves.length > 0) {
+                    existing.signatureMoves = formatSignatureMoves(g.sanMoves);
+                }
+            }
+            byName.set(key, existing);
+        }
+
+        if (byName.size === 0) return;
+
+        const sortedKeys = Array.from(byName.keys()).sort();
+        const signature = `${userId}:${sortedKeys.join('|')}`;
+        if (reportedDiscoverySignatures.has(signature)) return;
+        reportedDiscoverySignatures.add(signature);
+
+        const payload: DiscoveredOpeningInput[] = Array.from(byName.values()).map((item) => {
+            const sourcePlatform: OpeningSourcePlatform =
+                item.hasChessCom && item.hasLichess
+                    ? 'CHESS_COM_AND_LICHESS'
+                    : item.hasLichess
+                      ? 'LICHESS'
+                      : 'CHESS_COM';
+            const recommendedFor: 'w' | 'b' | 'both' =
+                item.hasWhite && item.hasBlack ? 'both' : item.hasBlack ? 'b' : 'w';
+            return {
+                name: item.name,
+                ecoCode: item.ecoCode,
+                signatureMoves: item.signatureMoves,
+                previewFen: item.previewFen,
+                sourcePlatform,
+                recommendedFor,
+            };
+        });
+
+        void discoverPlayerOpenings(payload).catch(() => {
+            reportedDiscoverySignatures.delete(signature);
+        });
+    }, [userId, analysis]);
 
     const refresh = useCallback(() => {
         setRefreshTick((t) => t + 1);

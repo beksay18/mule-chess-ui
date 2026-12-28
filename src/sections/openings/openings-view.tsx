@@ -61,16 +61,21 @@ export function OpeningsView() {
     const [progressTick, setProgressTick] = useState(0);
     const [srsSummary, setSrsSummary] = useState<SrsSummaryResponse | null>(null);
     const [cmsCatalog, setCmsCatalog] = useState<OpeningCmsItemDto[]>([]);
+    const [cmsLoading, setCmsLoading] = useState(true);
     const currentUser = getCurrentUser();
 
     useEffect(() => {
         let cancelled = false;
+        setCmsLoading(true);
         getPublishedOpeningCatalog()
             .then((res) => {
                 if (!cancelled) setCmsCatalog(res.openings ?? []);
             })
             .catch(() => {
                 // Keep player view resilient even if CMS catalog fails
+            })
+            .finally(() => {
+                if (!cancelled) setCmsLoading(false);
             });
         fetchSrsSummary()
             .then((summary) => {
@@ -166,10 +171,9 @@ export function OpeningsView() {
             });
         }
 
-        // Merge manager-published openings from CMS so all configured openings are dynamically available
+        // Merge ALL manager-published openings from CMS so players can train any published opening
+        // even if they have never played it on Chess.com or Lichess
         for (const cmsOp of cmsCatalog) {
-            const rec = (cmsOp.recommendedFor || 'both').toLowerCase();
-            if (rec !== 'both' && rec !== colorTab) continue;
             const key = cmsOp.name.toLowerCase();
             if (seen.has(key)) continue;
             seen.add(key);
@@ -194,6 +198,14 @@ export function OpeningsView() {
         return combined;
     }, [analysis, colorTab, startedCatalog, cmsCatalog]);
 
+    const cmsMetaByName = useMemo(() => {
+        const map = new Map<string, { index: number; item: OpeningCmsItemDto }>();
+        cmsCatalog.forEach((item, index) => {
+            map.set(item.name.toLowerCase(), { index, item });
+        });
+        return map;
+    }, [cmsCatalog]);
+
     const currentOpenings = useMemo(() => {
         const filtered = query.trim()
             ? mergedColorOpenings.filter(
@@ -203,9 +215,26 @@ export function OpeningsView() {
               )
             : mergedColorOpenings;
 
+        const compareUnplayedCmsOrder = (a: OpeningStat, b: OpeningStat) => {
+            const metaA = cmsMetaByName.get(a.name.toLowerCase());
+            const metaB = cmsMetaByName.get(b.name.toLowerCase());
+            const tasksA = metaA?.item.taskCount ?? 0;
+            const tasksB = metaB?.item.taskCount ?? 0;
+            if ((tasksA > 0) !== (tasksB > 0)) return tasksA > 0 ? -1 : 1;
+            const recA = (metaA?.item.recommendedFor || 'both').toLowerCase();
+            const recB = (metaB?.item.recommendedFor || 'both').toLowerCase();
+            const matchA = recA === 'both' || recA === colorTab;
+            const matchB = recB === 'both' || recB === colorTab;
+            if (matchA !== matchB) return matchA ? -1 : 1;
+            const idxA = metaA?.index ?? Number.MAX_SAFE_INTEGER;
+            const idxB = metaB?.index ?? Number.MAX_SAFE_INTEGER;
+            return idxA - idxB || a.name.localeCompare(b.name);
+        };
+
         const copy = [...filtered];
         if (sortBy === 'progress') {
             copy.sort((a, b) => {
+                // 1. In-progress openings first
                 const progA = progressByOpening.get(a.name.toLowerCase());
                 const progB = progressByOpening.get(b.name.toLowerCase());
                 if (progA && !progB) return -1;
@@ -214,25 +243,35 @@ export function OpeningsView() {
                     const diff = compareOpeningProgressDesc(progA, progB);
                     if (diff !== 0) return diff;
                 }
-                return b.games - a.games || b.winRate - a.winRate;
+                // 2. Most games played on Chess.com / Lichess next
+                if (a.games !== b.games) return b.games - a.games;
+                if (a.games > 0) return b.winRate - a.winRate;
+                // 3. Remaining published openings (custom tasks & side-matched first, then CMS order)
+                return compareUnplayedCmsOrder(a, b);
             });
         } else if (sortBy === 'weakest') {
             copy.sort((a, b) => {
                 if (a.games === 0 && b.games > 0) return 1;
                 if (b.games === 0 && a.games > 0) return -1;
+                if (a.games === 0 && b.games === 0) return compareUnplayedCmsOrder(a, b);
                 return a.winRate - b.winRate || b.games - a.games;
             });
         } else if (sortBy === 'strongest') {
             copy.sort((a, b) => {
                 if (a.games === 0 && b.games > 0) return 1;
                 if (b.games === 0 && a.games > 0) return -1;
+                if (a.games === 0 && b.games === 0) return compareUnplayedCmsOrder(a, b);
                 return b.winRate - a.winRate || b.games - a.games;
             });
         } else {
-            copy.sort((a, b) => b.games - a.games || b.winRate - a.winRate);
+            copy.sort((a, b) => {
+                if (a.games !== b.games) return b.games - a.games;
+                if (a.games > 0) return b.winRate - a.winRate;
+                return compareUnplayedCmsOrder(a, b);
+            });
         }
         return copy;
-    }, [mergedColorOpenings, progressByOpening, query, sortBy]);
+    }, [mergedColorOpenings, progressByOpening, cmsMetaByName, colorTab, query, sortBy]);
 
     const weakerOpenings = useMemo(() => {
         if (!analysis) return [];
@@ -252,7 +291,7 @@ export function OpeningsView() {
             .slice(0, 3);
     }, [analysis, colorTab]);
 
-    if (!chessComUsername && cmsCatalog.length === 0) {
+    if (!chessComUsername && !cmsLoading && cmsCatalog.length === 0) {
         return (
             <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
                 <Paper
@@ -296,15 +335,22 @@ export function OpeningsView() {
     return (
         <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
             <Box sx={{ maxWidth: 1120, mx: 'auto', width: '100%' }}>
-                {loading && !overview && (
+                {(loading && !overview && cmsCatalog.length === 0) ||
+                    (!chessComUsername && cmsLoading && cmsCatalog.length === 0) ? (
                     <Box sx={{ py: 14, textAlign: 'center' }}>
                         <CircularProgress sx={{ color: BRAND_BLUE, mb: 2 }} />
                         <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                            Building White &amp; Black opening repertoire for{' '}
-                            <strong>{chessComUsername}</strong>…
+                            {chessComUsername ? (
+                                <>
+                                    Building White &amp; Black opening repertoire for{' '}
+                                    <strong>{chessComUsername}</strong>…
+                                </>
+                            ) : (
+                                'Loading published opening courses…'
+                            )}
                         </Typography>
                     </Box>
-                )}
+                ) : null}
 
                 {!loading && error && (
                     <Alert
@@ -328,11 +374,14 @@ export function OpeningsView() {
                     <Box
                         sx={{
                             display: 'grid',
-                            gridTemplateColumns: {
-                                xs: '1fr',
-                                lg: 'minmax(0, 1fr) 280px',
-                                xl: 'minmax(0, 1fr) 310px',
-                            },
+                            gridTemplateColumns:
+                                weakerOpenings.length > 0 || strongerOpenings.length > 0
+                                    ? {
+                                          xs: '1fr',
+                                          lg: 'minmax(0, 1fr) 280px',
+                                          xl: 'minmax(0, 1fr) 310px',
+                                      }
+                                    : '1fr',
                             gap: { xs: 3, lg: 3 },
                             alignItems: 'start',
                         }}
@@ -714,7 +763,9 @@ export function OpeningsView() {
                                                     >
                                                         {hasRecentGames
                                                             ? `Win rate: ${opening.winRate}%`
-                                                            : 'In training'}
+                                                            : trainingProgress
+                                                              ? 'In progress'
+                                                              : 'Not played yet'}
                                                     </Typography>
                                                     <Typography
                                                         variant="caption"
@@ -726,7 +777,7 @@ export function OpeningsView() {
                                                     >
                                                         {hasRecentGames
                                                             ? `${opening.games} ${opening.games === 1 ? 'game' : 'games'} (${opening.sharePct}%)`
-                                                            : '0 recent games'}
+                                                            : '0 games'}
                                                     </Typography>
                                                 </Stack>
 
@@ -869,7 +920,9 @@ export function OpeningsView() {
                                                     >
                                                         {hasRecentGames
                                                             ? `${opening.wins}W · ${opening.draws}D · ${opening.losses}L`
-                                                            : 'Saved from your training'}
+                                                            : trainingProgress
+                                                              ? 'Saved from your training'
+                                                              : 'Available to train'}
                                                     </Typography>
                                                     {opening.ecoCode && (
                                                         <Typography
@@ -894,6 +947,7 @@ export function OpeningsView() {
                         </Stack>
 
                         {/* RIGHT STICKY SIDEBAR: Weakest / Strongest Openings */}
+                        {(weakerOpenings.length > 0 || strongerOpenings.length > 0) && (
                         <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 24 }, minWidth: 0 }}>
                             {/* Weaker Openings Spotlight */}
                             {weakerOpenings.length > 0 && (
@@ -1051,6 +1105,7 @@ export function OpeningsView() {
                                 </Paper>
                             )}
                         </Stack>
+                        )}
                     </Box>
                 )}
             </Box>

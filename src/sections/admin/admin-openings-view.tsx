@@ -21,6 +21,7 @@ import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import CloseIcon from '@mui/icons-material/Close';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
@@ -30,6 +31,7 @@ import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import SearchIcon from '@mui/icons-material/Search';
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import UploadRoundedIcon from '@mui/icons-material/UploadRounded';
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { toast } from 'react-toastify';
 
 import {
@@ -57,6 +59,7 @@ const PREMIUM_ORANGE = '#ea580c';
 
 type SourceFilter = 'ALL' | 'CHESS_COM' | 'LICHESS';
 type SideFilter = 'ALL' | 'w' | 'b';
+type StatusFilter = 'ALL' | 'PUBLISHED' | 'UNPUBLISHED';
 
 function getSideBadgeMeta(recommendedFor?: string): {
     label: string;
@@ -220,6 +223,7 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
     const [searchQuery, setSearchQuery] = useState('');
     const [sourceFilter, setSourceFilter] = useState<SourceFilter>('ALL');
     const [sideFilter, setSideFilter] = useState<SideFilter>('ALL');
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
     const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
 
     // Add Item dialog state
@@ -241,6 +245,7 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
         setCategoryFilter('ALL');
         setSourceFilter('ALL');
         setSideFilter('ALL');
+        setStatusFilter('ALL');
         setSearchInput('');
         setSearchQuery('');
         setNewCategory(copy.defaultCategory);
@@ -277,13 +282,20 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
 
     const summary = data?.summary;
     const allOpenings: OpeningCmsItemDto[] = data?.openings ?? [];
-    const openings: OpeningCmsItemDto[] =
-        sideFilter === 'ALL'
-            ? allOpenings
-            : allOpenings.filter((o) => {
-                  const rec = (o.recommendedFor || 'both').toLowerCase();
-                  return rec === sideFilter || rec === 'both';
-              });
+    const totalCount = summary?.totalOpenings ?? allOpenings.length;
+    const publishedCount =
+        summary?.publishedOpenings ?? allOpenings.filter((o) => o.published).length;
+    const unpublishedCount =
+        summary?.unpublishedOpenings ?? Math.max(0, totalCount - publishedCount);
+    const openings: OpeningCmsItemDto[] = allOpenings.filter((o) => {
+        if (sideFilter !== 'ALL') {
+            const rec = (o.recommendedFor || 'both').toLowerCase();
+            if (rec !== sideFilter && rec !== 'both') return false;
+        }
+        if (statusFilter === 'PUBLISHED' && !o.published) return false;
+        if (statusFilter === 'UNPUBLISHED' && o.published) return false;
+        return true;
+    });
 
     const previewFen = computePreviewFenFromSignature(newSignatureMoves);
 
@@ -374,7 +386,10 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
         {
             label: `Total ${copy.plural}`,
             value: String(summary?.totalOpenings ?? 0),
-            sub: `${summary?.publishedOpenings ?? 0} published to Player View`,
+            sub:
+                unpublishedCount > 0
+                    ? `${summary?.publishedOpenings ?? 0} published · ${unpublishedCount} unpublished`
+                    : `${summary?.publishedOpenings ?? 0} published to Player View`,
             color: BRAND_BLUE,
             icon: <MenuBookOutlinedIcon sx={{ fontSize: 21 }} />,
         },
@@ -499,6 +514,95 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
                         </Button>
                     </Stack>
                 </Stack>
+
+                {/* Status Filter Segmented Switcher (All / Published / Unpublished) */}
+                <Box
+                    sx={{
+                        display: 'inline-flex',
+                        flexWrap: 'wrap',
+                        p: 0.5,
+                        borderRadius: 999,
+                        bgcolor: 'background.neutral',
+                        border: '1px solid var(--palette-divider)',
+                        gap: 0.5,
+                        alignSelf: { xs: 'stretch', sm: 'flex-start' },
+                    }}
+                >
+                    {(
+                        [
+                            {
+                                key: 'ALL' as const,
+                                label: `All ${copy.plural}`,
+                                count: data ? totalCount : undefined,
+                                accent: BRAND_BLUE,
+                                icon: <MenuBookOutlinedIcon sx={{ fontSize: 18 }} />,
+                            },
+                            {
+                                key: 'PUBLISHED' as const,
+                                label: 'Published',
+                                count: data ? publishedCount : undefined,
+                                accent: SUCCESS_GREEN,
+                                icon: <CheckCircleOutlineRoundedIcon sx={{ fontSize: 18 }} />,
+                            },
+                            {
+                                key: 'UNPUBLISHED' as const,
+                                label: 'Unpublished',
+                                count: data ? unpublishedCount : undefined,
+                                accent: PREMIUM_ORANGE,
+                                icon: <VisibilityOffOutlinedIcon sx={{ fontSize: 18 }} />,
+                            },
+                        ]
+                    ).map((tab) => {
+                        const active = statusFilter === tab.key;
+                        return (
+                            <Button
+                                key={tab.key}
+                                onClick={() => setStatusFilter(tab.key)}
+                                startIcon={tab.icon}
+                                sx={{
+                                    flex: { xs: '1 1 auto', sm: '0 0 auto' },
+                                    px: 2,
+                                    py: 0.85,
+                                    borderRadius: 999,
+                                    textTransform: 'none',
+                                    fontWeight: active ? 800 : 600,
+                                    fontSize: '0.84rem',
+                                    bgcolor: active ? 'background.paper' : 'transparent',
+                                    color: active ? tab.accent : 'text.secondary',
+                                    border: '1px solid',
+                                    borderColor: active ? alpha(tab.accent, 0.28) : 'transparent',
+                                    boxShadow: active ? '0 2px 8px rgba(15, 23, 42, 0.06)' : 'none',
+                                    '&:hover': {
+                                        bgcolor: active
+                                            ? 'background.paper'
+                                            : alpha(tab.accent, 0.06),
+                                    },
+                                }}
+                            >
+                                <span>{tab.label}</span>
+                                {typeof tab.count === 'number' && (
+                                    <Box
+                                        component="span"
+                                        sx={{
+                                            ml: 0.9,
+                                            px: 0.85,
+                                            py: 0.1,
+                                            borderRadius: 999,
+                                            fontSize: '0.7rem',
+                                            fontWeight: 800,
+                                            bgcolor: active
+                                                ? alpha(tab.accent, 0.14)
+                                                : 'background.paper',
+                                            color: active ? tab.accent : 'text.secondary',
+                                        }}
+                                    >
+                                        {tab.count}
+                                    </Box>
+                                )}
+                            </Button>
+                        );
+                    })}
+                </Box>
 
                 {/* KPI Cards */}
                 <Box
@@ -873,7 +977,7 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
                                                 </Typography>
                                                 <Chip
                                                     size="small"
-                                                    label={opening.published ? 'Published' : 'Draft'}
+                                                    label={opening.published ? 'Published' : 'Unpublished'}
                                                     sx={{
                                                         height: 20,
                                                         fontSize: '0.65rem',
@@ -881,10 +985,10 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
                                                         flexShrink: 0,
                                                         bgcolor: opening.published
                                                             ? alpha(SUCCESS_GREEN, 0.14)
-                                                            : 'background.neutral',
+                                                            : alpha(PREMIUM_ORANGE, 0.14),
                                                         color: opening.published
                                                             ? SUCCESS_GREEN
-                                                            : 'text.secondary',
+                                                            : PREMIUM_ORANGE,
                                                     }}
                                                 />
                                             </Stack>

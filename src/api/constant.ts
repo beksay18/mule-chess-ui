@@ -57,6 +57,7 @@ export const ENDPOINTS = {
     OPENING_CMS: {
         PLAYER_CATALOG: "/mule-chess/api/openings-cms/catalog",
         PLAYER_PLAN: "/mule-chess/api/openings-cms/player-plan",
+        DISCOVER: "/mule-chess/api/openings-cms/discover",
         ADMIN_OPENINGS: "/mule-chess/api/openings-cms/admin/openings",
         ADMIN_OPENING_DETAIL: (slug: string) =>
             `/mule-chess/api/openings-cms/admin/openings/${encodeURIComponent(slug)}`,

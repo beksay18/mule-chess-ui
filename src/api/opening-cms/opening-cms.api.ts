@@ -82,6 +82,7 @@ export interface AdminOpeningListResponse {
         chessComOpenings: number;
         lichessOpenings: number;
         publishedOpenings: number;
+        unpublishedOpenings?: number;
         customizedOpenings: number;
     };
     openings: OpeningCmsItemDto[];
@@ -306,6 +307,25 @@ export const resetAdminOpeningUnit = (
             {},
             undefined
         )
+        .then(({ data }) => data);
+
+export interface DiscoveredOpeningInput {
+    name: string;
+    ecoCode?: string;
+    signatureMoves?: string;
+    previewFen?: string;
+    sourcePlatform?: OpeningSourcePlatform;
+    recommendedFor?: 'w' | 'b' | 'both';
+}
+
+export const discoverPlayerOpenings = (
+    openings: DiscoveredOpeningInput[]
+): Promise<{ created: number; createdSlugs: string[] }> =>
+    axios
+        .postWithRetries<
+            { created: number; createdSlugs: string[] },
+            { openings: DiscoveredOpeningInput[] }
+        >(ENDPOINTS.OPENING_CMS.DISCOVER, { openings }, undefined)
         .then(({ data }) => data);
 
 export const exportAdminCmsTasks = (

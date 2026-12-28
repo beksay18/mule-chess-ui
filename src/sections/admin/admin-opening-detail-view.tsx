@@ -821,7 +821,7 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                             }
                             label={
                                 <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                                    {opening.published ? 'Published' : 'Draft'}
+                                    {opening.published ? 'Published' : 'Unpublished'}
                                 </Typography>
                             }
                             sx={{ mr: 0.5 }}
