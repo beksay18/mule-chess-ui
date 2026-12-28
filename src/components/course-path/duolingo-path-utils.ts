@@ -179,7 +179,7 @@ export function buildDuolingoUnitNodes(params: {
             status = 'active';
             foundActive = true;
         } else {
-            status = 'available';
+            status = 'locked';
         }
 
         const bossDefeated = bossDefeatedIds.has(lesson.id);
@@ -199,19 +199,21 @@ export function buildDuolingoUnitNodes(params: {
 
         const ctaLabel = isTierLocked
             ? 'Unlock Unit to Play'
-            : isDone
-              ? isBoss && supportsBossBattle
-                  ? 'Rematch Boss'
-                  : 'Practice Again'
-              : isBoss && supportsBossBattle
-                ? `Play Practice Game · +${lesson.xpReward} Gems`
-                : isPuzzle
-                  ? `Solve Puzzle · +${lesson.xpReward} Gems`
-                  : isQuiz
-                    ? `Take Quiz · +${lesson.xpReward} Gems`
-                    : isDrill
-                      ? `Start Drill · +${lesson.xpReward} Gems`
-                      : `Start Lesson · +${lesson.xpReward} Gems`;
+            : status === 'locked'
+              ? 'Complete Previous Task'
+              : isDone
+                ? isBoss && supportsBossBattle
+                    ? 'Rematch Boss'
+                    : 'Practice Again'
+                : isBoss && supportsBossBattle
+                  ? `Play Practice Game · +${lesson.xpReward} Gems`
+                  : isPuzzle
+                    ? `Solve Puzzle · +${lesson.xpReward} Gems`
+                    : isQuiz
+                      ? `Take Quiz · +${lesson.xpReward} Gems`
+                      : isDrill
+                        ? `Start Drill · +${lesson.xpReward} Gems`
+                        : `Start Lesson · +${lesson.xpReward} Gems`;
 
         nodes.push({
             id: lesson.id,
@@ -251,37 +253,38 @@ export function buildDuolingoUnitNodes(params: {
 
     const reviewStatus: DuolingoNodeStatus = isTierLocked
         ? 'locked'
-        : isReviewCompleted
-          ? 'completed'
-          : allLessonsDone && !foundActive
-            ? 'active'
-            : allLessonsDone
-              ? 'available'
-              : srsDueCount > 0
-                ? 'available'
-                : 'locked';
+        : !allLessonsDone
+          ? 'locked'
+          : isReviewCompleted
+            ? 'completed'
+            : 'active';
 
     nodes.push({
         id: reviewNodeId,
         type: 'review',
         status: reviewStatus,
         title:
-            srsDueCount > 0
-                ? `Memory Review (${srsDueCount} Due)`
-                : isReviewCompleted
-                  ? `${tier.name} Memory Review`
-                  : `${tier.name} Mastery Review`,
+            reviewStatus === 'locked'
+                ? `${tier.name} Memory Review`
+                : srsDueCount > 0
+                  ? `Memory Review (${srsDueCount} Due)`
+                  : isReviewCompleted
+                    ? `${tier.name} Memory Review`
+                    : `${tier.name} Mastery Review`,
         subtitle:
-            srsDueCount > 0
-                ? 'Practice your missed and key moves to lock them into memory.'
-                : isReviewCompleted
-                  ? 'All caught up! Your moves are locked into memory. Review again anytime.'
-                  : allLessonsDone
-                    ? 'Unit mastered! Run a quick spaced-repetition drill to keep every move sharp.'
-                    : 'Finish the unit lessons to unlock your personalized Spaced Repetition checkpoint.',
-        badgeLabel: isReviewCompleted ? 'Review Complete' : 'Spaced Repetition',
-        ctaLabel:
-            srsDueCount > 0
+            reviewStatus === 'locked'
+                ? 'Finish the previous tasks to unlock Memory Review.'
+                : srsDueCount > 0
+                  ? 'Practice your missed and key moves to lock them into memory.'
+                  : isReviewCompleted
+                    ? 'All caught up! Your moves are locked into memory. Review again anytime.'
+                    : 'Unit mastered! Run a quick spaced-repetition drill to keep every move sharp.',
+        badgeLabel: isReviewCompleted && allLessonsDone ? 'Review Complete' : 'Spaced Repetition',
+        ctaLabel: isTierLocked
+            ? 'Unlock Unit to Play'
+            : reviewStatus === 'locked'
+              ? 'Complete Previous Tasks'
+              : srsDueCount > 0
                 ? `Review ${srsDueCount} Positions`
                 : isReviewCompleted
                   ? 'Practice Again'

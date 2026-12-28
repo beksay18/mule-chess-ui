@@ -166,6 +166,15 @@ function validatePuzzleSolution(fen: string, solutionSan: string): {
     return { valid: true, uci: result.move.uci, error: null };
 }
 
+const DEFAULT_TASK_GEMS: Record<OpeningTaskType, number> = {
+    THEORY: 7,
+    MOVE_RECOGNITION: 5,
+    PUZZLE: 5,
+    QUIZ: 3,
+    PRACTICE_GAME: 2,
+    REVIEW: 5,
+};
+
 function createBlankTask(
     type: OpeningTaskType,
     slug: string,
@@ -174,6 +183,7 @@ function createBlankTask(
     defaultFen: string
 ): OpeningCmsTaskDto {
     const key = `${slug}-${tierId}-${type.toLowerCase()}-${Date.now().toString(36).slice(-4)}`;
+    const defaultGems = DEFAULT_TASK_GEMS[type];
     if (type === 'QUIZ') {
         return {
             taskKey: key,
@@ -183,7 +193,7 @@ function createBlankTask(
             subtitle: '',
             keyIdea: '',
             eco: '',
-            xpReward: 15,
+            xpReward: defaultGems,
             enabled: true,
             moves: [],
             fen: defaultFen || INITIAL_FEN,
@@ -202,7 +212,7 @@ function createBlankTask(
             subtitle: '',
             keyIdea: '',
             eco: '',
-            xpReward: 25,
+            xpReward: defaultGems,
             enabled: true,
             moves: [],
             fen: defaultFen || INITIAL_FEN,
@@ -221,7 +231,7 @@ function createBlankTask(
         subtitle: '',
         keyIdea: '',
         eco: '',
-        xpReward: type === 'PRACTICE_GAME' ? 30 : 20,
+        xpReward: defaultGems,
         enabled: true,
         moves: [],
         startPly: null,
@@ -372,6 +382,7 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
 
         const nextTask: OpeningCmsTaskDto = {
             ...taskForm,
+            xpReward: DEFAULT_TASK_GEMS[taskForm.taskType],
             title: taskForm.title.trim(),
             subtitle: (taskForm.subtitle || '').trim(),
             keyIdea: (taskForm.keyIdea || '').trim(),
@@ -1543,64 +1554,45 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                                 </Box>
 
                                 <Stack spacing={1.5} sx={{ flex: 1, width: '100%' }}>
-                                    <Box
-                                        sx={{
-                                            display: 'grid',
-                                            gridTemplateColumns: { xs: '1fr', sm: '1fr 145px' },
-                                            gap: 1.5,
+                                    <TextField
+                                        select
+                                        label="Task Type"
+                                        value={taskForm.taskType}
+                                        onChange={(e) => {
+                                            const nextType = e.target.value as OpeningTaskType;
+                                            setTaskForm((prev) =>
+                                                prev
+                                                    ? {
+                                                          ...prev,
+                                                          taskType: nextType,
+                                                          xpReward: DEFAULT_TASK_GEMS[nextType],
+                                                          quizOptions:
+                                                              nextType === 'QUIZ' &&
+                                                              (!prev.quizOptions || prev.quizOptions.length < 2)
+                                                                  ? ['Option A', 'Option B', 'Option C', 'Option D']
+                                                                  : prev.quizOptions,
+                                                          correctOptionIndex:
+                                                              nextType === 'QUIZ'
+                                                                  ? prev.correctOptionIndex ?? 0
+                                                                  : prev.correctOptionIndex,
+                                                          fen:
+                                                              (nextType === 'PUZZLE' || nextType === 'QUIZ') &&
+                                                              !prev.fen
+                                                                  ? opening.previewFen || INITIAL_FEN
+                                                                  : prev.fen,
+                                                      }
+                                                    : prev
+                                            );
                                         }}
+                                        size="small"
+                                        fullWidth
                                     >
-                                        <TextField
-                                            select
-                                            label="Task Type"
-                                            value={taskForm.taskType}
-                                            onChange={(e) => {
-                                                const nextType = e.target.value as OpeningTaskType;
-                                                setTaskForm((prev) =>
-                                                    prev
-                                                        ? {
-                                                              ...prev,
-                                                              taskType: nextType,
-                                                              quizOptions:
-                                                                  nextType === 'QUIZ' &&
-                                                                  (!prev.quizOptions || prev.quizOptions.length < 2)
-                                                                      ? ['Option A', 'Option B', 'Option C', 'Option D']
-                                                                      : prev.quizOptions,
-                                                              correctOptionIndex:
-                                                                  nextType === 'QUIZ'
-                                                                      ? prev.correctOptionIndex ?? 0
-                                                                      : prev.correctOptionIndex,
-                                                              fen:
-                                                                  (nextType === 'PUZZLE' || nextType === 'QUIZ') &&
-                                                                  !prev.fen
-                                                                      ? opening.previewFen || INITIAL_FEN
-                                                                      : prev.fen,
-                                                          }
-                                                        : prev
-                                                );
-                                            }}
-                                            size="small"
-                                        >
-                                            {ALL_OPENING_TASK_TYPES.map((t) => (
-                                                <MenuItem key={t} value={t}>
-                                                    {OPENING_TASK_TYPE_META[t].label}
-                                                </MenuItem>
-                                            ))}
-                                        </TextField>
-
-                                        <TextField
-                                            label="Mule Gems"
-                                            type="number"
-                                            value={taskForm.xpReward}
-                                            onChange={(e) =>
-                                                setTaskForm({
-                                                    ...taskForm,
-                                                    xpReward: Math.max(0, Number(e.target.value) || 0),
-                                                })
-                                            }
-                                            size="small"
-                                        />
-                                    </Box>
+                                        {ALL_OPENING_TASK_TYPES.map((t) => (
+                                            <MenuItem key={t} value={t}>
+                                                {OPENING_TASK_TYPE_META[t].label}
+                                            </MenuItem>
+                                        ))}
+                                    </TextField>
 
                                     <TextField
                                         label="Task Title"
@@ -1821,67 +1813,6 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                                                 {taskMovesValidation.validCount} legal half-moves validated.
                                             </Alert>
                                         )
-                                    )}
-
-                                    {taskForm.taskType !== 'THEORY' && (
-                                        <>
-                                            <Box
-                                                sx={{
-                                                    display: 'grid',
-                                                    gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' },
-                                                    gap: 1.5,
-                                                }}
-                                            >
-                                                <TextField
-                                                    label="ECO Code"
-                                                    value={taskForm.eco || ''}
-                                                    onChange={(e) => setTaskForm({ ...taskForm, eco: e.target.value })}
-                                                    placeholder="e.g. C54"
-                                                    size="small"
-                                                />
-                                                <TextField
-                                                    label="Start Ply (Optional)"
-                                                    type="number"
-                                                    value={taskForm.startPly ?? ''}
-                                                    onChange={(e) =>
-                                                        setTaskForm({
-                                                            ...taskForm,
-                                                            startPly:
-                                                                e.target.value === ''
-                                                                    ? null
-                                                                    : Math.max(0, Number(e.target.value)),
-                                                        })
-                                                    }
-                                                    size="small"
-                                                />
-                                                <TextField
-                                                    label="End Ply (Optional)"
-                                                    type="number"
-                                                    value={taskForm.endPly ?? ''}
-                                                    onChange={(e) =>
-                                                        setTaskForm({
-                                                            ...taskForm,
-                                                            endPly:
-                                                                e.target.value === ''
-                                                                    ? null
-                                                                    : Math.max(0, Number(e.target.value)),
-                                                        })
-                                                    }
-                                                    size="small"
-                                                />
-                                            </Box>
-
-                                            <TextField
-                                                label="Coaching Key Idea"
-                                                value={taskForm.keyIdea || ''}
-                                                onChange={(e) => setTaskForm({ ...taskForm, keyIdea: e.target.value })}
-                                                placeholder="Concise coaching takeaway shown to players…"
-                                                size="small"
-                                                multiline
-                                                minRows={2}
-                                                fullWidth
-                                            />
-                                        </>
                                     )}
                                 </Stack>
                             )}

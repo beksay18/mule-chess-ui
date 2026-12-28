@@ -357,6 +357,19 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
             );
             return;
         }
+        const resolvedTierEntry = course.tiers[targetIdx >= 0 ? targetIdx : tierIdx];
+        if (resolvedTierEntry) {
+            const lessonIdx = resolvedTierEntry.lessons.findIndex((l) => l.id === lesson.id);
+            const hasIncompletePrevious =
+                lessonIdx > 0 &&
+                resolvedTierEntry.lessons
+                    .slice(0, lessonIdx)
+                    .some((prev) => !completedIds.has(prev.id));
+            if (hasIncompletePrevious && !completedIds.has(lesson.id)) {
+                toast.info('Complete the previous task first to unlock this one.');
+                return;
+            }
+        }
         const modeQuery = launchMode && launchMode !== 'explain' ? `?mode=${launchMode}` : '';
         router.push(
             `/openings/${color}/${encodeURIComponent(openingName)}/lesson/${encodeURIComponent(lesson.id)}${modeQuery}`

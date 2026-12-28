@@ -358,6 +358,19 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
             );
             return;
         }
+        const resolvedTierEntry = course.tiers[targetIdx >= 0 ? targetIdx : tierIdx];
+        if (resolvedTierEntry) {
+            const lessonIdx = resolvedTierEntry.lessons.findIndex((l) => l.id === lesson.id);
+            const hasIncompletePrevious =
+                lessonIdx > 0 &&
+                resolvedTierEntry.lessons
+                    .slice(0, lessonIdx)
+                    .some((prev) => !completedIds.has(prev.id));
+            if (hasIncompletePrevious && !completedIds.has(lesson.id)) {
+                toast.info('Complete the previous task first to unlock this one.');
+                return;
+            }
+        }
         const effectiveMode = launchMode === 'boss' ? 'training' : launchMode;
         const modeQuery =
             effectiveMode && effectiveMode !== 'explain' ? `?mode=${effectiveMode}` : '';

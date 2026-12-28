@@ -349,6 +349,9 @@ export function DuolingoCoursePath({
             }
             return;
         }
+        if (node.status === 'locked') {
+            return;
+        }
         if (node.type === 'chest') {
             if (node.status === 'active' || node.status === 'available') {
                 playChessSound('complete');
@@ -1445,8 +1448,14 @@ export function DuolingoCoursePath({
                                 disableElevation
                                 disabled={
                                     !isTierLocked &&
-                                    selectedNode.type === 'chest' &&
-                                    selectedChestState !== 'ready'
+                                    (selectedNode.status === 'locked' ||
+                                        (selectedNode.type === 'chest' &&
+                                            selectedChestState !== 'ready'))
+                                }
+                                startIcon={
+                                    !isTierLocked && selectedNode.status === 'locked' ? (
+                                        <LockRoundedIcon sx={{ fontSize: 15 }} />
+                                    ) : undefined
                                 }
                                 endIcon={
                                     selectedNode.status !== 'locked' &&
@@ -1500,6 +1509,7 @@ export function DuolingoCoursePath({
                             </Button>
 
                             {!isTierLocked &&
+                                selectedNode.status !== 'locked' &&
                                 selectedNode.lesson &&
                                 selectedNode.launchMode !== 'explain' && (
                                     <Tooltip title="Study Theory Walkthrough" arrow>

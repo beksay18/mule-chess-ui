@@ -579,7 +579,7 @@ function buildLessonItemFromCmsTask(params: {
             title: task.title,
             subtitle: task.subtitle || 'Knowledge check quiz',
             kind: 'lesson',
-            xpReward: task.xpReward || 15,
+            xpReward: task.xpReward || 3,
             isPersonalized: false,
             eco: task.eco || undefined,
             keyIdea: task.keyIdea || undefined,
@@ -623,7 +623,7 @@ function buildLessonItemFromCmsTask(params: {
             title: task.title,
             subtitle: task.subtitle || 'Tactical puzzle',
             kind: 'drill',
-            xpReward: task.xpReward || 25,
+            xpReward: task.xpReward || 5,
             isPersonalized: false,
             eco: task.eco || undefined,
             keyIdea: task.keyIdea || undefined,
@@ -704,7 +704,9 @@ function buildLessonItemFromCmsTask(params: {
         title: task.title,
         subtitle: task.subtitle || `${openingName} · ${tier.name}`,
         kind,
-        xpReward: task.xpReward || 20,
+        xpReward:
+            task.xpReward ||
+            (task.taskType === 'THEORY' ? 7 : task.taskType === 'PRACTICE_GAME' ? 2 : 5),
         isPersonalized: false,
         eco: task.eco || undefined,
         keyIdea: task.keyIdea || undefined,
