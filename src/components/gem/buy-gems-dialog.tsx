@@ -32,14 +32,14 @@ const GEM_PACKS: GemPack[] = [
     {
         id: 'starter',
         name: 'Starter Pouch',
-        gems: 100,
+        gems: 44,
         priceUsd: 1.99,
-        subtitle: 'Quick boost for hints & extras',
+        subtitle: 'Unlocks 2 full course units',
     },
     {
         id: 'popular',
         name: 'Knight Bag',
-        gems: 500,
+        gems: 220,
         priceUsd: 6.99,
         badge: 'MOST POPULAR',
         subtitle: 'Save 30% compared to Starter',
@@ -47,7 +47,7 @@ const GEM_PACKS: GemPack[] = [
     {
         id: 'chest',
         name: 'Grandmaster Chest',
-        gems: 1200,
+        gems: 528,
         priceUsd: 12.99,
         badge: 'BEST VALUE',
         subtitle: 'Save 45% — biggest gem bundle',
