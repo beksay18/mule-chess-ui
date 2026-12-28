@@ -1,23 +1,38 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import {
+    getCurrentUser,
     getEffectiveLichessUsername,
     getEffectiveChessComUsername,
 } from 'src/api';
 import {
     fetchChessComOverview,
-    getCachedChessComOverview,
     type ChessComOverviewData,
 } from 'src/api/chess-com';
 import {
     fetchLichessOverview,
-    getCachedLichessOverview,
     type LichessOverviewData,
 } from 'src/api/lichess';
+import {
+    getPlayerChessSnapshot,
+    savePlayerChessSnapshot,
+    refreshPlayerChessSnapshot,
+} from 'src/api/player-chess-data';
 import { analyzePlayerGames, type PlayerAnalysisSummary } from 'src/utils/chess-analysis';
 
 // Cache parsed game analysis per merged overview object so navigating across
 // Openings, Middlegame, Endgame, and Lesson routes reuses the exact analysis in 0ms.
 const analysisByOverviewCache = new WeakMap<ChessComOverviewData, PlayerAnalysisSummary>();
+
+// In-memory cache of the latest database snapshot per (userId, chessComHandle, lichessUsername)
+// so switching between Openings, Middlegame, Endgame, and Dashboard renders instantly from DB data.
+const dbSnapshotMemoryCache = new Map<
+    string,
+    { overview: ChessComOverviewData; lastSyncedAt: number | null }
+>();
+
+function buildCacheKey(userId: number | string | undefined, cc: string, li: string): string {
+    return `${userId ?? 'guest'}:${cc.trim().toLowerCase()}:${li.trim().toLowerCase()}`;
+}
 
 function getMemoizedAnalysis(
     overview: ChessComOverviewData,
@@ -68,13 +83,14 @@ function mergeOverviews(
     };
 }
 
-function readInitialCachedOverview(chessComUser: string, lichessUser: string) {
-    const cc = chessComUser ? getCachedChessComOverview(chessComUser) : null;
-    const li = lichessUser ? getCachedLichessOverview(lichessUser) : null;
-    // Only consider fully cached if every connected platform has a fresh cache entry
-    if (chessComUser && !cc) return null;
-    if (lichessUser && !li) return null;
-    return mergeOverviews(cc, li);
+function handlesMatchSnapshot(
+    snapshotCc: string | null | undefined,
+    snapshotLi: string | null | undefined,
+    expectedCc: string,
+    expectedLi: string
+): boolean {
+    const norm = (v?: string | null) => (v ?? '').trim().toLowerCase();
+    return norm(snapshotCc) === norm(expectedCc) && norm(snapshotLi) === norm(expectedLi);
 }
 
 export interface UseChessComDataResult {
@@ -87,31 +103,39 @@ export interface UseChessComDataResult {
     hasConnectedAccount: boolean;
     overview: ChessComOverviewData | null;
     analysis: PlayerAnalysisSummary | null;
+    lastSyncedAt: number | null;
     loading: boolean;
     error: string;
     refresh: () => void;
 }
 
 export function useChessComData(): UseChessComDataResult {
+    const [userId, setUserId] = useState<number | undefined>(() => getCurrentUser()?.userId);
     const [chessComHandle, setChessComHandle] = useState<string>(() =>
         getEffectiveChessComUsername()
     );
     const [lichessUsername, setLichessUsername] = useState<string>(() =>
         getEffectiveLichessUsername()
     );
-    const [overview, setOverview] = useState<ChessComOverviewData | null>(() =>
-        readInitialCachedOverview(getEffectiveChessComUsername(), getEffectiveLichessUsername())
+
+    const initialCacheKey = buildCacheKey(userId, chessComHandle, lichessUsername);
+    const initialCached = dbSnapshotMemoryCache.get(initialCacheKey);
+
+    const [overview, setOverview] = useState<ChessComOverviewData | null>(
+        () => initialCached?.overview ?? null
     );
-    const [loading, setLoading] = useState<boolean>(() => {
-        const cc = getEffectiveChessComUsername();
-        const li = getEffectiveLichessUsername();
-        return Boolean(cc || li) && !readInitialCachedOverview(cc, li);
-    });
+    const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(
+        () => initialCached?.lastSyncedAt ?? null
+    );
+    const [loading, setLoading] = useState<boolean>(
+        () => Boolean(chessComHandle || lichessUsername) && !initialCached
+    );
     const [error, setError] = useState('');
     const [refreshTick, setRefreshTick] = useState(0);
 
     useEffect(() => {
         const handleUserUpdated = () => {
+            setUserId(getCurrentUser()?.userId);
             setChessComHandle(getEffectiveChessComUsername());
             setLichessUsername(getEffectiveLichessUsername());
         };
@@ -122,15 +146,20 @@ export function useChessComData(): UseChessComDataResult {
     useEffect(() => {
         if (!chessComHandle && !lichessUsername) {
             setOverview(null);
+            setLastSyncedAt(null);
             setLoading(false);
             setError('');
             return undefined;
         }
 
-        if (refreshTick === 0) {
-            const cached = readInitialCachedOverview(chessComHandle, lichessUsername);
-            if (cached) {
-                setOverview(cached);
+        const cacheKey = buildCacheKey(userId, chessComHandle, lichessUsername);
+        const isManualRefresh = refreshTick > 0;
+
+        if (!isManualRefresh) {
+            const mem = dbSnapshotMemoryCache.get(cacheKey);
+            if (mem) {
+                setOverview(mem.overview);
+                setLastSyncedAt(mem.lastSyncedAt);
                 setLoading(false);
                 setError('');
                 return undefined;
@@ -142,69 +171,129 @@ export function useChessComData(): UseChessComDataResult {
         setLoading(true);
         setError('');
 
-        const chessComPromise: Promise<ChessComOverviewData | null> = chessComHandle
-            ? fetchChessComOverview(chessComHandle, {
-                  forceRefresh: refreshTick > 0,
-                  maxArchives: 4,
-                  maxGames: 200,
-                  signal: controller.signal,
-              })
-            : Promise.resolve(null);
+        const fetchBrowserFallbackAndSave = async () => {
+            const chessComPromise: Promise<ChessComOverviewData | null> = chessComHandle
+                ? fetchChessComOverview(chessComHandle, {
+                      forceRefresh: isManualRefresh,
+                      maxArchives: 4,
+                      maxGames: 200,
+                      signal: controller.signal,
+                  })
+                : Promise.resolve(null);
 
-        const lichessPromise: Promise<LichessOverviewData | null> = lichessUsername
-            ? fetchLichessOverview(lichessUsername, {
-                  forceRefresh: refreshTick > 0,
-                  maxGames: 80,
-                  signal: controller.signal,
-              })
-            : Promise.resolve(null);
+            const lichessPromise: Promise<LichessOverviewData | null> = lichessUsername
+                ? fetchLichessOverview(lichessUsername, {
+                      forceRefresh: isManualRefresh,
+                      maxGames: 80,
+                      signal: controller.signal,
+                  })
+                : Promise.resolve(null);
 
-        Promise.allSettled([chessComPromise, lichessPromise])
-            .then(([ccResult, liResult]) => {
+            const [ccResult, liResult] = await Promise.allSettled([
+                chessComPromise,
+                lichessPromise,
+            ]);
+            if (cancelled || controller.signal.aborted) return;
+
+            const ccData = ccResult.status === 'fulfilled' ? ccResult.value : null;
+            const liData = liResult.status === 'fulfilled' ? liResult.value : null;
+            const merged = mergeOverviews(ccData, liData);
+
+            if (merged) {
+                const syncedAt = merged.fetchedAt || Date.now();
+                dbSnapshotMemoryCache.set(cacheKey, {
+                    overview: merged,
+                    lastSyncedAt: syncedAt,
+                });
+                setOverview(merged);
+                setLastSyncedAt(syncedAt);
+                setError('');
+
+                // Auto-save freshly fetched data into PostgreSQL
+                if (userId) {
+                    void savePlayerChessSnapshot({
+                        chessComUsername: chessComHandle || undefined,
+                        lichessUsername: lichessUsername || undefined,
+                        overview: merged,
+                    }).catch(() => null);
+                }
+                return;
+            }
+
+            const ccErr = ccResult.status === 'rejected' ? (ccResult.reason as Error) : null;
+            const liErr = liResult.status === 'rejected' ? (liResult.reason as Error) : null;
+
+            if (ccErr?.message === 'CHESS_COM_NOT_FOUND') {
+                setError(
+                    `We couldn't find a Chess.com account named "${chessComHandle}". Update it in Profile.`
+                );
+            } else if (liErr?.message === 'LICHESS_NOT_FOUND') {
+                setError(
+                    `We couldn't find a Lichess.org account named "${lichessUsername}". Update it in Profile.`
+                );
+            } else if (
+                ccErr?.message === 'CHESS_COM_TIMEOUT' ||
+                liErr?.message === 'LICHESS_TIMEOUT'
+            ) {
+                setError('Syncing games took too long. Click Retry to try again.');
+            } else {
+                setError(
+                    'Could not sync games from your connected chess account right now. Please try refreshing.'
+                );
+            }
+        };
+
+        const run = async () => {
+            try {
+                if (userId) {
+                    const res = isManualRefresh
+                        ? await refreshPlayerChessSnapshot({
+                              chessComUsername: chessComHandle || undefined,
+                              lichessUsername: lichessUsername || undefined,
+                          })
+                        : await getPlayerChessSnapshot();
+
+                    if (cancelled || controller.signal.aborted) return;
+
+                    if (
+                        res?.found &&
+                        res.overview &&
+                        handlesMatchSnapshot(
+                            res.chessComUsername,
+                            res.lichessUsername,
+                            chessComHandle,
+                            lichessUsername
+                        )
+                    ) {
+                        const syncedAt = res.lastSyncedAt ?? res.overview.fetchedAt ?? Date.now();
+                        dbSnapshotMemoryCache.set(cacheKey, {
+                            overview: res.overview,
+                            lastSyncedAt: syncedAt,
+                        });
+                        setOverview(res.overview);
+                        setLastSyncedAt(syncedAt);
+                        setError('');
+                        return;
+                    }
+                }
+
+                // Fallback: fetch directly from Chess.com / Lichess and autosave into PostgreSQL
+                await fetchBrowserFallbackAndSave();
+            } catch {
                 if (cancelled || controller.signal.aborted) return;
-
-                const ccData = ccResult.status === 'fulfilled' ? ccResult.value : null;
-                const liData = liResult.status === 'fulfilled' ? liResult.value : null;
-                const merged = mergeOverviews(ccData, liData);
-
-                if (merged) {
-                    setOverview(merged);
-                    setError('');
-                    return;
-                }
-
-                // Both failed (or the single connected platform failed)
-                const ccErr = ccResult.status === 'rejected' ? (ccResult.reason as Error) : null;
-                const liErr = liResult.status === 'rejected' ? (liResult.reason as Error) : null;
-
-                if (ccErr?.message === 'CHESS_COM_NOT_FOUND') {
-                    setError(
-                        `We couldn't find a Chess.com account named "${chessComHandle}". Update it in Profile.`
-                    );
-                } else if (liErr?.message === 'LICHESS_NOT_FOUND') {
-                    setError(
-                        `We couldn't find a Lichess.org account named "${lichessUsername}". Update it in Profile.`
-                    );
-                } else if (
-                    ccErr?.message === 'CHESS_COM_TIMEOUT' ||
-                    liErr?.message === 'LICHESS_TIMEOUT'
-                ) {
-                    setError('Syncing games took too long. Click Retry to try again.');
-                } else {
-                    setError(
-                        'Could not sync games from your connected chess account right now. Please try refreshing.'
-                    );
-                }
-            })
-            .finally(() => {
+                await fetchBrowserFallbackAndSave();
+            } finally {
                 if (!cancelled) setLoading(false);
-            });
+            }
+        };
+
+        void run();
 
         return () => {
             cancelled = true;
             controller.abort();
         };
-    }, [chessComHandle, lichessUsername, refreshTick]);
+    }, [userId, chessComHandle, lichessUsername, refreshTick]);
 
     const connectedUsernames = useMemo(() => {
         const list: string[] = [];
@@ -235,6 +324,7 @@ export function useChessComData(): UseChessComDataResult {
         hasConnectedAccount: Boolean(chessComHandle || lichessUsername),
         overview,
         analysis,
+        lastSyncedAt,
         loading,
         error,
         refresh,

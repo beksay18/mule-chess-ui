@@ -23,9 +23,8 @@ import {
     type OpeningCmsItemDto,
     getPublishedOpeningCatalog,
 } from 'src/api/opening-cms';
-import type { SrsSummaryResponse } from 'src/api/srs';
+import { fetchSrsSummary, type SrsSummaryResponse } from 'src/api/srs';
 import { MiniChessBoard } from 'src/components/chess-board';
-import { SrsDueBanner } from 'src/components/srs/srs-due-banner';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
@@ -72,6 +71,13 @@ export function OpeningsView() {
             })
             .catch(() => {
                 // Keep player view resilient even if CMS catalog fails
+            });
+        fetchSrsSummary()
+            .then((summary) => {
+                if (!cancelled) setSrsSummary(summary);
+            })
+            .catch(() => {
+                // Optional per-opening due badge
             });
         return () => {
             cancelled = true;
@@ -330,10 +336,8 @@ export function OpeningsView() {
                             alignItems: 'start',
                         }}
                     >
-                        {/* LEFT / MAIN COLUMN: SRS Review Banner + White & Black Opening Cards */}
+                        {/* LEFT / MAIN COLUMN: White & Black Opening Cards */}
                         <Stack spacing={2.5} sx={{ minWidth: 0 }}>
-                            <SrsDueBanner compact onSummaryLoaded={setSrsSummary} />
-
                             {/* Top Controls Bar */}
                             <Paper
                                 elevation={0}

@@ -75,4 +75,8 @@ export const ENDPOINTS = {
         ADMIN_RESET_TIER: (tierIndex: number) =>
             `/mule-chess/api/puzzles-cms/admin/tiers/${tierIndex}/reset`,
     },
+    PLAYER_CHESS_DATA: {
+        BASE: "/mule-chess/api/player-chess-data",
+        REFRESH: "/mule-chess/api/player-chess-data/refresh",
+    },
 };

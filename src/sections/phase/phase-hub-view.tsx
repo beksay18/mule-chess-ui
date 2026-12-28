@@ -24,7 +24,6 @@ import {
     getPublishedOpeningCatalog,
 } from 'src/api/opening-cms';
 import { MiniChessBoard } from 'src/components/chess-board';
-import { SrsDueBanner } from 'src/components/srs/srs-due-banner';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
@@ -348,8 +347,6 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                     >
                         {/* LEFT / MAIN COLUMN */}
                         <Stack spacing={2.5} sx={{ minWidth: 0 }}>
-                            <SrsDueBanner compact />
-
                             {/* Top Controls Bar */}
                             <Paper
                                 elevation={0}
