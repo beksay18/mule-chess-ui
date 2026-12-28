@@ -1099,12 +1099,12 @@ export function PhaseLessonView({
                         <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
                             {tierUnlock?.needsPro
                                 ? `${tier.name} Tier Requires Mule Chess Pro`
-                                : `${tier.name} Tier Requires ${tierUnlock?.requiredGems ?? 85} Mule Gems`}
+                                : `${tier.name} Tier Requires ${tierUnlock?.requiredGems ?? 22} Mule Gems`}
                         </Typography>
                         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, lineHeight: 1.6 }}>
                             {tierUnlock?.needsPro
                                 ? `Starter lessons are always free. You need Mule Chess Pro plus ${tierUnlock.requiredGems} Mule Gems to unlock ${tier.name}.`
-                                : `Unlock ${tier.name} by spending ${tierUnlock?.requiredGems ?? 85} Mule Gems on the course page.`}
+                                : `Unlock ${tier.name} by spending ${tierUnlock?.requiredGems ?? 22} Mule Gems on the course page.`}
                         </Typography>
                         <Stack direction="row" spacing={1.5} justifyContent="center">
                             <Button

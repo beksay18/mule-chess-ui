@@ -13,13 +13,15 @@ export type TierLike = {
     }>;
 };
 
+export const UNIT_UNLOCK_GEM_COST = 22;
+
 export type TierUnlockState = {
     tierIdx: number;
     tierId: string;
     tierName: string;
     requiresPro: boolean;
     needsPro: boolean;
-    /** Total gems required from previous tiers (e.g. Starter = 0, Beginner = 85, Novice = 170) */
+    /** Gems required to unlock this unit (Starter = 0, every other unit = 22) */
     requiredGems: number;
     /** Gems earned so far in this course across previous tiers */
     earnedCourseGems: number;
@@ -128,12 +130,8 @@ export function clearGemUnlockedTiers(
  * - Tier 0 (Starter): Free, 0 gems required.
  * - Tier k (k >= 1, e.g. Beginner=1, Novice=2, ...):
  *   - Requires Pro (`tier.meta.isPro && !isPro`)
- *   - AND requires collecting the cumulative gems of all earlier tiers
- *     (Starter = 15 + 20 + 20 + 30 = 85 Gems to open Beginner,
- *      Starter + Beginner = 170 Gems to open Novice, etc.),
- *     even when the player has Pro.
- *   - Players can earn these gems by completing prior tiers OR unlock early
- *     by spending the missing Mule Gems from their balance.
+ *   - AND requires spending 22 Mule Gems per unit (matching the 22 gems earned
+ *     from completing a unit's 5 tasks: 7 + 5 + 5 + 3 + 2).
  */
 export function getTierUnlockState(
     tiers: TierLike[],
@@ -146,13 +144,12 @@ export function getTierUnlockState(
     const requiresPro = Boolean(tier?.meta.isPro);
     const needsPro = requiresPro && !isPro;
 
-    let requiredGems = 0;
+    const requiredGems = tierIdx > 0 ? UNIT_UNLOCK_GEM_COST : 0;
     let earnedCourseGems = 0;
     for (let i = 0; i < tierIdx; i += 1) {
         const prev = tiers[i];
         if (!prev) continue;
         for (const lesson of prev.lessons) {
-            requiredGems += lesson.xpReward;
             if (completedIds.has(lesson.id)) {
                 earnedCourseGems += lesson.xpReward;
             }
