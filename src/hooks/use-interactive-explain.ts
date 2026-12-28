@@ -395,22 +395,22 @@ export function useInteractiveExplain({
     const explainBoardArrows = useMemo<BoardArrow[]>(() => {
         if (!currentStep) return [];
         if (isAwaitingExplainMove) {
+            const arrows: BoardArrow[] = [];
             if (lastWrongComparison) {
-                const altColor =
-                    lastWrongComparison.quality === 'good'
-                        ? 'blue'
-                        : lastWrongComparison.quality === 'mistake'
-                          ? 'red'
-                          : 'orange';
-                return [
-                    {
-                        from: lastWrongComparison.playedFrom,
-                        to: lastWrongComparison.playedTo,
-                        color: altColor,
-                    },
-                ];
+                arrows.push({
+                    from: lastWrongComparison.playedFrom,
+                    to: lastWrongComparison.playedTo,
+                    color: 'red',
+                });
             }
-            return [];
+            if (currentStep.from && currentStep.to) {
+                arrows.push({
+                    from: currentStep.from,
+                    to: currentStep.to,
+                    color: 'green',
+                });
+            }
+            return arrows;
         }
         if (showEngineTruth && explainEngineAnalysis) {
             return explainEngineAnalysis.lines.slice(0, 3).map((line, i) => ({
@@ -419,6 +419,24 @@ export function useInteractiveExplain({
                 color: i === 0 ? 'green' : 'blue',
             }));
         }
+        if (canPlayNextMoveDirectly && nextPlayableStep?.from && nextPlayableStep?.to) {
+            const contextArrows: BoardArrow[] = currentStep.arrows
+                .filter(
+                    (a) => !(a.from === nextPlayableStep.from && a.to === nextPlayableStep.to)
+                )
+                .map((a) => ({
+                    ...a,
+                    color: a.color === 'green' ? 'orange' : a.color,
+                }));
+            return [
+                ...contextArrows,
+                {
+                    from: nextPlayableStep.from,
+                    to: nextPlayableStep.to,
+                    color: 'green',
+                },
+            ];
+        }
         return currentStep.arrows;
     }, [
         currentStep,
@@ -426,6 +444,8 @@ export function useInteractiveExplain({
         lastWrongComparison,
         showEngineTruth,
         explainEngineAnalysis,
+        canPlayNextMoveDirectly,
+        nextPlayableStep,
     ]);
 
     const explainHintSquares = useMemo<string[]>(() => {
@@ -436,13 +456,7 @@ export function useInteractiveExplain({
         return [];
     }, [isAwaitingExplainMove, currentStep, wrongAttempts]);
 
-    const explainHintArrow = useMemo(() => {
-        if (!isAwaitingExplainMove || !currentStep) return null;
-        if (wrongAttempts >= 3 && currentStep.from && currentStep.to) {
-            return { from: currentStep.from, to: currentStep.to };
-        }
-        return null;
-    }, [isAwaitingExplainMove, currentStep, wrongAttempts]);
+    const explainHintArrow = useMemo(() => null, []);
 
     return {
         explainInteractionMode,

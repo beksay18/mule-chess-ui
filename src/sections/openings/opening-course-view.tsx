@@ -36,7 +36,10 @@ import {
     clearGemUnlockedTiers,
     PATH_CHEST_REWARD_GEMS,
     loadClaimedDailyQuests,
+    loadCompletedMemoryReviews,
+    recordCourseLessonGemRewards,
     clearClaimedPathChestsForCourse,
+    clearCompletedMemoryReviewsForCourse,
 } from 'src/components/gem';
 import { ProSubscriptionDialog } from 'src/components/subscription/pro-subscription-dialog';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -114,7 +117,11 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
     const [claimedQuests, setClaimedQuests] = useState<Record<string, number>>(() =>
         loadClaimedDailyQuests(user?.userId)
     );
+    const [completedMemoryReviews, setCompletedMemoryReviews] = useState<Set<string>>(() =>
+        loadCompletedMemoryReviews(user?.userId)
+    );
     const [srsDueCount, setSrsDueCount] = useState(0);
+    const [srsTotalCount, setSrsTotalCount] = useState(0);
     const [gemTick, setGemTick] = useState(0);
 
     useEffect(() => {
@@ -123,15 +130,18 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         setGemUnlockedTiers(loadGemUnlockedTiers(user?.userId, courseKey));
         setClaimedChests(loadClaimedPathChests(user?.userId));
         setClaimedQuests(loadClaimedDailyQuests(user?.userId));
+        setCompletedMemoryReviews(loadCompletedMemoryReviews(user?.userId));
     }, [user?.userId, color, openingName, courseKey]);
 
     useEffect(() => {
         const syncPro = () => setIsPro(isUserProSubscribed());
         const syncGems = () => {
             setCompletedIds(loadCompletedOpeningLessons(user?.userId, color, openingName));
+            setBossDefeatedIds(loadBossDefeatedOpeningLessons(user?.userId, color, openingName));
             setGemUnlockedTiers(loadGemUnlockedTiers(user?.userId, courseKey));
             setClaimedChests(loadClaimedPathChests(user?.userId));
             setClaimedQuests(loadClaimedDailyQuests(user?.userId));
+            setCompletedMemoryReviews(loadCompletedMemoryReviews(user?.userId));
             setGemTick((t) => t + 1);
         };
         window.addEventListener('current-user-updated', syncPro);
@@ -156,6 +166,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                             o.topicKey.toLowerCase() === normalizedTopic
                     );
                     setSrsDueCount(match?.dueCount ?? 0);
+                    setSrsTotalCount(match?.totalCount ?? 0);
                 })
                 .catch(() => null);
         };
@@ -191,6 +202,19 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         const base = buildOpeningCoursePlan(openingName, color, []);
         return applyCmsConfigToOpeningCourse(base, cmsPlan, color);
     }, [openingName, color, cmsPlan]);
+
+    useEffect(() => {
+        if (completedIds.size === 0) return;
+        const rewards: Record<string, number> = {};
+        for (const tierEntry of course.tiers) {
+            for (const item of tierEntry.lessons) {
+                if (completedIds.has(item.id) && item.xpReward > 0) {
+                    rewards[item.id] = item.xpReward;
+                }
+            }
+        }
+        recordCourseLessonGemRewards(user?.userId, rewards);
+    }, [course.tiers, completedIds, user?.userId]);
 
     const safeTierIdx = Math.min(tierIdx, Math.max(0, course.tiers.length - 1));
     const currentTierEntry = course.tiers[safeTierIdx] ?? course.tiers[0];
@@ -258,6 +282,9 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         saveCompletedOpeningLessons(user?.userId, color, openingName, empty);
         setGemUnlockedTiers(clearGemUnlockedTiers(user?.userId, courseKey));
         setClaimedChests(clearClaimedPathChestsForCourse(user?.userId, `${courseKey}:`));
+        setCompletedMemoryReviews(
+            clearCompletedMemoryReviewsForCourse(user?.userId, `${courseKey}:`)
+        );
     };
 
     const handleClaimChest = (chestId: string) => {
@@ -346,12 +373,15 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         }
     };
 
-    const handleOpenSrsReview = () => {
+    const handleOpenSrsReview = (targetTierId?: string) => {
         const qs = new URLSearchParams({
             courseType: 'opening',
             color,
             topic: openingName,
         });
+        if (targetTierId) {
+            qs.set('tier', targetTierId);
+        }
         router.push(`/openings/review?${qs.toString()}`);
     };
 
@@ -488,6 +518,8 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                             currentUnlock={unlock}
                                             walletGems={walletGems}
                                             srsDueCount={srsDueCount}
+                                            srsTotalCount={srsTotalCount}
+                                            completedMemoryReviews={completedMemoryReviews}
                                             supportsBossBattle
                                             darkCanvas={darkMode}
                                             onStartLesson={(lesson, mode) =>

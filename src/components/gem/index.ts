@@ -21,5 +21,10 @@ export {
     loadClaimedPathChests,
     PATH_CHEST_REWARD_GEMS,
     loadClaimedDailyQuests,
+    markMemoryReviewCompleted,
+    loadCompletedMemoryReviews,
+    loadCourseLessonGemRewards,
+    recordCourseLessonGemRewards,
     clearClaimedPathChestsForCourse,
+    clearCompletedMemoryReviewsForCourse,
 } from './gem-totals';

@@ -59,8 +59,8 @@ const chestWiggle = keyframes`
 `;
 
 const ringPulse = keyframes`
-    0%, 100% { transform: scale(1); opacity: 0.78; }
-    50% { transform: scale(1.06); opacity: 1; }
+    0%, 100% { transform: rotate(-90deg) scale(1); opacity: 0.88; }
+    50% { transform: rotate(-90deg) scale(1.035); opacity: 1; }
 `;
 
 const dashMarch = keyframes`
@@ -189,11 +189,13 @@ export interface DuolingoCoursePathProps {
     currentUnlock: TierUnlockState;
     walletGems: number;
     srsDueCount: number;
+    srsTotalCount?: number;
+    completedMemoryReviews?: Set<string>;
     supportsBossBattle: boolean;
     darkCanvas: boolean;
     onStartLesson: (lesson: OpeningLessonItem, mode?: 'explain' | 'training' | 'boss') => void;
     onClaimChest: (chestId: string) => void;
-    onOpenSrsReview: () => void;
+    onOpenSrsReview: (tierId?: string) => void;
     onUpgradePro: () => void;
     onGoToPreviousTier: () => void;
     onUnlockWithGems: () => void;
@@ -212,6 +214,8 @@ export function DuolingoCoursePath({
     currentUnlock,
     walletGems,
     srsDueCount,
+    srsTotalCount = 0,
+    completedMemoryReviews,
     supportsBossBattle,
     darkCanvas,
     onStartLesson,
@@ -239,6 +243,8 @@ export function DuolingoCoursePath({
                 isTierLocked,
                 supportsBossBattle,
                 srsDueCount,
+                srsTotalCount,
+                completedMemoryReviews,
             }),
         [
             courseKey,
@@ -251,6 +257,8 @@ export function DuolingoCoursePath({
             isTierLocked,
             supportsBossBattle,
             srsDueCount,
+            srsTotalCount,
+            completedMemoryReviews,
         ]
     );
 
@@ -349,7 +357,7 @@ export function DuolingoCoursePath({
             return;
         }
         if (node.type === 'review') {
-            onOpenSrsReview();
+            onOpenSrsReview(tier.id);
             return;
         }
         if (node.lesson) {
@@ -376,12 +384,14 @@ export function DuolingoCoursePath({
             };
         }
         if (node.type === 'review') {
-            const bg = node.status === 'completed' ? SUCCESS_GREEN : '#0ea5e9';
+            const bg = node.status === 'completed' ? SUCCESS_GREEN : '#2563eb';
             return {
                 bg,
-                bevel: node.status === 'completed' ? '#047857' : '#0369a1',
+                bevel: node.status === 'completed' ? '#047857' : '#1d4ed8',
                 icon: '#ffffff',
                 accentColor: bg,
+                gradientTop: node.status === 'completed' ? '#34d399' : '#38bdf8',
+                gradientBottom: node.status === 'completed' ? '#059669' : '#1d4ed8',
             };
         }
         if (node.status === 'completed') {
@@ -816,9 +826,21 @@ export function DuolingoCoursePath({
                                   ? 'ready'
                                   : 'locked';
 
-                            const circumference = 2 * Math.PI * 44;
+                            const circumference = 2 * Math.PI * 43;
                             const strokeOffset =
                                 circumference * (1 - Math.max(0.22, node.ringProgress));
+                            const isUpcomingSurface =
+                                node.status === 'available' &&
+                                node.type !== 'boss' &&
+                                node.type !== 'review';
+                            const buttonGradientTop =
+                                'gradientTop' in palette && palette.gradientTop
+                                    ? palette.gradientTop
+                                    : lightenHex(palette.bg, 0.14);
+                            const buttonGradientBottom =
+                                'gradientBottom' in palette && palette.gradientBottom
+                                    ? palette.gradientBottom
+                                    : darkenHex(palette.bg, 0.08);
 
                             return (
                                 <Box
@@ -952,49 +974,88 @@ export function DuolingoCoursePath({
                                         <Box
                                             sx={{
                                                 position: 'relative',
-                                                width: 96,
-                                                height: 92,
+                                                width: 94,
+                                                height: 94,
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
                                             }}
                                         >
                                             {isActive && (
-                                                <Box
-                                                    component="svg"
-                                                    viewBox="0 0 96 96"
-                                                    sx={{
-                                                        position: 'absolute',
-                                                        inset: 0,
-                                                        width: '100%',
-                                                        height: '100%',
-                                                        transform: 'rotate(-90deg)',
-                                                        animation: `${ringPulse} 2.4s ease-in-out infinite`,
-                                                        pointerEvents: 'none',
-                                                    }}
-                                                >
-                                                    <circle
-                                                        cx="48"
-                                                        cy="48"
-                                                        r="44"
-                                                        fill="none"
-                                                        stroke={
-                                                            darkCanvas ? '#243642' : '#e2e8f0'
-                                                        }
-                                                        strokeWidth="6"
+                                                <>
+                                                    {/* Clean backdrop disc prevents trail lines from cutting through the ring gap */}
+                                                    <Box
+                                                        aria-hidden="true"
+                                                        sx={{
+                                                            position: 'absolute',
+                                                            inset: 3,
+                                                            borderRadius: '50%',
+                                                            bgcolor: surfaceBg,
+                                                            boxShadow: darkCanvas
+                                                                ? `0 0 22px -4px ${alpha(palette.accentColor, 0.35)}`
+                                                                : `0 6px 20px -4px ${alpha(palette.accentColor, 0.22)}`,
+                                                            pointerEvents: 'none',
+                                                        }}
                                                     />
-                                                    <circle
-                                                        cx="48"
-                                                        cy="48"
-                                                        r="44"
-                                                        fill="none"
-                                                        stroke={palette.bg}
-                                                        strokeWidth="6"
-                                                        strokeLinecap="round"
-                                                        strokeDasharray={circumference}
-                                                        strokeDashoffset={strokeOffset}
-                                                    />
-                                                </Box>
+                                                    <Box
+                                                        component="svg"
+                                                        viewBox="0 0 94 94"
+                                                        sx={{
+                                                            position: 'absolute',
+                                                            inset: 0,
+                                                            width: '100%',
+                                                            height: '100%',
+                                                            animation: `${ringPulse} 2.6s ease-in-out infinite`,
+                                                            filter: `drop-shadow(0 0 5px ${alpha(palette.accentColor, 0.32)})`,
+                                                            pointerEvents: 'none',
+                                                        }}
+                                                    >
+                                                        <defs>
+                                                            <linearGradient
+                                                                id={`node-ring-${node.id}`}
+                                                                x1="0%"
+                                                                y1="0%"
+                                                                x2="100%"
+                                                                y2="100%"
+                                                            >
+                                                                <stop
+                                                                    offset="0%"
+                                                                    stopColor={buttonGradientTop}
+                                                                />
+                                                                <stop
+                                                                    offset="100%"
+                                                                    stopColor={palette.accentColor}
+                                                                />
+                                                            </linearGradient>
+                                                        </defs>
+                                                        <circle
+                                                            cx="47"
+                                                            cy="47"
+                                                            r="43"
+                                                            fill="none"
+                                                            stroke={
+                                                                darkCanvas
+                                                                    ? '#243642'
+                                                                    : alpha(
+                                                                          palette.accentColor,
+                                                                          0.16
+                                                                      )
+                                                            }
+                                                            strokeWidth="4"
+                                                        />
+                                                        <circle
+                                                            cx="47"
+                                                            cy="47"
+                                                            r="43"
+                                                            fill="none"
+                                                            stroke={`url(#node-ring-${node.id})`}
+                                                            strokeWidth="4"
+                                                            strokeLinecap="round"
+                                                            strokeDasharray={circumference}
+                                                            strokeDashoffset={strokeOffset}
+                                                        />
+                                                    </Box>
+                                                </>
                                             )}
 
                                             <Box
@@ -1004,47 +1065,68 @@ export function DuolingoCoursePath({
                                                 aria-label={node.title}
                                                 sx={{
                                                     position: 'relative',
-                                                    width: 74,
+                                                    width: 70,
                                                     height: 66,
+                                                    mt: '-5px',
                                                     borderRadius: '50%',
                                                     border: palette.ringBorder
                                                         ? `2px solid ${palette.ringBorder}`
-                                                        : 'none',
+                                                        : `1px solid ${alpha('#ffffff', isUpcomingSurface || node.status === 'locked' ? 0 : 0.24)}`,
                                                     p: 0,
                                                     cursor: 'pointer',
                                                     display: 'flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'center',
                                                     bgcolor: palette.bg,
+                                                    backgroundImage:
+                                                        node.status === 'locked' || isUpcomingSurface
+                                                            ? 'none'
+                                                            : `linear-gradient(180deg, ${buttonGradientTop} 0%, ${palette.bg} 56%, ${buttonGradientBottom} 100%)`,
                                                     color: palette.icon,
-                                                    boxShadow: `0 7px 0 ${palette.bevel}, 0 12px 22px -6px ${alpha(
-                                                        palette.bevel,
-                                                        isActive ? 0.55 : 0.28
-                                                    )}`,
+                                                    boxShadow:
+                                                        node.status === 'locked' || isUpcomingSurface
+                                                            ? `0 5px 0 ${palette.bevel}, 0 10px 18px -6px ${alpha(palette.bevel, 0.28)}`
+                                                            : `inset 0 2px 3px ${alpha('#ffffff', 0.42)}, inset 0 -2px 4px ${alpha('#000000', 0.16)}, 0 5px 0 ${palette.bevel}, 0 12px 22px -6px ${alpha(
+                                                                  palette.accentColor,
+                                                                  isActive ? 0.52 : 0.3
+                                                              )}`,
                                                     transition:
-                                                        'transform 110ms ease, box-shadow 110ms ease, filter 140ms ease',
-                                                    '&::before': {
-                                                        content: '""',
-                                                        position: 'absolute',
-                                                        top: 7,
-                                                        left: 14,
-                                                        width: 24,
-                                                        height: 10,
-                                                        borderRadius: 999,
-                                                        bgcolor: alpha(
-                                                            '#ffffff',
-                                                            isActive || isCompleted ? 0.25 : 0.14
-                                                        ),
-                                                        transform: 'rotate(-16deg)',
-                                                        pointerEvents: 'none',
+                                                        'transform 120ms ease, box-shadow 120ms ease, filter 140ms ease',
+                                                    '&::before':
+                                                        node.status === 'locked' || isUpcomingSurface
+                                                            ? undefined
+                                                            : {
+                                                                  content: '""',
+                                                                  position: 'absolute',
+                                                                  top: 3,
+                                                                  left: '14%',
+                                                                  right: '14%',
+                                                                  height: '42%',
+                                                                  borderRadius: '50%',
+                                                                  background:
+                                                                      'linear-gradient(180deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0) 100%)',
+                                                                  pointerEvents: 'none',
+                                                              },
+                                                    '& > svg': {
+                                                        position: 'relative',
+                                                        zIndex: 1,
+                                                        filter:
+                                                            node.status === 'locked' ||
+                                                            isUpcomingSurface
+                                                                ? 'none'
+                                                                : 'drop-shadow(0 1.5px 2px rgba(15, 23, 42, 0.24))',
                                                     },
                                                     '&:hover': {
-                                                        filter: 'brightness(1.05)',
-                                                        transform: 'translateY(-1px)',
+                                                        filter: 'brightness(1.06)',
+                                                        transform: 'translateY(-1.5px)',
                                                     },
                                                     '&:active': {
-                                                        transform: 'translateY(5px)',
-                                                        boxShadow: `0 2px 0 ${palette.bevel}`,
+                                                        transform: 'translateY(4px)',
+                                                        boxShadow:
+                                                            node.status === 'locked' ||
+                                                            isUpcomingSurface
+                                                                ? `0 1px 0 ${palette.bevel}`
+                                                                : `inset 0 2px 3px ${alpha('#ffffff', 0.32)}, 0 1px 0 ${palette.bevel}`,
                                                     },
                                                 }}
                                             >
@@ -1073,9 +1155,7 @@ export function DuolingoCoursePath({
                                                             width: 24,
                                                             height: 24,
                                                             borderRadius: '50%',
-                                                            bgcolor: node.bossDefeated
-                                                                ? BOSS_PURPLE
-                                                                : SUCCESS_GREEN,
+                                                            bgcolor: SUCCESS_GREEN,
                                                             color: '#ffffff',
                                                             border: `2.5px solid ${surfaceBg}`,
                                                             display: 'flex',
@@ -1083,15 +1163,28 @@ export function DuolingoCoursePath({
                                                             justifyContent: 'center',
                                                         }}
                                                     >
-                                                        {node.bossDefeated ? (
-                                                            <ShieldRoundedIcon
-                                                                sx={{ fontSize: 13 }}
-                                                            />
-                                                        ) : (
-                                                            <CheckRoundedIcon
-                                                                sx={{ fontSize: 14 }}
-                                                            />
-                                                        )}
+                                                        <CheckRoundedIcon sx={{ fontSize: 14 }} />
+                                                    </Box>
+                                                )}
+
+                                                {isCompleted && node.bossDefeated && (
+                                                    <Box
+                                                        sx={{
+                                                            position: 'absolute',
+                                                            bottom: -2,
+                                                            left: -2,
+                                                            width: 22,
+                                                            height: 22,
+                                                            borderRadius: '50%',
+                                                            bgcolor: BOSS_PURPLE,
+                                                            color: '#ffffff',
+                                                            border: `2.5px solid ${surfaceBg}`,
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'center',
+                                                        }}
+                                                    >
+                                                        <ShieldRoundedIcon sx={{ fontSize: 12 }} />
                                                     </Box>
                                                 )}
 
@@ -1125,20 +1218,23 @@ export function DuolingoCoursePath({
                                     <Box
                                         sx={{
                                             position: 'absolute',
-                                            top: isChest ? 62 : 88,
-                                            px: 1.15,
-                                            py: 0.25,
+                                            top: isChest ? 64 : isActive ? 98 : 90,
+                                            px: 1.35,
+                                            py: 0.32,
                                             borderRadius: 999,
                                             bgcolor: darkCanvas
-                                                ? alpha('#131f24', 0.88)
-                                                : alpha('#ffffff', 0.92),
+                                                ? alpha('#131f24', 0.92)
+                                                : alpha('#ffffff', 0.96),
                                             border: `1px solid ${
                                                 isActive
-                                                    ? alpha(palette.accentColor, 0.35)
+                                                    ? alpha(palette.accentColor, 0.32)
                                                     : darkCanvas
                                                       ? '#243642'
                                                       : '#e2e8f0'
                                             }`,
+                                            boxShadow: darkCanvas
+                                                ? '0 2px 8px rgba(0, 0, 0, 0.35)'
+                                                : '0 2px 8px rgba(15, 23, 42, 0.06)',
                                             whiteSpace: 'nowrap',
                                             pointerEvents: 'none',
                                         }}
@@ -1196,7 +1292,7 @@ export function DuolingoCoursePath({
                                     label: 'Boss',
                                 },
                                 {
-                                    icon: <ReplayRoundedIcon sx={{ fontSize: 14, color: '#0ea5e9' }} />,
+                                    icon: <ReplayRoundedIcon sx={{ fontSize: 14, color: '#2563eb' }} />,
                                     label: 'Memory',
                                 },
                             ].map((item) => (
@@ -1215,7 +1311,7 @@ export function DuolingoCoursePath({
                 </Box>
             </Paper>
 
-            {/* Floating Duolingo Click-to-Inspect Popover (Zero Layout Shift!) */}
+            {/* Compact Click-to-Inspect Popover */}
             <Popover
                 open={Boolean(popoverAnchorEl && selectedNode)}
                 anchorEl={popoverAnchorEl}
@@ -1224,41 +1320,37 @@ export function DuolingoCoursePath({
                 transformOrigin={{ vertical: 'top', horizontal: 'center' }}
                 PaperProps={{
                     sx: {
-                        mt: 1.5,
-                        p: 2.25,
-                        width: 360,
+                        mt: 1.25,
+                        p: 1.75,
+                        width: 292,
                         maxWidth: 'calc(100vw - 32px)',
-                        borderRadius: 3.5,
-                        bgcolor: darkCanvas ? '#1a2b34' : '#ffffff',
-                        border: `2px solid ${
-                            selectedPalette
-                                ? alpha(selectedPalette.accentColor, 0.55)
-                                : surfaceBorder
-                        }`,
+                        borderRadius: '14px',
+                        bgcolor: darkCanvas ? '#182730' : '#ffffff',
+                        border: `1px solid ${darkCanvas ? '#2a3d49' : '#e2e8f0'}`,
                         boxShadow: darkCanvas
-                            ? '0 18px 40px rgba(0, 0, 0, 0.55)'
-                            : '0 18px 36px -10px rgba(15, 23, 42, 0.2)',
+                            ? '0 16px 36px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.3)'
+                            : '0 14px 32px -8px rgba(15, 23, 42, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.06)',
                     },
                 }}
             >
                 {selectedNode && selectedPalette && (
                     <>
-                        <Stack direction="row" spacing={1.75} alignItems="center" mb={1.75}>
+                        <Stack direction="row" spacing={1.5} alignItems="flex-start" mb={1.5}>
                             {selectedNode.previewFen && (
                                 <Box
                                     sx={{
                                         flexShrink: 0,
-                                        borderRadius: 2,
+                                        borderRadius: '8px',
                                         overflow: 'hidden',
-                                        boxShadow: '0 4px 12px rgba(15, 23, 42, 0.18)',
+                                        boxShadow: '0 3px 10px rgba(15, 23, 42, 0.14)',
                                     }}
                                 >
                                     <MiniChessBoard
                                         fen={selectedNode.previewFen}
                                         orientation={color}
                                         boardTheme="emerald"
-                                        size={76}
-                                        borderRadius={1.5}
+                                        size={62}
+                                        borderRadius={1}
                                     />
                                 </Box>
                             )}
@@ -1267,21 +1359,24 @@ export function DuolingoCoursePath({
                                 <Stack
                                     direction="row"
                                     alignItems="center"
-                                    spacing={0.65}
+                                    spacing={0.6}
                                     flexWrap="wrap"
                                     useFlexGap
-                                    mb={0.4}
+                                    mb={0.5}
                                 >
                                     <Chip
                                         size="small"
                                         label={selectedNode.badgeLabel}
                                         sx={{
-                                            height: 20,
+                                            height: 19,
+                                            borderRadius: '6px',
                                             fontSize: '0.62rem',
-                                            fontWeight: 900,
+                                            fontWeight: 800,
+                                            letterSpacing: '0.04em',
                                             textTransform: 'uppercase',
-                                            bgcolor: alpha(selectedPalette.accentColor, 0.16),
+                                            bgcolor: alpha(selectedPalette.accentColor, 0.12),
                                             color: selectedPalette.accentColor,
+                                            '& .MuiChip-label': { px: 0.85 },
                                         }}
                                     />
                                     {selectedNode.eco && (
@@ -1289,13 +1384,15 @@ export function DuolingoCoursePath({
                                             size="small"
                                             label={selectedNode.eco}
                                             sx={{
-                                                height: 20,
+                                                height: 19,
+                                                borderRadius: '6px',
                                                 fontSize: '0.62rem',
-                                                fontWeight: 800,
+                                                fontWeight: 700,
                                                 fontFamily:
                                                     'ui-monospace, SFMono-Regular, Menlo, monospace',
                                                 bgcolor: darkCanvas ? '#243642' : '#f1f5f9',
                                                 color: mutedText,
+                                                '& .MuiChip-label': { px: 0.75 },
                                             }}
                                         />
                                     )}
@@ -1303,9 +1400,9 @@ export function DuolingoCoursePath({
                                         <Typography
                                             variant="caption"
                                             sx={{
-                                                fontWeight: 700,
+                                                fontWeight: 600,
                                                 color: mutedText,
-                                                fontSize: '0.68rem',
+                                                fontSize: '0.67rem',
                                             }}
                                         >
                                             {selectedNode.moveCount} moves
@@ -1314,10 +1411,11 @@ export function DuolingoCoursePath({
                                 </Stack>
 
                                 <Typography
-                                    variant="subtitle2"
                                     sx={{
-                                        fontWeight: 900,
+                                        fontSize: '0.92rem',
+                                        fontWeight: 800,
                                         color: primaryText,
+                                        letterSpacing: '-0.01em',
                                         lineHeight: 1.25,
                                     }}
                                 >
@@ -1325,13 +1423,13 @@ export function DuolingoCoursePath({
                                 </Typography>
 
                                 <Typography
-                                    variant="caption"
                                     sx={{
                                         display: 'block',
                                         color: mutedText,
-                                        mt: 0.35,
-                                        lineHeight: 1.4,
-                                        fontWeight: 600,
+                                        mt: 0.4,
+                                        fontSize: '0.76rem',
+                                        lineHeight: 1.45,
+                                        fontWeight: 500,
                                     }}
                                 >
                                     {selectedNode.subtitle}
@@ -1339,11 +1437,12 @@ export function DuolingoCoursePath({
                             </Box>
                         </Stack>
 
-                        <Stack direction="row" spacing={1} alignItems="center">
+                        <Stack direction="row" spacing={0.85} alignItems="center">
                             <Button
                                 fullWidth
-                                size="medium"
+                                size="small"
                                 variant="contained"
+                                disableElevation
                                 disabled={
                                     !isTierLocked &&
                                     selectedNode.type === 'chest' &&
@@ -1352,17 +1451,17 @@ export function DuolingoCoursePath({
                                 endIcon={
                                     selectedNode.status !== 'locked' &&
                                     selectedNode.type !== 'chest' ? (
-                                        <PlayArrowRoundedIcon sx={{ fontSize: 18 }} />
+                                        <PlayArrowRoundedIcon sx={{ fontSize: 16 }} />
                                     ) : undefined
                                 }
                                 onClick={() => handlePopoverCta(selectedNode)}
                                 sx={{
-                                    py: 1.1,
-                                    borderRadius: 2.5,
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.04em',
-                                    fontWeight: 900,
-                                    fontSize: '0.76rem',
+                                    height: 36,
+                                    borderRadius: '10px',
+                                    textTransform: 'none',
+                                    letterSpacing: '0.01em',
+                                    fontWeight: 700,
+                                    fontSize: '0.82rem',
                                     bgcolor:
                                         selectedNode.type === 'chest'
                                             ? GOLD_CHEST
@@ -1372,17 +1471,28 @@ export function DuolingoCoursePath({
                                                 ? '#64748b'
                                                 : selectedPalette.accentColor,
                                     color: '#ffffff',
-                                    boxShadow: `0 4px 0 ${
+                                    boxShadow: `0 2px 8px -2px ${alpha(
                                         selectedNode.type === 'chest'
-                                            ? GOLD_CHEST_DARK
+                                            ? GOLD_CHEST
                                             : isTierLocked
-                                              ? '#c2410c'
-                                              : darkenHex(selectedPalette.accentColor, 0.28)
-                                    }`,
-                                    '&:hover': { filter: 'brightness(1.06)' },
+                                              ? '#ea580c'
+                                              : selectedPalette.accentColor,
+                                        0.42
+                                    )}`,
+                                    transition: 'transform 120ms ease, filter 140ms ease',
+                                    '&:hover': {
+                                        bgcolor:
+                                            selectedNode.type === 'chest'
+                                                ? GOLD_CHEST
+                                                : isTierLocked
+                                                  ? '#ea580c'
+                                                  : selectedNode.status === 'locked'
+                                                    ? '#64748b'
+                                                    : selectedPalette.accentColor,
+                                        filter: 'brightness(1.06)',
+                                    },
                                     '&:active': {
-                                        transform: 'translateY(3px)',
-                                        boxShadow: 'none',
+                                        transform: 'scale(0.985)',
                                     },
                                 }}
                             >
@@ -1400,10 +1510,10 @@ export function DuolingoCoursePath({
                                                 if (target) onStartLesson(target, 'explain');
                                             }}
                                             sx={{
-                                                width: 42,
-                                                height: 42,
-                                                borderRadius: 2.25,
-                                                border: `1.5px solid ${surfaceBorder}`,
+                                                width: 36,
+                                                height: 36,
+                                                borderRadius: '10px',
+                                                border: `1px solid ${surfaceBorder}`,
                                                 color: mutedText,
                                                 '&:hover': {
                                                     color: tier.accent,
@@ -1411,7 +1521,7 @@ export function DuolingoCoursePath({
                                                 },
                                             }}
                                         >
-                                            <MenuBookRoundedIcon sx={{ fontSize: 20 }} />
+                                            <MenuBookRoundedIcon sx={{ fontSize: 18 }} />
                                         </IconButton>
                                     </Tooltip>
                                 )}

@@ -344,8 +344,8 @@ export function ChessBoard({
             const uy = dy / len;
             list.push({
                 key,
-                x1: fromPt.x + ux * 16,
-                y1: fromPt.y + uy * 16,
+                x1: fromPt.x + ux * 14,
+                y1: fromPt.y + uy * 14,
                 x2: toPt.x - ux * 28,
                 y2: toPt.y - uy * 28,
                 stroke,
@@ -665,37 +665,38 @@ export function ChessBoard({
                             height: '100%',
                             pointerEvents: 'none',
                             zIndex: 4,
+                            filter: 'drop-shadow(0 2px 3px rgba(15, 23, 42, 0.38))',
                         }}
                     >
                         <defs>
                             <marker
                                 id="chess-hint-arrowhead"
-                                markerWidth="4.4"
-                                markerHeight="4.4"
-                                refX="2.1"
-                                refY="2.2"
+                                markerWidth="3.8"
+                                markerHeight="3.8"
+                                refX="1.8"
+                                refY="1.9"
                                 orient="auto"
                             >
                                 <polygon
-                                    points="0 0.35, 4.2 2.2, 0 4.05"
+                                    points="0 0.25, 3.6 1.9, 0 3.55"
                                     fill={palette.arrowColor}
-                                    fillOpacity="0.9"
+                                    fillOpacity="0.94"
                                 />
                             </marker>
                             {(Object.keys(ARROW_COLOR_HEX) as BoardArrowColor[]).map((colorKey) => (
                                 <marker
                                     key={colorKey}
                                     id={`chess-arrowhead-${colorKey}`}
-                                    markerWidth="4.4"
-                                    markerHeight="4.4"
-                                    refX="2.1"
-                                    refY="2.2"
+                                    markerWidth="3.8"
+                                    markerHeight="3.8"
+                                    refX="1.8"
+                                    refY="1.9"
                                     orient="auto"
                                 >
                                     <polygon
-                                        points="0 0.35, 4.2 2.2, 0 4.05"
+                                        points="0 0.25, 3.6 1.9, 0 3.55"
                                         fill={ARROW_COLOR_HEX[colorKey]}
-                                        fillOpacity="0.94"
+                                        fillOpacity="0.95"
                                     />
                                 </marker>
                             ))}
@@ -708,9 +709,9 @@ export function ChessBoard({
                                 x2={arrow.x2}
                                 y2={arrow.y2}
                                 stroke={arrow.stroke}
-                                strokeWidth="12"
+                                strokeWidth="14"
                                 strokeLinecap="round"
-                                strokeOpacity="0.9"
+                                strokeOpacity="0.94"
                                 markerEnd={`url(#${arrow.markerId})`}
                             />
                         ))}

@@ -114,6 +114,8 @@ export function buildDuolingoUnitNodes(params: {
     isTierLocked: boolean;
     supportsBossBattle: boolean;
     srsDueCount: number;
+    srsTotalCount?: number;
+    completedMemoryReviews?: Set<string>;
 }): DuolingoPathNode[] {
     const {
         courseKey,
@@ -125,6 +127,8 @@ export function buildDuolingoUnitNodes(params: {
         isTierLocked,
         supportsBossBattle,
         srsDueCount,
+        srsTotalCount = 0,
+        completedMemoryReviews,
     } = params;
 
     const getPreviewFen = (lesson: OpeningLessonItem): string => {
@@ -233,32 +237,61 @@ export function buildDuolingoUnitNodes(params: {
 
     // Final node on the unit S-curve: Spaced Repetition / Unit Review Checkpoint
     const allLessonsDone = !isTierLocked && lessons.length > 0 && lessonCountDone >= lessons.length;
+    const reviewNodeId = `${courseKey}:${tier.id}:srs-review`;
+    const courseReviewKey = `${courseKey}:srs-review`.toLowerCase();
+    const hasCompletedReviewRecord = Boolean(
+        completedMemoryReviews &&
+            (completedMemoryReviews.has(reviewNodeId.toLowerCase()) ||
+                completedMemoryReviews.has(courseReviewKey))
+    );
+    const isReviewCompleted =
+        !isTierLocked &&
+        srsDueCount === 0 &&
+        (hasCompletedReviewRecord || (allLessonsDone && srsTotalCount > 0));
+
     const reviewStatus: DuolingoNodeStatus = isTierLocked
         ? 'locked'
-        : allLessonsDone && !foundActive
-          ? 'active'
-          : allLessonsDone
-            ? 'available'
-            : srsDueCount > 0 && !isTierLocked
+        : isReviewCompleted
+          ? 'completed'
+          : allLessonsDone && !foundActive
+            ? 'active'
+            : allLessonsDone
               ? 'available'
-              : 'locked';
+              : srsDueCount > 0
+                ? 'available'
+                : 'locked';
 
     nodes.push({
-        id: `${courseKey}:${tier.id}:srs-review`,
+        id: reviewNodeId,
         type: 'review',
         status: reviewStatus,
-        title: srsDueCount > 0 ? `Memory Review (${srsDueCount} Due)` : `${tier.name} Mastery Review`,
+        title:
+            srsDueCount > 0
+                ? `Memory Review (${srsDueCount} Due)`
+                : isReviewCompleted
+                  ? `${tier.name} Memory Review`
+                  : `${tier.name} Mastery Review`,
         subtitle:
             srsDueCount > 0
-                ? 'Duolingo-style spaced repetition: lock your missed & key moves into long-term memory.'
-                : allLessonsDone
-                  ? 'Unit mastered! Run a quick spaced-repetition drill to keep every move sharp.'
-                  : 'Finish the unit lessons to unlock your personalized Spaced Repetition checkpoint.',
-        badgeLabel: 'Spaced Repetition',
-        ctaLabel: srsDueCount > 0 ? `Review ${srsDueCount} Positions` : 'Open Memory Deck',
+                ? 'Practice your missed and key moves to lock them into memory.'
+                : isReviewCompleted
+                  ? 'All caught up! Your moves are locked into memory. Review again anytime.'
+                  : allLessonsDone
+                    ? 'Unit mastered! Run a quick spaced-repetition drill to keep every move sharp.'
+                    : 'Finish the unit lessons to unlock your personalized Spaced Repetition checkpoint.',
+        badgeLabel: isReviewCompleted ? 'Review Complete' : 'Spaced Repetition',
+        ctaLabel:
+            srsDueCount > 0
+                ? `Review ${srsDueCount} Positions`
+                : isReviewCompleted
+                  ? 'Practice Again'
+                  : 'Open Memory Deck',
         gemReward: 15,
         offsetX: getSCurveOffset(nodes.length, tierIdx),
-        ringProgress: allLessonsDone ? 1 : lessonCountDone / Math.max(1, lessons.length),
+        ringProgress:
+            isReviewCompleted || allLessonsDone
+                ? 1
+                : lessonCountDone / Math.max(1, lessons.length),
     });
 
     return nodes;

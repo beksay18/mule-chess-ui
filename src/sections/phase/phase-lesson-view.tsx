@@ -49,6 +49,7 @@ import {
     MuleGemIcon,
     getTierUnlockState,
     loadGemUnlockedTiers,
+    recordCourseLessonGemRewards,
 } from 'src/components/gem';
 import {
     ComboFlowPill,
@@ -253,6 +254,18 @@ export function PhaseLessonView({
         () => loadCompletedPhaseLessons(user?.userId, phase, color, topicName),
         [user?.userId, phase, color, topicName]
     );
+    useEffect(() => {
+        if (completedPhaseIds.size === 0) return;
+        const rewards: Record<string, number> = {};
+        for (const tierEntry of course.tiers) {
+            for (const item of tierEntry.lessons) {
+                if (completedPhaseIds.has(item.id) && item.xpReward > 0) {
+                    rewards[item.id] = item.xpReward;
+                }
+            }
+        }
+        recordCourseLessonGemRewards(user?.userId, rewards);
+    }, [course.tiers, completedPhaseIds, user?.userId]);
     const gemUnlockedTiers = useMemo(
         () => loadGemUnlockedTiers(user?.userId, courseKey),
         [user?.userId, courseKey]
@@ -347,6 +360,11 @@ export function PhaseLessonView({
 
     const persistCompletion = useCallback(() => {
         if (!found || completionSaved) return;
+        if (found.lesson.xpReward > 0) {
+            recordCourseLessonGemRewards(user?.userId, {
+                [found.lesson.id]: found.lesson.xpReward,
+            });
+        }
         const existing = loadCompletedPhaseLessons(user?.userId, phase, color, topicName);
         existing.add(found.lesson.id);
         saveCompletedPhaseLessons(user?.userId, phase, color, topicName, existing);
@@ -501,7 +519,9 @@ export function PhaseLessonView({
             recommendedSan: currentTrainingStep.san,
             recommendedEval: currentTrainingStep.evaluation,
         });
-        playChessSound('illegal');
+        if (feedback === 'wrong') {
+            playChessSound('illegal');
+        }
         setMissedPlies((prev) => {
             const next = new Set(prev);
             next.add(practicePlyIdx);
@@ -510,7 +530,7 @@ export function PhaseLessonView({
         handleRecordSrsMiss(currentTrainingStep);
         setPendingComparison(comparison);
         setShowHint(false);
-        setFeedback('idle');
+        setFeedback('wrong');
     };
 
     const handleKeepAlternativeMove = () => {
@@ -685,21 +705,30 @@ export function PhaseLessonView({
             return interactiveExplain.explainBoardArrows;
         }
         if (mode === 'training' && pendingComparison) {
-            const altColor =
-                pendingComparison.quality === 'good'
-                    ? 'blue'
-                    : pendingComparison.quality === 'mistake'
-                        ? 'red'
-                        : 'orange';
             return [
                 {
                     from: pendingComparison.playedFrom,
                     to: pendingComparison.playedTo,
-                    color: altColor,
+                    color: 'red',
                 },
                 {
                     from: pendingComparison.recommendedFrom,
                     to: pendingComparison.recommendedTo,
+                    color: 'green',
+                },
+            ];
+        }
+        if (
+            mode === 'training' &&
+            showHint &&
+            isPlayerTurnInTraining &&
+            currentTrainingStep &&
+            !pendingComparison
+        ) {
+            return [
+                {
+                    from: currentTrainingStep.from,
+                    to: currentTrainingStep.to,
                     color: 'green',
                 },
             ];
@@ -721,6 +750,9 @@ export function PhaseLessonView({
         mode,
         interactiveExplain.explainBoardArrows,
         pendingComparison,
+        showHint,
+        isPlayerTurnInTraining,
+        currentTrainingStep,
         analysisState,
         selectedEngineLineIdx,
     ]);
@@ -740,24 +772,8 @@ export function PhaseLessonView({
         if (mode === 'explain') {
             return interactiveExplain.explainHintArrow;
         }
-        if (
-            mode !== 'training' ||
-            !showHint ||
-            !isPlayerTurnInTraining ||
-            !currentTrainingStep ||
-            pendingComparison
-        ) {
-            return null;
-        }
-        return { from: currentTrainingStep.from, to: currentTrainingStep.to };
-    }, [
-        mode,
-        interactiveExplain.explainHintArrow,
-        showHint,
-        isPlayerTurnInTraining,
-        currentTrainingStep,
-        pendingComparison,
-    ]);
+        return null;
+    }, [mode, interactiveExplain.explainHintArrow]);
 
     if (
         found &&
@@ -1484,11 +1500,7 @@ export function PhaseLessonView({
                                             <Stack direction="row" spacing={0.75} alignItems="center">
                                                 <Chip
                                                     size="small"
-                                                    label={
-                                                        interactiveExplain.isAwaitingExplainMove
-                                                            ? `${currentExplainStep.moveNumber}${currentExplainStep.moverColor === 'w' ? '.' : '...'} ???`
-                                                            : formatMoveLabel(currentExplainStep)
-                                                    }
+                                                    label={formatMoveLabel(currentExplainStep)}
                                                     sx={{
                                                         height: 26,
                                                         fontFamily: currentExplainStep.isPlanStep
@@ -1990,44 +2002,55 @@ export function PhaseLessonView({
                                         )}
 
                                         {pendingComparison ? (
-                                            <Typography
-                                                sx={{
-                                                    color: 'text.primary',
-                                                    fontSize: '1.1rem',
-                                                    fontWeight: 500,
-                                                    lineHeight: 1.65,
-                                                    mb: 2.5,
-                                                }}
-                                            >
-                                                We recommend{' '}
-                                                <Box
-                                                    component="span"
-                                                    sx={{ color: ACCENT_ORANGE, fontWeight: 800 }}
-                                                >
-                                                    {pendingComparison.recommendedSan}
-                                                </Box>
-                                                .{' '}
-                                                <Box
-                                                    component="span"
+                                            <Box sx={{ mb: 2.5 }}>
+                                                <Typography
                                                     sx={{
-                                                        fontWeight: 800,
-                                                        color:
-                                                            pendingComparison.quality === 'good'
-                                                                ? '#16a34a'
-                                                                : pendingComparison.quality ===
-                                                                    'mistake'
-                                                                    ? '#dc2626'
-                                                                    : '#d97706',
+                                                        color: '#dc2626',
+                                                        fontSize: '1.12rem',
+                                                        fontWeight: 700,
+                                                        lineHeight: 1.5,
+                                                        mb: 1.25,
                                                     }}
                                                 >
-                                                    {pendingComparison.playedSan}
-                                                </Box>{' '}
-                                                {pendingComparison.quality === 'good'
-                                                    ? 'is a good move – do you want to switch?'
-                                                    : pendingComparison.quality === 'mistake'
-                                                        ? 'is a mistake. Do you still want to play it?'
-                                                        : 'is a slight mistake. Do you still want to play it?'}
-                                            </Typography>
+                                                    The move shown by the green arrow is the one you
+                                                    learned
+                                                </Typography>
+                                                <Typography
+                                                    variant="body2"
+                                                    sx={{
+                                                        color: 'text.secondary',
+                                                        fontWeight: 500,
+                                                        lineHeight: 1.6,
+                                                    }}
+                                                >
+                                                    You played{' '}
+                                                    <Box
+                                                        component="span"
+                                                        sx={{
+                                                            fontWeight: 800,
+                                                            color: '#dc2626',
+                                                            fontFamily:
+                                                                'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                                        }}
+                                                    >
+                                                        {pendingComparison.playedSan}
+                                                    </Box>{' '}
+                                                    ({pendingComparison.yourEval}). Play{' '}
+                                                    <Box
+                                                        component="span"
+                                                        sx={{
+                                                            fontWeight: 800,
+                                                            color: SUCCESS_GREEN,
+                                                            fontFamily:
+                                                                'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                                        }}
+                                                    >
+                                                        {pendingComparison.recommendedSan}
+                                                    </Box>{' '}
+                                                    ({pendingComparison.engineEval}) on the board or
+                                                    choose below.
+                                                </Typography>
+                                            </Box>
                                         ) : exploredAlternativeSan && currentTrainingStep ? (
                                             <Typography
                                                 sx={{
@@ -2119,7 +2142,9 @@ export function PhaseLessonView({
                                                     }}
                                                 >
                                                     {isPlayerTurnInTraining
-                                                        ? 'Play the move you learned'
+                                                        ? showHint
+                                                            ? 'Play the move indicated by the green arrow'
+                                                            : 'Play the move you learned'
                                                         : 'Opponent is playing their reply...'}
                                                 </Typography>
 

@@ -78,6 +78,74 @@ export function clearClaimedPathChestsForCourse(
     return new Set(current);
 }
 
+function completedMemoryReviewsKey(userId?: number): string {
+    return `mule-chess:completed-memory-reviews:${userId ?? 'guest'}`;
+}
+
+export function loadCompletedMemoryReviews(userId?: number): Set<string> {
+    try {
+        const raw = window.localStorage.getItem(completedMemoryReviewsKey(userId));
+        if (!raw) return new Set();
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed)
+            ? new Set(parsed.map((item) => String(item).toLowerCase()))
+            : new Set();
+    } catch {
+        return new Set();
+    }
+}
+
+export function markMemoryReviewCompleted(
+    userId: number | undefined,
+    reviewIds: string | string[]
+): Set<string> {
+    const ids = (Array.isArray(reviewIds) ? reviewIds : [reviewIds])
+        .map((id) => id.trim().toLowerCase())
+        .filter(Boolean);
+    const current = loadCompletedMemoryReviews(userId);
+    let changed = false;
+    for (const id of ids) {
+        if (!current.has(id)) {
+            current.add(id);
+            changed = true;
+        }
+    }
+    if (!changed) return current;
+    try {
+        window.localStorage.setItem(
+            completedMemoryReviewsKey(userId),
+            JSON.stringify(Array.from(current))
+        );
+    } catch {
+        // Ignore storage restrictions
+    }
+    window.dispatchEvent(new Event('mule-gems-updated'));
+    return new Set(current);
+}
+
+export function clearCompletedMemoryReviewsForCourse(
+    userId: number | undefined,
+    coursePrefix: string
+): Set<string> {
+    const current = loadCompletedMemoryReviews(userId);
+    const normalized = coursePrefix.toLowerCase();
+    for (const id of Array.from(current)) {
+        if (id.startsWith(normalized)) {
+            current.delete(id);
+        }
+    }
+    try {
+        window.localStorage.setItem(
+            completedMemoryReviewsKey(userId),
+            JSON.stringify(Array.from(current))
+        );
+    } catch {
+        // Ignore storage restrictions
+    }
+    window.dispatchEvent(new Event('mule-gems-updated'));
+    return new Set(current);
+}
+
 function claimedQuestsKey(userId?: number): string {
     return `mule-chess:claimed-daily-quests:${userId ?? 'guest'}`;
 }
@@ -168,7 +236,65 @@ export function addPurchasedGems(userId: number | undefined, amount: number): nu
     return next;
 }
 
-function gemsForCourseLessonId(lessonId: string): number {
+function courseLessonGemsKey(userId?: number): string {
+    return `mule-chess:course-lesson-gems:${userId ?? 'guest'}`;
+}
+
+export function loadCourseLessonGemRewards(userId?: number): Record<string, number> {
+    try {
+        const raw = window.localStorage.getItem(courseLessonGemsKey(userId));
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return {};
+        const result: Record<string, number> = {};
+        for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+            const num = typeof v === 'number' ? Math.floor(v) : parseInt(String(v), 10);
+            if (k && Number.isFinite(num) && num > 0) {
+                result[k] = num;
+            }
+        }
+        return result;
+    } catch {
+        return {};
+    }
+}
+
+export function recordCourseLessonGemRewards(
+    userId: number | undefined,
+    rewards: Record<string, number>
+): void {
+    const entries = Object.entries(rewards).filter(
+        ([id, xp]) => Boolean(id) && Number.isFinite(xp) && Math.floor(xp) > 0
+    );
+    if (entries.length === 0) return;
+
+    const current = loadCourseLessonGemRewards(userId);
+    let changed = false;
+    for (const [id, xp] of entries) {
+        const normalized = Math.floor(xp);
+        if (current[id] !== normalized) {
+            current[id] = normalized;
+            changed = true;
+        }
+    }
+    if (!changed) return;
+
+    try {
+        window.localStorage.setItem(courseLessonGemsKey(userId), JSON.stringify(current));
+    } catch {
+        // Ignore storage restrictions
+    }
+    window.dispatchEvent(new Event('mule-gems-updated'));
+}
+
+function gemsForCourseLessonId(
+    lessonId: string,
+    recordedRewards: Record<string, number>
+): number {
+    const recorded = recordedRewards[lessonId];
+    if (Number.isFinite(recorded) && recorded > 0) {
+        return recorded;
+    }
     const match = /-(\d+)$/.exec(lessonId);
     if (match && LESSON_INDEX_GEMS[match[1]]) {
         return LESSON_INDEX_GEMS[match[1]];
@@ -194,6 +320,7 @@ export function getPlayerGemTotals(
     }
 
     let courseGems = 0;
+    const recordedRewards = loadCourseLessonGemRewards(userId);
     const prefixes = [
         `mule-chess:opening-progress:${uid}:`,
         `mule-chess:middlegame-progress:${uid}:`,
@@ -208,7 +335,7 @@ export function getPlayerGemTotals(
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed)) {
                 for (const id of parsed) {
-                    courseGems += gemsForCourseLessonId(String(id));
+                    courseGems += gemsForCourseLessonId(String(id), recordedRewards);
                 }
             }
         }

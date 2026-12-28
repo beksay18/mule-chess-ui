@@ -19,18 +19,20 @@ import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 
+import { getCurrentUser } from 'src/api';
+import type { CourseType } from 'src/api/course-progress';
 import {
     type SrsCardDto,
     submitSrsReview,
     fetchDueSrsCards,
 } from 'src/api/srs';
-import type { CourseType } from 'src/api/course-progress';
 import {
     ChessBoard,
     type BoardArrow,
     ChessSoundToggle,
     type BoardThemeKey,
 } from 'src/components/chess-board';
+import { markMemoryReviewCompleted } from 'src/components/gem';
 import { ComboFlowPill } from 'src/components/lesson';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -77,10 +79,41 @@ function previewNextIntervalLabel(card: SrsCardDto, quality: number): string {
 
 export function OpeningSrsReviewView() {
     const router = useRouter();
+    const user = getCurrentUser();
     const [searchParams] = useSearchParams();
     const filterColor = searchParams.get('color') as PieceColor | null;
     const filterTopic = searchParams.get('topic') || undefined;
     const filterCourseType = searchParams.get('courseType') as CourseType | null;
+    const filterTier = searchParams.get('tier') || undefined;
+
+    const courseReturnPath = useMemo(() => {
+        if (!filterTopic || (filterColor !== 'w' && filterColor !== 'b')) {
+            return '/openings';
+        }
+        const encodedTopic = encodeURIComponent(filterTopic);
+        const tierSuffix = filterTier ? `?tier=${encodeURIComponent(filterTier)}` : '';
+        if (filterCourseType === 'middlegame') {
+            return `/middlegame/${filterColor}/${encodedTopic}${tierSuffix}`;
+        }
+        if (filterCourseType === 'endgame') {
+            return `/endgame/${filterColor}/${encodedTopic}${tierSuffix}`;
+        }
+        return `/openings/${filterColor}/${encodedTopic}${tierSuffix}`;
+    }, [filterCourseType, filterColor, filterTopic, filterTier]);
+
+    const persistReviewCompletion = useCallback(() => {
+        if (!filterTopic || (filterColor !== 'w' && filterColor !== 'b')) return;
+        const resolvedType: CourseType =
+            filterCourseType === 'middlegame' || filterCourseType === 'endgame'
+                ? filterCourseType
+                : 'opening';
+        const coursePrefix = `${resolvedType}:${filterColor}:${filterTopic}`;
+        const keys = [`${coursePrefix}:srs-review`];
+        if (filterTier) {
+            keys.push(`${coursePrefix}:${filterTier}:srs-review`);
+        }
+        markMemoryReviewCompleted(user?.userId, keys);
+    }, [user?.userId, filterCourseType, filterColor, filterTopic, filterTier]);
 
     const [boardTheme] = useState<BoardThemeKey>(loadBoardTheme);
     const [loading, setLoading] = useState(true);
@@ -128,12 +161,15 @@ export function OpeningSrsReviewView() {
                 setComboStreak(0);
                 setPeakCombo(0);
                 cardStartRef.current = Date.now();
+                if (res.cards.length === 0) {
+                    persistReviewCompletion();
+                }
             })
             .catch(() => {
                 setError('Could not load your due review cards. Please try again.');
             })
             .finally(() => setLoading(false));
-    }, [filterColor, filterTopic, filterCourseType]);
+    }, [filterColor, filterTopic, filterCourseType, persistReviewCompletion]);
 
     useEffect(() => {
         loadDueQueue();
@@ -261,12 +297,13 @@ export function OpeningSrsReviewView() {
                 }
                 if (rest.length === 0) {
                     playChessSound('complete');
+                    persistReviewCompletion();
                 }
                 return rest;
             });
             resetCardState();
         },
-        [currentCard, submitting, resetCardState]
+        [currentCard, submitting, resetCardState, persistReviewCompletion]
     );
 
     useEffect(() => {
@@ -372,7 +409,7 @@ export function OpeningSrsReviewView() {
                             <Button
                                 size="small"
                                 startIcon={<ArrowBackRoundedIcon sx={{ fontSize: 17 }} />}
-                                onClick={() => router.push('/openings')}
+                                onClick={() => router.push(courseReturnPath)}
                                 sx={{
                                     px: 1.5,
                                     py: 0.6,
@@ -384,7 +421,7 @@ export function OpeningSrsReviewView() {
                                     color: 'text.secondary',
                                 }}
                             >
-                                Openings
+                                {filterTopic || 'Openings'}
                             </Button>
                             <Box>
                                 <Typography
@@ -515,7 +552,7 @@ export function OpeningSrsReviewView() {
                             </Button>
                             <Button
                                 variant="contained"
-                                onClick={() => router.push('/openings')}
+                                onClick={() => router.push(courseReturnPath)}
                                 sx={{
                                     px: 2.5,
                                     borderRadius: 2.25,
@@ -525,7 +562,7 @@ export function OpeningSrsReviewView() {
                                     '&:hover': { bgcolor: '#c2410c' },
                                 }}
                             >
-                                Train More Openings
+                                {filterTopic ? 'Back to Course' : 'Train More Openings'}
                             </Button>
                         </Stack>
                     </Paper>

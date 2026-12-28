@@ -8,9 +8,9 @@ import AutoStoriesOutlinedIcon from '@mui/icons-material/AutoStoriesOutlined';
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
+import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import PsychologyOutlinedIcon from '@mui/icons-material/PsychologyOutlined';
 import TouchAppRoundedIcon from '@mui/icons-material/TouchAppRounded';
-import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 
 import type { PieceColor } from 'src/utils/chess-engine';
@@ -155,6 +155,7 @@ export function InteractiveExplainPromptCard({
     onRevealMove,
 }: InteractiveExplainPromptCardProps) {
     const sideLabel = color === 'w' ? 'White' : 'Black';
+    const moveNotation = `${step.moveNumber}${step.moverColor === 'w' ? '.' : '...'} ${step.san}`;
 
     return (
         <Box sx={{ mb: 2.5 }}>
@@ -162,23 +163,23 @@ export function InteractiveExplainPromptCard({
                 sx={{
                     p: 2,
                     borderRadius: 2.5,
-                    bgcolor: alpha(ACCENT_ORANGE, 0.06),
-                    border: `1.5px solid ${alpha(ACCENT_ORANGE, 0.28)}`,
+                    bgcolor: alpha(SUCCESS_GREEN, 0.06),
+                    border: `1.5px solid ${alpha(SUCCESS_GREEN, 0.3)}`,
                     mb: 1.5,
                 }}
             >
                 <Stack direction="row" spacing={1} alignItems="center" mb={0.75}>
-                    <TouchAppRoundedIcon sx={{ fontSize: 18, color: ACCENT_ORANGE }} />
+                    <TouchAppRoundedIcon sx={{ fontSize: 18, color: SUCCESS_GREEN }} />
                     <Typography
                         variant="caption"
                         sx={{
                             fontWeight: 800,
-                            color: ACCENT_ORANGE,
+                            color: SUCCESS_GREEN,
                             letterSpacing: '0.05em',
                             textTransform: 'uppercase',
                         }}
                     >
-                        Active Recall · Move {step.moveNumber}
+                        Guided Move · Move {step.moveNumber}
                     </Typography>
                 </Stack>
                 <Typography
@@ -190,11 +191,21 @@ export function InteractiveExplainPromptCard({
                         mb: 0.5,
                     }}
                 >
-                    What&apos;s {sideLabel}&apos;s best move here?
+                    Play the move indicated by the green arrow
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.5 }}>
-                    Play your move directly on the board to unlock the explanation and build your
-                    combo streak.
+                    Play {sideLabel}&apos;s move (
+                    <Box
+                        component="span"
+                        sx={{
+                            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                            fontWeight: 800,
+                            color: 'text.primary',
+                        }}
+                    >
+                        {moveNotation}
+                    </Box>
+                    ) on the board to unlock the explanation and build your combo streak.
                 </Typography>
             </Box>
 
@@ -272,14 +283,14 @@ export function InteractiveExplainPromptCard({
             <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                     {wrongAttempts === 0
-                        ? 'Drag or tap a piece on the board'
+                        ? 'Drag or tap the piece shown by the green arrow'
                         : wrongAttempts === 1
-                          ? 'Subtle hint unlocked — try again!'
-                          : 'Piece highlighted on the board'}
+                          ? 'Follow the green arrow on the board — try again!'
+                          : 'Piece highlighted — follow the green arrow'}
                 </Typography>
                 <Button
                     size="small"
-                    startIcon={<VisibilityRoundedIcon sx={{ fontSize: 15 }} />}
+                    startIcon={<PlayArrowRoundedIcon sx={{ fontSize: 16 }} />}
                     onClick={onRevealMove}
                     sx={{
                         textTransform: 'none',
@@ -289,7 +300,7 @@ export function InteractiveExplainPromptCard({
                         '&:hover': { color: ACCENT_ORANGE },
                     }}
                 >
-                    Reveal move
+                    Play for me
                 </Button>
             </Stack>
         </Box>
@@ -603,14 +614,16 @@ export function HumanVsEngineSection({
                         px: 1.4,
                         py: 0.85,
                         borderRadius: 2,
-                        bgcolor: alpha(ACCENT_ORANGE, 0.07),
-                        border: `1px dashed ${alpha(ACCENT_ORANGE, 0.4)}`,
+                        bgcolor: alpha(SUCCESS_GREEN, 0.08),
+                        border: `1px dashed ${alpha(SUCCESS_GREEN, 0.45)}`,
                     }}
                 >
-                    <TouchAppRoundedIcon sx={{ fontSize: 16, color: ACCENT_ORANGE, flexShrink: 0 }} />
-                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#9a3412' }}>
-                        Your turn — play move {nextPlayableStep.moveNumber} directly on the board to
-                        keep going!
+                    <TouchAppRoundedIcon sx={{ fontSize: 16, color: SUCCESS_GREEN, flexShrink: 0 }} />
+                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#065f46' }}>
+                        Your turn — play the move indicated by the green arrow (
+                        {nextPlayableStep.moveNumber}
+                        {nextPlayableStep.moverColor === 'w' ? '.' : '...'} {nextPlayableStep.san})
+                        to keep going!
                     </Typography>
                 </Stack>
             )}

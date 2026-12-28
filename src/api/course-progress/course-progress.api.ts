@@ -55,6 +55,7 @@ export interface SyncAllProgressResponse {
     puzzleState?: Record<string, unknown> | null;
     purchasedGems?: number;
     spentGems?: number;
+    lessonGemRewards?: Record<string, number>;
 }
 
 export const syncCourseProgress = (
@@ -363,6 +364,28 @@ function hydrateLocalAllProgress(userId: number, data: SyncAllProgressResponse) 
                 `mule-chess:spent-gems:${uid}`,
                 String(Math.max(localSpent, data.spentGems))
             );
+        }
+
+        if (data.lessonGemRewards && Object.keys(data.lessonGemRewards).length > 0) {
+            const rewardsKey = `mule-chess:course-lesson-gems:${uid}`;
+            let mergedRewards: Record<string, number> = {};
+            try {
+                const rawExisting = window.localStorage.getItem(rewardsKey);
+                if (rawExisting) {
+                    const parsedExisting = JSON.parse(rawExisting);
+                    if (parsedExisting && typeof parsedExisting === 'object') {
+                        mergedRewards = { ...(parsedExisting as Record<string, number>) };
+                    }
+                }
+            } catch {
+                mergedRewards = {};
+            }
+            for (const [lessonId, xp] of Object.entries(data.lessonGemRewards)) {
+                if (typeof xp === 'number' && Number.isFinite(xp) && xp > 0) {
+                    mergedRewards[lessonId] = Math.floor(xp);
+                }
+            }
+            window.localStorage.setItem(rewardsKey, JSON.stringify(mergedRewards));
         }
 
         window.dispatchEvent(new Event('mule-gems-updated'));
