@@ -719,15 +719,21 @@ function buildLessonItemFromCmsTask(params: {
 
 /**
  * Applies Manager CMS configuration persisted in PostgreSQL onto the opening course plan.
- * Any customized unit's metadata, task types, and tasks dynamically drive the Player View.
+ * Strictly renders only custom tasks added & enabled in Manager CMS (never falls back to
+ * auto-generated default book lessons).
  */
 export function applyCmsConfigToOpeningCourse(
     baseCourse: OpeningCoursePlan,
     cmsPlan: PlayerOpeningPlanResponse | null,
     color: PieceColor
 ): OpeningCoursePlan {
+    const emptyCourse: OpeningCoursePlan = {
+        ...baseCourse,
+        tiers: baseCourse.tiers.map((t) => ({ ...t, lessons: [] })),
+    };
+
     if (!cmsPlan || !cmsPlan.found || cmsPlan.units.length === 0) {
-        return baseCourse;
+        return emptyCourse;
     }
 
     const baseTierById = new Map(baseCourse.tiers.map((t) => [t.meta.id, t]));
@@ -766,7 +772,7 @@ export function applyCmsConfigToOpeningCourse(
     }
 
     if (resolvedTiers.length === 0) {
-        return baseCourse;
+        return emptyCourse;
     }
 
     return {

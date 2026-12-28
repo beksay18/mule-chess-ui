@@ -540,7 +540,11 @@ export function DuolingoCoursePath({
                                 ) : (
                                     <Chip
                                         size="small"
-                                        label={`${completedInTier}/${lessons.length} DONE`}
+                                        label={
+                                            lessons.length === 0
+                                                ? 'NO TASKS YET'
+                                                : `${completedInTier}/${lessons.length} DONE`
+                                        }
                                         sx={{
                                             height: 20,
                                             fontSize: '0.62rem',

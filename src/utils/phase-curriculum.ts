@@ -2299,6 +2299,8 @@ export function listStartedPhaseTopics(
 
 /**
  * Applies Manager CMS configuration persisted in PostgreSQL onto a Middlegame or Endgame course plan.
+ * Strictly renders only custom tasks added & enabled in Manager CMS (never falls back to
+ * auto-generated default curriculum lessons).
  */
 export function applyCmsConfigToPhaseCourse(
     baseCourse: PhaseCoursePlan,
@@ -2306,7 +2308,10 @@ export function applyCmsConfigToPhaseCourse(
     color: PieceColor
 ): PhaseCoursePlan {
     if (!cmsPlan || !cmsPlan.found || cmsPlan.units.length === 0) {
-        return baseCourse;
+        return {
+            ...baseCourse,
+            tiers: baseCourse.tiers.map((t) => ({ ...t, lessons: [] })),
+        };
     }
 
     const adapted = applyCmsConfigToOpeningCourse(

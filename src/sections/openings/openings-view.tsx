@@ -28,7 +28,7 @@ import { MiniChessBoard } from 'src/components/chess-board';
 import { useChessComData } from 'src/hooks/use-chess-com-data';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
-import type { OpeningStat } from 'src/utils/chess-analysis';
+import { type OpeningStat, isPlaceholderOpeningName } from 'src/utils/chess-analysis';
 import type { PieceColor } from 'src/utils/chess-engine';
 import {
     listStartedOpenings,
@@ -144,6 +144,7 @@ export function OpeningsView() {
         const combined: OpeningStat[] = [...base];
 
         for (const started of startedCatalog) {
+            if (isPlaceholderOpeningName(started.openingName)) continue;
             const key = started.openingName.toLowerCase();
             if (seen.has(key)) continue;
             seen.add(key);

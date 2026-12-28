@@ -150,9 +150,72 @@ function extractPgnHeader(pgn: string, key: string): string {
     return match ? match[1].trim() : '';
 }
 
+const PLACEHOLDER_OPENING_NAMES = new Set([
+    '',
+    'undefined',
+    'unknown',
+    'none',
+    'null',
+    '?',
+    'n/a',
+    'other opening',
+    'unclassified',
+]);
+
+export function isPlaceholderOpeningName(name: string | undefined | null): boolean {
+    if (!name) return true;
+    const normalized = name.trim().toLowerCase();
+    return PLACEHOLDER_OPENING_NAMES.has(normalized) || normalized.startsWith('undefined');
+}
+
+function inferOpeningFromMoves(sanMoves: string[]): string | null {
+    if (sanMoves.length === 0) return null;
+    const m1 = sanMoves[0];
+    const m2 = sanMoves[1] ?? '';
+    const m3 = sanMoves[2] ?? '';
+    const m4 = sanMoves[3] ?? '';
+
+    if (m1 === 'e4') {
+        if (m2 === 'c5') return 'Sicilian Defense';
+        if (m2 === 'e6') return 'French Defense';
+        if (m2 === 'c6') return 'Caro-Kann Defense';
+        if (m2 === 'd5') return 'Scandinavian Defense';
+        if (m2 === 'Nf6') return "Alekhine's Defense";
+        if (m2 === 'd6' || m2 === 'g6') return 'Pirc Defense';
+        if (m2 === 'Nc6') return 'Nimzowitsch Defense';
+        if (m2 === 'b6') return "Owen's Defense";
+        if (m2 === 'e5') {
+            if (m3 === 'f4') return "King's Gambit";
+            if (m3 === 'Nc3') return 'Vienna Game';
+            if (m3 === 'Bc4') return "Bishop's Opening";
+            if (m3 === 'Nf3' && m4 === 'Nf6') return "Petrov's Defense";
+            if (m3 === 'Nf3' && m4 === 'd6') return 'Philidor Defense';
+            return "King's Pawn Game";
+        }
+        if (sanMoves.length >= 2) return "King's Pawn Game";
+        return null;
+    }
+    if (m1 === 'd4') {
+        if (m2 === 'f5') return 'Dutch Defense';
+        if (m2 === 'Nf6') return 'Indian Defense';
+        if (m2 === 'd5') {
+            if (m3 === 'c4') return "Queen's Gambit";
+            if (m3 === 'Bf4') return 'London System';
+            return "Queen's Pawn Game";
+        }
+        if (sanMoves.length >= 2) return "Queen's Pawn Game";
+        return null;
+    }
+    if (m1 === 'c4') return 'English Opening';
+    if (m1 === 'Nf3') return 'Réti Opening';
+    if (m1 === 'f4') return "Bird's Opening";
+    return null;
+}
+
 function parseOpeningFromUrlOrPgn(
     ecoUrl: string | undefined,
-    pgn: string
+    pgn: string,
+    sanMoves: string[]
 ): { name: string; fullName: string; ecoCode: string } {
     const ecoCode = extractPgnHeader(pgn, 'ECO') || '';
     const rawUrl = ecoUrl || extractPgnHeader(pgn, 'ECOUrl') || '';
@@ -172,19 +235,39 @@ function parseOpeningFromUrlOrPgn(
         .replace(/\s+/g, ' ')
         .trim();
 
-    const fullName = cleanedFull || extractPgnHeader(pgn, 'Opening') || 'Other Opening';
+    const pgnOpening = extractPgnHeader(pgn, 'Opening');
+    const rawCandidate = !isPlaceholderOpeningName(cleanedFull)
+        ? cleanedFull
+        : !isPlaceholderOpeningName(pgnOpening)
+          ? pgnOpening
+          : '';
+
+    if (!rawCandidate) {
+        const inferred = inferOpeningFromMoves(sanMoves);
+        if (inferred) {
+            return { name: inferred, fullName: inferred, ecoCode };
+        }
+        return { name: 'Unclassified', fullName: 'Unclassified', ecoCode };
+    }
 
     for (const family of KNOWN_OPENING_FAMILIES) {
-        if (family.pattern.test(fullName)) {
-            return { name: family.label, fullName, ecoCode };
+        if (family.pattern.test(rawCandidate)) {
+            return { name: family.label, fullName: rawCandidate, ecoCode };
         }
     }
 
     // Fallback: take first 2-3 meaningful words
-    const shortWords = fullName.split(' ').slice(0, 3).join(' ');
+    const shortWords = rawCandidate.split(' ').slice(0, 3).join(' ');
+    if (isPlaceholderOpeningName(shortWords)) {
+        const inferred = inferOpeningFromMoves(sanMoves);
+        if (inferred) {
+            return { name: inferred, fullName: inferred, ecoCode };
+        }
+        return { name: 'Unclassified', fullName: 'Unclassified', ecoCode };
+    }
     return {
-        name: shortWords || 'Other Opening',
-        fullName,
+        name: shortWords,
+        fullName: rawCandidate,
         ecoCode,
     };
 }
@@ -275,7 +358,7 @@ export function analyzePlayerGames(
 
         const outcome = classifyOutcome(playerSide?.result || '');
         const sanMoves = extractPgnSanMoves(pgn);
-        const opening = parseOpeningFromUrlOrPgn(raw.eco, pgn);
+        const opening = parseOpeningFromUrlOrPgn(raw.eco, pgn, sanMoves);
 
         // Replay first 4–6 plies for crisp opening board thumbnail
         const previewPlies = Math.min(sanMoves.length, 6);
@@ -395,6 +478,7 @@ export function analyzePlayerGames(
         const map = new Map<string, AnalyzedGame[]>();
 
         for (const g of colorGames) {
+            if (isPlaceholderOpeningName(g.openingName)) continue;
             const list = map.get(g.openingName) ?? [];
             list.push(g);
             map.set(g.openingName, list);

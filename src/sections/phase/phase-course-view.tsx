@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -641,6 +642,30 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                     }}
                 >
                     <Box sx={{ minWidth: 0 }}>
+                        {!cmsLoaded ? (
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    p: 6,
+                                    borderRadius: 4,
+                                    bgcolor: cardBg,
+                                    border: `1px solid ${cardBorder}`,
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: 1.5,
+                                }}
+                            >
+                                <CircularProgress size={28} />
+                                <Typography
+                                    variant="body2"
+                                    sx={{ fontWeight: 700, color: darkMode ? '#94a3b8' : '#64748b' }}
+                                >
+                                    Loading course tasks...
+                                </Typography>
+                            </Paper>
+                        ) : (
                         <Stack spacing={3}>
                             {course.tiers.map((tierEntry, idx) => {
                                 const unlock = getTierUnlockState(
@@ -693,6 +718,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                 );
                             })}
                         </Stack>
+                        )}
                     </Box>
 
                     {/* RIGHT SIDEBAR: Duolingo Chess HUD + Sparring + Quests */}
@@ -701,7 +727,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                         currentTier={currentTierEntry.meta}
                         nextTier={nextTierEntry?.meta ?? null}
                         tierIdx={tierIdx}
-                        totalTiers={phaseTiers.length}
+                        totalTiers={course.tiers.length}
                         currentUnlock={currentUnlock}
                         walletGems={walletGems}
                         courseElo={courseElo}

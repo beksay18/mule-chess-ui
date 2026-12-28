@@ -196,7 +196,9 @@ export function DuolingoCourseSidebar({
                                       ? currentUnlock.needsPro
                                           ? 'Requires Pro'
                                           : `Locked · ${currentUnlock.requiredGems} Gems`
-                                      : 'In Progress'}
+                                      : totalLessonsInTier === 0
+                                        ? 'Coming soon'
+                                        : 'In Progress'}
                             </Typography>
                         </Box>
                     </Stack>
@@ -594,9 +596,11 @@ export function DuolingoCourseSidebar({
                             },
                         }}
                     >
-                        {completedCountInTier >= totalLessonsInTier
-                            ? 'Review Unit'
-                            : 'Continue Path →'}
+                        {totalLessonsInTier === 0
+                            ? 'No Tasks Yet'
+                            : completedCountInTier >= totalLessonsInTier
+                              ? 'Review Unit'
+                              : 'Continue Path →'}
                     </Button>
                 )}
 
