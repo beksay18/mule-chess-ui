@@ -896,6 +896,9 @@ export function saveCompletedOpeningLessons(
         );
         if (completed.size === 0) {
             window.localStorage.removeItem(startedStorageKey(userId, color, openingName));
+            window.localStorage.removeItem(
+                `mule-chess:opening-boss:${userId || 'guest'}:${color}:${openingName.toLowerCase()}`
+            );
         } else {
             const payload: StoredOpeningStartedMeta = {
                 openingName: existingMeta?.openingName ?? openingName,

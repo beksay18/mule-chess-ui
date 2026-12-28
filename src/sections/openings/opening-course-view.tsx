@@ -398,6 +398,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
 
         const empty = new Set<string>();
         setCompletedIds(empty);
+        setBossDefeatedIds(empty);
         saveCompletedOpeningLessons(user?.userId, color, openingName, empty);
         setClaimedChests(clearClaimedPathChestsForCourse(user?.userId, `${courseKey}:`));
         setCompletedMemoryReviews(

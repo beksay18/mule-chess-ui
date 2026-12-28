@@ -85,6 +85,7 @@ export interface AdminMemberAchievementsResponse {
         email: string;
         phoneNumber: string | null;
         chessComUsername: string | null;
+        lichessUsername?: string | null;
         subscriptionPlan: 'PRO' | 'FREE';
         billingInterval: 'MONTHLY' | 'ANNUAL' | null;
         active: boolean;
@@ -100,6 +101,8 @@ export interface AdminMemberAchievementsResponse {
         bossesDefeated: number;
         gemUnlockedTiers: number;
         puzzlesSolved: number;
+        puzzlePoints?: number;
+        totalAvailablePuzzles?: number;
         puzzleRating: number;
         puzzlePeakRating: number;
         puzzleCurrentStreak: number;
@@ -114,6 +117,7 @@ export interface AdminMemberAchievementsResponse {
         srsTotalCards: number;
         srsMasteredCards: number;
         srsDueCards: number;
+        earnedGems?: number;
         purchasedGems: number;
         spentGems: number;
         totalGems: number;
@@ -121,6 +125,13 @@ export interface AdminMemberAchievementsResponse {
         badgesTotal: number;
     };
     puzzleDepthBreakdown: {
+        m1: number;
+        m2: number;
+        m3: number;
+        m4: number;
+        m5: number;
+    };
+    puzzleDepthTotals?: {
         m1: number;
         m2: number;
         m3: number;
