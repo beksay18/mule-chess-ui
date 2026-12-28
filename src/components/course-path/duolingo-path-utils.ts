@@ -248,8 +248,8 @@ export function buildDuolingoUnitNodes(params: {
     );
     const isReviewCompleted =
         !isTierLocked &&
-        srsDueCount === 0 &&
-        (hasCompletedReviewRecord || (allLessonsDone && srsTotalCount > 0));
+        allLessonsDone &&
+        (hasCompletedReviewRecord || (srsDueCount === 0 && srsTotalCount > 0));
 
     const reviewStatus: DuolingoNodeStatus = isTierLocked
         ? 'locked'
@@ -266,28 +266,32 @@ export function buildDuolingoUnitNodes(params: {
         title:
             reviewStatus === 'locked'
                 ? `${tier.name} Memory Review`
-                : srsDueCount > 0
-                  ? `Memory Review (${srsDueCount} Due)`
-                  : isReviewCompleted
-                    ? `${tier.name} Memory Review`
+                : isReviewCompleted
+                  ? `${tier.name} Memory Review`
+                  : srsDueCount > 0
+                    ? `Memory Review (${srsDueCount} Due)`
                     : `${tier.name} Mastery Review`,
         subtitle:
             reviewStatus === 'locked'
                 ? 'Finish the previous tasks to unlock Memory Review.'
-                : srsDueCount > 0
-                  ? 'Practice your missed and key moves to lock them into memory.'
-                  : isReviewCompleted
-                    ? 'All caught up! Your moves are locked into memory. Review again anytime.'
+                : isReviewCompleted
+                  ? srsDueCount > 0
+                      ? `Completed! You have ${srsDueCount} new ${srsDueCount === 1 ? 'position' : 'positions'} ready to practice anytime.`
+                      : 'Completed! Your moves are locked into memory. Review again anytime.'
+                  : srsDueCount > 0
+                    ? 'Practice your missed and key moves to lock them into memory.'
                     : 'Unit mastered! Run a quick spaced-repetition drill to keep every move sharp.',
-        badgeLabel: isReviewCompleted && allLessonsDone ? 'Review Complete' : 'Spaced Repetition',
+        badgeLabel: isReviewCompleted ? 'Review Complete' : 'Spaced Repetition',
         ctaLabel: isTierLocked
             ? 'Unlock Unit to Play'
             : reviewStatus === 'locked'
               ? 'Complete Previous Tasks'
-              : srsDueCount > 0
-                ? `Review ${srsDueCount} Positions`
-                : isReviewCompleted
-                  ? 'Practice Again'
+              : isReviewCompleted
+                ? srsDueCount > 0
+                    ? `Practice Again (${srsDueCount} Due)`
+                    : 'Practice Again'
+                : srsDueCount > 0
+                  ? `Review ${srsDueCount} Positions`
                   : 'Open Memory Deck',
         gemReward: 15,
         offsetX: getSCurveOffset(nodes.length, tierIdx),

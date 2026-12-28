@@ -443,7 +443,7 @@ export function BossBattlePanel({
                                 '&:hover': { bgcolor: '#c2410c' },
                             }}
                         >
-                            {hasNextLesson ? 'Next Lesson' : 'Back to Course'}
+                            {hasNextLesson ? 'Next Lesson' : 'Next: Memory Review'}
                         </Button>
                     </Stack>
                 ) : (

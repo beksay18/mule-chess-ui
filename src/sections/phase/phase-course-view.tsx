@@ -248,6 +248,11 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
 
     const totalLessonsInCourse = course.tiers.reduce((sum, t) => sum + t.lessons.length, 0);
     const completedCountInTier = currentTierEntry.lessons.filter((l) => completedIds.has(l.id)).length;
+    const totalGemsInTier = currentTierEntry.lessons.reduce((sum, l) => sum + (l.xpReward || 0), 0);
+    const earnedGemsInTier = currentTierEntry.lessons.reduce(
+        (sum, l) => (completedIds.has(l.id) ? sum + (l.xpReward || 0) : sum),
+        0
+    );
     const emptyBossSet = useMemo(() => new Set<string>(), []);
     const claimedChestsInCourse = useMemo(() => {
         const prefix = `${courseKey}:`.toLowerCase();
@@ -591,6 +596,8 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                         tierPct={tierPct}
                         completedCountInTier={completedCountInTier}
                         totalLessonsInTier={currentTierEntry.lessons.length}
+                        earnedGemsInTier={earnedGemsInTier}
+                        totalGemsInTier={totalGemsInTier}
                         bossDefeatedInTier={0}
                         totalCompletedInCourse={completedIds.size}
                         claimedChestsInCourse={claimedChestsInCourse}

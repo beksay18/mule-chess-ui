@@ -43,6 +43,7 @@ export interface CmsTaskRunnerProps {
     lesson: OpeningLessonItem;
     nextLesson: OpeningLessonItem | null;
     boardTheme: BoardThemeKey;
+    alreadyCompleted?: boolean;
     onComplete: () => void;
     onBackToCourse: () => void;
     onNextLesson: () => void;
@@ -55,6 +56,7 @@ export function CmsTaskRunner({
     lesson,
     nextLesson,
     boardTheme,
+    alreadyCompleted = false,
     onComplete,
     onBackToCourse,
     onNextLesson,
@@ -205,17 +207,35 @@ export function CmsTaskRunner({
                             </Box>
                         </Stack>
 
-                        <Chip
-                            size="small"
-                            icon={<MuleGemIcon size={15} />}
-                            label={`+${lesson.xpReward} Gems`}
-                            sx={{
-                                height: 28,
-                                fontWeight: 800,
-                                bgcolor: alpha(BRAND_BLUE, 0.1),
-                                color: BRAND_BLUE,
-                            }}
-                        />
+                        {alreadyCompleted ? (
+                            <Chip
+                                size="small"
+                                icon={
+                                    <CheckCircleRoundedIcon
+                                        sx={{ fontSize: '15px !important', color: `${SUCCESS_GREEN} !important` }}
+                                    />
+                                }
+                                label="Completed"
+                                sx={{
+                                    height: 28,
+                                    fontWeight: 800,
+                                    bgcolor: alpha(SUCCESS_GREEN, 0.12),
+                                    color: SUCCESS_GREEN,
+                                }}
+                            />
+                        ) : (
+                            <Chip
+                                size="small"
+                                icon={<MuleGemIcon size={15} />}
+                                label={`+${lesson.xpReward} Gems`}
+                                sx={{
+                                    height: 28,
+                                    fontWeight: 800,
+                                    bgcolor: alpha(BRAND_BLUE, 0.1),
+                                    color: BRAND_BLUE,
+                                }}
+                            />
+                        )}
                     </Stack>
                 </Paper>
 
@@ -517,7 +537,7 @@ export function CmsTaskRunner({
                                         '&:hover': { bgcolor: '#124578', boxShadow: 'none' },
                                     }}
                                 >
-                                    {nextLesson ? `Next: ${nextLesson.title}` : 'Back to Opening Path'}
+                                    {nextLesson ? `Next: ${nextLesson.title}` : 'Next: Memory Review'}
                                 </Button>
                             </Stack>
                         )}

@@ -247,6 +247,11 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
 
     const totalLessonsInCourse = course.tiers.reduce((sum, t) => sum + t.lessons.length, 0);
     const completedCountInTier = currentTierEntry.lessons.filter((l) => completedIds.has(l.id)).length;
+    const totalGemsInTier = currentTierEntry.lessons.reduce((sum, l) => sum + (l.xpReward || 0), 0);
+    const earnedGemsInTier = currentTierEntry.lessons.reduce(
+        (sum, l) => (completedIds.has(l.id) ? sum + (l.xpReward || 0) : sum),
+        0
+    );
     const bossDefeatedInTier = currentTierEntry.lessons.filter((l) => bossDefeatedIds.has(l.id)).length;
     const claimedChestsInCourse = useMemo(() => {
         const prefix = `${courseKey}:`.toLowerCase();
@@ -575,6 +580,8 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                         tierPct={tierPct}
                         completedCountInTier={completedCountInTier}
                         totalLessonsInTier={currentTierEntry.lessons.length}
+                        earnedGemsInTier={earnedGemsInTier}
+                        totalGemsInTier={totalGemsInTier}
                         bossDefeatedInTier={bossDefeatedInTier}
                         totalCompletedInCourse={completedIds.size}
                         claimedChestsInCourse={claimedChestsInCourse}

@@ -261,7 +261,8 @@ export function loadCourseLessonGemRewards(userId?: number): Record<string, numb
 
 export function recordCourseLessonGemRewards(
     userId: number | undefined,
-    rewards: Record<string, number>
+    rewards: Record<string, number>,
+    overwrite = false
 ): void {
     const entries = Object.entries(rewards).filter(
         ([id, xp]) => Boolean(id) && Number.isFinite(xp) && Math.floor(xp) > 0
@@ -272,7 +273,7 @@ export function recordCourseLessonGemRewards(
     let changed = false;
     for (const [id, xp] of entries) {
         const normalized = Math.floor(xp);
-        if (current[id] !== normalized) {
+        if (overwrite ? current[id] !== normalized : !current[id]) {
             current[id] = normalized;
             changed = true;
         }

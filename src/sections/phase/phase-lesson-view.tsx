@@ -252,7 +252,8 @@ export function PhaseLessonView({
     const courseKey = `${phase}:${color}:${topicName}`;
     const completedPhaseIds = useMemo(
         () => loadCompletedPhaseLessons(user?.userId, phase, color, topicName),
-        [user?.userId, phase, color, topicName]
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [user?.userId, phase, color, topicName, lessonId]
     );
     useEffect(() => {
         if (completedPhaseIds.size === 0) return;
@@ -360,12 +361,13 @@ export function PhaseLessonView({
 
     const persistCompletion = useCallback(() => {
         if (!found || completionSaved) return;
-        if (found.lesson.xpReward > 0) {
+        const existing = loadCompletedPhaseLessons(user?.userId, phase, color, topicName);
+        const isFirstCompletion = !existing.has(found.lesson.id);
+        if (isFirstCompletion && found.lesson.xpReward > 0) {
             recordCourseLessonGemRewards(user?.userId, {
                 [found.lesson.id]: found.lesson.xpReward,
             });
         }
-        const existing = loadCompletedPhaseLessons(user?.userId, phase, color, topicName);
         existing.add(found.lesson.id);
         saveCompletedPhaseLessons(user?.userId, phase, color, topicName, existing);
         setCompletionSaved(true);
@@ -572,11 +574,26 @@ export function PhaseLessonView({
         if (!found) return;
         persistCompletion();
         if (found.nextLesson) {
-            router.push(`${courseBasePath}/lesson/${encodeURIComponent(found.nextLesson.id)}`);
+            const nextIsDrill =
+                found.nextLesson.cmsTaskType !== 'PUZZLE' &&
+                found.nextLesson.cmsTaskType !== 'QUIZ' &&
+                (found.nextLesson.kind === 'drill' ||
+                    found.nextLesson.kind === 'boss' ||
+                    found.nextLesson.cmsTaskType === 'PRACTICE_GAME');
+            const modeQuery = nextIsDrill ? '?mode=training' : '';
+            router.push(
+                `${courseBasePath}/lesson/${encodeURIComponent(found.nextLesson.id)}${modeQuery}`
+            );
         } else {
-            router.push(`${courseBasePath}?tier=${encodeURIComponent(found.tier.id)}`);
+            const qs = new URLSearchParams({
+                courseType: phase,
+                color,
+                topic: topicName,
+                tier: found.tier.id,
+            });
+            router.push(`/openings/review?${qs.toString()}`);
         }
-    }, [found, persistCompletion, router, courseBasePath]);
+    }, [found, persistCompletion, router, courseBasePath, phase, color, topicName]);
 
     // Inline Analysis position & top 3 engine lines
     const analysisState = useMemo(() => {
@@ -782,12 +799,14 @@ export function PhaseLessonView({
     ) {
         return (
             <CmsTaskRunner
+                key={found.lesson.id}
                 openingName={course.topicName}
                 color={color}
                 tier={found.tier}
                 lesson={found.lesson}
                 nextLesson={found.nextLesson}
                 boardTheme={boardTheme}
+                alreadyCompleted={completedPhaseIds.has(found.lesson.id)}
                 onComplete={persistCompletion}
                 onBackToCourse={() =>
                     router.push(`${courseBasePath}?tier=${encodeURIComponent(found.tier.id)}`)
@@ -2297,7 +2316,7 @@ export function PhaseLessonView({
                                                         '&:hover': { bgcolor: '#c2410c' },
                                                     }}
                                                 >
-                                                    {nextLesson ? 'Next Lesson' : 'Back to Course'}
+                                                    {nextLesson ? 'Next Lesson' : 'Next: Memory Review'}
                                                 </Button>
                                             </Stack>
                                         ) : pendingComparison && currentTrainingStep ? (

@@ -279,7 +279,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
     const courseKey = `opening:${color}:${openingName}`;
     const completedOpeningIds = useMemo(
         () => loadCompletedOpeningLessons(user?.userId, color, openingName),
-        [user?.userId, color, openingName]
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [user?.userId, color, openingName, lessonId]
     );
     const bossDefeatedIds = useMemo(
         () => loadBossDefeatedOpeningLessons(user?.userId, color, openingName),
@@ -445,12 +446,13 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
     // Save lesson completion to localStorage + PostgreSQL as soon as the full line is mastered
     const persistCompletion = useCallback(() => {
         if (!found || completionSaved) return;
-        if (found.lesson.xpReward > 0) {
+        const existing = loadCompletedOpeningLessons(user?.userId, color, openingName);
+        const isFirstCompletion = !existing.has(found.lesson.id);
+        if (isFirstCompletion && found.lesson.xpReward > 0) {
             recordCourseLessonGemRewards(user?.userId, {
                 [found.lesson.id]: found.lesson.xpReward,
             });
         }
-        const existing = loadCompletedOpeningLessons(user?.userId, color, openingName);
         existing.add(found.lesson.id);
         saveCompletedOpeningLessons(user?.userId, color, openingName, existing);
         setCompletionSaved(true);
@@ -801,13 +803,26 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
         if (!found) return;
         persistCompletion();
         if (found.nextLesson) {
+            const nextIsBoss =
+                found.nextLesson.kind === 'boss' ||
+                found.nextLesson.cmsTaskType === 'PRACTICE_GAME';
+            const nextIsDrill =
+                !nextIsBoss &&
+                found.nextLesson.cmsTaskType !== 'PUZZLE' &&
+                found.nextLesson.cmsTaskType !== 'QUIZ' &&
+                found.nextLesson.kind === 'drill';
+            const modeQuery = nextIsBoss ? '?mode=boss' : nextIsDrill ? '?mode=training' : '';
             router.push(
-                `/openings/${color}/${encodeURIComponent(openingName)}/lesson/${encodeURIComponent(found.nextLesson.id)}`
+                `/openings/${color}/${encodeURIComponent(openingName)}/lesson/${encodeURIComponent(found.nextLesson.id)}${modeQuery}`
             );
         } else {
-            router.push(
-                `/openings/${color}/${encodeURIComponent(openingName)}?tier=${encodeURIComponent(found.tier.id)}`
-            );
+            const qs = new URLSearchParams({
+                courseType: 'opening',
+                color,
+                topic: openingName,
+                tier: found.tier.id,
+            });
+            router.push(`/openings/review?${qs.toString()}`);
         }
     }, [found, persistCompletion, router, color, openingName]);
 
@@ -1041,12 +1056,14 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
     ) {
         return (
             <CmsTaskRunner
+                key={found.lesson.id}
                 openingName={course.openingName}
                 color={color}
                 tier={found.tier}
                 lesson={found.lesson}
                 nextLesson={found.nextLesson}
                 boardTheme={boardTheme}
+                alreadyCompleted={completedOpeningIds.has(found.lesson.id)}
                 onComplete={persistCompletion}
                 onBackToCourse={() =>
                     router.push(
@@ -2825,7 +2842,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         '&:hover': { bgcolor: '#c2410c' },
                                                     }}
                                                 >
-                                                    {nextLesson ? 'Next Lesson' : 'Back to Course'}
+                                                    {nextLesson ? 'Next Lesson' : 'Next: Memory Review'}
                                                 </Button>
                                             </Stack>
                                         ) : pendingComparison && currentTrainingStep ? (

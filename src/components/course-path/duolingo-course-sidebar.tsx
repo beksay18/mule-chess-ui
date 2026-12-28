@@ -37,6 +37,8 @@ export interface DuolingoCourseSidebarProps {
     tierPct: number;
     completedCountInTier: number;
     totalLessonsInTier: number;
+    earnedGemsInTier?: number;
+    totalGemsInTier?: number;
     bossDefeatedInTier: number;
     totalCompletedInCourse: number;
     claimedChestsInCourse: number;
@@ -68,6 +70,8 @@ export function DuolingoCourseSidebar({
     tierPct,
     completedCountInTier,
     totalLessonsInTier,
+    earnedGemsInTier = 0,
+    totalGemsInTier = 0,
     totalCompletedInCourse,
     nextPlayableLesson,
     darkCanvas = false,
@@ -112,7 +116,7 @@ export function DuolingoCourseSidebar({
                 </Stack>
 
                 {/* Shield Stepper */}
-                <Stack direction="row" alignItems="center" spacing={0.85} mb={2}>
+                <Stack direction="row" alignItems="center" spacing={0.85} mb={1.75}>
                     <IconButton
                         size="small"
                         disabled={tierIdx === 0}
@@ -181,6 +185,77 @@ export function DuolingoCourseSidebar({
                         <ChevronRightRoundedIcon fontSize="small" />
                     </IconButton>
                 </Stack>
+
+                {/* Unit Mule Gems Progress */}
+                {totalGemsInTier > 0 && (
+                    <Box
+                        sx={{
+                            mb: weekDays.length > 0 ? 1.75 : 0,
+                            px: 1.4,
+                            py: 1.15,
+                            borderRadius: 2.25,
+                            bgcolor: darkCanvas ? alpha('#0284c7', 0.1) : '#f0f9ff',
+                            border: `1px solid ${
+                                darkCanvas ? alpha('#38bdf8', 0.2) : '#bae6fd'
+                            }`,
+                        }}
+                    >
+                        <Stack
+                            direction="row"
+                            alignItems="center"
+                            justifyContent="space-between"
+                            sx={{ mb: 0.8 }}
+                        >
+                            <Stack direction="row" alignItems="center" spacing={0.65}>
+                                <MuleGemIcon size={17} />
+                                <Typography
+                                    variant="caption"
+                                    sx={{ fontWeight: 800, color: textPrimary }}
+                                >
+                                    Unit Mule Gems
+                                </Typography>
+                            </Stack>
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    fontWeight: 900,
+                                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                    color:
+                                        !isTierLocked && earnedGemsInTier >= totalGemsInTier
+                                            ? '#059669'
+                                            : darkCanvas
+                                              ? '#38bdf8'
+                                              : '#0369a1',
+                                }}
+                            >
+                                {isTierLocked ? 0 : earnedGemsInTier} / {totalGemsInTier}
+                            </Typography>
+                        </Stack>
+                        <LinearProgress
+                            variant="determinate"
+                            value={
+                                isTierLocked
+                                    ? 0
+                                    : Math.min(
+                                          100,
+                                          Math.round((earnedGemsInTier / totalGemsInTier) * 100)
+                                      )
+                            }
+                            sx={{
+                                height: 7,
+                                borderRadius: 999,
+                                bgcolor: darkCanvas ? '#1e3342' : '#e0f2fe',
+                                '& .MuiLinearProgress-bar': {
+                                    borderRadius: 999,
+                                    bgcolor:
+                                        !isTierLocked && earnedGemsInTier >= totalGemsInTier
+                                            ? '#10b981'
+                                            : '#0284c7',
+                                },
+                            }}
+                        />
+                    </Box>
+                )}
 
                 {/* 7-Day Streak Row */}
                 {weekDays.length > 0 && (

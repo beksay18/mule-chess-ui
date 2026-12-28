@@ -175,6 +175,12 @@ export function OpeningSrsReviewView() {
         loadDueQueue();
     }, [loadDueQueue]);
 
+    useEffect(() => {
+        if (!loading && !error && queue.length === 0) {
+            persistReviewCompletion();
+        }
+    }, [loading, error, queue.length, persistReviewCompletion]);
+
     const currentCard = queue[0] ?? null;
 
     const resetCardState = useCallback(() => {
@@ -297,13 +303,12 @@ export function OpeningSrsReviewView() {
                 }
                 if (rest.length === 0) {
                     playChessSound('complete');
-                    persistReviewCompletion();
                 }
                 return rest;
             });
             resetCardState();
         },
-        [currentCard, submitting, resetCardState, persistReviewCompletion]
+        [currentCard, submitting, resetCardState]
     );
 
     useEffect(() => {
