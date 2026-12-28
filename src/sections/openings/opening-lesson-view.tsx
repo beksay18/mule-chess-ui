@@ -50,6 +50,8 @@ import {
     MuleGemIcon,
     getTierUnlockState,
     loadGemUnlockedTiers,
+    claimCourseLessonGems,
+    hasClaimedCourseLessonGems,
     recordCourseLessonGemRewards,
 } from 'src/components/gem';
 import {
@@ -444,12 +446,27 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
     }, []);
 
     // Save lesson completion to localStorage + PostgreSQL as soon as the full line is mastered
+    const hasClaimedCurrentLessonGems = useMemo(
+        () =>
+            Boolean(
+                found &&
+                    (completedOpeningIds.has(found.lesson.id) ||
+                        hasClaimedCourseLessonGems(user?.userId, courseKey, found.lesson.id))
+            ),
+        [found, completedOpeningIds, user?.userId, courseKey]
+    );
+
     const persistCompletion = useCallback(() => {
         if (!found || completionSaved) return;
         const existing = loadCompletedOpeningLessons(user?.userId, color, openingName);
-        const isFirstCompletion = !existing.has(found.lesson.id);
-        if (isFirstCompletion && found.lesson.xpReward > 0) {
+        const alreadyClaimed =
+            existing.has(found.lesson.id) ||
+            hasClaimedCourseLessonGems(user?.userId, courseKey, found.lesson.id);
+        if (!alreadyClaimed && found.lesson.xpReward > 0) {
             recordCourseLessonGemRewards(user?.userId, {
+                [found.lesson.id]: found.lesson.xpReward,
+            });
+            claimCourseLessonGems(user?.userId, courseKey, {
                 [found.lesson.id]: found.lesson.xpReward,
             });
         }
@@ -471,7 +488,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
             });
             void enrollSrsCards(srsCards).catch(() => null);
         }
-    }, [found, completionSaved, user?.userId, color, openingName, practiceSteps, missedPlies]);
+    }, [found, completionSaved, user?.userId, color, openingName, courseKey, practiceSteps, missedPlies]);
 
     const persistBossVictory = useCallback(() => {
         if (!found) return;
@@ -1063,7 +1080,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                 lesson={found.lesson}
                 nextLesson={found.nextLesson}
                 boardTheme={boardTheme}
-                alreadyCompleted={completedOpeningIds.has(found.lesson.id)}
+                alreadyCompleted={hasClaimedCurrentLessonGems}
                 onComplete={persistCompletion}
                 onBackToCourse={() =>
                     router.push(
@@ -1414,7 +1431,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 })}
                             </Stack>
 
-                            {!completedOpeningIds.has(lesson.id) && (
+                            {!hasClaimedCurrentLessonGems && (
                                 <Chip
                                     size="small"
                                     icon={<MuleGemIcon size={20} sx={{ ml: 0.75 }} />}
@@ -2548,7 +2565,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                 fontWeight: 500,
                                                             }}
                                                         >
-                                                            {completedOpeningIds.has(lesson.id)
+                                                            {hasClaimedCurrentLessonGems
                                                                 ? `Great recall! You played all ${totalPlayerMoves} moves of this ${openingName} line.`
                                                                 : `Great recall! You played all ${totalPlayerMoves} moves and earned +${lesson.xpReward} Mule Gems.`}
                                                         </Typography>

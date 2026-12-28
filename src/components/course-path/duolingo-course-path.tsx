@@ -191,6 +191,7 @@ export interface DuolingoCoursePathProps {
     srsDueCount: number;
     srsTotalCount?: number;
     completedMemoryReviews?: Set<string>;
+    claimedLessonIds?: Set<string>;
     supportsBossBattle: boolean;
     darkCanvas: boolean;
     onStartLesson: (lesson: OpeningLessonItem, mode?: 'explain' | 'training' | 'boss') => void;
@@ -216,6 +217,7 @@ export function DuolingoCoursePath({
     srsDueCount,
     srsTotalCount = 0,
     completedMemoryReviews,
+    claimedLessonIds,
     supportsBossBattle,
     darkCanvas,
     onStartLesson,
@@ -245,6 +247,7 @@ export function DuolingoCoursePath({
                 srsDueCount,
                 srsTotalCount,
                 completedMemoryReviews,
+                claimedLessonIds,
             }),
         [
             courseKey,
@@ -259,6 +262,7 @@ export function DuolingoCoursePath({
             srsDueCount,
             srsTotalCount,
             completedMemoryReviews,
+            claimedLessonIds,
         ]
     );
 

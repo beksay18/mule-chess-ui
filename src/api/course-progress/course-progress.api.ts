@@ -116,11 +116,12 @@ export const savePuzzleStateRemote = (
 export const saveGemWalletRemote = (payload: {
     purchasedGems?: number;
     spentGems?: number;
+    replace?: boolean;
 }): Promise<{ purchasedGems: number; spentGems: number }> =>
     axios
         .putWithRetries<
             { purchasedGems: number; spentGems: number },
-            { purchasedGems?: number; spentGems?: number }
+            { purchasedGems?: number; spentGems?: number; replace?: boolean }
         >(ENDPOINTS.COURSE_PROGRESS.GEMS, payload)
         .then(({ data }) => data);
 

@@ -288,6 +288,90 @@ export function recordCourseLessonGemRewards(
     window.dispatchEvent(new Event('mule-gems-updated'));
 }
 
+function claimedCourseLessonGemsKey(userId?: number): string {
+    return `mule-chess:claimed-course-lesson-gems:${userId ?? 'guest'}`;
+}
+
+export function buildClaimedLessonGemKey(courseKey: string, lessonId: string): string {
+    return `${courseKey.trim().toLowerCase()}::${lessonId}`;
+}
+
+export function loadClaimedCourseLessonGems(userId?: number): Record<string, number> {
+    try {
+        const raw = window.localStorage.getItem(claimedCourseLessonGemsKey(userId));
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return {};
+        const result: Record<string, number> = {};
+        for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+            const num = typeof v === 'number' ? Math.floor(v) : parseInt(String(v), 10);
+            if (k && Number.isFinite(num) && num > 0) {
+                result[k] = num;
+            }
+        }
+        return result;
+    } catch {
+        return {};
+    }
+}
+
+export function loadClaimedLessonIdsForCourse(
+    userId: number | undefined,
+    courseKey: string
+): Set<string> {
+    const claimed = loadClaimedCourseLessonGems(userId);
+    const prefix = `${courseKey.trim().toLowerCase()}::`;
+    const ids = new Set<string>();
+    for (const key of Object.keys(claimed)) {
+        if (key.startsWith(prefix)) {
+            ids.add(key.slice(prefix.length));
+        }
+    }
+    return ids;
+}
+
+export function hasClaimedCourseLessonGems(
+    userId: number | undefined,
+    courseKey: string,
+    lessonId: string
+): boolean {
+    const claimed = loadClaimedCourseLessonGems(userId);
+    return Boolean(claimed[buildClaimedLessonGemKey(courseKey, lessonId)]);
+}
+
+/**
+ * Permanently records one-time Mule Gem rewards for completed lessons in a course.
+ * Survives course progress resets so players keep earned gems and cannot farm extra gems by resetting.
+ */
+export function claimCourseLessonGems(
+    userId: number | undefined,
+    courseKey: string,
+    rewards: Record<string, number>
+): void {
+    const entries = Object.entries(rewards).filter(
+        ([id, xp]) => Boolean(id) && Number.isFinite(xp) && Math.floor(xp) > 0
+    );
+    if (entries.length === 0) return;
+
+    const current = loadClaimedCourseLessonGems(userId);
+    let changed = false;
+    for (const [lessonId, xp] of entries) {
+        const compositeKey = buildClaimedLessonGemKey(courseKey, lessonId);
+        if (!current[compositeKey]) {
+            current[compositeKey] = Math.floor(xp);
+            changed = true;
+        }
+    }
+    if (!changed) return;
+
+    try {
+        window.localStorage.setItem(claimedCourseLessonGemsKey(userId), JSON.stringify(current));
+    } catch {
+        // Ignore storage restrictions
+    }
+    window.dispatchEvent(new Event('mule-gems-updated'));
+}
+
 function gemsForCourseLessonId(
     lessonId: string,
     recordedRewards: Record<string, number>
@@ -301,6 +385,29 @@ function gemsForCourseLessonId(
         return LESSON_INDEX_GEMS[match[1]];
     }
     return 15;
+}
+
+const UNIT_UNLOCK_COST_GEMS = 22;
+
+function countUnlockedTiersForUser(userId?: number): number {
+    const uid = userId ?? 'guest';
+    const prefix = `mule-chess:gem-unlocked-tiers:${uid}:`;
+    let count = 0;
+    try {
+        for (let i = 0; i < window.localStorage.length; i += 1) {
+            const key = window.localStorage.key(i);
+            if (!key || !key.startsWith(prefix)) continue;
+            const raw = window.localStorage.getItem(key);
+            if (!raw) continue;
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+                count += parsed.length;
+            }
+        }
+    } catch {
+        // Ignore storage restrictions
+    }
+    return count;
 }
 
 export function getPlayerGemTotals(
@@ -320,29 +427,52 @@ export function getPlayerGemTotals(
         }
     }
 
-    let courseGems = 0;
     const recordedRewards = loadCourseLessonGemRewards(userId);
-    const prefixes = [
-        `mule-chess:opening-progress:${uid}:`,
-        `mule-chess:middlegame-progress:${uid}:`,
-        `mule-chess:endgame-progress:${uid}:`,
+    const claimedLessonGems = loadClaimedCourseLessonGems(userId);
+    const lessonGemMap = new Map<string, number>();
+    for (const [compositeKey, gems] of Object.entries(claimedLessonGems)) {
+        if (gems > 0) {
+            lessonGemMap.set(compositeKey, gems);
+        }
+    }
+
+    const prefixEntries: Array<{ prefix: string; courseType: string }> = [
+        { prefix: `mule-chess:opening-progress:${uid}:`, courseType: 'opening' },
+        { prefix: `mule-chess:middlegame-progress:${uid}:`, courseType: 'middlegame' },
+        { prefix: `mule-chess:endgame-progress:${uid}:`, courseType: 'endgame' },
     ];
     try {
         for (let i = 0; i < window.localStorage.length; i += 1) {
             const key = window.localStorage.key(i);
-            if (!key || !prefixes.some((prefix) => key.startsWith(prefix))) continue;
+            if (!key) continue;
+            const matched = prefixEntries.find((entry) => key.startsWith(entry.prefix));
+            if (!matched) continue;
+            const rest = key.slice(matched.prefix.length); // "<color>:<topic>"
+            const courseKey = `${matched.courseType}:${rest}`.toLowerCase();
             const raw = window.localStorage.getItem(key);
             if (!raw) continue;
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed)) {
                 for (const id of parsed) {
-                    courseGems += gemsForCourseLessonId(String(id), recordedRewards);
+                    const lessonId = String(id);
+                    const compositeKey = `${courseKey}::${lessonId}`;
+                    if (!lessonGemMap.has(compositeKey)) {
+                        lessonGemMap.set(
+                            compositeKey,
+                            gemsForCourseLessonId(lessonId, recordedRewards)
+                        );
+                    }
                 }
             }
         }
     } catch {
         // Ignore storage restrictions
     }
+
+    let courseGems = 0;
+    lessonGemMap.forEach((val) => {
+        courseGems += val;
+    });
 
     const chestGems = loadClaimedPathChests(userId).size * PATH_CHEST_REWARD_GEMS;
     const questGems = Object.values(loadClaimedDailyQuests(userId)).reduce(
@@ -351,19 +481,31 @@ export function getPlayerGemTotals(
     );
     const foundationGems = Math.max(0, roadmapTotalXp || 0);
     const purchasedGems = loadPurchasedGems(userId);
-    const spentGems = loadSpentGems(userId);
+    const totalEarned =
+        learnGems + courseGems + chestGems + questGems + foundationGems + purchasedGems;
+    let spentGems = loadSpentGems(userId);
+
+    // Self-heal orphaned negative gem debt (e.g. spentGems left over from an earlier course reset)
+    if (spentGems > totalEarned) {
+        const activeTierSpend = countUnlockedTiersForUser(userId) * UNIT_UNLOCK_COST_GEMS;
+        const healedSpent = Math.min(totalEarned, activeTierSpend);
+        if (healedSpent !== spentGems) {
+            spentGems = healedSpent;
+            try {
+                window.localStorage.setItem(spentGemsKey(userId), String(healedSpent));
+            } catch {
+                // Ignore storage restrictions
+            }
+            if (userId) {
+                void saveGemWalletRemote({ spentGems: healedSpent, replace: true }).catch(
+                    () => null
+                );
+            }
+        }
+    }
 
     return {
-        totalGems: Math.max(
-            0,
-            learnGems +
-                courseGems +
-                chestGems +
-                questGems +
-                foundationGems +
-                purchasedGems -
-                spentGems
-        ),
+        totalGems: Math.max(0, totalEarned - spentGems),
         learnGems,
         courseGems,
         chestGems,

@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useRef, useMemo, useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -32,12 +32,13 @@ import {
     unlockTierWithGems,
     loadGemUnlockedTiers,
     claimDailyQuestReward,
+    claimCourseLessonGems,
     loadClaimedPathChests,
-    clearGemUnlockedTiers,
     PATH_CHEST_REWARD_GEMS,
     loadClaimedDailyQuests,
     loadCompletedMemoryReviews,
     recordCourseLessonGemRewards,
+    loadClaimedLessonIdsForCourse,
     clearClaimedPathChestsForCourse,
     clearCompletedMemoryReviewsForCourse,
 } from 'src/components/gem';
@@ -91,9 +92,13 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
     const [upgradeOpen, setUpgradeOpen] = useState(false);
     const [roadmap, setRoadmap] = useState<FoundationRoadmapResponse | null>(null);
     const [cmsPlan, setCmsPlan] = useState<PlayerOpeningPlanResponse | null>(null);
+    const [cmsLoaded, setCmsLoaded] = useState(false);
+    const autoPositionedKeyRef = useRef<string | null>(null);
+    const scrollLockUntilRef = useRef<number>(0);
 
     useEffect(() => {
         let cancelled = false;
+        setCmsLoaded(false);
         const cmsSection = phase === 'middlegame' ? 'MIDDLEGAME' : 'ENDGAME';
         getPlayerOpeningCmsPlan({ section: cmsSection, openingName: topicName })
             .then((res) => {
@@ -101,6 +106,9 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
             })
             .catch(() => {
                 if (!cancelled) setCmsPlan(null);
+            })
+            .finally(() => {
+                if (!cancelled) setCmsLoaded(true);
             });
         return () => {
             cancelled = true;
@@ -123,6 +131,9 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
     const [completedMemoryReviews, setCompletedMemoryReviews] = useState<Set<string>>(() =>
         loadCompletedMemoryReviews(user?.userId)
     );
+    const [claimedLessonIds, setClaimedLessonIds] = useState<Set<string>>(() =>
+        loadClaimedLessonIdsForCourse(user?.userId, courseKey)
+    );
     const [srsDueCount, setSrsDueCount] = useState(0);
     const [srsTotalCount, setSrsTotalCount] = useState(0);
     const [gemTick, setGemTick] = useState(0);
@@ -133,6 +144,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
         setClaimedChests(loadClaimedPathChests(user?.userId));
         setClaimedQuests(loadClaimedDailyQuests(user?.userId));
         setCompletedMemoryReviews(loadCompletedMemoryReviews(user?.userId));
+        setClaimedLessonIds(loadClaimedLessonIdsForCourse(user?.userId, courseKey));
     }, [user?.userId, phase, color, topicName, courseKey]);
 
     useEffect(() => {
@@ -143,6 +155,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
             setClaimedChests(loadClaimedPathChests(user?.userId));
             setClaimedQuests(loadClaimedDailyQuests(user?.userId));
             setCompletedMemoryReviews(loadCompletedMemoryReviews(user?.userId));
+            setClaimedLessonIds(loadClaimedLessonIdsForCourse(user?.userId, courseKey));
             setGemTick((t) => t + 1);
         };
         window.addEventListener('current-user-updated', syncPro);
@@ -204,6 +217,94 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
         return applyCmsConfigToPhaseCourse(base, cmsPlan, color);
     }, [phase, topicName, color, cmsPlan]);
 
+    // Auto-select & scroll straight to the active unit (first incomplete unit, or requested ?tier=)
+    useEffect(() => {
+        if (!cmsLoaded || course.tiers.length === 0) return;
+        const positionKey = `${courseKey}:${tierParam ?? ''}`;
+        if (autoPositionedKeyRef.current === positionKey) return;
+        autoPositionedKeyRef.current = positionKey;
+
+        let targetIdx = 0;
+        if (tierParam) {
+            const idx = course.tiers.findIndex((t) => t.meta.id === tierParam);
+            targetIdx = idx >= 0 ? idx : 0;
+        } else {
+            const courseReviewKey = `${courseKey}:srs-review`.toLowerCase();
+            const firstIncompleteIdx = course.tiers.findIndex((t) => {
+                if (t.lessons.length === 0) return true;
+                const allLessonsDone = t.lessons.every((l) => completedIds.has(l.id));
+                if (!allLessonsDone) return true;
+                const reviewNodeKey = `${courseKey}:${t.meta.id}:srs-review`.toLowerCase();
+                const reviewDone =
+                    completedMemoryReviews.has(reviewNodeKey) ||
+                    completedMemoryReviews.has(courseReviewKey) ||
+                    (srsDueCount === 0 && srsTotalCount > 0);
+                return !reviewDone;
+            });
+            targetIdx = firstIncompleteIdx >= 0 ? firstIncompleteIdx : course.tiers.length - 1;
+        }
+
+        setTierIdx(targetIdx);
+        if (targetIdx > 0) {
+            const targetTierId = course.tiers[targetIdx]?.meta.id;
+            if (targetTierId) {
+                scrollLockUntilRef.current = Date.now() + 800;
+                window.requestAnimationFrame(() => {
+                    const el = document.getElementById(`phase-unit-${targetTierId}`);
+                    if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                });
+            }
+        }
+    }, [
+        cmsLoaded,
+        course.tiers,
+        courseKey,
+        tierParam,
+        completedIds,
+        completedMemoryReviews,
+        srsDueCount,
+        srsTotalCount,
+    ]);
+
+    // Scroll-spy: update the sticky right sidebar as the user scrolls past each unit
+    useEffect(() => {
+        if (!cmsLoaded || course.tiers.length === 0) return undefined;
+        let rafId: number | null = null;
+
+        const detectVisibleUnit = () => {
+            rafId = null;
+            if (Date.now() < scrollLockUntilRef.current) return;
+
+            const anchorY = 200;
+            let activeIdx = 0;
+            for (let i = 0; i < course.tiers.length; i += 1) {
+                const el = document.getElementById(`phase-unit-${course.tiers[i].meta.id}`);
+                if (!el) continue;
+                const rect = el.getBoundingClientRect();
+                if (rect.top <= anchorY) {
+                    activeIdx = i;
+                } else {
+                    break;
+                }
+            }
+            setTierIdx((prev) => (prev === activeIdx ? prev : activeIdx));
+        };
+
+        const onScroll = () => {
+            if (rafId === null) {
+                rafId = window.requestAnimationFrame(detectVisibleUnit);
+            }
+        };
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => {
+            window.removeEventListener('scroll', onScroll);
+            if (rafId !== null) window.cancelAnimationFrame(rafId);
+        };
+    }, [cmsLoaded, course.tiers]);
+
     useEffect(() => {
         if (completedIds.size === 0) return;
         const rewards: Record<string, number> = {};
@@ -250,7 +351,8 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
     const completedCountInTier = currentTierEntry.lessons.filter((l) => completedIds.has(l.id)).length;
     const totalGemsInTier = currentTierEntry.lessons.reduce((sum, l) => sum + (l.xpReward || 0), 0);
     const earnedGemsInTier = currentTierEntry.lessons.reduce(
-        (sum, l) => (completedIds.has(l.id) ? sum + (l.xpReward || 0) : sum),
+        (sum, l) =>
+            completedIds.has(l.id) || claimedLessonIds.has(l.id) ? sum + (l.xpReward || 0) : sum,
         0
     );
     const emptyBossSet = useMemo(() => new Set<string>(), []);
@@ -283,14 +385,26 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
         currentTierEntry.lessons[0];
 
     const handleResetProgress = () => {
+        // Lock in one-time gem rewards for all previously completed lessons before resetting
+        const earnedSnapshot: Record<string, number> = {};
+        for (const tierEntry of course.tiers) {
+            for (const item of tierEntry.lessons) {
+                if (completedIds.has(item.id) && item.xpReward > 0) {
+                    earnedSnapshot[item.id] = item.xpReward;
+                }
+            }
+        }
+        claimCourseLessonGems(user?.userId, courseKey, earnedSnapshot);
+        setClaimedLessonIds(loadClaimedLessonIdsForCourse(user?.userId, courseKey));
+
         const empty = new Set<string>();
         setCompletedIds(empty);
         saveCompletedPhaseLessons(user?.userId, phase, color, topicName, empty);
-        setGemUnlockedTiers(clearGemUnlockedTiers(user?.userId, courseKey));
         setClaimedChests(clearClaimedPathChestsForCourse(user?.userId, `${courseKey}:`));
         setCompletedMemoryReviews(
             clearCompletedMemoryReviewsForCourse(user?.userId, `${courseKey}:`)
         );
+        handleJumpToTier(0);
     };
 
     const handleClaimChest = (chestId: string) => {
@@ -303,8 +417,9 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
 
     const handleJumpToTier = (idx: number) => {
         setTierIdx(idx);
-        const tier = phaseTiers[idx];
+        const tier = course.tiers[idx]?.meta ?? phaseTiers[idx];
         if (!tier) return;
+        scrollLockUntilRef.current = Date.now() + 750;
         const el = document.getElementById(`phase-unit-${tier.id}`);
         if (el) {
             el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -556,6 +671,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                             srsDueCount={srsDueCount}
                                             srsTotalCount={srsTotalCount}
                                             completedMemoryReviews={completedMemoryReviews}
+                                            claimedLessonIds={claimedLessonIds}
                                             supportsBossBattle={false}
                                             darkCanvas={darkMode}
                                             onStartLesson={(lesson, mode) =>

@@ -116,6 +116,7 @@ export function buildDuolingoUnitNodes(params: {
     srsDueCount: number;
     srsTotalCount?: number;
     completedMemoryReviews?: Set<string>;
+    claimedLessonIds?: Set<string>;
 }): DuolingoPathNode[] {
     const {
         courseKey,
@@ -129,6 +130,7 @@ export function buildDuolingoUnitNodes(params: {
         srsDueCount,
         srsTotalCount = 0,
         completedMemoryReviews,
+        claimedLessonIds,
     } = params;
 
     const getPreviewFen = (lesson: OpeningLessonItem): string => {
@@ -197,6 +199,8 @@ export function buildDuolingoUnitNodes(params: {
                       : 'Move Recognition'
                   : 'Guided Theory';
 
+        const rewardAlreadyClaimed = Boolean(claimedLessonIds?.has(lesson.id));
+        const gemSuffix = rewardAlreadyClaimed ? '' : ` · +${lesson.xpReward} Gems`;
         const ctaLabel = isTierLocked
             ? 'Unlock Unit to Play'
             : status === 'locked'
@@ -206,14 +210,14 @@ export function buildDuolingoUnitNodes(params: {
                     ? 'Rematch Boss'
                     : 'Practice Again'
                 : isBoss && supportsBossBattle
-                  ? `Play Practice Game · +${lesson.xpReward} Gems`
+                  ? `Play Practice Game${gemSuffix}`
                   : isPuzzle
-                    ? `Solve Puzzle · +${lesson.xpReward} Gems`
+                    ? `Solve Puzzle${gemSuffix}`
                     : isQuiz
-                      ? `Take Quiz · +${lesson.xpReward} Gems`
+                      ? `Take Quiz${gemSuffix}`
                       : isDrill
-                        ? `Start Drill · +${lesson.xpReward} Gems`
-                        : `Start Lesson · +${lesson.xpReward} Gems`;
+                        ? `Start Drill${gemSuffix}`
+                        : `Start Lesson${gemSuffix}`;
 
         nodes.push({
             id: lesson.id,

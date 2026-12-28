@@ -49,6 +49,8 @@ import {
     MuleGemIcon,
     getTierUnlockState,
     loadGemUnlockedTiers,
+    claimCourseLessonGems,
+    hasClaimedCourseLessonGems,
     recordCourseLessonGemRewards,
 } from 'src/components/gem';
 import {
@@ -359,12 +361,27 @@ export function PhaseLessonView({
         setMode('training');
     }, []);
 
+    const hasClaimedCurrentLessonGems = useMemo(
+        () =>
+            Boolean(
+                found &&
+                    (completedPhaseIds.has(found.lesson.id) ||
+                        hasClaimedCourseLessonGems(user?.userId, courseKey, found.lesson.id))
+            ),
+        [found, completedPhaseIds, user?.userId, courseKey]
+    );
+
     const persistCompletion = useCallback(() => {
         if (!found || completionSaved) return;
         const existing = loadCompletedPhaseLessons(user?.userId, phase, color, topicName);
-        const isFirstCompletion = !existing.has(found.lesson.id);
-        if (isFirstCompletion && found.lesson.xpReward > 0) {
+        const alreadyClaimed =
+            existing.has(found.lesson.id) ||
+            hasClaimedCourseLessonGems(user?.userId, courseKey, found.lesson.id);
+        if (!alreadyClaimed && found.lesson.xpReward > 0) {
             recordCourseLessonGemRewards(user?.userId, {
+                [found.lesson.id]: found.lesson.xpReward,
+            });
+            claimCourseLessonGems(user?.userId, courseKey, {
                 [found.lesson.id]: found.lesson.xpReward,
             });
         }
@@ -386,7 +403,7 @@ export function PhaseLessonView({
             });
             void enrollSrsCards(srsCards).catch(() => null);
         }
-    }, [found, completionSaved, user?.userId, phase, color, topicName, practiceSteps, missedPlies]);
+    }, [found, completionSaved, user?.userId, phase, color, topicName, courseKey, practiceSteps, missedPlies]);
 
     // Auto-play opponent replies during continuous Training
     useEffect(() => {
@@ -806,7 +823,7 @@ export function PhaseLessonView({
                 lesson={found.lesson}
                 nextLesson={found.nextLesson}
                 boardTheme={boardTheme}
-                alreadyCompleted={completedPhaseIds.has(found.lesson.id)}
+                alreadyCompleted={hasClaimedCurrentLessonGems}
                 onComplete={persistCompletion}
                 onBackToCourse={() =>
                     router.push(`${courseBasePath}?tier=${encodeURIComponent(found.tier.id)}`)
@@ -1062,7 +1079,7 @@ export function PhaseLessonView({
                                 })}
                             </Stack>
 
-                            {!completedPhaseIds.has(lesson.id) && (
+                            {!hasClaimedCurrentLessonGems && (
                                 <Chip
                                     size="small"
                                     icon={<MuleGemIcon size={20} sx={{ ml: 0.75 }} />}
@@ -2142,7 +2159,7 @@ export function PhaseLessonView({
                                                                 fontWeight: 500,
                                                             }}
                                                         >
-                                                            {completedPhaseIds.has(lesson.id)
+                                                            {hasClaimedCurrentLessonGems
                                                                 ? `Great recall! You played all ${totalPlayerMoves} moves of this ${topicName} sequence.`
                                                                 : `Great recall! You played all ${totalPlayerMoves} moves and earned +${lesson.xpReward} Mule Gems.`}
                                                         </Typography>

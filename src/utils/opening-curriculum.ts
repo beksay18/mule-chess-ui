@@ -913,7 +913,31 @@ export function saveCompletedOpeningLessons(
     }
     if (userId) {
         if (completed.size === 0) {
-            void deleteCourseProgress('opening', color, openingName).catch(() => null);
+            let unlockedTiers: string[] = [];
+            try {
+                const rawUnlocked = window.localStorage.getItem(
+                    `mule-chess:gem-unlocked-tiers:${userId}:opening:${color}:${openingName.toLowerCase()}`
+                );
+                const parsed = rawUnlocked ? JSON.parse(rawUnlocked) : [];
+                if (Array.isArray(parsed)) unlockedTiers = parsed.map(String);
+            } catch {
+                unlockedTiers = [];
+            }
+            if (unlockedTiers.length > 0) {
+                void upsertCourseProgress({
+                    courseType: 'opening',
+                    color,
+                    topicName: existingMeta?.openingName ?? openingName,
+                    startedTierId: 'starter',
+                    completedLessons: [],
+                    bossDefeatedLessons: [],
+                    gemUnlockedTiers: unlockedTiers,
+                    replace: true,
+                    updatedAt: now,
+                }).catch(() => null);
+            } else {
+                void deleteCourseProgress('opening', color, openingName).catch(() => null);
+            }
         } else {
             void upsertCourseProgress({
                 courseType: 'opening',

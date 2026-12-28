@@ -1,6 +1,11 @@
+import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
 import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
@@ -8,9 +13,11 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import LockOpenRoundedIcon from '@mui/icons-material/LockOpenRounded';
+import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 
 import type { FoundationRoadmapResponse } from 'src/api/foundations';
@@ -60,6 +67,7 @@ export interface DuolingoCourseSidebarProps {
 }
 
 export function DuolingoCourseSidebar({
+    topicName,
     currentTier,
     nextTier,
     tierIdx,
@@ -81,9 +89,24 @@ export function DuolingoCourseSidebar({
     onUnlockWithGems,
     onResetProgress,
 }: DuolingoCourseSidebarProps) {
+    const [resetDialogOpen, setResetDialogOpen] = useState(false);
     const weekDays = roadmap?.weekDays ?? [];
     const isTierLocked = currentUnlock.isLocked;
     const accentDark = darkenHex(currentTier.accent, 0.24);
+    const isUnitComplete =
+        !isTierLocked && totalLessonsInTier > 0 && completedCountInTier >= totalLessonsInTier;
+    const taskPct =
+        isTierLocked || totalLessonsInTier === 0
+            ? 0
+            : Math.min(100, Math.round((completedCountInTier / totalLessonsInTier) * 100));
+    const showUnlockGemGoal = isTierLocked && currentUnlock.needsGems && currentUnlock.requiredGems > 0;
+    const canAffordUnlock = walletGems >= currentUnlock.requiredGems;
+    const gemCurrent = showUnlockGemGoal ? walletGems : isTierLocked ? 0 : earnedGemsInTier;
+    const gemTarget = showUnlockGemGoal ? currentUnlock.requiredGems : totalGemsInTier;
+    const gemPct =
+        gemTarget > 0 ? Math.min(100, Math.round((gemCurrent / gemTarget) * 100)) : 0;
+    const isGemBarFull = gemTarget > 0 && gemCurrent >= gemTarget;
+    void tierPct;
 
     const cardBg = darkCanvas ? '#1a2b34' : '#ffffff';
     const cardBorder = darkCanvas ? '#2b3f4b' : '#e5e9f0';
@@ -93,7 +116,7 @@ export function DuolingoCourseSidebar({
 
     return (
         <Stack spacing={2.25} sx={{ position: { lg: 'sticky' }, top: { lg: 24 } }}>
-            {/* 1. Unit Goal, Tier Stepper & 7-Day Streak Card */}
+            {/* 1. Unit Overview, Progress & 7-Day Streak Card */}
             <Paper
                 elevation={0}
                 sx={{
@@ -106,154 +129,282 @@ export function DuolingoCourseSidebar({
                         : '0 6px 24px -8px rgba(15, 23, 42, 0.06)',
                 }}
             >
-                <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.5}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 900, color: textPrimary }}>
-                        Unit {tierIdx + 1} · {currentTier.name}
-                    </Typography>
-                    <Typography variant="caption" sx={{ fontWeight: 800, color: textSecondary }}>
-                        {nextTier ? `Next: ${nextTier.name}` : 'Max Unit'}
-                    </Typography>
-                </Stack>
-
-                {/* Shield Stepper */}
-                <Stack direction="row" alignItems="center" spacing={0.85} mb={1.75}>
-                    <IconButton
-                        size="small"
-                        disabled={tierIdx === 0}
-                        onClick={() => onSelectTierIdx(Math.max(0, tierIdx - 1))}
-                        aria-label="Previous unit"
-                        sx={{ color: textSecondary }}
-                    >
-                        <ChevronLeftRoundedIcon fontSize="small" />
-                    </IconButton>
-
-                    <Box
-                        sx={{
-                            width: 38,
-                            height: 38,
-                            borderRadius: 2.25,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            bgcolor: alpha(currentTier.accent, 0.16),
-                            color: currentTier.accent,
-                            border: `1.5px solid ${alpha(currentTier.accent, 0.42)}`,
-                        }}
-                    >
-                        <ShieldRoundedIcon sx={{ fontSize: 20 }} />
-                    </Box>
-
-                    <Box sx={{ flex: 1 }}>
-                        <LinearProgress
-                            variant="determinate"
-                            value={isTierLocked ? 0 : tierPct}
+                {/* Header: Unit Identity + Clean Stepper */}
+                <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} mb={1.75}>
+                    <Stack direction="row" alignItems="center" spacing={1.1} sx={{ minWidth: 0 }}>
+                        <Box
                             sx={{
-                                height: 8,
-                                borderRadius: 999,
-                                bgcolor: darkCanvas ? '#243642' : '#e2e8f0',
-                                '& .MuiLinearProgress-bar': {
-                                    borderRadius: 999,
-                                    bgcolor: currentTier.accent,
-                                },
+                                width: 34,
+                                height: 34,
+                                borderRadius: '10px',
+                                flexShrink: 0,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                bgcolor: isUnitComplete
+                                    ? alpha('#10b981', 0.14)
+                                    : isTierLocked
+                                      ? subtleBg
+                                      : alpha(currentTier.accent, 0.14),
+                                color: isUnitComplete
+                                    ? '#059669'
+                                    : isTierLocked
+                                      ? textSecondary
+                                      : currentTier.accent,
+                                border: `1px solid ${
+                                    isUnitComplete
+                                        ? alpha('#10b981', 0.35)
+                                        : isTierLocked
+                                          ? cardBorder
+                                          : alpha(currentTier.accent, 0.35)
+                                }`,
                             }}
-                        />
-                    </Box>
+                        >
+                            {isUnitComplete ? (
+                                <CheckCircleRoundedIcon sx={{ fontSize: 19 }} />
+                            ) : isTierLocked ? (
+                                <LockRoundedIcon sx={{ fontSize: 17 }} />
+                            ) : (
+                                <ShieldRoundedIcon sx={{ fontSize: 18 }} />
+                            )}
+                        </Box>
 
-                    <Box
+                        <Box sx={{ minWidth: 0 }}>
+                            <Typography
+                                variant="subtitle2"
+                                noWrap
+                                sx={{ fontWeight: 900, color: textPrimary, lineHeight: 1.25 }}
+                            >
+                                Unit {tierIdx + 1} · {currentTier.name}
+                            </Typography>
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    display: 'block',
+                                    fontWeight: 700,
+                                    fontSize: '0.68rem',
+                                    color: isUnitComplete
+                                        ? '#059669'
+                                        : isTierLocked
+                                          ? textSecondary
+                                          : currentTier.accent,
+                                }}
+                            >
+                                {isUnitComplete
+                                    ? 'Unit Completed'
+                                    : isTierLocked
+                                      ? currentUnlock.needsPro
+                                          ? 'Requires Pro'
+                                          : `Locked · ${currentUnlock.requiredGems} Gems`
+                                      : 'In Progress'}
+                            </Typography>
+                        </Box>
+                    </Stack>
+
+                    {/* Compact < 3/10 > Unit Switcher */}
+                    <Stack
+                        direction="row"
+                        alignItems="center"
+                        spacing={0.35}
                         sx={{
-                            width: 38,
-                            height: 38,
-                            borderRadius: 2.25,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
+                            flexShrink: 0,
+                            px: 0.4,
+                            py: 0.3,
+                            borderRadius: '10px',
                             bgcolor: subtleBg,
-                            color: textSecondary,
                             border: `1px solid ${cardBorder}`,
                         }}
                     >
-                        <ShieldRoundedIcon sx={{ fontSize: 20 }} />
-                    </Box>
-
-                    <IconButton
-                        size="small"
-                        disabled={tierIdx >= totalTiers - 1}
-                        onClick={() => onSelectTierIdx(Math.min(totalTiers - 1, tierIdx + 1))}
-                        aria-label="Next unit"
-                        sx={{ color: textSecondary }}
-                    >
-                        <ChevronRightRoundedIcon fontSize="small" />
-                    </IconButton>
+                        <IconButton
+                            size="small"
+                            disabled={tierIdx === 0}
+                            onClick={() => onSelectTierIdx(Math.max(0, tierIdx - 1))}
+                            aria-label="Previous unit"
+                            sx={{ width: 22, height: 22, p: 0, color: textSecondary }}
+                        >
+                            <ChevronLeftRoundedIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                        <Typography
+                            variant="caption"
+                            sx={{
+                                fontWeight: 800,
+                                fontSize: '0.68rem',
+                                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                color: textPrimary,
+                                px: 0.35,
+                                userSelect: 'none',
+                            }}
+                        >
+                            {tierIdx + 1}/{totalTiers}
+                        </Typography>
+                        <IconButton
+                            size="small"
+                            disabled={tierIdx >= totalTiers - 1}
+                            onClick={() => onSelectTierIdx(Math.min(totalTiers - 1, tierIdx + 1))}
+                            aria-label="Next unit"
+                            sx={{ width: 22, height: 22, p: 0, color: textSecondary }}
+                        >
+                            <ChevronRightRoundedIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                    </Stack>
                 </Stack>
 
-                {/* Unit Mule Gems Progress */}
-                {totalGemsInTier > 0 && (
+                {/* Progress Metrics: Tasks + Mule Gems */}
+                <Stack spacing={1.25} mb={weekDays.length > 0 || nextTier ? 1.5 : 0}>
+                    {/* 1. Unit Tasks Progress */}
                     <Box
                         sx={{
-                            mb: weekDays.length > 0 ? 1.75 : 0,
                             px: 1.4,
                             py: 1.15,
                             borderRadius: 2.25,
-                            bgcolor: darkCanvas ? alpha('#0284c7', 0.1) : '#f0f9ff',
-                            border: `1px solid ${
-                                darkCanvas ? alpha('#38bdf8', 0.2) : '#bae6fd'
-                            }`,
+                            bgcolor: subtleBg,
+                            border: `1px solid ${cardBorder}`,
                         }}
                     >
                         <Stack
                             direction="row"
                             alignItems="center"
                             justifyContent="space-between"
-                            sx={{ mb: 0.8 }}
+                            sx={{ mb: 0.75 }}
                         >
-                            <Stack direction="row" alignItems="center" spacing={0.65}>
-                                <MuleGemIcon size={17} />
-                                <Typography
-                                    variant="caption"
-                                    sx={{ fontWeight: 800, color: textPrimary }}
-                                >
-                                    Unit Mule Gems
-                                </Typography>
-                            </Stack>
+                            <Typography
+                                variant="caption"
+                                sx={{ fontWeight: 800, color: textPrimary }}
+                            >
+                                Unit Tasks
+                            </Typography>
                             <Typography
                                 variant="caption"
                                 sx={{
                                     fontWeight: 900,
                                     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                    color:
-                                        !isTierLocked && earnedGemsInTier >= totalGemsInTier
-                                            ? '#059669'
-                                            : darkCanvas
-                                              ? '#38bdf8'
-                                              : '#0369a1',
+                                    color: isUnitComplete
+                                        ? '#059669'
+                                        : isTierLocked || totalLessonsInTier === 0
+                                          ? textSecondary
+                                          : currentTier.accent,
                                 }}
                             >
-                                {isTierLocked ? 0 : earnedGemsInTier} / {totalGemsInTier}
+                                {totalLessonsInTier === 0
+                                    ? 'Coming soon'
+                                    : `${isTierLocked ? 0 : completedCountInTier} / ${totalLessonsInTier}`}
                             </Typography>
                         </Stack>
                         <LinearProgress
                             variant="determinate"
-                            value={
-                                isTierLocked
-                                    ? 0
-                                    : Math.min(
-                                          100,
-                                          Math.round((earnedGemsInTier / totalGemsInTier) * 100)
-                                      )
-                            }
+                            value={taskPct}
                             sx={{
                                 height: 7,
                                 borderRadius: 999,
-                                bgcolor: darkCanvas ? '#1e3342' : '#e0f2fe',
+                                bgcolor: darkCanvas ? '#243642' : '#e2e8f0',
                                 '& .MuiLinearProgress-bar': {
                                     borderRadius: 999,
-                                    bgcolor:
-                                        !isTierLocked && earnedGemsInTier >= totalGemsInTier
-                                            ? '#10b981'
-                                            : '#0284c7',
+                                    bgcolor: isUnitComplete ? '#10b981' : currentTier.accent,
+                                    ...(taskPct === 0 && { display: 'none' }),
                                 },
                             }}
                         />
+                    </Box>
+
+                    {/* 2. Mule Gems Progress (Unlock Cost when locked, Unit Gems when unlocked) */}
+                    {(showUnlockGemGoal || totalGemsInTier > 0) && (
+                        <Box
+                            sx={{
+                                px: 1.4,
+                                py: 1.15,
+                                borderRadius: 2.25,
+                                bgcolor: darkCanvas ? alpha('#0284c7', 0.1) : '#f0f9ff',
+                                border: `1px solid ${
+                                    isGemBarFull
+                                        ? alpha('#10b981', 0.4)
+                                        : darkCanvas
+                                          ? alpha('#38bdf8', 0.2)
+                                          : '#bae6fd'
+                                }`,
+                            }}
+                        >
+                            <Stack
+                                direction="row"
+                                alignItems="center"
+                                justifyContent="space-between"
+                                sx={{ mb: 0.75 }}
+                            >
+                                <Stack direction="row" alignItems="center" spacing={0.65}>
+                                    <MuleGemIcon size={17} />
+                                    <Typography
+                                        variant="caption"
+                                        sx={{ fontWeight: 800, color: textPrimary }}
+                                    >
+                                        {showUnlockGemGoal ? 'Unlock Unit' : 'Unit Mule Gems'}
+                                    </Typography>
+                                </Stack>
+                                <Typography
+                                    variant="caption"
+                                    sx={{
+                                        fontWeight: 900,
+                                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                        color: isGemBarFull
+                                            ? '#059669'
+                                            : darkCanvas
+                                              ? '#38bdf8'
+                                              : '#0369a1',
+                                    }}
+                                >
+                                    {showUnlockGemGoal
+                                        ? canAffordUnlock
+                                            ? `${currentUnlock.requiredGems} / ${currentUnlock.requiredGems} · Ready`
+                                            : `${walletGems} / ${currentUnlock.requiredGems}`
+                                        : `${earnedGemsInTier} / ${totalGemsInTier}`}
+                                </Typography>
+                            </Stack>
+                            <LinearProgress
+                                variant="determinate"
+                                value={gemPct}
+                                sx={{
+                                    height: 7,
+                                    borderRadius: 999,
+                                    bgcolor: darkCanvas ? '#1e3342' : '#e0f2fe',
+                                    '& .MuiLinearProgress-bar': {
+                                        borderRadius: 999,
+                                        bgcolor: isGemBarFull ? '#10b981' : '#0284c7',
+                                        ...(gemPct === 0 && { display: 'none' }),
+                                    },
+                                }}
+                            />
+                        </Box>
+                    )}
+                </Stack>
+
+                {/* Next Unit Quick Link */}
+                {nextTier && (
+                    <Box
+                        component="button"
+                        type="button"
+                        onClick={() => onSelectTierIdx(Math.min(totalTiers - 1, tierIdx + 1))}
+                        sx={{
+                            width: '100%',
+                            mb: weekDays.length > 0 ? 1.5 : 0,
+                            px: 1.25,
+                            py: 0.65,
+                            border: 'none',
+                            borderRadius: 1.75,
+                            bgcolor: 'transparent',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            color: textSecondary,
+                            transition: 'background-color 120ms ease, color 120ms ease',
+                            '&:hover': {
+                                bgcolor: subtleBg,
+                                color: textPrimary,
+                            },
+                        }}
+                    >
+                        <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.72rem' }}>
+                            Next: Unit {tierIdx + 2} · {nextTier.name}
+                        </Typography>
+                        <ChevronRightRoundedIcon sx={{ fontSize: 16 }} />
                     </Box>
                 )}
 
@@ -452,7 +603,7 @@ export function DuolingoCourseSidebar({
                 {totalCompletedInCourse > 0 && (
                     <Button
                         size="small"
-                        onClick={onResetProgress}
+                        onClick={() => setResetDialogOpen(true)}
                         sx={{
                             textTransform: 'none',
                             fontWeight: 700,
@@ -465,6 +616,92 @@ export function DuolingoCourseSidebar({
                     </Button>
                 )}
             </Stack>
+
+            <Dialog
+                open={resetDialogOpen}
+                onClose={() => setResetDialogOpen(false)}
+                maxWidth="xs"
+                fullWidth
+                PaperProps={{
+                    sx: {
+                        borderRadius: '16px',
+                        bgcolor: cardBg,
+                        border: `1px solid ${cardBorder}`,
+                    },
+                }}
+            >
+                <DialogTitle sx={{ fontWeight: 900, fontSize: '1.05rem', color: textPrimary, pb: 1 }}>
+                    Reset Course Progress?
+                </DialogTitle>
+                <DialogContent>
+                    <Typography
+                        variant="body2"
+                        sx={{ color: textSecondary, lineHeight: 1.6, mb: 1.75 }}
+                    >
+                        This will clear your completed checkmarks and Memory Review progress for{' '}
+                        <Box component="span" sx={{ fontWeight: 800, color: textPrimary }}>
+                            {topicName}
+                        </Box>{' '}
+                        so you can practice the course again from Unit 1.
+                    </Typography>
+
+                    <Stack
+                        direction="row"
+                        spacing={1.25}
+                        alignItems="flex-start"
+                        sx={{
+                            p: 1.5,
+                            borderRadius: 2,
+                            bgcolor: darkCanvas ? alpha('#0284c7', 0.12) : '#f0f9ff',
+                            border: `1px solid ${darkCanvas ? alpha('#38bdf8', 0.25) : '#bae6fd'}`,
+                        }}
+                    >
+                        <MuleGemIcon size={20} sx={{ mt: 0.15, flexShrink: 0 }} />
+                        <Typography
+                            variant="caption"
+                            sx={{ color: textPrimary, lineHeight: 1.55, fontWeight: 600 }}
+                        >
+                            <strong>Mule Gems are one-time rewards.</strong> You will keep the
+                            Mule Gems you already earned, and replaying tasks you already
+                            completed will not award new gems.
+                        </Typography>
+                    </Stack>
+                </DialogContent>
+                <DialogActions sx={{ px: 3, pb: 2.25, pt: 0.5, gap: 1 }}>
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() => setResetDialogOpen(false)}
+                        sx={{
+                            borderRadius: 2,
+                            textTransform: 'none',
+                            fontWeight: 700,
+                            borderColor: cardBorder,
+                            color: textSecondary,
+                        }}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        size="small"
+                        variant="contained"
+                        disableElevation
+                        onClick={() => {
+                            setResetDialogOpen(false);
+                            onResetProgress();
+                        }}
+                        sx={{
+                            borderRadius: 2,
+                            textTransform: 'none',
+                            fontWeight: 800,
+                            bgcolor: LOSS_RED,
+                            '&:hover': { bgcolor: '#dc2626' },
+                        }}
+                    >
+                        Reset Progress
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </Stack>
     );
 }

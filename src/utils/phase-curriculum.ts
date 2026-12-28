@@ -2138,7 +2138,31 @@ export function saveCompletedPhaseLessons(
     }
     if (userId) {
         if (completed.size === 0) {
-            void deleteCourseProgress(phase, color, topicName).catch(() => null);
+            let unlockedTiers: string[] = [];
+            try {
+                const rawUnlocked = window.localStorage.getItem(
+                    `mule-chess:gem-unlocked-tiers:${userId}:${phase}:${color}:${topicName.toLowerCase()}`
+                );
+                const parsed = rawUnlocked ? JSON.parse(rawUnlocked) : [];
+                if (Array.isArray(parsed)) unlockedTiers = parsed.map(String);
+            } catch {
+                unlockedTiers = [];
+            }
+            if (unlockedTiers.length > 0) {
+                void upsertCourseProgress({
+                    courseType: phase,
+                    color,
+                    topicName: existingMeta?.topicName ?? topicName,
+                    startedTierId: 'starter',
+                    completedLessons: [],
+                    bossDefeatedLessons: [],
+                    gemUnlockedTiers: unlockedTiers,
+                    replace: true,
+                    updatedAt: now,
+                }).catch(() => null);
+            } else {
+                void deleteCourseProgress(phase, color, topicName).catch(() => null);
+            }
         } else {
             void upsertCourseProgress({
                 courseType: phase,
