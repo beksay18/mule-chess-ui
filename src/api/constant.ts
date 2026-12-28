@@ -64,6 +64,8 @@ export const ENDPOINTS = {
             `/mule-chess/api/openings-cms/admin/openings/${encodeURIComponent(slug)}/units/${unitIndex}`,
         ADMIN_RESET_UNIT: (slug: string, unitIndex: number) =>
             `/mule-chess/api/openings-cms/admin/openings/${encodeURIComponent(slug)}/units/${unitIndex}/reset`,
+        ADMIN_EXPORT: "/mule-chess/api/openings-cms/admin/export",
+        ADMIN_IMPORT: "/mule-chess/api/openings-cms/admin/import",
     },
     PUZZLE_CMS: {
         PLAYER_CONFIG: "/mule-chess/api/puzzles-cms/player-config",

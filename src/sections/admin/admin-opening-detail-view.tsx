@@ -300,7 +300,8 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
             const res = await getAdminOpeningDetail(slug);
             setOpening(res.opening);
             setUnits(res.units);
-            const target = res.units[selectedUnitIdx] ?? res.units[0] ?? null;
+            setSelectedUnitIdx(0);
+            const target = res.units[0] ?? null;
             setDraftUnit(target ? structuredClone(target) : null);
             setDirty(false);
         } catch (err) {
@@ -309,24 +310,100 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
         } finally {
             setLoading(false);
         }
-    }, [slug, selectedUnitIdx]);
+    }, [slug]);
 
     useEffect(() => {
         void loadDetail();
     }, [loadDetail]);
 
-    const selectUnit = (idx: number) => {
+    useEffect(() => {
+        const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+            if (!dirty && !savingUnit) return;
+            event.preventDefault();
+            event.returnValue = '';
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [dirty, savingUnit]);
+
+    const persistUnit = useCallback(
+        async (
+            unitToSave: OpeningCmsUnitDto,
+            options?: { allowClearAllTasks?: boolean; successMessage?: string }
+        ): Promise<OpeningCmsUnitDto | null> => {
+            if (!opening) return null;
+            setSavingUnit(true);
+            try {
+                const res = await saveAdminOpeningUnit(opening.slug, unitToSave.unitIndex, {
+                    title: unitToSave.title.trim() || `Unit ${unitToSave.unitIndex + 1}`,
+                    tagline: unitToSave.tagline.trim(),
+                    focusDescription: unitToSave.focusDescription.trim(),
+                    accentColor: unitToSave.accentColor || BRAND_BLUE,
+                    isPro: unitToSave.isPro,
+                    enabled: unitToSave.enabled,
+                    allowedTaskTypes: unitToSave.allowedTaskTypes,
+                    tasksCustomized: unitToSave.tasksCustomized || unitToSave.tasks.length > 0,
+                    tasks: unitToSave.tasks.map((t, i) => ({ ...t, orderIndex: i })),
+                    allowClearAllTasks: options?.allowClearAllTasks,
+                });
+                const saved = res.unit;
+                setUnits((prev) => {
+                    const updatedUnits = prev.map((u) =>
+                        u.unitIndex === saved.unitIndex ? saved : u
+                    );
+                    const totalTasks = updatedUnits.reduce((sum, u) => sum + u.tasks.length, 0);
+                    const customizedUnits = updatedUnits.filter(
+                        (u) => u.tasksCustomized || u.tasks.length > 0
+                    ).length;
+                    setOpening((prevOpening) =>
+                        prevOpening
+                            ? {
+                                  ...prevOpening,
+                                  taskCount: totalTasks,
+                                  customizedUnitsCount: customizedUnits,
+                              }
+                            : prevOpening
+                    );
+                    return updatedUnits;
+                });
+                setDraftUnit(structuredClone(saved));
+                setDirty(false);
+                if (options?.successMessage) {
+                    toast.success(options.successMessage);
+                }
+                return saved;
+            } catch (err: any) {
+                toast.error(err?.response?.data?.message || 'Could not save unit configuration.');
+                return null;
+            } finally {
+                setSavingUnit(false);
+            }
+        },
+        [opening]
+    );
+
+    const selectUnit = async (idx: number) => {
         if (idx === selectedUnitIdx) return;
-        if (dirty) {
-            const proceed = window.confirm(
-                'You have unsaved changes in this unit. Switch unit and discard unsaved edits?'
-            );
-            if (!proceed) return;
+        if (dirty && draftUnit) {
+            const saved = await persistUnit(draftUnit, {
+                successMessage: `Auto-saved Unit ${draftUnit.unitIndex + 1} (${draftUnit.title}).`,
+            });
+            if (!saved) return;
         }
         setSelectedUnitIdx(idx);
         const next = units[idx] ?? null;
         setDraftUnit(next ? structuredClone(next) : null);
         setDirty(false);
+    };
+
+    const handleBack = async () => {
+        if (dirty && draftUnit) {
+            const saved = await persistUnit(draftUnit, {
+                successMessage: `Auto-saved Unit ${draftUnit.unitIndex + 1} (${draftUnit.title}).`,
+            });
+            if (!saved) return;
+        }
+        router.push(backPath);
     };
 
     const updateDraftUnit = (patch: Partial<OpeningCmsUnitDto>) => {
@@ -439,12 +516,20 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
             ? draftUnit.allowedTaskTypes
             : [...draftUnit.allowedTaskTypes, nextTask.taskType];
 
-        updateDraftUnit({
+        const nextUnit: OpeningCmsUnitDto = {
+            ...draftUnit,
             allowedTaskTypes: allowed,
             tasksCustomized: true,
             tasks: updatedTasks,
-        });
+        };
+        setDraftUnit(nextUnit);
         setTaskDialogOpen(false);
+        void persistUnit(nextUnit, {
+            successMessage:
+                editingTaskIdx !== null
+                    ? `Updated "${nextTask.title}" and saved to database.`
+                    : `Added "${nextTask.title}" and saved to database.`,
+        });
     };
 
     const moveTask = (idx: number, direction: -1 | 1) => {
@@ -454,10 +539,13 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
         const copy = [...draftUnit.tasks];
         const [item] = copy.splice(idx, 1);
         copy.splice(target, 0, item);
-        updateDraftUnit({
+        const nextUnit: OpeningCmsUnitDto = {
+            ...draftUnit,
             tasksCustomized: true,
             tasks: copy.map((t, i) => ({ ...t, orderIndex: i })),
-        });
+        };
+        setDraftUnit(nextUnit);
+        void persistUnit(nextUnit, { successMessage: 'Task order saved.' });
     };
 
     const duplicateTask = (idx: number) => {
@@ -472,20 +560,35 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
         };
         const nextTasks = [...draftUnit.tasks];
         nextTasks.splice(idx + 1, 0, copy);
-        updateDraftUnit({
+        const nextUnit: OpeningCmsUnitDto = {
+            ...draftUnit,
             tasksCustomized: true,
             tasks: nextTasks.map((t, i) => ({ ...t, orderIndex: i })),
-        });
+        };
+        setDraftUnit(nextUnit);
+        void persistUnit(nextUnit, { successMessage: `Duplicated "${src.title}" and saved.` });
     };
 
     const deleteTask = (idx: number) => {
         if (!draftUnit) return;
+        const targetTask = draftUnit.tasks[idx];
+        if (!targetTask) return;
+        const ok = window.confirm(
+            `Remove task "${targetTask.title}" from Unit ${draftUnit.unitIndex + 1}?`
+        );
+        if (!ok) return;
         const nextTasks = draftUnit.tasks
             .filter((_, i) => i !== idx)
             .map((t, i) => ({ ...t, orderIndex: i }));
-        updateDraftUnit({
+        const nextUnit: OpeningCmsUnitDto = {
+            ...draftUnit,
             tasksCustomized: true,
             tasks: nextTasks,
+        };
+        setDraftUnit(nextUnit);
+        void persistUnit(nextUnit, {
+            allowClearAllTasks: nextTasks.length === 0,
+            successMessage: `Removed "${targetTask.title}" and saved.`,
         });
     };
 
@@ -494,44 +597,26 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
         const nextTasks = draftUnit.tasks.map((t, i) =>
             i === idx ? { ...t, enabled: !t.enabled } : t
         );
-        updateDraftUnit({ tasksCustomized: true, tasks: nextTasks });
+        const nextUnit: OpeningCmsUnitDto = {
+            ...draftUnit,
+            tasksCustomized: true,
+            tasks: nextTasks,
+        };
+        setDraftUnit(nextUnit);
+        void persistUnit(nextUnit, { successMessage: 'Task visibility saved.' });
     };
 
     const handleSaveUnit = async () => {
         if (!opening || !draftUnit) return;
-        setSavingUnit(true);
-        try {
-            const res = await saveAdminOpeningUnit(opening.slug, draftUnit.unitIndex, {
-                title: draftUnit.title.trim() || `Unit ${draftUnit.unitIndex + 1}`,
-                tagline: draftUnit.tagline.trim(),
-                focusDescription: draftUnit.focusDescription.trim(),
-                accentColor: draftUnit.accentColor || BRAND_BLUE,
-                isPro: draftUnit.isPro,
-                enabled: draftUnit.enabled,
-                allowedTaskTypes: draftUnit.allowedTaskTypes,
-                tasksCustomized: draftUnit.tasksCustomized,
-                tasks: draftUnit.tasks.map((t, i) => ({ ...t, orderIndex: i })),
-            });
-            const saved = res.unit;
-            setUnits((prev) =>
-                prev.map((u) => (u.unitIndex === saved.unitIndex ? saved : u))
-            );
-            setDraftUnit(structuredClone(saved));
-            setDirty(false);
-            toast.success(
-                `Saved Unit ${saved.unitIndex + 1} (${saved.title}) — changes are now live in Player View.`
-            );
-        } catch (err: any) {
-            toast.error(err?.response?.data?.message || 'Could not save unit configuration.');
-        } finally {
-            setSavingUnit(false);
-        }
+        await persistUnit(draftUnit, {
+            successMessage: `Saved Unit ${draftUnit.unitIndex + 1} (${draftUnit.title}) — changes are now live in Player View.`,
+        });
     };
 
     const handleResetUnit = async () => {
         if (!opening || !draftUnit) return;
         const ok = window.confirm(
-            `Reset Unit ${draftUnit.unitIndex + 1} (${draftUnit.title}) back to the default opening curriculum? Custom tasks in this unit will be removed.`
+            `Reset Unit ${draftUnit.unitIndex + 1} (${draftUnit.title}) title, tagline, and settings back to defaults? Your custom tasks will be preserved and will NOT be removed.`
         );
         if (!ok) return;
         setResettingUnit(true);
@@ -543,7 +628,9 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
             );
             setDraftUnit(structuredClone(resetUnit));
             setDirty(false);
-            toast.success(`Unit ${resetUnit.unitIndex + 1} restored to default.`);
+            toast.success(
+                `Unit ${resetUnit.unitIndex + 1} settings restored to default (all custom tasks preserved).`
+            );
         } catch {
             toast.error('Could not reset unit.');
         } finally {
@@ -608,16 +695,25 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
 
     const handleDeleteOpening = async () => {
         if (!opening) return;
+        const totalCourseTasks = units.reduce((sum, u) => sum + u.tasks.length, 0);
+        if (totalCourseTasks > 0) {
+            toast.info(
+                `Cannot delete "${opening.name}" because it has ${totalCourseTasks} custom task(s). Switch it to Draft instead.`
+            );
+            return;
+        }
         const ok = window.confirm(
-            `Delete "${opening.name}" and all of its 10 learning units and tasks? This cannot be undone.`
+            `Delete "${opening.name}" and all of its 10 learning units? This cannot be undone.`
         );
         if (!ok) return;
         try {
             await deleteAdminOpening(opening.slug);
             toast.success(`Deleted "${opening.name}".`);
             router.push(backPath);
-        } catch {
-            toast.error(`Could not delete ${sectionNoun.toLowerCase()}.`);
+        } catch (err: any) {
+            toast.error(
+                err?.response?.data?.message || `Could not delete ${sectionNoun.toLowerCase()}.`
+            );
         }
     };
 
@@ -680,6 +776,7 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
         );
     }
 
+    const totalCourseTasks = units.reduce((sum, u) => sum + u.tasks.length, 0);
     const allowedTypes = draftUnit.allowedTaskTypes.length > 0
         ? draftUnit.allowedTaskTypes
         : ALL_OPENING_TASK_TYPES;
@@ -699,7 +796,8 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                     <Button
                         variant="outlined"
                         startIcon={<ArrowBackRoundedIcon fontSize="small" />}
-                        onClick={() => router.push(backPath)}
+                        onClick={() => void handleBack()}
+                        disabled={savingUnit}
                         sx={{
                             borderRadius: 2,
                             textTransform: 'none',
@@ -897,7 +995,7 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                                 return (
                                     <Box
                                         key={u.tierId}
-                                        onClick={() => selectUnit(idx)}
+                                        onClick={() => void selectUnit(idx)}
                                         sx={{
                                             p: 1.25,
                                             borderRadius: 2.25,
@@ -1045,7 +1143,7 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                                             color: 'text.secondary',
                                         }}
                                     >
-                                        Reset Default
+                                        Reset Unit Info
                                     </Button>
                                     <Button
                                         size="small"
@@ -1857,7 +1955,7 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                     },
                 }}
             >
-                <DialogTitle sx={{ fontWeight: 800 }}>Opening Settings</DialogTitle>
+                <DialogTitle sx={{ fontWeight: 800 }}>{sectionNoun} Settings</DialogTitle>
                 <DialogContent dividers>
                     <Stack spacing={2} sx={{ pt: 0.5 }}>
                         <TextField
@@ -1938,14 +2036,26 @@ export function AdminOpeningDetailView({ section = 'OPENING' }: { section?: Curr
                     </Stack>
                 </DialogContent>
                 <DialogActions sx={{ px: 3, py: 2, justifyContent: 'space-between' }}>
-                    <Button
-                        color="error"
-                        onClick={() => void handleDeleteOpening()}
-                        disabled={savingSettings}
-                        sx={{ textTransform: 'none', fontWeight: 700 }}
+                    <Tooltip
+                        title={
+                            totalCourseTasks > 0
+                                ? `Protected: this ${sectionNoun.toLowerCase()} has ${totalCourseTasks} custom task(s). Switch to Draft to hide it.`
+                                : ''
+                        }
                     >
-                        Delete Opening
-                    </Button>
+                        <span>
+                            <Button
+                                color="error"
+                                onClick={() => void handleDeleteOpening()}
+                                disabled={savingSettings || totalCourseTasks > 0}
+                                sx={{ textTransform: 'none', fontWeight: 700 }}
+                            >
+                                {totalCourseTasks > 0
+                                    ? `Protected (${totalCourseTasks} Tasks)`
+                                    : `Delete ${sectionNoun}`}
+                            </Button>
+                        </span>
+                    </Tooltip>
                     <Stack direction="row" spacing={1}>
                         <Button
                             onClick={() => setSettingsOpen(false)}

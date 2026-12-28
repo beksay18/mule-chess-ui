@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useEffect, useCallback, type ChangeEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -22,20 +22,25 @@ import { alpha } from '@mui/material/styles';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import CloseIcon from '@mui/icons-material/Close';
+import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import PublicRoundedIcon from '@mui/icons-material/PublicRounded';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import SearchIcon from '@mui/icons-material/Search';
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
+import UploadRoundedIcon from '@mui/icons-material/UploadRounded';
 import { toast } from 'react-toastify';
 
 import {
     getAdminOpenings,
     createAdminOpening,
+    exportAdminCmsTasks,
+    importAdminCmsTasks,
     type CurriculumSection,
     type OpeningCmsItemDto,
     type OpeningSourcePlatform,
+    type OpeningCmsBackupPayload,
     type AdminOpeningListResponse,
 } from 'src/api/opening-cms';
 import { MiniChessBoard } from 'src/components/chess-board';
@@ -228,6 +233,9 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
     const [newSignatureMoves, setNewSignatureMoves] = useState(copy.defaultMoves);
     const [newSummary, setNewSummary] = useState('');
     const [newPublished, setNewPublished] = useState(true);
+    const [exporting, setExporting] = useState(false);
+    const [importing, setImporting] = useState(false);
+    const importInputRef = useRef<HTMLInputElement | null>(null);
 
     useEffect(() => {
         setCategoryFilter('ALL');
@@ -312,6 +320,56 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
         }
     };
 
+    const handleExportBackup = async () => {
+        setExporting(true);
+        try {
+            const payload = await exportAdminCmsTasks('ALL');
+            const blob = new Blob([JSON.stringify(payload, null, 2)], {
+                type: 'application/json',
+            });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const stamp = new Date().toISOString().slice(0, 10);
+            link.href = url;
+            link.download = `mule-chess-custom-tasks-${stamp}.json`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+            toast.success(
+                `Exported ${payload.taskCount ?? 0} custom task(s) across ${payload.courseCount ?? 0} course(s) (Openings, Middlegame & Endgame).`
+            );
+        } catch {
+            toast.error('Could not export custom tasks backup.');
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    const handleImportBackupFile = async (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        setImporting(true);
+        try {
+            const text = await file.text();
+            const parsed = JSON.parse(text) as OpeningCmsBackupPayload;
+            if (!parsed || !Array.isArray(parsed.courses)) {
+                toast.error('Invalid backup file format.');
+                return;
+            }
+            const res = await importAdminCmsTasks(parsed);
+            toast.success(
+                `Restored ${res.tasksAdded} new and ${res.tasksUpdated} existing task(s) across ${res.coursesRestored} course(s).`
+            );
+            await loadOpenings();
+        } catch (err: any) {
+            toast.error(err?.response?.data?.message || 'Could not import custom tasks backup.');
+        } finally {
+            setImporting(false);
+        }
+    };
+
     const kpiCards = [
         {
             label: `Total ${copy.plural}`,
@@ -368,7 +426,46 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
                         </Typography>
                     </Box>
 
-                    <Stack direction="row" spacing={1.25}>
+                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                        <input
+                            ref={importInputRef}
+                            type="file"
+                            accept="application/json,.json"
+                            hidden
+                            onChange={(e) => void handleImportBackupFile(e)}
+                        />
+                        <Button
+                            variant="outlined"
+                            startIcon={<DownloadRoundedIcon fontSize="small" />}
+                            onClick={() => void handleExportBackup()}
+                            disabled={exporting || loading}
+                            sx={{
+                                borderRadius: 2,
+                                textTransform: 'none',
+                                fontWeight: 700,
+                                borderColor: 'divider',
+                                color: 'text.secondary',
+                                bgcolor: 'background.paper',
+                            }}
+                        >
+                            {exporting ? 'Exporting…' : 'Export Backup'}
+                        </Button>
+                        <Button
+                            variant="outlined"
+                            startIcon={<UploadRoundedIcon fontSize="small" />}
+                            onClick={() => importInputRef.current?.click()}
+                            disabled={importing || loading}
+                            sx={{
+                                borderRadius: 2,
+                                textTransform: 'none',
+                                fontWeight: 700,
+                                borderColor: 'divider',
+                                color: 'text.secondary',
+                                bgcolor: 'background.paper',
+                            }}
+                        >
+                            {importing ? 'Importing…' : 'Import Backup'}
+                        </Button>
                         <Button
                             variant="outlined"
                             startIcon={<RefreshRoundedIcon fontSize="small" />}
@@ -715,7 +812,8 @@ export function AdminOpeningsView({ section = 'OPENING' }: { section?: Curriculu
                             const showLichess =
                                 opening.sourcePlatform === 'LICHESS' ||
                                 opening.sourcePlatform === 'CHESS_COM_AND_LICHESS';
-                            const isCustomized = opening.customizedUnitsCount > 0;
+                            const isCustomized =
+                                opening.taskCount > 0 || opening.customizedUnitsCount > 0;
 
                             return (
                                 <Card

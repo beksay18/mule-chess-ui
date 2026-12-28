@@ -103,6 +103,22 @@ export interface PlayerOpeningCatalogResponse {
     total: number;
 }
 
+export interface OpeningCmsBackupPayload {
+    version?: number;
+    exportedAt?: number;
+    section?: string;
+    courseCount?: number;
+    taskCount?: number;
+    courses: Array<Record<string, unknown>>;
+}
+
+export interface OpeningCmsImportResponse {
+    coursesRestored: number;
+    unitsRestored: number;
+    tasksAdded: number;
+    tasksUpdated: number;
+}
+
 export const OPENING_TASK_TYPE_META: Record<
     OpeningTaskType,
     {
@@ -270,6 +286,7 @@ export const saveAdminOpeningUnit = (
         allowedTaskTypes: OpeningTaskType[];
         tasksCustomized: boolean;
         tasks: OpeningCmsTaskDto[];
+        allowClearAllTasks?: boolean;
     }
 ): Promise<{ unit: OpeningCmsUnitDto }> =>
     axios
@@ -287,6 +304,26 @@ export const resetAdminOpeningUnit = (
         .postWithRetries<{ unit: OpeningCmsUnitDto }, Record<string, never>>(
             ENDPOINTS.OPENING_CMS.ADMIN_RESET_UNIT(slug, unitIndex),
             {},
+            undefined
+        )
+        .then(({ data }) => data);
+
+export const exportAdminCmsTasks = (
+    section: CurriculumSection | 'ALL' = 'ALL'
+): Promise<OpeningCmsBackupPayload> =>
+    axios
+        .getWithRetries<OpeningCmsBackupPayload>(
+            `${ENDPOINTS.OPENING_CMS.ADMIN_EXPORT}?section=${encodeURIComponent(section)}`
+        )
+        .then(({ data }) => data);
+
+export const importAdminCmsTasks = (
+    payload: OpeningCmsBackupPayload
+): Promise<OpeningCmsImportResponse> =>
+    axios
+        .postWithRetries<OpeningCmsImportResponse, OpeningCmsBackupPayload>(
+            ENDPOINTS.OPENING_CMS.ADMIN_IMPORT,
+            payload,
             undefined
         )
         .then(({ data }) => data);
