@@ -247,6 +247,7 @@ export function PuzzlesView() {
         return visibleUnits[0]?.globalUnitIdx ?? startGlobalUnit;
     }, [visibleUnits, solvedSet, startGlobalUnit]);
 
+    const totalPuzzlePoints = solvedSet.size;
     const depthCounts = useMemo(() => countSolvedByMateDepth(solvedSet), [solvedSet]);
     const totalMateSolved = useMemo(
         () =>
@@ -279,7 +280,7 @@ export function PuzzlesView() {
             cancelled = true;
             window.clearTimeout(timer);
         };
-    }, [totalMateSolved, profile.rating]);
+    }, [totalPuzzlePoints]);
 
     const handleClosePopover = useCallback(() => {
         setPopoverAnchorEl(null);
@@ -344,10 +345,11 @@ export function PuzzlesView() {
             const delta = computeEloDelta(profile.rating, puzzle.rating, solvedCleanly);
             const nextRating = Math.max(400, profile.rating + delta);
             const nextStreak = solvedCleanly ? profile.currentStreak + 1 : 0;
-            const nextSolvedIds =
-                solved && !profile.solvedIds.includes(puzzle.id)
-                    ? [...profile.solvedIds, puzzle.id]
-                    : profile.solvedIds;
+            const isNewlySolved = solved && !profile.solvedIds.includes(puzzle.id);
+            const pointsEarned = isNewlySolved ? 1 : 0;
+            const nextSolvedIds = isNewlySolved
+                ? [...profile.solvedIds, puzzle.id]
+                : profile.solvedIds;
 
             const nextState: PuzzleProfileState = {
                 ...profile,
@@ -362,11 +364,11 @@ export function PuzzlesView() {
                     isDaily && solved ? getTodayDateString() : profile.dailySolvedDate,
                 recentHistory: [
                     ...profile.recentHistory.slice(-11),
-                    { puzzleId: puzzle.id, solved, delta },
+                    { puzzleId: puzzle.id, solved, delta: pointsEarned },
                 ],
             };
             setProfile(nextState);
-            setLastDelta(delta);
+            setLastDelta(pointsEarned);
             savePuzzleState(user?.userId, nextState);
         },
         [profile, user?.userId]
@@ -776,10 +778,10 @@ export function PuzzlesView() {
                                     }}
                                 >
                                     <Typography variant="caption" sx={{ color: textSecondary, fontWeight: 800 }}>
-                                        PUZZLE ELO
+                                        PUZZLE POINTS
                                     </Typography>
                                     <Typography variant="h6" sx={{ fontWeight: 900, color: textPrimary }}>
-                                        {profile.rating}
+                                        {totalPuzzlePoints.toLocaleString()}
                                     </Typography>
                                 </Paper>
                                 <Paper
@@ -981,7 +983,11 @@ export function PuzzlesView() {
                                         />
                                         <Chip
                                             size="small"
-                                            label={`Elo ${activePuzzle.rating}`}
+                                            label={
+                                                solvedSet.has(activePuzzle.id)
+                                                    ? '1 Puzzle Pt'
+                                                    : '+1 Puzzle Pt'
+                                            }
                                             sx={{
                                                 height: 22,
                                                 fontWeight: 800,
@@ -1103,7 +1109,9 @@ export function PuzzlesView() {
                                                     }}
                                                 >
                                                     {puzzleStatus === 'solved'
-                                                        ? `Checkmate! ${lastDelta !== null ? `(${lastDelta >= 0 ? `+${lastDelta}` : lastDelta} Elo)` : ''}`
+                                                        ? lastDelta && lastDelta > 0
+                                                            ? 'Checkmate! (+1 Puzzle Point)'
+                                                            : 'Checkmate! (Point Already Earned)'
                                                         : puzzleStatus === 'revealed'
                                                           ? 'Solution Shown'
                                                           : feedback === 'wrong'
@@ -1317,7 +1325,8 @@ export function PuzzlesView() {
                                 displayName: fallbackName,
                                 initials: fallbackInitials,
                                 handle: user?.person?.chessComUsername ?? null,
-                                solvedCount: totalMateSolved,
+                                solvedCount: totalPuzzlePoints,
+                                puzzlePoints: totalPuzzlePoints,
                                 rating: profile.rating,
                                 bestStreak: profile.bestStreak,
                                 isCurrentUser: true,
@@ -1325,29 +1334,43 @@ export function PuzzlesView() {
 
                             const topSolvers =
                                 leaderboard && leaderboard.topSolvers.length > 0
-                                    ? leaderboard.topSolvers.map((entry) =>
-                                          entry.isCurrentUser
-                                              ? {
-                                                    ...entry,
-                                                    solvedCount: Math.max(
-                                                        entry.solvedCount,
-                                                        totalMateSolved
-                                                    ),
-                                                    rating: profile.rating,
-                                                }
-                                              : entry
-                                      )
+                                    ? leaderboard.topSolvers.map((entry) => {
+                                          const basePoints =
+                                              entry.puzzlePoints ?? entry.solvedCount;
+                                          if (!entry.isCurrentUser) {
+                                              return {
+                                                  ...entry,
+                                                  solvedCount: basePoints,
+                                                  puzzlePoints: basePoints,
+                                              };
+                                          }
+                                          const livePoints = Math.max(
+                                              basePoints,
+                                              totalPuzzlePoints
+                                          );
+                                          return {
+                                              ...entry,
+                                              solvedCount: livePoints,
+                                              puzzlePoints: livePoints,
+                                              rating: profile.rating,
+                                          };
+                                      })
                                     : [fallbackMe];
 
                             const myRank = leaderboard?.myRank
-                                ? {
-                                      ...leaderboard.myRank,
-                                      solvedCount: Math.max(
-                                          leaderboard.myRank.solvedCount,
-                                          totalMateSolved
-                                      ),
-                                      rating: profile.rating,
-                                  }
+                                ? (() => {
+                                      const livePoints = Math.max(
+                                          leaderboard.myRank.puzzlePoints ??
+                                              leaderboard.myRank.solvedCount,
+                                          totalPuzzlePoints
+                                      );
+                                      return {
+                                          ...leaderboard.myRank,
+                                          solvedCount: livePoints,
+                                          puzzlePoints: livePoints,
+                                          rating: profile.rating,
+                                      };
+                                  })()
                                 : fallbackMe;
 
                             const totalRanked = Math.max(
@@ -1539,7 +1562,10 @@ export function PuzzlesView() {
                                                                     lineHeight: 1.15,
                                                                 }}
                                                             >
-                                                                {entry.rating} Elo
+                                                                {(entry.puzzlePoints ?? entry.solvedCount).toLocaleString()}{' '}
+                                                                {(entry.puzzlePoints ?? entry.solvedCount) === 1
+                                                                    ? 'Puzzle Point'
+                                                                    : 'Puzzle Points'}
                                                             </Typography>
                                                         </Box>
 
@@ -1556,7 +1582,10 @@ export function PuzzlesView() {
                                                                 flexShrink: 0,
                                                             }}
                                                         >
-                                                            {entry.solvedCount.toLocaleString()}
+                                                            {(entry.puzzlePoints ?? entry.solvedCount).toLocaleString()}{' '}
+                                                            {(entry.puzzlePoints ?? entry.solvedCount) === 1
+                                                                ? 'pt'
+                                                                : 'pts'}
                                                         </Typography>
                                                     </Box>
                                                 );
@@ -1621,7 +1650,10 @@ export function PuzzlesView() {
                                                         fontVariantNumeric: 'tabular-nums',
                                                     }}
                                                 >
-                                                    {myRank.solvedCount.toLocaleString()} solved
+                                                    {(myRank.puzzlePoints ?? myRank.solvedCount).toLocaleString()}{' '}
+                                                    {(myRank.puzzlePoints ?? myRank.solvedCount) === 1
+                                                        ? 'pt'
+                                                        : 'pts'}
                                                 </Typography>
                                                 <Typography
                                                     variant="caption"
@@ -1632,7 +1664,10 @@ export function PuzzlesView() {
                                                         color: textSecondary,
                                                     }}
                                                 >
-                                                    {myRank.rating} Elo
+                                                    {myRank.solvedCount.toLocaleString()}{' '}
+                                                    {myRank.solvedCount === 1
+                                                        ? 'puzzle solved'
+                                                        : 'puzzles solved'}
                                                 </Typography>
                                             </Box>
                                         </Stack>

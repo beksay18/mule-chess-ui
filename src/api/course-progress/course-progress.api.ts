@@ -87,6 +87,7 @@ export interface PuzzleLeaderboardEntry {
     initials: string;
     handle?: string | null;
     solvedCount: number;
+    puzzlePoints?: number;
     rating: number;
     bestStreak: number;
     isCurrentUser: boolean;

@@ -206,7 +206,7 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                 subtitle:
                     status === 'locked' && prevPuzzle
                         ? `Complete #${prevPuzzle.number} (${prevPuzzle.title}) first to unlock.`
-                        : `Forced Mate in ${tier.mateIn} · ${puzzle.motif} · Rated ${puzzle.rating}`,
+                        : `Forced Mate in ${tier.mateIn} · ${puzzle.motif} · +1 Puzzle Pt`,
                 badge: status === 'locked' ? 'Locked' : step.badge,
                 puzzles: [puzzle],
                 solvedCount: isDone ? 1 : 0,
