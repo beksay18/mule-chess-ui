@@ -56,23 +56,20 @@ import {
 } from 'src/utils/chess-engine';
 import { playChessSound, playComboChime } from 'src/utils/chess-sounds';
 import {
-    UNITS_PER_TIER,
     type MatePuzzle,
     computeEloDelta,
     loadPuzzleState,
     savePuzzleState,
     PUZZLES_PER_UNIT,
     MATE_PUZZLE_TIERS,
-    getMateUnitPuzzles,
     getTodayDateString,
-    TOTAL_MATE_PUZZLES,
-    isPuzzleTierEnabled,
     applyPuzzleCmsConfig,
-    countSolvedByMateDepth,
+    getCustomPuzzleUnits,
     type PuzzleProfileState,
     getEffectiveMateTierMeta,
     getEffectiveHintCostGems,
-    getMatePuzzleByGlobalIndex,
+    getTotalCustomPuzzleCount,
+    getCustomPuzzleByGlobalIndex,
 } from 'src/utils/puzzles-data';
 
 import { PuzzleUnitSection, type PuzzlePathNode } from './puzzle-unit-section';
@@ -88,9 +85,8 @@ const PUZZLE_HINT_COST_GEMS = 20;
 
 const BOARD_THEME_STORAGE_KEY = 'mule-chess:board-theme';
 const BOARD_THEME_KEYS: BoardThemeKey[] = ['walnut', 'nordic', 'emerald'];
-const TOTAL_PUZZLE_UNITS = MATE_PUZZLE_TIERS.length * UNITS_PER_TIER;
-const INITIAL_VISIBLE_UNITS = 4;
-const LOAD_MORE_UNITS_STEP = 3;
+const INITIAL_VISIBLE_UNITS = 6;
+const LOAD_MORE_UNITS_STEP = 4;
 
 function loadBoardTheme(): BoardThemeKey {
     try {
@@ -129,6 +125,7 @@ export function PuzzlesView() {
     const [leaderboard, setLeaderboard] = useState<PuzzleLeaderboardResponse | null>(null);
     const [leaderboardLoading, setLeaderboardLoading] = useState(true);
     const [cmsVersion, setCmsVersion] = useState(0);
+    const [cmsLoaded, setCmsLoaded] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -139,7 +136,13 @@ export function PuzzlesView() {
                 setCmsVersion((v) => v + 1);
             })
             .catch(() => {
-                // Keep default 5,000 Mate bank if CMS endpoint is unreachable
+                if (!cancelled) {
+                    applyPuzzleCmsConfig(null);
+                    setCmsVersion((v) => v + 1);
+                }
+            })
+            .finally(() => {
+                if (!cancelled) setCmsLoaded(true);
             });
         return () => {
             cancelled = true;
@@ -195,8 +198,18 @@ export function PuzzlesView() {
     const solvedSet = useMemo(() => new Set(profile.solvedIds), [profile.solvedIds]);
     const currentTier = MATE_PUZZLE_TIERS[tierIdx] ?? MATE_PUZZLE_TIERS[0];
 
-    const startGlobalUnit = tierIdx * UNITS_PER_TIER;
-    const maxUnitsFromStart = TOTAL_PUZZLE_UNITS - startGlobalUnit;
+    const allCustomUnits = useMemo(
+        () => getCustomPuzzleUnits(),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [cmsVersion]
+    );
+    const totalCustomPuzzles = useMemo(
+        () => getTotalCustomPuzzleCount(),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [cmsVersion]
+    );
+
+    const maxUnitsFromStart = allCustomUnits.length;
 
     // Automatically append more units continuously as the user scrolls down
     useEffect(() => {
@@ -219,45 +232,23 @@ export function PuzzlesView() {
         return () => observer.disconnect();
     }, [session, visibleUnitCount, maxUnitsFromStart]);
 
-    const visibleUnits = useMemo(() => {
-        const list: Array<{ globalUnitIdx: number; uTierIdx: number; uNumber: number }> = [];
-        for (let idx = 0; idx < maxUnitsFromStart && list.length < visibleUnitCount; idx += 1) {
-            const globalUnitIdx = startGlobalUnit + idx;
-            const uTierIdx = Math.floor(globalUnitIdx / UNITS_PER_TIER);
-            if (!isPuzzleTierEnabled(uTierIdx)) continue;
-            list.push({
-                globalUnitIdx,
-                uTierIdx,
-                uNumber: (globalUnitIdx % UNITS_PER_TIER) + 1,
-            });
-        }
-        return list;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [startGlobalUnit, visibleUnitCount, maxUnitsFromStart, cmsVersion]);
+    const visibleUnits = useMemo(
+        () => allCustomUnits.slice(0, visibleUnitCount),
+        [allCustomUnits, visibleUnitCount]
+    );
 
     // Show the bouncing START/DRILL callout only on the first incomplete visible unit
     const activeGlobalUnitIdx = useMemo(() => {
         for (const u of visibleUnits) {
-            const puzzles = getMateUnitPuzzles(u.uTierIdx, u.uNumber);
-            const solvedInUnit = puzzles.filter((p) => solvedSet.has(p.id)).length;
-            if (solvedInUnit < PUZZLES_PER_UNIT) {
+            const solvedInUnit = u.puzzles.filter((p) => solvedSet.has(p.id)).length;
+            if (solvedInUnit < u.puzzles.length) {
                 return u.globalUnitIdx;
             }
         }
-        return visibleUnits[0]?.globalUnitIdx ?? startGlobalUnit;
-    }, [visibleUnits, solvedSet, startGlobalUnit]);
+        return visibleUnits[0]?.globalUnitIdx ?? 0;
+    }, [visibleUnits, solvedSet]);
 
     const totalPuzzlePoints = solvedSet.size;
-    const depthCounts = useMemo(() => countSolvedByMateDepth(solvedSet), [solvedSet]);
-    const totalMateSolved = useMemo(
-        () =>
-            depthCounts[1] +
-            depthCounts[2] +
-            depthCounts[3] +
-            depthCounts[4] +
-            depthCounts[5],
-        [depthCounts]
-    );
 
     // Fetch live Top 10 Puzzle Solvers + current user's rank (refreshes whenever user solves a puzzle)
     useEffect(() => {
@@ -763,7 +754,7 @@ export function PuzzlesView() {
                             <Typography variant="body2" sx={{ color: textSecondary, mb: 3 }}>
                                 {session.sessionFailed
                                     ? 'Every missed mate sharpens your pattern vision. Reset your shields and crush it!'
-                                    : `You solved ${session.cleanSolves}/${session.puzzles.length} cleanly. Total mastery: ${totalMateSolved.toLocaleString()} / 5,000 checkmates!`}
+                                    : `You solved ${session.cleanSolves}/${session.puzzles.length} cleanly. Total mastery: ${totalPuzzlePoints.toLocaleString()} / ${totalCustomPuzzles.toLocaleString()} puzzles!`}
                             </Typography>
 
                             <Stack direction="row" justifyContent="center" spacing={1.5} mb={3}>
@@ -848,15 +839,16 @@ export function PuzzlesView() {
                                 </Button>
                                 {!session.sessionFailed &&
                                     !session.isDaily &&
-                                    activePuzzle.globalIndex + 1 < TOTAL_MATE_PUZZLES && (
+                                    activePuzzle.globalIndex + 1 < totalCustomPuzzles && (
                                         <Button
                                             fullWidth
                                             size="large"
                                             variant="contained"
                                             onClick={() => {
-                                                const nextP = getMatePuzzleByGlobalIndex(
+                                                const nextP = getCustomPuzzleByGlobalIndex(
                                                     activePuzzle.globalIndex + 1
                                                 );
+                                                if (!nextP) return;
                                                 const nextIsBoss =
                                                     (nextP.globalIndex + 1) % PUZZLES_PER_UNIT === 0;
                                                 startPuzzleSession({
@@ -969,7 +961,7 @@ export function PuzzlesView() {
                                     <Stack direction="row" alignItems="center" spacing={0.75}>
                                         <Chip
                                             size="small"
-                                            label={`#${activePuzzle.number} / 5,000`}
+                                            label={`#${activePuzzle.number} / ${totalCustomPuzzles.toLocaleString()}`}
                                             sx={{
                                                 height: 22,
                                                 fontWeight: 900,
@@ -1285,23 +1277,75 @@ export function PuzzlesView() {
                         alignItems: 'start',
                     }}
                 >
-                    {/* LEFT: All Puzzle Units Displayed Continuously (Zero Hidden Next Unit) */}
+                    {/* LEFT: Strictly Manager CMS Custom Puzzles */}
                     <Stack spacing={3} sx={{ minWidth: 0 }}>
-                        {visibleUnits.map((unit) => (
-                            <PuzzleUnitSection
-                                key={unit.globalUnitIdx}
-                                tierIdx={unit.uTierIdx}
-                                unitNumber={unit.uNumber}
-                                solvedSet={solvedSet}
-                                selectedNodeId={selectedNode?.id ?? null}
-                                showActiveCallout={unit.globalUnitIdx === activeGlobalUnitIdx}
-                                darkMode={darkMode}
-                                cmsVersion={cmsVersion}
-                                onSelectNode={handleSelectNode}
-                            />
-                        ))}
-                        {visibleUnitCount < maxUnitsFromStart && (
-                            <Box ref={loadMoreRef} sx={{ height: 1 }} />
+                        {!cmsLoaded ? (
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    py: 10,
+                                    px: 3,
+                                    borderRadius: 4,
+                                    bgcolor: cardBg,
+                                    border: `1.5px solid ${cardBorder}`,
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: 'center',
+                                    gap: 1.5,
+                                }}
+                            >
+                                <CircularProgress size={28} sx={{ color: DUO_GREEN }} />
+                                <Typography variant="body2" sx={{ color: textSecondary, fontWeight: 600 }}>
+                                    Loading puzzles…
+                                </Typography>
+                            </Paper>
+                        ) : visibleUnits.length === 0 ? (
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    py: 8,
+                                    px: 3,
+                                    textAlign: 'center',
+                                    borderRadius: 4,
+                                    bgcolor: cardBg,
+                                    border: `1.5px solid ${cardBorder}`,
+                                }}
+                            >
+                                <Typography
+                                    variant="subtitle1"
+                                    sx={{ fontWeight: 800, color: textPrimary }}
+                                >
+                                    No custom puzzles added yet
+                                </Typography>
+                                <Typography
+                                    variant="body2"
+                                    sx={{ color: textSecondary, mt: 0.75 }}
+                                >
+                                    Puzzles configured by your coach or manager will appear here automatically.
+                                </Typography>
+                            </Paper>
+                        ) : (
+                            <>
+                                {visibleUnits.map((unit) => (
+                                    <PuzzleUnitSection
+                                        key={unit.globalUnitIdx}
+                                        tierIdx={unit.tierIdx}
+                                        unitNumber={unit.unitNumber}
+                                        totalUnitsInTier={unit.totalUnitsInTier}
+                                        totalCustomPuzzles={totalCustomPuzzles}
+                                        puzzles={unit.puzzles}
+                                        solvedSet={solvedSet}
+                                        selectedNodeId={selectedNode?.id ?? null}
+                                        showActiveCallout={unit.globalUnitIdx === activeGlobalUnitIdx}
+                                        darkMode={darkMode}
+                                        cmsVersion={cmsVersion}
+                                        onSelectNode={handleSelectNode}
+                                    />
+                                ))}
+                                {visibleUnitCount < maxUnitsFromStart && (
+                                    <Box ref={loadMoreRef} sx={{ height: 1 }} />
+                                )}
+                            </>
                         )}
                     </Stack>
 

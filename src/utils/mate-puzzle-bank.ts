@@ -1252,15 +1252,29 @@ function getDepthPool(mateIn: 1 | 2 | 3 | 4 | 5): RawTemplate[] {
     return mixed;
 }
 
+export interface CustomPuzzleUnit {
+    globalUnitIdx: number;
+    tierIdx: number;
+    unitNumber: number;
+    totalUnitsInTier: number;
+    puzzles: MatePuzzle[];
+}
+
 const cmsTierOverrides = new Map<number, PuzzleCmsTierDto>();
 const cmsCustomPuzzlesByGlobalIdx = new Map<number, PuzzleCmsTaskDto>();
+let cmsAllCustomPuzzles: MatePuzzle[] = [];
+let cmsCustomUnits: CustomPuzzleUnit[] = [];
 
 export function applyPuzzleCmsConfig(config: PlayerPuzzleConfigResponse | null): void {
     cmsTierOverrides.clear();
     cmsCustomPuzzlesByGlobalIdx.clear();
+    cmsAllCustomPuzzles = [];
+    cmsCustomUnits = [];
     if (!config || !Array.isArray(config.tiers)) return;
 
-    for (const tier of config.tiers) {
+    const sortedTiers = [...config.tiers].sort((a, b) => a.tierIndex - b.tierIndex);
+
+    for (const tier of sortedTiers) {
         cmsTierOverrides.set(tier.tierIndex, tier);
         const tierStart = tier.tierIndex * PUZZLES_PER_TIER;
         for (const puz of tier.puzzles ?? []) {
@@ -1269,6 +1283,80 @@ export function applyPuzzleCmsConfig(config: PlayerPuzzleConfigResponse | null):
             cmsCustomPuzzlesByGlobalIdx.set(tierStart + slotOffset, puz);
         }
     }
+
+    // Build strictly CMS-configured puzzle list & units (no built-in fallback)
+    let runningGlobalIdx = 0;
+    let runningUnitIdx = 0;
+
+    for (const tierCfg of sortedTiers) {
+        if (tierCfg.enabled === false) continue;
+        const effectiveTier = getEffectiveMateTierMeta(tierCfg.tierIndex);
+        const validTasks = (tierCfg.puzzles ?? [])
+            .filter((p) => p.enabled !== false && Boolean(p.fen?.trim()) && Array.isArray(p.moves) && p.moves.length > 0)
+            .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0) || (a.slotNumber ?? 0) - (b.slotNumber ?? 0));
+
+        if (validTasks.length === 0) continue;
+
+        const totalUnitsInTier = Math.ceil(validTasks.length / PUZZLES_PER_UNIT);
+        for (let u = 0; u < totalUnitsInTier; u += 1) {
+            const chunk = validTasks.slice(u * PUZZLES_PER_UNIT, (u + 1) * PUZZLES_PER_UNIT);
+            const unitPuzzles: MatePuzzle[] = chunk.map((puz, localIdx) => {
+                const globalIndex = runningGlobalIdx;
+                runningGlobalIdx += 1;
+                const number = globalIndex + 1;
+                const clampedMate = Math.max(
+                    1,
+                    Math.min(5, puz.mateIn || effectiveTier.mateIn)
+                ) as 1 | 2 | 3 | 4 | 5;
+                const playerColor: PieceColor = puz.fen.trim().split(/\s+/)[1] === 'b' ? 'b' : 'w';
+                const stableId =
+                    puz.puzzleKey?.trim() ||
+                    `cms-puz-${effectiveTier.id}-${u + 1}-${localIdx + 1}`;
+                const built: MatePuzzle = {
+                    id: stableId,
+                    globalIndex,
+                    number,
+                    code: `M${clampedMate}-${String(number).padStart(4, '0')}`,
+                    tierId: effectiveTier.id,
+                    tierIdx: tierCfg.tierIndex,
+                    unitNumber: u + 1,
+                    mateIn: clampedMate,
+                    title: puz.title?.trim() || `Puzzle #${number}`,
+                    motif: (puz.motif as MateMotif) || 'Back Rank',
+                    rating: puz.rating || effectiveTier.minRating,
+                    fen: puz.fen.trim(),
+                    moves: puz.moves,
+                    playerColor,
+                    hint: puz.hint?.trim() || 'Look for the forcing winning move.',
+                    explanation: puz.explanation?.trim() || 'Well played!',
+                };
+                cmsAllCustomPuzzles.push(built);
+                return built;
+            });
+
+            cmsCustomUnits.push({
+                globalUnitIdx: runningUnitIdx,
+                tierIdx: tierCfg.tierIndex,
+                unitNumber: u + 1,
+                totalUnitsInTier,
+                puzzles: unitPuzzles,
+            });
+            runningUnitIdx += 1;
+        }
+    }
+}
+
+export function getCustomPuzzleUnits(): CustomPuzzleUnit[] {
+    return cmsCustomUnits;
+}
+
+export function getTotalCustomPuzzleCount(): number {
+    return cmsAllCustomPuzzles.length;
+}
+
+export function getCustomPuzzleByGlobalIndex(globalIndex: number): MatePuzzle | null {
+    if (globalIndex < 0 || globalIndex >= cmsAllCustomPuzzles.length) return null;
+    return cmsAllCustomPuzzles[globalIndex] ?? null;
 }
 
 export function getEffectiveMateTierMeta(tierIdx: number): MateTierMeta {

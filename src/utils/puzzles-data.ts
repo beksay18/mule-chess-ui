@@ -14,10 +14,14 @@ import {
     TOTAL_MATE_PUZZLES,
     isPuzzleTierEnabled,
     applyPuzzleCmsConfig,
+    getCustomPuzzleUnits,
+    type CustomPuzzleUnit,
     verifyForcedMatePuzzle,
     getEffectiveMateTierMeta,
     getEffectiveHintCostGems,
+    getTotalCustomPuzzleCount,
     getMatePuzzleByGlobalIndex,
+    getCustomPuzzleByGlobalIndex,
 } from './mate-puzzle-bank';
 
 export {
@@ -35,10 +39,14 @@ export {
     TOTAL_MATE_PUZZLES,
     isPuzzleTierEnabled,
     applyPuzzleCmsConfig,
+    getCustomPuzzleUnits,
+    type CustomPuzzleUnit,
     verifyForcedMatePuzzle,
     getEffectiveMateTierMeta,
     getEffectiveHintCostGems,
+    getTotalCustomPuzzleCount,
     getMatePuzzleByGlobalIndex,
+    getCustomPuzzleByGlobalIndex,
 };
 
 // ======================================================================

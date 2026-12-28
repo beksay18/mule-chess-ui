@@ -12,12 +12,9 @@ import StarRoundedIcon from '@mui/icons-material/StarRounded';
 
 import { darkenHex, lightenHex } from 'src/components/course-path';
 import {
-    UNITS_PER_TIER,
     type MatePuzzle,
-    PUZZLES_PER_UNIT,
-    getMateUnitPuzzles,
     getEffectiveMateTierMeta,
-    getMatePuzzleByGlobalIndex,
+    getCustomPuzzleByGlobalIndex,
 } from 'src/utils/puzzles-data';
 
 const SUCCESS_GREEN = '#10b981';
@@ -91,7 +88,10 @@ function ChessRookIcon({ color = 'currentColor', size = 28 }: { color?: string; 
 
 export interface PuzzleUnitSectionProps {
     tierIdx: number;
-    unitNumber: number; // 1..100
+    unitNumber: number;
+    totalUnitsInTier: number;
+    totalCustomPuzzles: number;
+    puzzles: MatePuzzle[];
     solvedSet: Set<string>;
     selectedNodeId: string | null;
     showActiveCallout: boolean;
@@ -103,6 +103,9 @@ export interface PuzzleUnitSectionProps {
 export const PuzzleUnitSection = memo(function PuzzleUnitSection({
     tierIdx,
     unitNumber,
+    totalUnitsInTier,
+    totalCustomPuzzles,
+    puzzles: unitPuzzles,
     solvedSet,
     selectedNodeId,
     showActiveCallout,
@@ -114,12 +117,6 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
         () => getEffectiveMateTierMeta(tierIdx),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [tierIdx, cmsVersion]
-    );
-
-    const unitPuzzles = useMemo(
-        () => getMateUnitPuzzles(tierIdx, unitNumber),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [tierIdx, unitNumber, cmsVersion]
     );
 
     const unitSolvedCount = useMemo(
@@ -180,7 +177,7 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
 
             const prevPuzzle =
                 puzzle.globalIndex > 0
-                    ? getMatePuzzleByGlobalIndex(puzzle.globalIndex - 1)
+                    ? getCustomPuzzleByGlobalIndex(puzzle.globalIndex - 1)
                     : null;
             const isPrevSolved = !prevPuzzle || solvedSet.has(prevPuzzle.id);
             const isDone = solvedSet.has(puzzle.id);
@@ -364,11 +361,11 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                                 color: alpha('#ffffff', 0.9),
                             }}
                         >
-                            {tier.name} · Unit {unitNumber} of {UNITS_PER_TIER} · Mate in {tier.mateIn}
+                            {tier.name} · Unit {unitNumber} of {totalUnitsInTier} · Mate in {tier.mateIn}
                         </Typography>
                         <Chip
                             size="small"
-                            label={`${unitSolvedCount}/${PUZZLES_PER_UNIT} DONE`}
+                            label={`${unitSolvedCount}/${unitPuzzles.length} DONE`}
                             sx={{
                                 height: 20,
                                 fontSize: '0.62rem',
@@ -392,8 +389,11 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                             fontWeight: 600,
                         }}
                     >
-                        Puzzles #{unitPuzzles[0]?.number}–#{unitPuzzles[unitPuzzles.length - 1]?.number}{' '}
-                        of 5,000 · {tier.description}
+                        {unitPuzzles.length === 1
+                            ? `Puzzle #${unitPuzzles[0]?.number} of ${totalCustomPuzzles.toLocaleString()}`
+                            : `Puzzles #${unitPuzzles[0]?.number}–#${unitPuzzles[unitPuzzles.length - 1]?.number} of ${totalCustomPuzzles.toLocaleString()}`}
+                        {' · '}
+                        {tier.description}
                     </Typography>
                 </Box>
             </Box>
