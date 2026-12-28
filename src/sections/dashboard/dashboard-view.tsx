@@ -53,7 +53,24 @@ function TimeClassIcon({ timeClass }: { timeClass: TimeClass }) {
 
 export function DashboardView() {
     const router = useRouter();
-    const { chessComUsername, overview, analysis, loading, error, refresh } = useChessComData();
+    const {
+        chessComUsername,
+        chessComHandle,
+        lichessUsername,
+        overview,
+        analysis,
+        lastSyncedAt,
+        loading,
+        error,
+        refresh,
+    } = useChessComData();
+
+    const syncPlatformLabel =
+        chessComHandle && lichessUsername
+            ? 'Chess.com & Lichess'
+            : lichessUsername
+              ? 'Lichess'
+              : 'Chess.com';
 
     const [roadmap, setRoadmap] = useState<FoundationRoadmapResponse | null>(null);
     const [filter, setFilter] = useState<GameFilter>('all');
@@ -223,12 +240,59 @@ export function DashboardView() {
                             {/* YOUR LAST GAME Hero Card (Lotus Chess style) */}
                             {lastGame && (
                                 <Box>
-                                    <Typography
-                                        variant="subtitle1"
-                                        sx={{ fontWeight: 800, color: 'text.primary', mb: 1.5 }}
+                                    <Stack
+                                        direction={{ xs: 'column', sm: 'row' }}
+                                        alignItems={{ xs: 'flex-start', sm: 'center' }}
+                                        justifyContent="space-between"
+                                        spacing={0.75}
+                                        sx={{ mb: 1.5 }}
                                     >
-                                        Your last game
-                                    </Typography>
+                                        <Typography
+                                            variant="subtitle1"
+                                            sx={{ fontWeight: 800, color: 'text.primary' }}
+                                        >
+                                            Your last game
+                                        </Typography>
+
+                                        <Stack direction="row" alignItems="center" spacing={0.5}>
+                                            <Tooltip
+                                                title={
+                                                    lastSyncedAt
+                                                        ? `Loaded from saved database snapshot · Last synced ${new Date(lastSyncedAt).toLocaleString()}`
+                                                        : 'Loaded from saved database snapshot · Refreshes automatically once a day at night'
+                                                }
+                                            >
+                                                <Typography
+                                                    variant="caption"
+                                                    sx={{
+                                                        color: 'text.secondary',
+                                                        fontWeight: 600,
+                                                        fontSize: '0.74rem',
+                                                    }}
+                                                >
+                                                    {syncPlatformLabel} games auto-refresh once a day
+                                                </Typography>
+                                            </Tooltip>
+                                            <Tooltip title={`Sync latest ${syncPlatformLabel} games now`}>
+                                                <IconButton
+                                                    size="small"
+                                                    onClick={refresh}
+                                                    disabled={loading}
+                                                    sx={{
+                                                        width: 26,
+                                                        height: 26,
+                                                        color: 'text.secondary',
+                                                        '&:hover': {
+                                                            color: BRAND_BLUE,
+                                                            bgcolor: alpha(BRAND_BLUE, 0.08),
+                                                        },
+                                                    }}
+                                                >
+                                                    <RefreshRoundedIcon sx={{ fontSize: 16 }} />
+                                                </IconButton>
+                                            </Tooltip>
+                                        </Stack>
+                                    </Stack>
 
                                     <Paper
                                         elevation={0}
