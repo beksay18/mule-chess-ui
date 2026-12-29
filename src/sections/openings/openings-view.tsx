@@ -49,6 +49,86 @@ function winRateColor(rate: number): string {
     return LOSS_RED;
 }
 
+function slugifyOpening(raw: string): string {
+    return raw
+        .trim()
+        .toLowerCase()
+        .replace(/['’]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+}
+
+function resolveOpeningAliasSlug(lower: string): string | null {
+    if (lower.includes('sicilian')) return 'sicilian-defense';
+    if (lower.includes('ruy lopez') || lower.includes('spanish')) return 'ruy-lopez';
+    if (lower.includes('evans gambit')) return 'evans-gambit';
+    if (lower.includes('two knights') || lower.includes('fried liver')) return 'two-knights-defense';
+    if (lower.includes('italian') || lower.includes('giuoco')) return 'italian-game';
+    if (lower.includes("king's gambit") || lower.includes('kings gambit')) return 'kings-gambit';
+    if (lower.includes('scotch')) return 'scotch-game';
+    if (lower.includes('petrov') || lower.includes('petroff') || lower.includes('stafford'))
+        return 'petrov-defense';
+    if (lower.includes('vienna')) return 'vienna-game';
+    if (lower.includes('four knights') || lower.includes('three knights')) return 'four-knights-game';
+    if (lower.includes('philidor')) return 'philidor-defense';
+    if (lower.includes('ponziani')) return 'ponziani-opening';
+    if (lower.includes("bishop's opening") || lower.includes('bishops opening'))
+        return 'bishops-opening';
+    if (lower.includes('danish') || lower.includes('center game')) return 'center-game-danish';
+    if (lower.includes('latvian') || lower.includes('elephant')) return 'latvian-elephant-gambit';
+    if (lower.includes('french')) return 'french-defense';
+    if (lower.includes('caro-kann') || lower.includes('caro kann')) return 'caro-kann-defense';
+    if (lower.includes('scandinavian') || lower.includes('center counter'))
+        return 'scandinavian-defense';
+    if (lower.includes('pirc') || lower.includes('modern defense') || lower.includes('robatsch'))
+        return 'pirc-modern-defense';
+    if (lower.includes('alekhine')) return 'alekhine-defense';
+    if (lower.includes('nimzowitsch') || lower.includes('nimzovich')) return 'nimzowitsch-defense';
+    if (lower.includes('owen')) return 'owens-st-george-defense';
+    if (lower.includes("queen's gambit accepted") || lower.includes('queens gambit accepted'))
+        return 'queens-gambit-accepted';
+    if (lower.includes('slav')) return 'slav-defense';
+    if (lower.includes('tarrasch')) return 'tarrasch-defense';
+    if (lower.includes("queen's gambit") || lower.includes('queens gambit'))
+        return 'queens-gambit-declined';
+    if (lower.includes('london')) return 'london-system';
+    if (lower.includes('dutch')) return 'dutch-defense';
+    if (lower.includes('trompowsky') || lower.includes('colle') || lower.includes('torre'))
+        return 'trompowsky-colle-torre';
+    if (
+        lower.includes('budapest') ||
+        lower.includes('englund') ||
+        lower.includes('blackmar') ||
+        lower.includes('veresov')
+    )
+        return 'englund-blackmar-veresov';
+    if (lower.includes("king's indian attack") || lower.includes('kings indian attack'))
+        return 'reti-kia';
+    if (lower.includes("king's indian") || lower.includes('kings indian'))
+        return 'kings-indian-defense';
+    if (lower.includes('nimzo-indian') || lower.includes('nimzo indian'))
+        return 'nimzo-indian-defense';
+    if (lower.includes('grunfeld') || lower.includes('grünfeld')) return 'grunfeld-defense';
+    if (
+        lower.includes("queen's indian") ||
+        lower.includes('queens indian') ||
+        lower.includes('bogo-indian')
+    )
+        return 'queens-indian-defense';
+    if (lower.includes('catalan')) return 'catalan-opening';
+    if (lower.includes('benoni') || lower.includes('benko')) return 'benoni-benko';
+    if (lower.includes('old indian') || lower.includes('blumenfeld')) return 'old-indian-blumenfeld';
+    if (lower.includes('indian defense') || lower.includes('indian game')) return 'indian-defense';
+    if (lower.includes('english')) return 'english-opening';
+    if (lower.includes('reti') || lower.includes('réti') || lower.includes('zukertort'))
+        return 'reti-kia';
+    if (lower.includes('bird') || lower.includes('larsen')) return 'birds-larsens';
+    if (lower.includes('polish') || lower.includes('grob')) return 'unusual-flank-openings';
+    if (lower.includes("king's pawn") || lower.includes('kings pawn')) return 'kings-pawn-game';
+    if (lower.includes("queen's pawn") || lower.includes('queens pawn')) return 'queens-pawn-game';
+    return null;
+}
+
 export function OpeningsView() {
     const router = useRouter();
     const [searchParams, setSearchParams] = useSearchParams();
@@ -131,72 +211,139 @@ export function OpeningsView() {
         [currentUser?.userId, colorTab, progressTick]
     );
 
+    const cmsLookup = useMemo(() => {
+        const byName = new Map<string, OpeningCmsItemDto>();
+        const bySlug = new Map<string, OpeningCmsItemDto>();
+        for (const item of cmsCatalog) {
+            byName.set(item.name.trim().toLowerCase(), item);
+            bySlug.set(item.slug.trim().toLowerCase(), item);
+            const normalized = slugifyOpening(item.name);
+            if (normalized && !bySlug.has(normalized)) {
+                bySlug.set(normalized, item);
+            }
+        }
+        return { byName, bySlug };
+    }, [cmsCatalog]);
+
+    const matchToPublishedCms = useMemo(() => {
+        const resolve = (rawName: string): OpeningCmsItemDto | null => {
+            if (isPlaceholderOpeningName(rawName)) return null;
+            const lower = rawName.trim().toLowerCase();
+            const direct = cmsLookup.byName.get(lower);
+            if (direct) return direct;
+            const slug = slugifyOpening(rawName);
+            if (slug) {
+                const bySlug = cmsLookup.bySlug.get(slug);
+                if (bySlug) return bySlug;
+            }
+            const alias = resolveOpeningAliasSlug(lower);
+            if (alias) {
+                const byAlias = cmsLookup.bySlug.get(alias);
+                if (byAlias) return byAlias;
+            }
+            return null;
+        };
+        return resolve;
+    }, [cmsLookup]);
+
     const progressByOpening = useMemo(() => {
         const map = new Map<string, OpeningTrainingProgress>();
         for (const item of startedCatalog) {
-            map.set(item.openingName.toLowerCase(), item.progress);
+            if (isPlaceholderOpeningName(item.openingName)) continue;
+            const matchedCms = matchToPublishedCms(item.openingName);
+            const canonicalKey = (matchedCms ? matchedCms.name : item.openingName)
+                .trim()
+                .toLowerCase();
+            const existing = map.get(canonicalKey);
+            if (!existing || compareOpeningProgressDesc(item.progress, existing) < 0) {
+                map.set(canonicalKey, item.progress);
+            }
         }
         return map;
-    }, [startedCatalog]);
+    }, [startedCatalog, matchToPublishedCms]);
 
+    // Strictly mirror the exact published Manager CMS catalog (1-to-1 match, zero duplicate aliases,
+    // unpublished courses stay hidden until published), enriched with the player's Chess.com / Lichess stats.
     const mergedColorOpenings = useMemo(() => {
         const base = analysis
             ? colorTab === 'w'
                 ? analysis.whiteOpenings
                 : analysis.blackOpenings
             : [];
-        const seen = new Set(base.map((o) => o.name.toLowerCase()));
-        const combined: OpeningStat[] = [...base];
+        const totalColorGames =
+            (colorTab === 'w' ? analysis?.whiteStats.games : analysis?.blackStats.games) || 1;
 
-        for (const started of startedCatalog) {
-            if (isPlaceholderOpeningName(started.openingName)) continue;
-            const key = started.openingName.toLowerCase();
-            if (seen.has(key)) continue;
-            seen.add(key);
-            combined.push({
-                name: started.openingName,
-                ecoCode: '',
-                color: started.color,
-                games: 0,
-                wins: 0,
-                draws: 0,
-                losses: 0,
-                winRate: 0,
-                drawRate: 0,
-                lossRate: 0,
-                sharePct: 0,
-                avgAccuracy: null,
-                previewFen: started.previewFen,
-                recentGames: [],
-            });
+        // Group player's Chess.com / Lichess game stats onto their canonical published CMS slug
+        const statsByCmsSlug = new Map<string, OpeningStat[]>();
+        for (const stat of base) {
+            const matched = matchToPublishedCms(stat.name);
+            if (!matched) continue;
+            const slugKey = matched.slug.toLowerCase();
+            const bucket = statsByCmsSlug.get(slugKey) ?? [];
+            bucket.push(stat);
+            statsByCmsSlug.set(slugKey, bucket);
         }
 
-        // Merge ALL manager-published openings from CMS so players can train any published opening
-        // even if they have never played it on Chess.com or Lichess
-        for (const cmsOp of cmsCatalog) {
-            const key = cmsOp.name.toLowerCase();
-            if (seen.has(key)) continue;
-            seen.add(key);
-            combined.push({
+        const defaultFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+        return cmsCatalog.map((cmsOp): OpeningStat => {
+            const bucket = statsByCmsSlug.get(cmsOp.slug.toLowerCase()) ?? [];
+            if (bucket.length === 0) {
+                return {
+                    name: cmsOp.name,
+                    ecoCode: cmsOp.ecoRange || '',
+                    color: colorTab,
+                    games: 0,
+                    wins: 0,
+                    draws: 0,
+                    losses: 0,
+                    winRate: 0,
+                    drawRate: 0,
+                    lossRate: 0,
+                    sharePct: 0,
+                    avgAccuracy: null,
+                    previewFen: cmsOp.previewFen || defaultFen,
+                    recentGames: [],
+                };
+            }
+
+            const games = bucket.reduce((sum, s) => sum + s.games, 0);
+            const wins = bucket.reduce((sum, s) => sum + s.wins, 0);
+            const draws = bucket.reduce((sum, s) => sum + s.draws, 0);
+            const losses = bucket.reduce((sum, s) => sum + s.losses, 0);
+            const recentGames = bucket
+                .flatMap((s) => s.recentGames)
+                .sort((a, b) => b.endTime - a.endTime)
+                .slice(0, 12);
+            const accEntries = bucket.filter((s) => s.avgAccuracy !== null);
+            const avgAccuracy =
+                accEntries.length > 0
+                    ? Math.round(
+                          (accEntries.reduce((sum, s) => sum + (s.avgAccuracy ?? 0), 0) /
+                              accEntries.length) *
+                              10
+                      ) / 10
+                    : null;
+            const primaryStat = [...bucket].sort((a, b) => b.games - a.games)[0];
+
+            return {
                 name: cmsOp.name,
-                ecoCode: cmsOp.ecoRange || '',
+                ecoCode: cmsOp.ecoRange || primaryStat?.ecoCode || '',
                 color: colorTab,
-                games: 0,
-                wins: 0,
-                draws: 0,
-                losses: 0,
-                winRate: 0,
-                drawRate: 0,
-                lossRate: 0,
-                sharePct: 0,
-                avgAccuracy: null,
-                previewFen: cmsOp.previewFen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
-                recentGames: [],
-            });
-        }
-
-        return combined;
-    }, [analysis, colorTab, startedCatalog, cmsCatalog]);
+                games,
+                wins,
+                draws,
+                losses,
+                winRate: games > 0 ? Math.round((wins / games) * 100) : 0,
+                drawRate: games > 0 ? Math.round((draws / games) * 100) : 0,
+                lossRate: games > 0 ? Math.round((losses / games) * 100) : 0,
+                sharePct: Math.round((games / totalColorGames) * 100),
+                avgAccuracy,
+                previewFen: cmsOp.previewFen || primaryStat?.previewFen || defaultFen,
+                recentGames,
+            };
+        });
+    }, [analysis, colorTab, cmsCatalog, matchToPublishedCms]);
 
     const cmsMetaByName = useMemo(() => {
         const map = new Map<string, { index: number; item: OpeningCmsItemDto }>();
@@ -273,23 +420,23 @@ export function OpeningsView() {
         return copy;
     }, [mergedColorOpenings, progressByOpening, cmsMetaByName, colorTab, query, sortBy]);
 
-    const weakerOpenings = useMemo(() => {
-        if (!analysis) return [];
-        const base = colorTab === 'w' ? analysis.whiteOpenings : analysis.blackOpenings;
-        return [...base]
-            .filter((o) => o.games >= 2)
-            .sort((a, b) => a.winRate - b.winRate || b.games - a.games)
-            .slice(0, 3);
-    }, [analysis, colorTab]);
+    const weakerOpenings = useMemo(
+        () =>
+            [...mergedColorOpenings]
+                .filter((o) => o.games >= 2)
+                .sort((a, b) => a.winRate - b.winRate || b.games - a.games)
+                .slice(0, 3),
+        [mergedColorOpenings]
+    );
 
-    const strongerOpenings = useMemo(() => {
-        if (!analysis) return [];
-        const base = colorTab === 'w' ? analysis.whiteOpenings : analysis.blackOpenings;
-        return [...base]
-            .filter((o) => o.games >= 2)
-            .sort((a, b) => b.winRate - a.winRate || b.games - a.games)
-            .slice(0, 3);
-    }, [analysis, colorTab]);
+    const strongerOpenings = useMemo(
+        () =>
+            [...mergedColorOpenings]
+                .filter((o) => o.games >= 2)
+                .sort((a, b) => b.winRate - a.winRate || b.games - a.games)
+                .slice(0, 3),
+        [mergedColorOpenings]
+    );
 
     if (!chessComUsername && !cmsLoading && cmsCatalog.length === 0) {
         return (

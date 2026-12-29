@@ -68,17 +68,22 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
     const [query, setQuery] = useState('');
     const [progressTick, setProgressTick] = useState(0);
     const [cmsCatalog, setCmsCatalog] = useState<OpeningCmsItemDto[]>([]);
+    const [cmsLoaded, setCmsLoaded] = useState(false);
     const currentUser = getCurrentUser();
     const cmsSection = phase === 'middlegame' ? 'MIDDLEGAME' : 'ENDGAME';
 
     useEffect(() => {
         let cancelled = false;
+        setCmsLoaded(false);
         getPublishedOpeningCatalog(cmsSection)
             .then((res) => {
                 if (!cancelled) setCmsCatalog(res.openings ?? []);
             })
             .catch(() => {
                 // Keep player hub resilient
+            })
+            .finally(() => {
+                if (!cancelled) setCmsLoaded(true);
             });
         return () => {
             cancelled = true;
@@ -140,49 +145,35 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
         return map;
     }, [startedCatalog]);
 
+    // Strictly mirror the exact published Manager CMS themes for Middlegame / Endgame,
+    // enriched with the player's analyzed game stats when available.
     const mergedTopics = useMemo(() => {
-        const base = activeSummary.topics;
-        const seen = new Set(base.map((t) => t.name.toLowerCase()));
-        const combined: PhaseTopicStat[] = [...base];
-
-        for (const started of startedCatalog) {
-            const key = started.topicName.toLowerCase();
-            if (seen.has(key)) continue;
-            seen.add(key);
-            combined.push({
-                phase,
-                name: started.topicName,
-                code: phase === 'middlegame' ? 'MG' : 'EG',
-                tag: phaseLabel,
-                shortDescription: 'Saved from your training',
-                color: started.color,
-                games: 0,
-                wins: 0,
-                draws: 0,
-                losses: 0,
-                winRate: 0,
-                drawRate: 0,
-                lossRate: 0,
-                sharePct: 0,
-                avgAccuracy: null,
-                previewFen: INITIAL_FEN,
-                recentGames: [],
-            });
+        if (!cmsLoaded) return [];
+        const statsByName = new Map<string, PhaseTopicStat>();
+        for (const stat of activeSummary.topics) {
+            statsByName.set(stat.name.trim().toLowerCase(), stat);
         }
 
-        // Merge manager-published themes from CMS
-        for (const cmsItem of cmsCatalog) {
-            const rec = (cmsItem.recommendedFor || 'both').toLowerCase();
-            if (rec !== 'both' && rec !== colorTab) continue;
-            const key = cmsItem.name.toLowerCase();
-            if (seen.has(key)) continue;
-            seen.add(key);
-            combined.push({
+        return cmsCatalog.map((cmsItem): PhaseTopicStat => {
+            const matchedStat = statsByName.get(cmsItem.name.trim().toLowerCase());
+            if (matchedStat) {
+                return {
+                    ...matchedStat,
+                    name: cmsItem.name,
+                    code: cmsItem.ecoRange || matchedStat.code,
+                    tag: cmsItem.category || matchedStat.tag,
+                    shortDescription:
+                        cmsItem.summary || cmsItem.signatureMoves || matchedStat.shortDescription,
+                    previewFen: cmsItem.previewFen || matchedStat.previewFen || INITIAL_FEN,
+                };
+            }
+            return {
                 phase,
                 name: cmsItem.name,
                 code: cmsItem.ecoRange || (phase === 'middlegame' ? 'MG' : 'EG'),
                 tag: cmsItem.category || phaseLabel,
-                shortDescription: cmsItem.summary || cmsItem.signatureMoves || `${phaseLabel} curriculum`,
+                shortDescription:
+                    cmsItem.summary || cmsItem.signatureMoves || `${phaseLabel} curriculum`,
                 color: colorTab,
                 games: 0,
                 wins: 0,
@@ -195,11 +186,9 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                 avgAccuracy: null,
                 previewFen: cmsItem.previewFen || INITIAL_FEN,
                 recentGames: [],
-            });
-        }
-
-        return combined;
-    }, [activeSummary.topics, phase, phaseLabel, startedCatalog, cmsCatalog, colorTab]);
+            };
+        });
+    }, [cmsLoaded, activeSummary.topics, phase, phaseLabel, cmsCatalog, colorTab]);
 
     const currentTopics = useMemo(() => {
         const filtered = query.trim()
@@ -244,23 +233,23 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
 
     const weakerTopics = useMemo(
         () =>
-            [...activeSummary.topics]
+            [...mergedTopics]
                 .filter((t) => t.games >= 1)
                 .sort((a, b) => a.winRate - b.winRate || b.games - a.games)
                 .slice(0, 3),
-        [activeSummary]
+        [mergedTopics]
     );
 
     const strongerTopics = useMemo(
         () =>
-            [...activeSummary.topics]
+            [...mergedTopics]
                 .filter((t) => t.games >= 1)
                 .sort((a, b) => b.winRate - a.winRate || b.games - a.games)
                 .slice(0, 3),
-        [activeSummary]
+        [mergedTopics]
     );
 
-    if (!chessComUsername && cmsCatalog.length === 0) {
+    if (!chessComUsername && cmsLoaded && cmsCatalog.length === 0) {
         return (
             <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
                 <Paper
