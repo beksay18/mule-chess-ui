@@ -77,7 +77,12 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
         setCmsLoaded(false);
         getPublishedOpeningCatalog(cmsSection)
             .then((res) => {
-                if (!cancelled) setCmsCatalog(res.openings ?? []);
+                if (!cancelled) {
+                    const ready = (res.openings ?? []).filter(
+                        (item) => item.published && (item.taskCount ?? 0) > 0
+                    );
+                    setCmsCatalog(ready);
+                }
             })
             .catch(() => {
                 // Keep player hub resilient
@@ -231,22 +236,27 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
         return copy;
     }, [mergedTopics, progressByTopic, query, sortBy]);
 
+    const publishedTopicNames = useMemo(
+        () => new Set(cmsCatalog.map((item) => item.name.trim().toLowerCase())),
+        [cmsCatalog]
+    );
+
     const weakerTopics = useMemo(
         () =>
-            [...mergedTopics]
+            [...activeSummary.topics]
                 .filter((t) => t.games >= 1)
                 .sort((a, b) => a.winRate - b.winRate || b.games - a.games)
                 .slice(0, 3),
-        [mergedTopics]
+        [activeSummary]
     );
 
     const strongerTopics = useMemo(
         () =>
-            [...mergedTopics]
+            [...activeSummary.topics]
                 .filter((t) => t.games >= 1)
                 .sort((a, b) => b.winRate - a.winRate || b.games - a.games)
                 .slice(0, 3),
-        [mergedTopics]
+        [activeSummary]
     );
 
     if (!chessComUsername && cmsLoaded && cmsCatalog.length === 0) {
@@ -579,7 +589,9 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                     }}
                                 >
                                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                                        No {phasePlural} found matching your search.
+                                        {query.trim()
+                                            ? `No ${phasePlural} found matching your search.`
+                                            : `No published ${phasePlural} with custom tasks are available yet.`}
                                     </Typography>
                                 </Paper>
                             ) : (
@@ -877,53 +889,73 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                     </Typography>
                                 ) : (
                                     <Stack spacing={1.25}>
-                                        {weakerTopics.map((item) => (
-                                            <Box
-                                                key={item.name}
-                                                onClick={() => openCourse(item)}
-                                                sx={{
-                                                    p: 1.4,
-                                                    borderRadius: 2.25,
-                                                    bgcolor: 'rgba(239, 68, 68, 0.14)',
-                                                    border: '1px solid #fecaca',
-                                                    cursor: 'pointer',
-                                                    transition: 'transform 140ms ease',
-                                                    '&:hover': { transform: 'translateX(3px)' },
-                                                }}
-                                            >
-                                                <Stack
-                                                    direction="row"
-                                                    justifyContent="space-between"
-                                                    alignItems="center"
-                                                    spacing={1}
+                                        {weakerTopics.map((item) => {
+                                            const isPlayable = publishedTopicNames.has(
+                                                item.name.trim().toLowerCase()
+                                            );
+                                            return (
+                                                <Box
+                                                    key={item.name}
+                                                    onClick={
+                                                        isPlayable
+                                                            ? () => openCourse(item)
+                                                            : undefined
+                                                    }
+                                                    sx={{
+                                                        p: 1.4,
+                                                        borderRadius: 2.25,
+                                                        bgcolor: 'rgba(239, 68, 68, 0.14)',
+                                                        border: '1px solid #fecaca',
+                                                        cursor: isPlayable ? 'pointer' : 'default',
+                                                        transition: 'transform 140ms ease',
+                                                        ...(isPlayable && {
+                                                            '&:hover': {
+                                                                transform: 'translateX(3px)',
+                                                            },
+                                                        }),
+                                                    }}
                                                 >
-                                                    <Typography
-                                                        variant="caption"
-                                                        noWrap
-                                                        sx={{ fontWeight: 800, color: 'text.primary' }}
+                                                    <Stack
+                                                        direction="row"
+                                                        justifyContent="space-between"
+                                                        alignItems="center"
+                                                        spacing={1}
                                                     >
-                                                        {item.name}
-                                                    </Typography>
+                                                        <Typography
+                                                            variant="caption"
+                                                            noWrap
+                                                            sx={{
+                                                                fontWeight: 800,
+                                                                color: 'text.primary',
+                                                            }}
+                                                        >
+                                                            {item.name}
+                                                        </Typography>
+                                                        <Typography
+                                                            variant="caption"
+                                                            sx={{
+                                                                fontWeight: 800,
+                                                                color: LOSS_RED,
+                                                                flexShrink: 0,
+                                                            }}
+                                                        >
+                                                            {item.winRate}%
+                                                        </Typography>
+                                                    </Stack>
                                                     <Typography
                                                         variant="caption"
                                                         sx={{
-                                                            fontWeight: 800,
-                                                            color: LOSS_RED,
-                                                            flexShrink: 0,
+                                                            color: 'text.secondary',
+                                                            fontSize: '0.7rem',
                                                         }}
                                                     >
-                                                        {item.winRate}%
+                                                        {item.games}{' '}
+                                                        {item.games === 1 ? 'game' : 'games'} ·{' '}
+                                                        {item.wins}W {item.draws}D {item.losses}L
                                                     </Typography>
-                                                </Stack>
-                                                <Typography
-                                                    variant="caption"
-                                                    sx={{ color: 'text.secondary', fontSize: '0.7rem' }}
-                                                >
-                                                    {item.games} {item.games === 1 ? 'game' : 'games'} ·{' '}
-                                                    {item.wins}W {item.draws}D {item.losses}L
-                                                </Typography>
-                                            </Box>
-                                        ))}
+                                                </Box>
+                                            );
+                                        })}
                                     </Stack>
                                 )}
                             </Paper>
@@ -955,53 +987,73 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                     </Typography>
                                 ) : (
                                     <Stack spacing={1.25}>
-                                        {strongerTopics.map((item) => (
-                                            <Box
-                                                key={item.name}
-                                                onClick={() => openCourse(item)}
-                                                sx={{
-                                                    p: 1.4,
-                                                    borderRadius: 2.25,
-                                                    bgcolor: 'rgba(16, 185, 129, 0.14)',
-                                                    border: '1px solid #a7f3d0',
-                                                    cursor: 'pointer',
-                                                    transition: 'transform 140ms ease',
-                                                    '&:hover': { transform: 'translateX(3px)' },
-                                                }}
-                                            >
-                                                <Stack
-                                                    direction="row"
-                                                    justifyContent="space-between"
-                                                    alignItems="center"
-                                                    spacing={1}
+                                        {strongerTopics.map((item) => {
+                                            const isPlayable = publishedTopicNames.has(
+                                                item.name.trim().toLowerCase()
+                                            );
+                                            return (
+                                                <Box
+                                                    key={item.name}
+                                                    onClick={
+                                                        isPlayable
+                                                            ? () => openCourse(item)
+                                                            : undefined
+                                                    }
+                                                    sx={{
+                                                        p: 1.4,
+                                                        borderRadius: 2.25,
+                                                        bgcolor: 'rgba(16, 185, 129, 0.14)',
+                                                        border: '1px solid #a7f3d0',
+                                                        cursor: isPlayable ? 'pointer' : 'default',
+                                                        transition: 'transform 140ms ease',
+                                                        ...(isPlayable && {
+                                                            '&:hover': {
+                                                                transform: 'translateX(3px)',
+                                                            },
+                                                        }),
+                                                    }}
                                                 >
-                                                    <Typography
-                                                        variant="caption"
-                                                        noWrap
-                                                        sx={{ fontWeight: 800, color: 'text.primary' }}
+                                                    <Stack
+                                                        direction="row"
+                                                        justifyContent="space-between"
+                                                        alignItems="center"
+                                                        spacing={1}
                                                     >
-                                                        {item.name}
-                                                    </Typography>
+                                                        <Typography
+                                                            variant="caption"
+                                                            noWrap
+                                                            sx={{
+                                                                fontWeight: 800,
+                                                                color: 'text.primary',
+                                                            }}
+                                                        >
+                                                            {item.name}
+                                                        </Typography>
+                                                        <Typography
+                                                            variant="caption"
+                                                            sx={{
+                                                                fontWeight: 800,
+                                                                color: SUCCESS_GREEN,
+                                                                flexShrink: 0,
+                                                            }}
+                                                        >
+                                                            {item.winRate}%
+                                                        </Typography>
+                                                    </Stack>
                                                     <Typography
                                                         variant="caption"
                                                         sx={{
-                                                            fontWeight: 800,
-                                                            color: SUCCESS_GREEN,
-                                                            flexShrink: 0,
+                                                            color: 'text.secondary',
+                                                            fontSize: '0.7rem',
                                                         }}
                                                     >
-                                                        {item.winRate}%
+                                                        {item.games}{' '}
+                                                        {item.games === 1 ? 'game' : 'games'} ·{' '}
+                                                        {item.wins}W {item.draws}D {item.losses}L
                                                     </Typography>
-                                                </Stack>
-                                                <Typography
-                                                    variant="caption"
-                                                    sx={{ color: 'text.secondary', fontSize: '0.7rem' }}
-                                                >
-                                                    {item.games} {item.games === 1 ? 'game' : 'games'} ·{' '}
-                                                    {item.wins}W {item.draws}D {item.losses}L
-                                                </Typography>
-                                            </Box>
-                                        ))}
+                                                </Box>
+                                            );
+                                        })}
                                     </Stack>
                                 )}
                             </Paper>

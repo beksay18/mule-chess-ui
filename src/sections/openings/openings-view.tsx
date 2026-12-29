@@ -149,7 +149,12 @@ export function OpeningsView() {
         setCmsLoading(true);
         getPublishedOpeningCatalog()
             .then((res) => {
-                if (!cancelled) setCmsCatalog(res.openings ?? []);
+                if (!cancelled) {
+                    const ready = (res.openings ?? []).filter(
+                        (item) => item.published && (item.taskCount ?? 0) > 0
+                    );
+                    setCmsCatalog(ready);
+                }
             })
             .catch(() => {
                 // Keep player view resilient even if CMS catalog fails
@@ -420,23 +425,23 @@ export function OpeningsView() {
         return copy;
     }, [mergedColorOpenings, progressByOpening, cmsMetaByName, colorTab, query, sortBy]);
 
-    const weakerOpenings = useMemo(
-        () =>
-            [...mergedColorOpenings]
-                .filter((o) => o.games >= 2)
-                .sort((a, b) => a.winRate - b.winRate || b.games - a.games)
-                .slice(0, 3),
-        [mergedColorOpenings]
-    );
+    const weakerOpenings = useMemo(() => {
+        if (!analysis) return [];
+        const base = colorTab === 'w' ? analysis.whiteOpenings : analysis.blackOpenings;
+        return [...base]
+            .filter((o) => o.games >= 2)
+            .sort((a, b) => a.winRate - b.winRate || b.games - a.games)
+            .slice(0, 3);
+    }, [analysis, colorTab]);
 
-    const strongerOpenings = useMemo(
-        () =>
-            [...mergedColorOpenings]
-                .filter((o) => o.games >= 2)
-                .sort((a, b) => b.winRate - a.winRate || b.games - a.games)
-                .slice(0, 3),
-        [mergedColorOpenings]
-    );
+    const strongerOpenings = useMemo(() => {
+        if (!analysis) return [];
+        const base = colorTab === 'w' ? analysis.whiteOpenings : analysis.blackOpenings;
+        return [...base]
+            .filter((o) => o.games >= 2)
+            .sort((a, b) => b.winRate - a.winRate || b.games - a.games)
+            .slice(0, 3);
+    }, [analysis, colorTab]);
 
     if (!chessComUsername && !cmsLoading && cmsCatalog.length === 0) {
         return (
@@ -783,8 +788,9 @@ export function OpeningsView() {
                                     }}
                                 >
                                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                                        No {colorTab === 'w' ? 'White' : 'Black'} openings found
-                                        matching your search.
+                                        {query.trim()
+                                            ? `No ${colorTab === 'w' ? 'White' : 'Black'} openings found matching your search.`
+                                            : 'No published opening courses with custom tasks are available yet.'}
                                     </Typography>
                                 </Paper>
                             ) : (
@@ -1121,55 +1127,75 @@ export function OpeningsView() {
                                     </Stack>
 
                                     <Stack spacing={1.25}>
-                                        {weakerOpenings.map((op) => (
-                                            <Box
-                                                key={op.name}
-                                                onClick={() => openCourse(op)}
-                                                sx={{
-                                                    p: 1.25,
-                                                    borderRadius: 2,
-                                                    bgcolor: 'rgba(239, 68, 68, 0.14)',
-                                                    border: '1px solid #fecaca',
-                                                    cursor: 'pointer',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'space-between',
-                                                    gap: 1,
-                                                    '&:hover': { bgcolor: 'rgba(239, 68, 68, 0.14)' },
-                                                }}
-                                            >
-                                                <Box sx={{ minWidth: 0 }}>
-                                                    <Typography
-                                                        variant="caption"
-                                                        noWrap
-                                                        sx={{
-                                                            fontWeight: 800,
-                                                            color: 'text.primary',
-                                                            display: 'block',
-                                                        }}
-                                                    >
-                                                        {op.name}
-                                                    </Typography>
-                                                    <Typography
-                                                        variant="caption"
-                                                        sx={{ color: 'text.secondary', fontSize: '0.7rem' }}
-                                                    >
-                                                        {op.games} games · {op.wins}W–{op.losses}L
-                                                    </Typography>
-                                                </Box>
-                                                <Chip
-                                                    size="small"
-                                                    label={`${op.winRate}%`}
+                                        {weakerOpenings.map((op) => {
+                                            const publishedTarget = matchToPublishedCms(op.name);
+                                            return (
+                                                <Box
+                                                    key={op.name}
+                                                    onClick={
+                                                        publishedTarget
+                                                            ? () =>
+                                                                  openCourse({
+                                                                      ...op,
+                                                                      name: publishedTarget.name,
+                                                                  })
+                                                            : undefined
+                                                    }
                                                     sx={{
-                                                        height: 22,
-                                                        fontWeight: 800,
-                                                        fontSize: '0.72rem',
-                                                        bgcolor: 'background.paper',
-                                                        color: LOSS_RED,
+                                                        p: 1.25,
+                                                        borderRadius: 2,
+                                                        bgcolor: 'rgba(239, 68, 68, 0.14)',
+                                                        border: '1px solid #fecaca',
+                                                        cursor: publishedTarget
+                                                            ? 'pointer'
+                                                            : 'default',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        gap: 1,
+                                                        ...(publishedTarget && {
+                                                            '&:hover': {
+                                                                bgcolor: 'rgba(239, 68, 68, 0.2)',
+                                                            },
+                                                        }),
                                                     }}
-                                                />
-                                            </Box>
-                                        ))}
+                                                >
+                                                    <Box sx={{ minWidth: 0 }}>
+                                                        <Typography
+                                                            variant="caption"
+                                                            noWrap
+                                                            sx={{
+                                                                fontWeight: 800,
+                                                                color: 'text.primary',
+                                                                display: 'block',
+                                                            }}
+                                                        >
+                                                            {publishedTarget?.name || op.name}
+                                                        </Typography>
+                                                        <Typography
+                                                            variant="caption"
+                                                            sx={{
+                                                                color: 'text.secondary',
+                                                                fontSize: '0.7rem',
+                                                            }}
+                                                        >
+                                                            {op.games} games · {op.wins}W–{op.losses}L
+                                                        </Typography>
+                                                    </Box>
+                                                    <Chip
+                                                        size="small"
+                                                        label={`${op.winRate}%`}
+                                                        sx={{
+                                                            height: 22,
+                                                            fontWeight: 800,
+                                                            fontSize: '0.72rem',
+                                                            bgcolor: 'background.paper',
+                                                            color: LOSS_RED,
+                                                        }}
+                                                    />
+                                                </Box>
+                                            );
+                                        })}
                                     </Stack>
                                 </Paper>
                             )}
@@ -1199,55 +1225,73 @@ export function OpeningsView() {
                                     </Stack>
 
                                     <Stack spacing={1.25}>
-                                        {strongerOpenings.map((op) => (
-                                            <Box
-                                                key={op.name}
-                                                onClick={() => openCourse(op)}
-                                                sx={{
-                                                    p: 1.25,
-                                                    borderRadius: 2,
-                                                    bgcolor: 'rgba(16, 185, 129, 0.14)',
-                                                    border: '1px solid #a7f3d0',
-                                                    cursor: 'pointer',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'space-between',
-                                                    gap: 1,
-                                                    '&:hover': { bgcolor: '#d1fae5' },
-                                                }}
-                                            >
-                                                <Box sx={{ minWidth: 0 }}>
-                                                    <Typography
-                                                        variant="caption"
-                                                        noWrap
-                                                        sx={{
-                                                            fontWeight: 800,
-                                                            color: 'text.primary',
-                                                            display: 'block',
-                                                        }}
-                                                    >
-                                                        {op.name}
-                                                    </Typography>
-                                                    <Typography
-                                                        variant="caption"
-                                                        sx={{ color: 'text.secondary', fontSize: '0.7rem' }}
-                                                    >
-                                                        {op.games} games · {op.wins}W–{op.losses}L
-                                                    </Typography>
-                                                </Box>
-                                                <Chip
-                                                    size="small"
-                                                    label={`${op.winRate}%`}
+                                        {strongerOpenings.map((op) => {
+                                            const publishedTarget = matchToPublishedCms(op.name);
+                                            return (
+                                                <Box
+                                                    key={op.name}
+                                                    onClick={
+                                                        publishedTarget
+                                                            ? () =>
+                                                                  openCourse({
+                                                                      ...op,
+                                                                      name: publishedTarget.name,
+                                                                  })
+                                                            : undefined
+                                                    }
                                                     sx={{
-                                                        height: 22,
-                                                        fontWeight: 800,
-                                                        fontSize: '0.72rem',
-                                                        bgcolor: 'background.paper',
-                                                        color: SUCCESS_GREEN,
+                                                        p: 1.25,
+                                                        borderRadius: 2,
+                                                        bgcolor: 'rgba(16, 185, 129, 0.14)',
+                                                        border: '1px solid #a7f3d0',
+                                                        cursor: publishedTarget
+                                                            ? 'pointer'
+                                                            : 'default',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        gap: 1,
+                                                        ...(publishedTarget && {
+                                                            '&:hover': { bgcolor: '#d1fae5' },
+                                                        }),
                                                     }}
-                                                />
-                                            </Box>
-                                        ))}
+                                                >
+                                                    <Box sx={{ minWidth: 0 }}>
+                                                        <Typography
+                                                            variant="caption"
+                                                            noWrap
+                                                            sx={{
+                                                                fontWeight: 800,
+                                                                color: 'text.primary',
+                                                                display: 'block',
+                                                            }}
+                                                        >
+                                                            {publishedTarget?.name || op.name}
+                                                        </Typography>
+                                                        <Typography
+                                                            variant="caption"
+                                                            sx={{
+                                                                color: 'text.secondary',
+                                                                fontSize: '0.7rem',
+                                                            }}
+                                                        >
+                                                            {op.games} games · {op.wins}W–{op.losses}L
+                                                        </Typography>
+                                                    </Box>
+                                                    <Chip
+                                                        size="small"
+                                                        label={`${op.winRate}%`}
+                                                        sx={{
+                                                            height: 22,
+                                                            fontWeight: 800,
+                                                            fontSize: '0.72rem',
+                                                            bgcolor: 'background.paper',
+                                                            color: SUCCESS_GREEN,
+                                                        }}
+                                                    />
+                                                </Box>
+                                            );
+                                        })}
                                     </Stack>
                                 </Paper>
                             )}
