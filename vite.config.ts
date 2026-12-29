@@ -73,12 +73,52 @@ function usChessSearchPlugin() {
   };
 }
 
-export default defineConfig(({ command }) => ({
+function versionManifestPlugin(appRelease: string) {
+  return {
+    name: 'version-manifest',
+    configureServer(server: {
+      middlewares: {
+        use: (
+          fn: (
+            req: { method?: string; url?: string },
+            res: { setHeader: (k: string, v: string) => void; end: (b: string) => void },
+            next: () => void
+          ) => void
+        ) => void;
+      };
+    }) {
+      server.middlewares.use((req, res, next) => {
+        const requestUrl = new URL(req.url || '', 'http://localhost');
+        if (req.method === 'GET' && requestUrl.pathname === '/version.json') {
+          res.setHeader('Content-Type', 'application/json');
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+          res.end(JSON.stringify({ release: appRelease }));
+          return;
+        }
+        next();
+      });
+    },
+    generateBundle(this: {
+      emitFile: (file: { type: 'asset'; fileName: string; source: string }) => void;
+    }) {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify({ release: appRelease }),
+      });
+    },
+  };
+}
+
+export default defineConfig(({ command }) => {
+  const appRelease = command === 'build' ? Date.now().toString() : 'dev';
+  return {
   base: '/',
   define: {
-    'import.meta.env.VITE_APP_RELEASE': JSON.stringify(command === 'build' ? Date.now().toString() : 'dev'),
+    'import.meta.env.VITE_APP_RELEASE': JSON.stringify(appRelease),
   },
   plugins: [
+    versionManifestPlugin(appRelease),
     usChessSearchPlugin(),
     react(),
     checker({
@@ -118,4 +158,5 @@ export default defineConfig(({ command }) => ({
       },
     },
   },
-}));
+  };
+});

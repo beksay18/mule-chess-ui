@@ -63,8 +63,12 @@ const executeAxiosRequest = async <T>({
         : instance[action](url, data, config);
 
     return request.catch((error: AxiosError): void => {
+        if (error.code === 'ERR_CANCELED') {
+            throw new AbortError(error);
+        }
         const status: number = Number(get(error, "response.status"));
-        if (status && status >= 500) {
+        // Retry transient network errors (e.g., brief API container restart) and 5xx responses
+        if (!status || status >= 500) {
             throw error;
         }
 

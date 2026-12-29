@@ -34,6 +34,8 @@ import {
     applyUciMove,
     isKingInCheck,
     coordsToSquare,
+    squareToCoords,
+    isSquareAttacked,
     applyStarModeMove,
     type ChessPosition,
     getStarModeLegalMoves,
@@ -205,18 +207,35 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
             }, 650);
         };
 
-        // Rule-based win conditions (Any Mate, Any Check, Any Escape, Any Stalemate)
+        // Rule-based win conditions (Any Mate, Any Check, Any Escape, Any Stalemate, Any Safe Retreat)
         if (
             currentStage.acceptAnyMate ||
             currentStage.acceptAnyCheck ||
             currentStage.acceptAnyEscape ||
-            currentStage.acceptAnyStalemate
+            currentStage.acceptAnyStalemate ||
+            currentStage.acceptAnySafeMoveFrom
         ) {
+            let isSafeRetreat = false;
+            if (currentStage.acceptAnySafeMoveFrom) {
+                const movedTargetPiece =
+                    fromSq.toLowerCase() === currentStage.acceptAnySafeMoveFrom.toLowerCase();
+                if (movedTargetPiece) {
+                    const [destRank, destFile] = squareToCoords(toSq);
+                    isSafeRetreat = !isSquareAttacked(
+                        nextPos.board,
+                        destRank,
+                        destFile,
+                        nextPos.turn
+                    );
+                }
+            }
+
             const ok =
                 (currentStage.acceptAnyMate && isCheckmate(nextPos)) ||
                 (currentStage.acceptAnyCheck && isKingInCheck(nextPos, nextPos.turn)) ||
                 (currentStage.acceptAnyStalemate && isStalemate(nextPos)) ||
-                (currentStage.acceptAnyEscape && !isKingInCheck(nextPos, position.turn));
+                (currentStage.acceptAnyEscape && !isKingInCheck(nextPos, position.turn)) ||
+                isSafeRetreat;
 
             if (!ok) {
                 triggerWrong();

@@ -1,22 +1,37 @@
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import type { Theme, CSSObject } from '@mui/material/styles';
 
 import { useRouteError, isRouteErrorResponse } from 'react-router';
 
 import GlobalStyles from '@mui/material/GlobalStyles';
 
-import { isDynamicImportError, triggerChunkRecoveryReload } from 'src/utils/chunk-reload';
+import {
+  isDynamicImportError,
+  checkForNewDeployment,
+  triggerChunkRecoveryReload,
+} from 'src/utils/chunk-reload';
 
 // ----------------------------------------------------------------------
 
 export function ErrorBoundary() {
   const error = useRouteError();
-  const isChunkError = isDynamicImportError(error);
+  const [isChunkError, setIsChunkError] = useState(() => isDynamicImportError(error));
 
   useEffect(() => {
     if (isChunkError) {
       triggerChunkRecoveryReload();
+      return undefined;
     }
+    let cancelled = false;
+    void checkForNewDeployment(true).then((hasUpdate) => {
+      if (!cancelled && hasUpdate) {
+        setIsChunkError(true);
+        triggerChunkRecoveryReload();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isChunkError]);
 
   return (

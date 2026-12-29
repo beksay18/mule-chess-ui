@@ -47,6 +47,8 @@ export interface LearnStage {
     acceptAnyCheck?: boolean;
     acceptAnyEscape?: boolean;
     acceptAnyStalemate?: boolean;
+    /** Accept moving the piece on this square to any square not attacked by the opponent */
+    acceptAnySafeMoveFrom?: string;
     hintUci?: string;
 }
 
@@ -516,12 +518,13 @@ export const LEARN_MODULES: LearnModule[] = [
             {
                 id: 'protection-1',
                 title: 'Save the Knight',
-                prompt: 'Black’s rook on e8 is attacking your knight on e4! Move your knight to a safe square or defend it.',
-                hint: 'Jump your knight from e4 to c3 to escape the rook attack cleanly.',
-                explanation: 'Moving an attacked piece to a safe central square keeps your army active!',
+                prompt: 'Black’s rook on e8 is attacking your knight on e4! Move your knight to any safe square.',
+                hint: 'Jump your knight off the e-file to a safe square (for example, from e4 to c3).',
+                explanation: 'Moving an attacked piece to a safe square keeps your army intact!',
                 fen: '4r1k1/8/8/8/4N3/8/8/6K1 w - - 0 1',
                 playerColor: 'w',
                 mode: 'puzzle',
+                acceptAnySafeMoveFrom: 'e4',
                 solutionMoves: ['e4c3'],
                 hintUci: 'e4c3',
             },
@@ -540,12 +543,13 @@ export const LEARN_MODULES: LearnModule[] = [
             {
                 id: 'protection-3',
                 title: 'Rescue the Rook',
-                prompt: 'Your rook on d4 is threatened by Black’s bishop on g7. Retreat it to safety on d1!',
-                hint: 'Drop your rook back down the d-file to d1.',
+                prompt: 'Your rook on d4 is threatened by Black’s bishop on g7. Move your rook to any safe square!',
+                hint: 'Move your rook off the g7–a1 diagonal to any safe square (for example, down to d1).',
                 explanation: 'Never let a 3-point bishop capture a 5-point rook for free!',
                 fen: '6k1/6b1/8/8/3R4/8/8/4K3 w - - 0 1',
                 playerColor: 'w',
                 mode: 'puzzle',
+                acceptAnySafeMoveFrom: 'd4',
                 solutionMoves: ['d4d1'],
                 hintUci: 'd4d1',
             },

@@ -2,11 +2,6 @@ import { useMemo, useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
-import DialogTitle from '@mui/material/DialogTitle';
 import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
@@ -15,7 +10,6 @@ import { alpha } from '@mui/material/styles';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import FitnessCenterRoundedIcon from '@mui/icons-material/FitnessCenterRounded';
-import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
 
 import { getCurrentUser } from 'src/api';
@@ -28,7 +22,6 @@ import {
     type LearnTabId,
     getStageMaxGems,
     loadLearnProgress,
-    clearLearnProgress,
     getCategoriesForTab,
     type LearnProgressMap,
 } from 'src/utils/learn-chess-data';
@@ -55,7 +48,6 @@ export function FoundationsView() {
     const initialTab: LearnTabId = searchParams.get('tab') === 'practice' ? 'practice' : 'basics';
     const [activeTab, setActiveTab] = useState<LearnTabId>(initialTab);
     const [progress, setProgress] = useState<LearnProgressMap>(() => loadLearnProgress(user?.userId));
-    const [resetOpen, setResetOpen] = useState(false);
 
     useEffect(() => {
         const t = searchParams.get('tab');
@@ -120,11 +112,6 @@ export function FoundationsView() {
         );
         return firstIncomplete ?? mods[0] ?? null;
     }, [activeTab, progress]);
-
-    const handleConfirmReset = () => {
-        setProgress(clearLearnProgress(user?.userId));
-        setResetOpen(false);
-    };
 
     return (
         <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
@@ -285,28 +272,6 @@ export function FoundationsView() {
                                         );
                                     })}
                                 </Stack>
-
-                                {tabStats.completedStages > 0 && (
-                                    <Button
-                                        size="small"
-                                        startIcon={<RestartAltRoundedIcon sx={{ fontSize: 15 }} />}
-                                        onClick={() => setResetOpen(true)}
-                                        sx={{
-                                            textTransform: 'none',
-                                            fontWeight: 600,
-                                            fontSize: '0.76rem',
-                                            color: 'text.secondary',
-                                            borderRadius: 2,
-                                            px: 1.15,
-                                            '&:hover': {
-                                                color: 'error.main',
-                                                bgcolor: alpha('#ef4444', 0.08),
-                                            },
-                                        }}
-                                    >
-                                        Reset
-                                    </Button>
-                                )}
                             </Stack>
                         </Stack>
 
@@ -682,36 +647,6 @@ export function FoundationsView() {
                     })}
                 </Stack>
             </Box>
-
-            {/* Reset Progress Dialog */}
-            <Dialog
-                open={resetOpen}
-                onClose={() => setResetOpen(false)}
-                maxWidth="xs"
-                fullWidth
-                PaperProps={{ sx: { borderRadius: 3.5 } }}
-            >
-                <DialogTitle sx={{ fontWeight: 800 }}>Reset Learn Chess progress?</DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        This will clear all earned gems across Chess Basics and Practice so you can
-                        replay from the beginning.
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions sx={{ px: 3, pb: 2.5 }}>
-                    <Button onClick={() => setResetOpen(false)} sx={{ textTransform: 'none' }}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="contained"
-                        color="error"
-                        onClick={handleConfirmReset}
-                        sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 2 }}
-                    >
-                        Reset Progress
-                    </Button>
-                </DialogActions>
-            </Dialog>
         </DashboardContent>
     );
 }

@@ -7,6 +7,11 @@ import { ToastContainer } from 'react-toastify';
 import { usePathname } from 'src/routes/hooks';
 import { ThemeProvider } from 'src/theme/theme-provider';
 import { useAppDarkMode, isDashboardRoute } from 'src/utils/app-theme-mode';
+import {
+  hasPendingAppUpdate,
+  checkForNewDeployment,
+  triggerChunkRecoveryReload,
+} from 'src/utils/chunk-reload';
 
 // ----------------------------------------------------------------------
 
@@ -44,6 +49,11 @@ function useScrollToTop() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (hasPendingAppUpdate()) {
+      triggerChunkRecoveryReload();
+      return;
+    }
+    void checkForNewDeployment();
   }, [pathname]);
 
   return null;
