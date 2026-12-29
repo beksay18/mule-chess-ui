@@ -581,7 +581,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                         noWrap
                                         sx={{ fontWeight: 800, color: textPrimary, lineHeight: 1.2 }}
                                     >
-                                        {openingName}
+                                        {course.openingName}
                                     </Typography>
                                     <Chip
                                         size="small"

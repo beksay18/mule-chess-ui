@@ -107,40 +107,47 @@ const KNOWN_OPENING_FAMILIES: Array<{ pattern: RegExp; label: string }> = [
     { pattern: /sicilian/i, label: 'Sicilian Defense' },
     { pattern: /french/i, label: 'French Defense' },
     { pattern: /caro[- ]?kann/i, label: 'Caro-Kann Defense' },
-    { pattern: /scandinavian/i, label: 'Scandinavian Defense' },
+    { pattern: /scandinavian|center counter/i, label: 'Scandinavian Defense' },
     { pattern: /london/i, label: 'London System' },
-    { pattern: /italian|giuoco|evans gambit|two knights/i, label: 'Italian Game' },
+    { pattern: /evans gambit/i, label: 'Evans Gambit' },
+    { pattern: /two knights|fried liver/i, label: 'Two Knights Defense' },
+    { pattern: /italian|giuoco/i, label: 'Italian Game' },
     { pattern: /ruy lopez|spanish/i, label: 'Ruy Lopez' },
-    { pattern: /queen'?s gambit declined/i, label: "Queen's Gambit" },
-    { pattern: /queen'?s gambit/i, label: "Queen's Gambit" },
-    { pattern: /slav defense|semi[- ]slav/i, label: 'Slav Defense' },
+    { pattern: /queen'?s gambit accepted/i, label: "Queen's Gambit Accepted" },
+    { pattern: /tarrasch/i, label: 'Tarrasch Defense' },
+    { pattern: /slav|semi[- ]slav/i, label: 'Slav & Semi-Slav Defense' },
+    { pattern: /queen'?s gambit/i, label: "Queen's Gambit Declined" },
+    { pattern: /king'?s indian attack/i, label: "Réti Opening & King's Indian Attack" },
     { pattern: /king'?s indian/i, label: "King's Indian Defense" },
-    { pattern: /queen'?s indian/i, label: "Queen's Indian Defense" },
+    { pattern: /queen'?s indian|bogo[- ]?indian/i, label: "Queen's & Bogo-Indian Defense" },
     { pattern: /nimzo[- ]?indian/i, label: 'Nimzo-Indian Defense' },
     { pattern: /grunfeld|grünfeld/i, label: 'Grünfeld Defense' },
+    { pattern: /old indian|blumenfeld/i, label: 'Old Indian & Blumenfeld' },
     { pattern: /indian defense|indian game/i, label: 'Indian Defense' },
-    { pattern: /modern defense/i, label: 'Modern Defense' },
-    { pattern: /pirc/i, label: 'Pirc Defense' },
-    { pattern: /benoni|benko/i, label: 'Benoni Defense' },
+    { pattern: /pirc|modern defense|robatsch/i, label: 'Pirc & Modern Defense' },
+    { pattern: /benoni|benko/i, label: 'Benoni & Benko Gambit' },
     { pattern: /scotch/i, label: 'Scotch Game' },
     { pattern: /vienna/i, label: 'Vienna Game' },
-    { pattern: /petrov|petroff/i, label: "Petrov's Defense" },
+    { pattern: /petrov|petroff|stafford/i, label: "Petrov's Defense" },
     { pattern: /philidor/i, label: 'Philidor Defense' },
-    { pattern: /four knights/i, label: 'Four Knights Game' },
-    { pattern: /english opening/i, label: 'English Opening' },
-    { pattern: /reti|réti/i, label: 'Réti Opening' },
+    { pattern: /four knights|three knights/i, label: 'Four Knights Game' },
+    { pattern: /english/i, label: 'English Opening' },
+    { pattern: /reti|réti|zukertort/i, label: "Réti Opening & King's Indian Attack" },
     { pattern: /catalan/i, label: 'Catalan Opening' },
     { pattern: /alekhine/i, label: "Alekhine's Defense" },
-    { pattern: /dutch defense/i, label: 'Dutch Defense' },
+    { pattern: /dutch/i, label: 'Dutch Defense' },
     { pattern: /caro/i, label: 'Caro-Kann Defense' },
-    { pattern: /bird'?s? opening/i, label: "Bird's Opening" },
+    { pattern: /bird|larsen/i, label: "Bird's & Nimzo-Larsen Attack" },
     { pattern: /king'?s gambit/i, label: "King's Gambit" },
     { pattern: /bishop'?s opening/i, label: "Bishop's Opening" },
-    { pattern: /trompowsky/i, label: 'Trompowsky Attack' },
-    { pattern: /colle/i, label: 'Colle System' },
+    { pattern: /danish|center game/i, label: 'Center Game & Danish Gambit' },
+    { pattern: /latvian|elephant/i, label: 'Latvian & Elephant Gambit' },
+    { pattern: /trompowsky|colle|torre/i, label: 'Trompowsky, Colle & Torre' },
+    { pattern: /budapest|englund|blackmar|veresov/i, label: 'Budapest, Englund & Veresov' },
     { pattern: /ponziani/i, label: 'Ponziani Opening' },
     { pattern: /owen/i, label: "Owen's Defense" },
-    { pattern: /nimzowitsch/i, label: 'Nimzowitsch Defense' },
+    { pattern: /nimzowitsch|nimzovich/i, label: 'Nimzowitsch Defense' },
+    { pattern: /polish|grob/i, label: 'Polish, Grob & Uncommon Flanks' },
     { pattern: /king'?s pawn/i, label: "King's Pawn Game" },
     { pattern: /queen'?s pawn/i, label: "Queen's Pawn Game" },
 ];
@@ -181,7 +188,7 @@ function inferOpeningFromMoves(sanMoves: string[]): string | null {
         if (m2 === 'c6') return 'Caro-Kann Defense';
         if (m2 === 'd5') return 'Scandinavian Defense';
         if (m2 === 'Nf6') return "Alekhine's Defense";
-        if (m2 === 'd6' || m2 === 'g6') return 'Pirc Defense';
+        if (m2 === 'd6' || m2 === 'g6') return 'Pirc & Modern Defense';
         if (m2 === 'Nc6') return 'Nimzowitsch Defense';
         if (m2 === 'b6') return "Owen's Defense";
         if (m2 === 'e5') {
@@ -199,7 +206,7 @@ function inferOpeningFromMoves(sanMoves: string[]): string | null {
         if (m2 === 'f5') return 'Dutch Defense';
         if (m2 === 'Nf6') return 'Indian Defense';
         if (m2 === 'd5') {
-            if (m3 === 'c4') return "Queen's Gambit";
+            if (m3 === 'c4') return "Queen's Gambit Declined";
             if (m3 === 'Bf4') return 'London System';
             return "Queen's Pawn Game";
         }
@@ -207,8 +214,9 @@ function inferOpeningFromMoves(sanMoves: string[]): string | null {
         return null;
     }
     if (m1 === 'c4') return 'English Opening';
-    if (m1 === 'Nf3') return 'Réti Opening';
-    if (m1 === 'f4') return "Bird's Opening";
+    if (m1 === 'Nf3') return "Réti Opening & King's Indian Attack";
+    if (m1 === 'f4' || m1 === 'b3') return "Bird's & Nimzo-Larsen Attack";
+    if (m1 === 'b4' || m1 === 'g4') return 'Polish, Grob & Uncommon Flanks';
     return null;
 }
 
