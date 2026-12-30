@@ -13,8 +13,12 @@ import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 
 import { getCurrentUser } from 'src/api';
 import { getFoundationsRoadmap } from 'src/api/foundations';
-import { purchaseMuleGems } from 'src/api/subscription';
-import { MuleGemIcon, addPurchasedGems, getPlayerGemTotals } from 'src/components/gem';
+import {
+    extractApiErrorMessage,
+    buildCheckoutReturnUrls,
+    createGemCheckoutSession,
+} from 'src/api/subscription';
+import { MuleGemIcon, getPlayerGemTotals } from 'src/components/gem';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 
@@ -97,11 +101,20 @@ export function GemsStoreView() {
         if (purchased) return;
         setPurchased(true);
         try {
-            await purchaseMuleGems(selectedPack.id).catch(() => null);
-            addPurchasedGems(currentUser?.userId, selectedPack.gems);
-            toast.success(`Purchased ${selectedPack.gems.toLocaleString()} Mule Gems!`);
-            router.push('/dashboard');
-        } catch {
+            const res = await createGemCheckoutSession(
+                selectedPack.id,
+                buildCheckoutReturnUrls('gems')
+            );
+            if (res?.checkoutUrl) {
+                window.location.assign(res.checkoutUrl);
+                return;
+            }
+            toast.error('Unable to start Stripe checkout. Please try again.');
+            setPurchased(false);
+        } catch (err) {
+            toast.error(
+                extractApiErrorMessage(err, 'Unable to start Stripe checkout. Please try again.')
+            );
             setPurchased(false);
         }
     };

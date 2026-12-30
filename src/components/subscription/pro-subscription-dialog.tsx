@@ -15,10 +15,11 @@ import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import LockOpenRoundedIcon from '@mui/icons-material/LockOpenRounded';
 
-import { updateCurrentUserPerson } from 'src/api';
 import {
     type BillingInterval,
-    upgradeToProSubscription,
+    extractApiErrorMessage,
+    buildCheckoutReturnUrls,
+    createProCheckoutSession,
 } from 'src/api/subscription';
 
 const BRAND_BLUE = '#175195';
@@ -50,7 +51,6 @@ export function ProSubscriptionDialog({
     onClose,
     highlightTierName,
     openingName,
-    onUpgraded,
 }: ProSubscriptionDialogProps) {
     const [interval, setInterval] = useState<BillingInterval>('ANNUAL');
     const [upgrading, setUpgrading] = useState(false);
@@ -62,24 +62,20 @@ export function ProSubscriptionDialog({
         setUpgrading(true);
         setError('');
         try {
-            const res = await upgradeToProSubscription(interval).catch(() => null);
-            const fallbackDate = new Date();
-            if (interval === 'ANNUAL') {
-                fallbackDate.setFullYear(fallbackDate.getFullYear() + 1);
-            } else {
-                fallbackDate.setMonth(fallbackDate.getMonth() + 1);
+            const res = await createProCheckoutSession(interval, buildCheckoutReturnUrls('pro'));
+            if (res?.checkoutUrl) {
+                window.location.assign(res.checkoutUrl);
+                return;
             }
-            updateCurrentUserPerson({
-                subscriptionPlan: 'PRO',
-                billingInterval: interval,
-                subscriptionRenewsAt: res?.renewsAt ?? fallbackDate.getTime(),
-                subscriptionCancelAtPeriodEnd: false,
-            });
-            onUpgraded?.();
-            onClose();
-        } catch {
-            setError('Could not activate Pro right now. Please try again.');
-        } finally {
+            setError('Stripe checkout URL was not returned. Please try again.');
+            setUpgrading(false);
+        } catch (err) {
+            setError(
+                extractApiErrorMessage(
+                    err,
+                    'Could not start Stripe checkout right now. Please try again.'
+                )
+            );
             setUpgrading(false);
         }
     };

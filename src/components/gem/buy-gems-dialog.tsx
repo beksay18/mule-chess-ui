@@ -12,9 +12,11 @@ import { alpha } from '@mui/material/styles';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 
-import { getCurrentUser } from 'src/api';
-import { purchaseMuleGems } from 'src/api/subscription';
-import { addPurchasedGems } from './gem-totals';
+import {
+    extractApiErrorMessage,
+    buildCheckoutReturnUrls,
+    createGemCheckoutSession,
+} from 'src/api/subscription';
 import { MuleGemIcon } from './mule-gem-icon';
 
 const BRAND_BLUE = '#175195';
@@ -65,7 +67,6 @@ export function BuyGemsDialog({
     open,
     currentGems,
     onClose,
-    onPurchased,
 }: BuyGemsDialogProps) {
     const [selectedId, setSelectedId] = useState<string>('popular');
     const selectedPack = GEM_PACKS.find((p) => p.id === selectedId) ?? GEM_PACKS[1];
@@ -76,13 +77,20 @@ export function BuyGemsDialog({
         if (purchasing) return;
         setPurchasing(true);
         try {
-            await purchaseMuleGems(selectedPack.id).catch(() => null);
-            const user = getCurrentUser();
-            addPurchasedGems(user?.userId, selectedPack.gems);
-            toast.success(`Added +${selectedPack.gems.toLocaleString()} Mule Gems to your balance!`);
-            onPurchased?.();
-            onClose();
-        } finally {
+            const res = await createGemCheckoutSession(
+                selectedPack.id,
+                buildCheckoutReturnUrls('gems')
+            );
+            if (res?.checkoutUrl) {
+                window.location.assign(res.checkoutUrl);
+                return;
+            }
+            toast.error('Unable to start Stripe checkout. Please try again.');
+            setPurchasing(false);
+        } catch (err) {
+            toast.error(
+                extractApiErrorMessage(err, 'Unable to start Stripe checkout. Please try again.')
+            );
             setPurchasing(false);
         }
     };

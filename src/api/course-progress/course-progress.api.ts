@@ -404,9 +404,12 @@ let inFlightSyncPromise: Promise<CourseProgressItem[]> | null = null;
  * Bi-directionally syncs Openings, Middlegame, Endgame, Learn Chess, Puzzles, and Gem wallet
  * progress with the backend database so switching browsers or computers restores everything.
  */
-export function hydrateAndSyncCourseProgress(userId?: number): Promise<CourseProgressItem[]> {
+export function hydrateAndSyncCourseProgress(
+    userId?: number,
+    force = false
+): Promise<CourseProgressItem[]> {
     if (!userId) return Promise.resolve([]);
-    if (inFlightSyncPromise && inFlightSyncUserId === userId) {
+    if (!force && inFlightSyncPromise && inFlightSyncUserId === userId) {
         return inFlightSyncPromise;
     }
 
@@ -418,17 +421,20 @@ export function hydrateAndSyncCourseProgress(userId?: number): Promise<CoursePro
         spentGems: readLocalNonNegativeInt(`mule-chess:spent-gems:${userId}`),
     };
 
-    inFlightSyncUserId = userId;
-    inFlightSyncPromise = syncCourseProgress(payload)
+    const request = syncCourseProgress(payload)
         .then((data) => {
             hydrateLocalAllProgress(userId, data);
             return data.items ?? [];
         })
         .catch(() => [])
         .finally(() => {
-            inFlightSyncPromise = null;
-            inFlightSyncUserId = null;
+            if (inFlightSyncPromise === request) {
+                inFlightSyncPromise = null;
+                inFlightSyncUserId = null;
+            }
         });
 
-    return inFlightSyncPromise;
+    inFlightSyncUserId = userId;
+    inFlightSyncPromise = request;
+    return request;
 }

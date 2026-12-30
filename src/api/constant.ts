@@ -30,6 +30,10 @@ export const ENDPOINTS = {
         CANCEL: "/mule-chess/api/subscription/cancel",
         RESUME: "/mule-chess/api/subscription/resume",
         PURCHASE_GEMS: "/mule-chess/api/subscription/gems/purchase",
+        CHECKOUT_PRO: "/mule-chess/api/subscription/checkout/pro",
+        CHECKOUT_GEMS: "/mule-chess/api/subscription/checkout/gems",
+        CHECKOUT_VERIFY: "/mule-chess/api/subscription/checkout/verify",
+        BILLING_PORTAL: "/mule-chess/api/subscription/portal",
     },
     COURSE_PROGRESS: {
         ROOT: "/mule-chess/api/course-progress",

@@ -53,6 +53,8 @@ import {
     cancelProSubscription,
     getSubscriptionStatus,
     resumeProSubscription,
+    extractApiErrorMessage,
+    createBillingPortalSession,
 } from 'src/api/subscription';
 import { CancelProSubscriptionDialog } from 'src/components/subscription/cancel-pro-subscription-dialog';
 import { ProSubscriptionDialog } from 'src/components/subscription/pro-subscription-dialog';
@@ -133,6 +135,8 @@ export function AccountProfileView() {
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
     const [cancelingPro, setCancelingPro] = useState(false);
     const [resumingPro, setResumingPro] = useState(false);
+    const [openingPortal, setOpeningPortal] = useState(false);
+    const [hasStripeSubscription, setHasStripeSubscription] = useState(false);
 
     useEffect(() => {
         const sync = () => {
@@ -159,6 +163,7 @@ export function AccountProfileView() {
                         : null;
                 const nextRenewsAt = status.renewsAt ?? null;
                 const nextCancelAtPeriodEnd = Boolean(status.cancelAtPeriodEnd);
+                setHasStripeSubscription(Boolean(status.hasStripeSubscription));
                 updateCurrentUserPerson({
                     subscriptionPlan: nextPlan,
                     billingInterval: nextInterval,
@@ -177,7 +182,7 @@ export function AccountProfileView() {
     const handleCancelPro = async (reason?: string) => {
         setCancelingPro(true);
         try {
-            const res = await cancelProSubscription(reason).catch(() => null);
+            const res = await cancelProSubscription(reason);
             const fallbackDate = new Date();
             if (billingInterval === 'ANNUAL') {
                 fallbackDate.setFullYear(fallbackDate.getFullYear() + 1);
@@ -197,6 +202,10 @@ export function AccountProfileView() {
             toast.info(
                 `Pro subscription canceled. You can keep using Pro until ${dayjs(nextRenewsAt).format('MMM D, YYYY')}.`
             );
+        } catch (err) {
+            toast.error(
+                extractApiErrorMessage(err, 'Could not cancel Pro subscription. Please try again.')
+            );
         } finally {
             setCancelingPro(false);
         }
@@ -205,7 +214,7 @@ export function AccountProfileView() {
     const handleResumePro = async () => {
         setResumingPro(true);
         try {
-            const res = await resumeProSubscription().catch(() => null);
+            const res = await resumeProSubscription();
             const nextRenewsAt = res?.renewsAt ?? renewsAt;
             updateCurrentUserPerson({
                 subscriptionPlan: 'PRO',
@@ -214,8 +223,30 @@ export function AccountProfileView() {
                 subscriptionCancelAtPeriodEnd: false,
             });
             toast.success('Pro subscription resumed. Auto-renewal is active again.');
+        } catch (err) {
+            toast.error(
+                extractApiErrorMessage(err, 'Could not resume Pro subscription. Please try again.')
+            );
         } finally {
             setResumingPro(false);
+        }
+    };
+
+    const handleOpenBillingPortal = async () => {
+        setOpeningPortal(true);
+        try {
+            const res = await createBillingPortalSession(window.location.href);
+            if (res?.portalUrl) {
+                window.location.assign(res.portalUrl);
+                return;
+            }
+            toast.error('Unable to open Stripe Billing Portal. Please try again.');
+            setOpeningPortal(false);
+        } catch (err) {
+            toast.error(
+                extractApiErrorMessage(err, 'Unable to open Stripe Billing Portal. Please try again.')
+            );
+            setOpeningPortal(false);
         }
     };
 
@@ -1446,28 +1477,54 @@ export function AccountProfileView() {
                                             Renews on {formattedRenewalDate}
                                         </Typography>
                                     )}
-                                    <Button
-                                        fullWidth
-                                        size="small"
-                                        variant="outlined"
-                                        disabled={cancelingPro}
-                                        onClick={() => setCancelDialogOpen(true)}
-                                        sx={{
-                                            py: 0.85,
-                                            borderRadius: 2,
-                                            textTransform: 'none',
-                                            fontWeight: 700,
-                                            borderColor: 'divider',
-                                            color: 'text.secondary',
-                                            '&:hover': {
-                                                borderColor: '#ef4444',
-                                                color: '#f87171',
-                                                bgcolor: alpha('#ef4444', 0.12),
-                                            },
-                                        }}
-                                    >
-                                        {cancelingPro ? 'Canceling…' : 'Cancel Pro Subscription'}
-                                    </Button>
+                                    <Stack spacing={1}>
+                                        {hasStripeSubscription && (
+                                            <Button
+                                                fullWidth
+                                                size="small"
+                                                variant="outlined"
+                                                disabled={openingPortal}
+                                                onClick={handleOpenBillingPortal}
+                                                sx={{
+                                                    py: 0.85,
+                                                    borderRadius: 2,
+                                                    textTransform: 'none',
+                                                    fontWeight: 700,
+                                                    borderColor: 'divider',
+                                                    color: 'text.primary',
+                                                    '&:hover': {
+                                                        borderColor: BRAND_BLUE,
+                                                        color: BRAND_BLUE,
+                                                        bgcolor: alpha(BRAND_BLUE, 0.08),
+                                                    },
+                                                }}
+                                            >
+                                                {openingPortal ? 'Opening Billing Portal…' : 'Manage Billing & Invoices'}
+                                            </Button>
+                                        )}
+                                        <Button
+                                            fullWidth
+                                            size="small"
+                                            variant="outlined"
+                                            disabled={cancelingPro}
+                                            onClick={() => setCancelDialogOpen(true)}
+                                            sx={{
+                                                py: 0.85,
+                                                borderRadius: 2,
+                                                textTransform: 'none',
+                                                fontWeight: 700,
+                                                borderColor: 'divider',
+                                                color: 'text.secondary',
+                                                '&:hover': {
+                                                    borderColor: '#ef4444',
+                                                    color: '#f87171',
+                                                    bgcolor: alpha('#ef4444', 0.12),
+                                                },
+                                            }}
+                                        >
+                                            {cancelingPro ? 'Canceling…' : 'Cancel Pro Subscription'}
+                                        </Button>
+                                    </Stack>
                                 </>
                             ) : (
                                 <>
