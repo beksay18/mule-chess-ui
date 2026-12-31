@@ -432,6 +432,196 @@ const FEATURE_CARDS_ES = [
     },
 ];
 
+const HERO_DEMO_PUZZLES_PT = [
+    {
+        id: 'hero-1',
+        title: 'Mate da Ópera de Morphy em 2',
+        subtitle: 'Jogam as Brancas · Sacrifique a dama para abrir a coluna d!',
+        rating: 1380,
+        fen: '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16',
+        moves: ['b3b8', 'd7b8', 'd1d8'],
+        hint: 'Sacrifique sua dama em b8 para desviar o cavalo de d7 e dar xeque-mate em d8!',
+        explanation: '1. Qb8+!! Nxb8 2. Rd8# — o xeque-mate imortal de Paul Morphy!',
+    },
+    {
+        id: 'hero-2',
+        title: 'Mate Sufocado de Philidor',
+        subtitle: 'Jogam as Brancas · Tranque o rei preto no canto!',
+        rating: 1680,
+        fen: 'r5rk/6pp/7N/8/8/1Q6/8/6K1 w - - 0 1',
+        moves: ['b3g8', 'a8g8', 'h6f7'],
+        hint: 'Sacrifique sua dama em g8 para que a torre preta bloqueie a última casa de fuga!',
+        explanation: '1. Qg8+!! Rxg8 2. Nf7# — um mate sufocado de manual!',
+    },
+    {
+        id: 'hero-3',
+        title: 'Desvio na Oitava Fileira',
+        subtitle: 'Jogam as Brancas · Sobrecarregue a única torre preta da última fileira!',
+        rating: 1410,
+        fen: '2r3k1/5ppp/8/8/8/8/3Q1PPP/3R2K1 w - - 0 1',
+        moves: ['d2d8', 'c8d8', 'd1d8'],
+        hint: 'Sacrifique sua dama em d8 para tirar a torre preta de c8 da defesa!',
+        explanation: '1. Qd8+! Rxd8 2. Rxd8# finaliza com precisão na oitava fileira.',
+    },
+];
+
+const MENTOR_PREVIEW_INSIGHTS_PT = [
+    {
+        id: 'm-1',
+        badge: '34% vitórias · 18 partidas',
+        title: 'Dificuldades contra a Defesa Francesa de Brancas',
+        quote:
+            'Você está perdendo espaço central no lance 5 contra a Defesa Francesa. Ajuste sua Variante do Avanço com e5 e pressione d5 cedo.',
+        steps: [
+            'Faça as lições Starter gratuitas no seu curso de Defesa Francesa (Brancas).',
+            'Analise suas 11 derrotas na aba Variantes Fracas para achar o lance decisivo.',
+            'Jogue 2 partidas focadas no Chess.com aplicando os primeiros 6 lances corrigidos.',
+        ],
+        cta: 'Treinar Defesa Francesa',
+    },
+    {
+        id: 'm-2',
+        badge: '41% vitórias · 24 partidas',
+        title: 'Finais de Torres e Peões Irregulares',
+        quote:
+            'Você chega aos finais igualado ou melhor, mas torres passivas e ativação tardia do rei estão custando meios pontos.',
+        steps: [
+            'Coloque sua torre atrás dos peões passados em todo final de torres.',
+            'Ative seu rei imediatamente assim que as damas saírem do tabuleiro.',
+            'Complete os treinos Starter e Iniciante na seção de Finais.',
+        ],
+        cta: 'Treinar Finais',
+    },
+    {
+        id: 'm-3',
+        badge: '39% vitórias · lances 12–24',
+        title: 'Deslizes Táticos em Meio-Jogos Agudos',
+        quote:
+            'A maioria das derrotas rápidas vem de garfos de cavalo não vistos e última fileira indefesa entre os lances 12 e 24.',
+        steps: [
+            'Cheque Xeques, Capturas e Ameaças antes de cada lance no meio-jogo.',
+            'Aqueça com 5 Exercícios Ranqueados antes de jogar Blitz ou Rápidas.',
+            'Treine Escaramuças Táticas na seção de Meio-Jogo.',
+        ],
+        cta: 'Treinar Tática',
+    },
+];
+
+const FEATURE_CARDS_PT = [
+    {
+        id: 'openings',
+        icon: <MenuBookOutlinedIcon sx={{ fontSize: 21 }} />,
+        accent: BRAND_BLUE,
+        boardTheme: 'walnut' as const,
+        title: 'Aberturas (Brancas e Pretas)',
+        description:
+            'Mapeia automaticamente cada abertura do seu histórico no Chess.com com taxas reais de vitória, total de partidas e cursos em 10 níveis.',
+        fen: 'r1bqkbnr/pp1ppppp/2n5/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+        lastMove: { from: 'g1', to: 'f3' },
+        tag: '10 Níveis',
+        cta: 'Explorar Aberturas',
+        previewTitle: 'Defesa Siciliana',
+        previewMove: '1. e4 c5 2. Nf3 Nc6',
+        metrics: [
+            { label: 'Brancas', value: '62%', pct: 62, color: SUCCESS_GREEN },
+            { label: 'Pretas', value: '54%', pct: 54, color: BRAND_BLUE },
+        ],
+        pill: '+14% ganho de vitórias',
+    },
+    {
+        id: 'middlegame',
+        icon: <TrackChangesOutlinedIcon sx={{ fontSize: 21 }} />,
+        accent: '#0284c7',
+        boardTheme: 'nordic' as const,
+        title: 'Domínio do Meio-Jogo',
+        description:
+            'Analisa Ataques na Ala do Rei, Rupturas de Peão, Postos Avançados, Elevações de Torre e Roques Opostos direto das suas partidas.',
+        fen: 'r1bq1rk1/ppp2ppp/2np1n2/2b1p1N1/2B1P3/3P4/PPP2PPP/RNBQ1RK1 w - - 0 7',
+        lastMove: { from: 'f3', to: 'g5' },
+        tag: '8 Temas',
+        cta: 'Explorar Meio-Jogo',
+        previewTitle: 'Ataque na Ala do Rei',
+        previewMove: '7. Ng5! · Ataque em f7',
+        chips: ['Postos Avançados', 'Rupturas', 'Torres'],
+        evalBadge: '+2.4',
+        pill: 'Treinos das suas partidas',
+    },
+    {
+        id: 'endgame',
+        icon: <EmojiEventsOutlinedIcon sx={{ fontSize: 21 }} />,
+        accent: SUCCESS_GREEN,
+        boardTheme: 'emerald' as const,
+        title: 'Conversão de Finais',
+        description:
+            'Converta vantagens ganhas em pontos inteiros em finais de Torres, Peões, Damas, Bispos e Cavalos.',
+        fen: '8/3k1P2/8/3K4/8/8/r7/4R3 w - - 0 50',
+        lastMove: { from: 'f6', to: 'f7' },
+        tag: '8 Finais',
+        cta: 'Explorar Finais',
+        previewTitle: 'Ponte de Lucena',
+        previewMove: '50. f7! · Vencedor',
+        metrics: [{ label: 'Conversão', value: '92%', pct: 92, color: SUCCESS_GREEN }],
+        evalBadge: '+5.8',
+        pill: 'Técnica de Torre e Peão',
+    },
+    {
+        id: 'learn',
+        icon: <SchoolOutlinedIcon sx={{ fontSize: 21 }} />,
+        accent: '#7c3aed',
+        boardTheme: 'emerald' as const,
+        title: 'Aprenda Xadrez e Pratique',
+        description:
+            '25 módulos interativos e 85 etapas cobrindo movimento das peças, motivos táticos e padrões de xeque-mate com Mule Gems.',
+        fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 4',
+        lastMove: { from: 'd1', to: 'h5' },
+        tag: '85 Etapas',
+        cta: 'Começar a Aprender',
+        previewTitle: 'Motivos de Xeque-Mate',
+        previewMove: 'Etapa 14 / 85',
+        metrics: [{ label: 'Módulo', value: '85%', pct: 85, color: '#7c3aed' }],
+        pill: '+30 Mule Gems',
+    },
+    {
+        id: 'puzzles',
+        icon: <ExtensionOutlinedIcon sx={{ fontSize: 21 }} />,
+        accent: ACCENT_ORANGE,
+        boardTheme: 'walnut' as const,
+        title: 'Exercícios Táticos Ranqueados',
+        description:
+            'Suba seu Elo de Tática ao vivo com Mix Ranqueado adaptativo, Desafio Diário e 7 temas táticos focados.',
+        fen: 'r5rk/6pp/7N/8/8/1Q6/8/6K1 w - - 0 1',
+        lastMove: { from: 'b3', to: 'g8' },
+        tag: 'Elo ao Vivo',
+        cta: 'Resolver Exercícios',
+        previewTitle: 'Mate Sufocado',
+        previewMove: '1. Qg8+!! Rxg8 2. Nf7#',
+        elo: '1680',
+        eloDelta: '+14',
+        pill: 'Sequência Diária · 6d',
+    },
+    {
+        id: 'diagnostics',
+        icon: <SpeedRoundedIcon sx={{ fontSize: 21 }} />,
+        accent: '#0f766e',
+        boardTheme: 'nordic' as const,
+        title: 'Diagnóstico de Pontos Fracos',
+        description:
+            'Revisão instantânea do Chess.com com resultados por cor, precisão em Abertura/Meio-Jogo/Final e derrotas no tempo.',
+        fen: 'r1bq1rk1/pp2bppp/2n1pn2/2pp4/3P4/2PBPN2/PP1N1PPP/R1BQR1K1 w - - 0 10',
+        lastMove: { from: 'f1', to: 'e1' },
+        tag: 'Sincro Chess.com',
+        cta: 'Rodar Diagnóstico',
+        previewTitle: 'Precisão por Fase',
+        previewMove: 'Últimas 50 partidas',
+        metrics: [
+            { label: 'Abertura', value: '84%', pct: 84, color: SUCCESS_GREEN },
+            { label: 'Meio-Jogo', value: '71%', pct: 71, color: '#0284c7' },
+            { label: 'Final', value: '58%', pct: 58, color: ACCENT_ORANGE },
+        ],
+        pill: 'Falha detectada: Final',
+    },
+];
+
 function checkLoggedIn(): boolean {
     const token = SessionStorage.getJSONValue('access-token');
     return Boolean(token?.['access-token']);
@@ -439,11 +629,15 @@ function checkLoggedIn(): boolean {
 
 export function LandingView() {
     const router = useRouter();
-    const { isEs, pick } = useAppLanguage();
+    const { pick } = useAppLanguage();
     const isLoggedIn = useMemo(() => checkLoggedIn(), []);
-    const demoPuzzles = isEs ? HERO_DEMO_PUZZLES_ES : HERO_DEMO_PUZZLES;
-    const mentorInsights = isEs ? MENTOR_PREVIEW_INSIGHTS_ES : MENTOR_PREVIEW_INSIGHTS;
-    const featureCards = isEs ? FEATURE_CARDS_ES : FEATURE_CARDS;
+    const demoPuzzles = pick(HERO_DEMO_PUZZLES, HERO_DEMO_PUZZLES_ES, HERO_DEMO_PUZZLES_PT);
+    const mentorInsights = pick(
+        MENTOR_PREVIEW_INSIGHTS,
+        MENTOR_PREVIEW_INSIGHTS_ES,
+        MENTOR_PREVIEW_INSIGHTS_PT
+    );
+    const featureCards = pick(FEATURE_CARDS, FEATURE_CARDS_ES, FEATURE_CARDS_PT);
 
     const [chessComInput, setChessComInput] = useState('');
     const [checkingHeroAccount, setCheckingHeroAccount] = useState(false);
@@ -534,7 +728,8 @@ export function LandingView() {
             setHeroAccountError(
                 pick(
                     'Enter a valid Chess.com username (3–40 letters, numbers, _ or -).',
-                    'Ingresa un usuario válido de Chess.com (3–40 letras, números, _ o -).'
+                    'Ingresa un usuario válido de Chess.com (3–40 letras, números, _ o -).',
+                    'Digite um usuário válido do Chess.com (3–40 letras, números, _ ou -).'
                 )
             );
             return;
@@ -549,11 +744,13 @@ export function LandingView() {
                 msg === 'CHESS_COM_NOT_FOUND'
                     ? pick(
                           `Chess.com account "${cleaned}" was not found. Please check the spelling.`,
-                          `No se encontró la cuenta "${cleaned}" en Chess.com. Revisa cómo está escrita.`
+                          `No se encontró la cuenta "${cleaned}" en Chess.com. Revisa cómo está escrita.`,
+                          `A conta "${cleaned}" não foi encontrada no Chess.com. Verifique a grafia.`
                       )
                     : pick(
                           'Could not verify with Chess.com right now. Please try again.',
-                          'No se pudo verificar con Chess.com en este momento. Inténtalo de nuevo.'
+                          'No se pudo verificar con Chess.com en este momento. Inténtalo de nuevo.',
+                          'Não foi possível verificar no Chess.com agora. Tente novamente.'
                       )
             );
         } finally {
@@ -600,10 +797,13 @@ export function LandingView() {
                             sx={{ display: { xs: 'none', md: 'flex' } }}
                         >
                             {[
-                                { label: pick('Features', 'Funciones'), href: '#features' },
+                                { label: pick('Features', 'Funciones', 'Recursos'), href: '#features' },
                                 { label: 'Mule Mentor', href: '#mentor' },
-                                { label: pick('10-Tier Path', 'Ruta de 10 Niveles'), href: '#tiers' },
-                                { label: pick('Pricing', 'Precios'), href: '#pricing' },
+                                {
+                                    label: pick('10-Tier Path', 'Ruta de 10 Niveles', 'Trilha de 10 Níveis'),
+                                    href: '#tiers',
+                                },
+                                { label: pick('Pricing', 'Precios', 'Preços'), href: '#pricing' },
                             ].map((link) => (
                                 <Typography
                                     key={link.href}
@@ -640,7 +840,7 @@ export function LandingView() {
                                         '&:hover': { bgcolor: '#124578' },
                                     }}
                                 >
-                                    {pick('Open Dashboard', 'Abrir Panel')}
+                                    {pick('Open Dashboard', 'Abrir Panel', 'Abrir Painel')}
                                 </Button>
                             ) : (
                                 <>
@@ -656,7 +856,7 @@ export function LandingView() {
                                             '&:hover': { bgcolor: alpha(BRAND_BLUE, 0.06) },
                                         }}
                                     >
-                                        {pick('Sign in', 'Iniciar sesión')}
+                                        {pick('Sign in', 'Iniciar sesión', 'Entrar')}
                                     </Button>
                                     <Button
                                         variant="contained"
@@ -673,7 +873,7 @@ export function LandingView() {
                                             '&:hover': { bgcolor: '#124578' },
                                         }}
                                     >
-                                        {pick('Start Free', 'Empieza Gratis')}
+                                        {pick('Start Free', 'Empieza Gratis', 'Começar Grátis')}
                                     </Button>
                                 </>
                             )}
@@ -733,7 +933,8 @@ export function LandingView() {
                                 }
                                 label={pick(
                                     'Chess.com Connected Analytics & Training',
-                                    'Análisis y Entrenamiento Conectados con Chess.com'
+                                    'Análisis y Entrenamiento Conectados con Chess.com',
+                                    'Análise e Treinamento Conectados ao Chess.com'
                                 )}
                                 sx={{
                                     mb: 2.5,
@@ -756,9 +957,17 @@ export function LandingView() {
                                     mb: 2.25,
                                 }}
                             >
-                                {pick('Turn your games into a ', 'Convierte tus partidas en un ')}
+                                {pick(
+                                    'Turn your games into a ',
+                                    'Convierte tus partidas en un ',
+                                    'Transforme suas partidas em um '
+                                )}
                                 <Box component="span" sx={{ color: '#fbbf24' }}>
-                                    {pick('sharper repertoire.', 'repertorio más preciso.')}
+                                    {pick(
+                                        'sharper repertoire.',
+                                        'repertorio más preciso.',
+                                        'repertório mais afiado.'
+                                    )}
                                 </Box>
                             </Typography>
 
@@ -774,7 +983,8 @@ export function LandingView() {
                             >
                                 {pick(
                                     'Connect your Chess.com account in seconds. Your Mule Chess Mentor pinpoints your weaker openings, middlegame leaks, and endgame slips — then builds interactive 10-tier lessons straight from your own games.',
-                                    'Conecta tu cuenta de Chess.com en segundos. Tu Mule Chess Mentor detecta tus aperturas más débiles, errores de medio juego y fallos en finales, y crea lecciones interactivas en 10 niveles directo desde tus propias partidas.'
+                                    'Conecta tu cuenta de Chess.com en segundos. Tu Mule Chess Mentor detecta tus aperturas más débiles, errores de medio juego y fallos en finales, y crea lecciones interactivas en 10 niveles directo desde tus propias partidas.',
+                                    'Conecte sua conta do Chess.com em segundos. Seu Mule Mentor identifica suas aberturas mais fracas, falhas no meio-jogo e deslizes nos finais — e cria lições interativas em 10 níveis direto das suas próprias partidas.'
                                 )}
                             </Typography>
 
@@ -800,7 +1010,8 @@ export function LandingView() {
                                     fullWidth
                                     placeholder={pick(
                                         'Enter your Chess.com username…',
-                                        'Ingresa tu usuario de Chess.com…'
+                                        'Ingresa tu usuario de Chess.com…',
+                                        'Digite seu usuário do Chess.com…'
                                     )}
                                     value={chessComInput}
                                     onChange={(e) => {
@@ -835,9 +1046,9 @@ export function LandingView() {
                                     {checkingHeroAccount ? (
                                         <CircularProgress size={18} sx={{ color: '#ffffff' }} />
                                     ) : isLoggedIn ? (
-                                        pick('Dashboard', 'Panel')
+                                        pick('Dashboard', 'Panel', 'Painel')
                                     ) : (
-                                        pick('Analyze Free', 'Analizar Gratis')
+                                        pick('Analyze Free', 'Analizar Gratis', 'Analisar Grátis')
                                     )}
                                 </Button>
                             </Paper>
@@ -866,9 +1077,21 @@ export function LandingView() {
                                 sx={{ color: alpha('#ffffff', 0.8) }}
                             >
                                 {[
-                                    pick('Free Starter lessons in every opening', 'Lecciones Starter gratis en cada apertura'),
-                                    pick('No credit card required', 'Sin tarjeta de crédito'),
-                                    pick('All-Access Pro from $4.49/mo', 'Pro completo desde $4.49/mes'),
+                                    pick(
+                                        'Free Starter lessons in every opening',
+                                        'Lecciones Starter gratis en cada apertura',
+                                        'Lições Starter grátis em cada abertura'
+                                    ),
+                                    pick(
+                                        'No credit card required',
+                                        'Sin tarjeta de crédito',
+                                        'Sem cartão de crédito'
+                                    ),
+                                    pick(
+                                        'All-Access Pro from $4.49/mo',
+                                        'Pro completo desde $4.49/mes',
+                                        'Acesso total Pro a partir de $4.49/mês'
+                                    ),
                                 ].map((item) => (
                                     <Stack key={item} direction="row" spacing={0.75} alignItems="center">
                                         <CheckRoundedIcon sx={{ fontSize: 16, color: '#34d399' }} />
@@ -902,7 +1125,7 @@ export function LandingView() {
                                     <Stack direction="row" spacing={0.75} alignItems="center" mb={0.25}>
                                         <Chip
                                             size="small"
-                                            label={pick('TRY IT LIVE', 'PRUÉBALO EN VIVO')}
+                                            label={pick('TRY IT LIVE', 'PRUÉBALO EN VIVO', 'TESTE AO VIVO')}
                                             sx={{
                                                 height: 20,
                                                 fontSize: '0.64rem',
@@ -941,7 +1164,7 @@ export function LandingView() {
                                             color: '#334155',
                                         }}
                                     >
-                                        {pick('Hint', 'Pista')}
+                                        {pick('Hint', 'Pista', 'Dica')}
                                     </Button>
                                     <Button
                                         size="small"
@@ -1013,7 +1236,8 @@ export function LandingView() {
                                                 : feedback === 'wrong'
                                                   ? pick(
                                                         'Not quite! Look for a forcing check — or press Hint.',
-                                                        '¡Casi! Busca un jaque forzado o pulsa Pista.'
+                                                        '¡Casi! Busca un jaque forzado o pulsa Pista.',
+                                                        'Quase lá! Procure um xeque forçado — ou clique em Dica.'
                                                     )
                                                   : showHint
                                                     ? activeDemo.hint
@@ -1036,7 +1260,7 @@ export function LandingView() {
                                                 '&:hover': { bgcolor: '#047857' },
                                             }}
                                         >
-                                            {pick('Next →', 'Siguiente →')}
+                                            {pick('Next →', 'Siguiente →', 'Próximo →')}
                                         </Button>
                                     )}
                                 </Stack>
@@ -1061,7 +1285,11 @@ export function LandingView() {
                                 color: BRAND_BLUE,
                             }}
                         >
-                            {pick('Personal Game Diagnostics', 'Diagnóstico Personal de Partidas')}
+                            {pick(
+                                'Personal Game Diagnostics',
+                                'Diagnóstico Personal de Partidas',
+                                'Diagnóstico Pessoal de Partidas'
+                            )}
                         </Typography>
                         <Typography
                             variant="h3"
@@ -1074,12 +1302,17 @@ export function LandingView() {
                                 fontSize: { xs: '1.85rem', md: '2.4rem' },
                             }}
                         >
-                            {pick('Meet your Mule Chess Mentor', 'Conoce a tu Mule Chess Mentor')}
+                            {pick(
+                                'Meet your Mule Chess Mentor',
+                                'Conoce a tu Mule Chess Mentor',
+                                'Conheça o seu Mule Mentor'
+                            )}
                         </Typography>
                         <Typography variant="body1" sx={{ color: '#64748b', lineHeight: 1.65 }}>
                             {pick(
                                 'Instead of drowning you in raw engine lines, your mentor scans your recent Chess.com games, points straight to your biggest rating leaks, and tells you exactly what to train next.',
-                                'En lugar de abrumarte con líneas crudas de módulo, tu mentor analiza tus partidas recientes de Chess.com, señala tus mayores fugas de Elo y te indica exactamente qué entrenar después.'
+                                'En lugar de abrumarte con líneas crudas de módulo, tu mentor analiza tus partidas recientes de Chess.com, señala tus mayores fugas de Elo y te indica exactamente qué entrenar después.',
+                                'Em vez de sobrecarregar você com variantes brutas de engine, seu mentor analisa suas partidas recentes no Chess.com, aponta exatamente onde você perde rating e mostra o que treinar em seguida.'
                             )}
                         </Typography>
                     </Box>
@@ -1151,7 +1384,8 @@ export function LandingView() {
                                     <Typography variant="caption" sx={{ fontWeight: 800, color: BRAND_BLUE }}>
                                         {pick(
                                             'Here’s what I spotted in your last 60 Chess.com games:',
-                                            'Esto es lo que detecté en tus últimas 60 partidas de Chess.com:'
+                                            'Esto es lo que detecté en tus últimas 60 partidas de Chess.com:',
+                                            'Veja o que identifiquei nas suas últimas 60 partidas no Chess.com:'
                                         )}
                                     </Typography>
                                     <Chip
@@ -1195,7 +1429,7 @@ export function LandingView() {
                                             mb: 0.75,
                                         }}
                                     >
-                                        {pick('What You Should Do', 'Qué Deberías Hacer')}
+                                        {pick('What You Should Do', 'Qué Deberías Hacer', 'O Que Você Deve Fazer')}
                                     </Typography>
                                     <Stack spacing={0.65}>
                                         {activeMentor.steps.map((s) => (
@@ -1298,7 +1532,11 @@ export function LandingView() {
                                 color: BRAND_BLUE,
                             }}
                         >
-                            {pick('Complete Chess Ecosystem', 'Ecosistema Completo de Ajedrez')}
+                            {pick(
+                                'Complete Chess Ecosystem',
+                                'Ecosistema Completo de Ajedrez',
+                                'Ecossistema Completo de Xadrez'
+                            )}
                         </Typography>
                         <Typography
                             variant="h3"
@@ -1311,12 +1549,17 @@ export function LandingView() {
                                 fontSize: { xs: '1.85rem', md: '2.4rem' },
                             }}
                         >
-                            {pick('Train every phase of the game', 'Entrena cada fase de la partida')}
+                            {pick(
+                                'Train every phase of the game',
+                                'Entrena cada fase de la partida',
+                                'Treine todas as fases da partida'
+                            )}
                         </Typography>
                         <Typography variant="body1" sx={{ color: '#64748b', lineHeight: 1.65 }}>
                             {pick(
                                 'From move 1 to checkmate, Mule Chess turns your real games into structured, bite-sized board drills.',
-                                'Desde la jugada 1 hasta el jaque mate, Mule Chess convierte tus partidas reales en ejercicios claros y estructurados.'
+                                'Desde la jugada 1 hasta el jaque mate, Mule Chess convierte tus partidas reales en ejercicios claros y estructurados.',
+                                'Do lance 1 ao xeque-mate, o Mule Chess transforma suas partidas reais em treinos práticos e estruturados no tabuleiro.'
                             )}
                         </Typography>
                     </Box>
@@ -1624,7 +1867,7 @@ export function LandingView() {
                                                                 letterSpacing: '0.04em',
                                                             }}
                                                         >
-                                                            {pick('Puzzle Elo', 'Elo de Táctica')}
+                                                            {pick('Puzzle Elo', 'Elo de Táctica', 'Elo de Tática')}
                                                         </Typography>
                                                         <Typography
                                                             sx={{
@@ -1733,7 +1976,11 @@ export function LandingView() {
                                     color: ACCENT_ORANGE,
                                 }}
                             >
-                                {pick('Structured Progression', 'Progresión Estructurada')}
+                                {pick(
+                                    'Structured Progression',
+                                    'Progresión Estructurada',
+                                    'Progressão Estruturada'
+                                )}
                             </Typography>
                             <Typography
                                 variant="h4"
@@ -1741,14 +1988,16 @@ export function LandingView() {
                             >
                                 {pick(
                                     'Climb from Starter to Legend in every course',
-                                    'Sube de Starter a Leyenda en cada curso'
+                                    'Sube de Starter a Leyenda en cada curso',
+                                    'Evolua de Starter a Lenda em cada curso'
                                 )}
                             </Typography>
                         </Box>
                         <Typography variant="body2" sx={{ color: '#64748b', maxWidth: 420 }}>
                             {pick(
                                 'Starter lessons are always free in every Opening, Middlegame, and Endgame course. Unlock Beginner through Legend with All-Access Pro.',
-                                'Las lecciones Starter son siempre gratis en cada curso de Apertura, Medio Juego y Finales. Desbloquea desde Principiante hasta Leyenda con Pro.'
+                                'Las lecciones Starter son siempre gratis en cada curso de Apertura, Medio Juego y Finales. Desbloquea desde Principiante hasta Leyenda con Pro.',
+                                'As lições Starter são sempre gratuitas em cada curso de Abertura, Meio-Jogo e Final. Desbloqueie do Iniciante à Lenda com o Pro.'
                             )}
                         </Typography>
                     </Stack>
@@ -1780,11 +2029,11 @@ export function LandingView() {
                                         variant="caption"
                                         sx={{ fontWeight: 900, color: tier.accent, fontSize: '0.72rem' }}
                                     >
-                                        {pick(`TIER ${idx + 1}`, `NIVEL ${idx + 1}`)}
+                                        {pick(`TIER ${idx + 1}`, `NIVEL ${idx + 1}`, `NÍVEL ${idx + 1}`)}
                                     </Typography>
                                     <Chip
                                         size="small"
-                                        label={tier.isPro ? 'PRO' : pick('FREE', 'GRATIS')}
+                                        label={tier.isPro ? 'PRO' : pick('FREE', 'GRATIS', 'GRÁTIS')}
                                         sx={{
                                             height: 18,
                                             fontSize: '0.6rem',
@@ -1822,7 +2071,7 @@ export function LandingView() {
                                 color: BRAND_BLUE,
                             }}
                         >
-                            {pick('Simple Pricing', 'Precios Simples')}
+                            {pick('Simple Pricing', 'Precios Simples', 'Preços Simples')}
                         </Typography>
                         <Typography
                             variant="h3"
@@ -1835,7 +2084,11 @@ export function LandingView() {
                                 fontSize: { xs: '1.85rem', md: '2.4rem' },
                             }}
                         >
-                            {pick('Start free. Unlock everything with Pro.', 'Empieza gratis. Desbloquea todo con Pro.')}
+                            {pick(
+                                'Start free. Unlock everything with Pro.',
+                                'Empieza gratis. Desbloquea todo con Pro.',
+                                'Comece grátis. Desbloqueie tudo com o Pro.'
+                            )}
                         </Typography>
 
                         {/* Monthly / Annual Billing Toggle */}
@@ -1852,8 +2105,15 @@ export function LandingView() {
                         >
                             {(
                                 [
-                                    { id: 'monthly', label: pick('Monthly', 'Mensual') },
-                                    { id: 'annual', label: pick('Annual · Save 25%', 'Anual · Ahorra 25%') },
+                                    { id: 'monthly', label: pick('Monthly', 'Mensual', 'Mensal') },
+                                    {
+                                        id: 'annual',
+                                        label: pick(
+                                            'Annual · Save 25%',
+                                            'Anual · Ahorra 25%',
+                                            'Anual · Economize 25%'
+                                        ),
+                                    },
                                 ] as const
                             ).map((opt) => {
                                 const active = billing === opt.id;
@@ -1906,36 +2166,51 @@ export function LandingView() {
                         >
                             <Box>
                                 <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
-                                    {pick('Free Starter', 'Starter Gratis')}
+                                    {pick('Free Starter', 'Starter Gratis', 'Starter Grátis')}
                                 </Typography>
                                 <Stack direction="row" alignItems="baseline" spacing={0.75} my={1.5}>
                                     <Typography variant="h3" sx={{ fontWeight: 900, color: '#0f172a' }}>
                                         $0
                                     </Typography>
                                     <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
-                                        {pick('/ forever', '/ para siempre')}
+                                        {pick('/ forever', '/ para siempre', '/ para sempre')}
                                     </Typography>
                                 </Stack>
                                 <Typography variant="body2" sx={{ color: '#64748b', mb: 2.5 }}>
                                     {pick(
                                         'Everything you need to connect Chess.com and start improving today.',
-                                        'Todo lo que necesitas para conectar Chess.com y empezar a mejorar hoy.'
+                                        'Todo lo que necesitas para conectar Chess.com y empezar a mejorar hoy.',
+                                        'Tudo o que você precisa para conectar o Chess.com e começar a evoluir hoje.'
                                     )}
                                 </Typography>
 
                                 <Stack spacing={1.25} mb={3}>
                                     {[
-                                        pick('Chess.com game sync & Dashboard', 'Sincronización con Chess.com y Panel'),
-                                        pick('Mule Chess Mentor weakness diagnostics', 'Diagnóstico de debilidades con Mule Chess Mentor'),
+                                        pick(
+                                            'Chess.com game sync & Dashboard',
+                                            'Sincronización con Chess.com y Panel',
+                                            'Sincronização com Chess.com e Painel'
+                                        ),
+                                        pick(
+                                            'Mule Chess Mentor weakness diagnostics',
+                                            'Diagnóstico de debilidades con Mule Chess Mentor',
+                                            'Diagnóstico de pontos fracos com o Mule Mentor'
+                                        ),
                                         pick(
                                             'Free Starter lessons in every Opening, Middlegame & Endgame',
-                                            'Lecciones Starter gratis en cada Apertura, Medio Juego y Final'
+                                            'Lecciones Starter gratis en cada Apertura, Medio Juego y Final',
+                                            'Lições Starter grátis em cada Abertura, Meio-Jogo e Final'
                                         ),
                                         pick(
                                             'Full Learn Chess Basics & Practice (85 stages)',
-                                            'Aprende Ajedrez completo y práctica (85 etapas)'
+                                            'Aprende Ajedrez completo y práctica (85 etapas)',
+                                            'Aprenda Xadrez completo e prática (85 etapas)'
                                         ),
-                                        pick('10 rated puzzles/day + Daily Puzzle', '10 problemas con Elo al día + Problema Diario'),
+                                        pick(
+                                            '10 rated puzzles/day + Daily Puzzle',
+                                            '10 problemas con Elo al día + Problema Diario',
+                                            '10 exercícios ranqueados/dia + Desafio Diário'
+                                        ),
                                     ].map((f) => (
                                         <Stack key={f} direction="row" spacing={1} alignItems="flex-start">
                                             <CheckCircleRoundedIcon
@@ -1964,7 +2239,9 @@ export function LandingView() {
                                     '&:hover': { borderColor: BRAND_BLUE, bgcolor: alpha(BRAND_BLUE, 0.04) },
                                 }}
                             >
-                                {isLoggedIn ? pick('Go to Dashboard', 'Ir al Panel') : pick('Get Started Free', 'Empezar Gratis')}
+                                {isLoggedIn
+                                    ? pick('Go to Dashboard', 'Ir al Panel', 'Ir para o Painel')
+                                    : pick('Get Started Free', 'Empezar Gratis', 'Começar Grátis')}
                             </Button>
                         </Paper>
 
@@ -1991,8 +2268,8 @@ export function LandingView() {
                                         size="small"
                                         label={
                                             billing === 'annual'
-                                                ? pick('SAVE 25%', 'AHORRA 25%')
-                                                : pick('ALL-ACCESS', 'ACCESO TOTAL')
+                                                ? pick('SAVE 25%', 'AHORRA 25%', 'ECONOMIZE 25%')
+                                                : pick('ALL-ACCESS', 'ACCESO TOTAL', 'ACESSO TOTAL')
                                         }
                                         sx={{
                                             height: 22,
@@ -2009,18 +2286,20 @@ export function LandingView() {
                                         {billing === 'annual' ? '$4.49' : '$5.99'}
                                     </Typography>
                                     <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
-                                        {pick('/ month', '/ mes')}
+                                        {pick('/ month', '/ mes', '/ mês')}
                                     </Typography>
                                 </Stack>
                                 <Typography variant="body2" sx={{ color: '#64748b', mb: 2.5 }}>
                                     {billing === 'annual'
                                         ? pick(
                                               'Billed $53.88 yearly (save $18/yr). Unlock Pro features & advance through all 10 tiers with Mule Gems.',
-                                              'Cobro anual de $53.88 (ahorra $18/año). Desbloquea funciones Pro y avanza por los 10 niveles con Gemas Mule.'
+                                              'Cobro anual de $53.88 (ahorra $18/año). Desbloquea funciones Pro y avanza por los 10 niveles con Gemas Mule.',
+                                              'Cobrança anual de $53.88 (economize $18/ano). Desbloqueie recursos Pro e avance pelos 10 níveis com Mule Gems.'
                                           )
                                         : pick(
                                               'Billed monthly. Cancel anytime. Unlock Pro features & advance through all 10 tiers with Mule Gems.',
-                                              'Cobro mensual. Cancela cuando quieras. Desbloquea funciones Pro y avanza por los 10 niveles con Gemas Mule.'
+                                              'Cobro mensual. Cancela cuando quieras. Desbloquea funciones Pro y avanza por los 10 niveles con Gemas Mule.',
+                                              'Cobrança mensal. Cancele quando quiser. Desbloqueie recursos Pro e avance pelos 10 níveis com Mule Gems.'
                                           )}
                                 </Typography>
 
@@ -2028,23 +2307,28 @@ export function LandingView() {
                                     {[
                                         pick(
                                             'Pro access across all courses & features — earn or buy Mule Chess Gems to unlock higher tiers',
-                                            'Acceso Pro en todos los cursos y funciones — gana o compra Gemas Mule para desbloquear niveles superiores'
+                                            'Acceso Pro en todos los cursos y funciones — gana o compra Gemas Mule para desbloquear niveles superiores',
+                                            'Acesso Pro em todos os cursos e recursos — ganhe ou compre Mule Gems para desbloquear níveis mais altos'
                                         ),
                                         pick(
                                             'Progress through all 10 mastery tiers (Starter → Legend) in Openings, Middlegame & Endgame',
-                                            'Avanza por los 10 niveles de dominio (Starter → Leyenda) en Aperturas, Medio Juego y Finales'
+                                            'Avanza por los 10 niveles de dominio (Starter → Leyenda) en Aperturas, Medio Juego y Finales',
+                                            'Avance por todos os 10 níveis de domínio (Starter → Lenda) em Aberturas, Meio-Jogo e Finais'
                                         ),
                                         pick(
                                             'Personalized lessons built directly from your Chess.com losses',
-                                            'Lecciones personalizadas creadas directamente a partir de tus derrotas en Chess.com'
+                                            'Lecciones personalizadas creadas directamente a partir de tus derrotas en Chess.com',
+                                            'Lições personalizadas criadas diretamente a partir das suas derrotas no Chess.com'
                                         ),
                                         pick(
                                             'Unlimited Rated Puzzles + Hard (1600+) tactical bank',
-                                            'Problemas con Elo ilimitados + banco táctico Difícil (1600+)'
+                                            'Problemas con Elo ilimitados + banco táctico Difícil (1600+)',
+                                            'Exercícios Ranqueados ilimitados + banco tático Difícil (1600+)'
                                         ),
                                         pick(
                                             'Full variation breakdown & deep weak-line recovery drills',
-                                            'Desglose completo de variantes y ejercicios profundos para tus líneas débiles'
+                                            'Desglose completo de variantes y ejercicios profundos para tus líneas débiles',
+                                            'Análise completa de variantes e treinos profundos para recuperar suas linhas mais fracas'
                                         ),
                                     ].map((f) => (
                                         <Stack key={f} direction="row" spacing={1} alignItems="flex-start">
@@ -2076,8 +2360,16 @@ export function LandingView() {
                                 }}
                             >
                                 {isLoggedIn
-                                    ? pick('Manage Pro in Profile', 'Administrar Pro en Perfil')
-                                    : pick('Start Free & Upgrade Anytime', 'Empieza Gratis y Mejora Cuando Quieras')}
+                                    ? pick(
+                                          'Manage Pro in Profile',
+                                          'Administrar Pro en Perfil',
+                                          'Gerenciar Pro no Perfil'
+                                      )
+                                    : pick(
+                                          'Start Free & Upgrade Anytime',
+                                          'Empieza Gratis y Mejora Cuando Quieras',
+                                          'Comece Grátis e Faça Upgrade Quando Quiser'
+                                      )}
                             </Button>
                         </Paper>
                     </Box>
@@ -2109,7 +2401,8 @@ export function LandingView() {
                     >
                         {pick(
                             'Ready to plug your biggest chess leaks?',
-                            '¿Listo para corregir tus mayores errores en ajedrez?'
+                            '¿Listo para corregir tus mayores errores en ajedrez?',
+                            'Pronto para corrigir suas maiores falhas no xadrez?'
                         )}
                     </Typography>
                     <Typography
@@ -2118,7 +2411,8 @@ export function LandingView() {
                     >
                         {pick(
                             'Sync your Chess.com profile in 10 seconds and let Mule Chess build your personal training roadmap.',
-                            'Sincroniza tu perfil de Chess.com en 10 segundos y deja que Mule Chess cree tu plan de entrenamiento personal.'
+                            'Sincroniza tu perfil de Chess.com en 10 segundos y deja que Mule Chess cree tu plan de entrenamiento personal.',
+                            'Sincronize seu perfil do Chess.com em 10 segundos e deixe o Mule Chess montar seu plano pessoal de treinamento.'
                         )}
                     </Typography>
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} justifyContent="center">
@@ -2138,8 +2432,8 @@ export function LandingView() {
                             }}
                         >
                             {isLoggedIn
-                                ? pick('Open Your Dashboard', 'Abrir tu Panel')
-                                : pick('Create Free Account', 'Crear Cuenta Gratis')}
+                                ? pick('Open Your Dashboard', 'Abrir tu Panel', 'Abrir seu Painel')
+                                : pick('Create Free Account', 'Crear Cuenta Gratis', 'Criar Conta Grátis')}
                         </Button>
                         {!isLoggedIn && (
                             <Button
@@ -2160,7 +2454,7 @@ export function LandingView() {
                                     },
                                 }}
                             >
-                                {pick('Sign in', 'Iniciar sesión')}
+                                {pick('Sign in', 'Iniciar sesión', 'Entrar')}
                             </Button>
                         )}
                     </Stack>
@@ -2183,7 +2477,11 @@ export function LandingView() {
                                 underline="hover"
                                 sx={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b' }}
                             >
-                                {pick('Privacy Policy', 'Política de Privacidad')}
+                                {pick(
+                                    'Privacy Policy',
+                                    'Política de Privacidad',
+                                    'Política de Privacidade'
+                                )}
                             </Link>
                             <Link
                                 component={RouterLink}
@@ -2191,14 +2489,15 @@ export function LandingView() {
                                 underline="hover"
                                 sx={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b' }}
                             >
-                                {pick('Terms of Service', 'Términos de Servicio')}
+                                {pick('Terms of Service', 'Términos de Servicio', 'Termos de Serviço')}
                             </Link>
                         </Stack>
                         <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
                             © {new Date().getFullYear()} Mule Chess ·{' '}
                             {pick(
                                 'Built for ambitious chess players.',
-                                'Creado para jugadores de ajedrez ambiciosos.'
+                                'Creado para jugadores de ajedrez ambiciosos.',
+                                'Feito para jogadores de xadrez ambiciosos.'
                             )}
                         </Typography>
                     </Stack>

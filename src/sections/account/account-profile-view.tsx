@@ -205,7 +205,8 @@ export function AccountProfileView() {
             toast.info(
                 pick(
                     `Pro subscription canceled. You can keep using Pro until ${dayjs(nextRenewsAt).format('MMM D, YYYY')}.`,
-                    `Suscripción Pro cancelada. Puedes seguir usando Pro hasta el ${dayjs(nextRenewsAt).format('MMM D, YYYY')}.`
+                    `Suscripción Pro cancelada. Puedes seguir usando Pro hasta el ${dayjs(nextRenewsAt).format('MMM D, YYYY')}.`,
+                    `Assinatura Pro cancelada. Você poderá continuar usando o Pro até ${dayjs(nextRenewsAt).format('MMM D, YYYY')}.`
                 )
             );
         } catch (err) {
@@ -214,7 +215,8 @@ export function AccountProfileView() {
                     err,
                     pick(
                         'Could not cancel Pro subscription. Please try again.',
-                        'No se pudo cancelar la suscripción Pro. Inténtalo de nuevo.'
+                        'No se pudo cancelar la suscripción Pro. Inténtalo de nuevo.',
+                        'Não foi possível cancelar a assinatura Pro. Tente novamente.'
                     )
                 )
             );
@@ -237,7 +239,8 @@ export function AccountProfileView() {
             toast.success(
                 pick(
                     'Pro subscription resumed. Auto-renewal is active again.',
-                    'Suscripción Pro reactivada. La renovación automática vuelve a estar activa.'
+                    'Suscripción Pro reactivada. La renovación automática vuelve a estar activa.',
+                    'Assinatura Pro reativada. A renovação automática está ativa novamente.'
                 )
             );
         } catch (err) {
@@ -246,7 +249,8 @@ export function AccountProfileView() {
                     err,
                     pick(
                         'Could not resume Pro subscription. Please try again.',
-                        'No se pudo reactivar la suscripción Pro. Inténtalo de nuevo.'
+                        'No se pudo reactivar la suscripción Pro. Inténtalo de nuevo.',
+                        'Não foi possível reativar a assinatura Pro. Tente novamente.'
                     )
                 )
             );
@@ -266,7 +270,8 @@ export function AccountProfileView() {
             toast.error(
                 pick(
                     'Unable to open Stripe Billing Portal. Please try again.',
-                    'No se pudo abrir el portal de facturación de Stripe. Inténtalo de nuevo.'
+                    'No se pudo abrir el portal de facturación de Stripe. Inténtalo de nuevo.',
+                    'Não foi possível abrir o portal de cobrança do Stripe. Tente novamente.'
                 )
             );
             setOpeningPortal(false);
@@ -276,7 +281,8 @@ export function AccountProfileView() {
                     err,
                     pick(
                         'Unable to open Stripe Billing Portal. Please try again.',
-                        'No se pudo abrir el portal de facturación de Stripe. Inténtalo de nuevo.'
+                        'No se pudo abrir el portal de facturación de Stripe. Inténtalo de nuevo.',
+                        'Não foi possível abrir o portal de cobrança do Stripe. Tente novamente.'
                     )
                 )
             );
@@ -329,7 +335,11 @@ export function AccountProfileView() {
         const trimmed = chessComUsername.trim();
         if (!trimmed) {
             setChessComError(
-                pick('Enter your Chess.com username.', 'Ingresa tu usuario de Chess.com.')
+                pick(
+                    'Enter your Chess.com username.',
+                    'Ingresa tu usuario de Chess.com.',
+                    'Digite seu usuário do Chess.com.'
+                )
             );
             return null;
         }
@@ -337,7 +347,8 @@ export function AccountProfileView() {
             setChessComError(
                 pick(
                     'Chess.com usernames can only contain letters, numbers, underscores, and hyphens.',
-                    'Los usuarios de Chess.com solo pueden incluir letras, números, guiones bajos y guiones.'
+                    'Los usuarios de Chess.com solo pueden incluir letras, números, guiones bajos y guiones.',
+                    'Os usuários do Chess.com podem conter apenas letras, números, sublinhados e hífens.'
                 )
             );
             return null;
@@ -358,14 +369,16 @@ export function AccountProfileView() {
                 setChessComError(
                     pick(
                         `No Chess.com account found for "${trimmed}".`,
-                        `No se encontró ninguna cuenta de Chess.com para "${trimmed}".`
+                        `No se encontró ninguna cuenta de Chess.com para "${trimmed}".`,
+                        `Nenhuma conta do Chess.com encontrada para "${trimmed}".`
                     )
                 );
             } else {
                 setChessComError(
                     pick(
                         'Could not reach Chess.com right now. Please try again.',
-                        'No se pudo conectar con Chess.com ahora mismo. Inténtalo de nuevo.'
+                        'No se pudo conectar con Chess.com ahora mismo. Inténtalo de nuevo.',
+                        'Não foi possível conectar ao Chess.com agora. Tente novamente.'
                     )
                 );
             }
@@ -377,7 +390,13 @@ export function AccountProfileView() {
 
     const handleSaveChessCom = async () => {
         if (!initial.userId) {
-            setChessComError('Sign in again to update your Chess.com account.');
+            setChessComError(
+                pick(
+                    'Sign in again to update your Chess.com account.',
+                    'Inicia sesión de nuevo para actualizar tu cuenta de Chess.com.',
+                    'Entre novamente para atualizar sua conta do Chess.com.'
+                )
+            );
             return;
         }
         const verified = await handleVerifyChessCom();
@@ -409,14 +428,16 @@ export function AccountProfileView() {
             setChessComSuccess(
                 pick(
                     `Connected Chess.com account "${canonical}". Your Dashboard and Openings will sync automatically.`,
-                    `Cuenta de Chess.com "${canonical}" conectada. Tu Panel y Aperturas se sincronizarán automáticamente.`
+                    `Cuenta de Chess.com "${canonical}" conectada. Tu Panel y Aperturas se sincronizarán automáticamente.`,
+                    `Conta do Chess.com "${canonical}" conectada. Seu Painel e suas Aberturas serão sincronizados automaticamente.`
                 )
             );
         } catch {
             setChessComError(
                 pick(
                     'Could not save your Chess.com username. Try again.',
-                    'No se pudo guardar tu usuario de Chess.com. Inténtalo de nuevo.'
+                    'No se pudo guardar tu usuario de Chess.com. Inténtalo de nuevo.',
+                    'Não foi possível salvar seu usuário do Chess.com. Tente novamente.'
                 )
             );
         } finally {
@@ -431,7 +452,11 @@ export function AccountProfileView() {
         const trimmed = lichessUsername.trim();
         if (!trimmed) {
             setLichessError(
-                pick('Enter your Lichess.org username.', 'Ingresa tu usuario de Lichess.org.')
+                pick(
+                    'Enter your Lichess.org username.',
+                    'Ingresa tu usuario de Lichess.org.',
+                    'Digite seu usuário do Lichess.org.'
+                )
             );
             return null;
         }
@@ -439,7 +464,8 @@ export function AccountProfileView() {
             setLichessError(
                 pick(
                     'Lichess.org usernames can only contain letters, numbers, underscores, and hyphens.',
-                    'Los usuarios de Lichess.org solo pueden incluir letras, números, guiones bajos y guiones.'
+                    'Los usuarios de Lichess.org solo pueden incluir letras, números, guiones bajos y guiones.',
+                    'Os usuários do Lichess.org podem conter apenas letras, números, sublinhados e hífens.'
                 )
             );
             return null;
@@ -460,21 +486,24 @@ export function AccountProfileView() {
                 setLichessError(
                     pick(
                         `No Lichess.org account found for "${trimmed}".`,
-                        `No se encontró ninguna cuenta de Lichess.org para "${trimmed}".`
+                        `No se encontró ninguna cuenta de Lichess.org para "${trimmed}".`,
+                        `Nenhuma conta do Lichess.org encontrada para "${trimmed}".`
                     )
                 );
             } else if (err instanceof Error && err.message === 'LICHESS_RATE_LIMITED') {
                 setLichessError(
                     pick(
                         'Lichess.org is busy right now. Wait a moment and try again.',
-                        'Lichess.org está ocupado en este momento. Espera un segundo e inténtalo de nuevo.'
+                        'Lichess.org está ocupado en este momento. Espera un segundo e inténtalo de nuevo.',
+                        'O Lichess.org está sobrecarregado no momento. Aguarde um instante e tente novamente.'
                     )
                 );
             } else {
                 setLichessError(
                     pick(
                         'Could not reach Lichess.org right now. Please try again.',
-                        'No se pudo conectar con Lichess.org ahora mismo. Inténtalo de nuevo.'
+                        'No se pudo conectar con Lichess.org ahora mismo. Inténtalo de nuevo.',
+                        'Não foi possível conectar ao Lichess.org agora. Tente novamente.'
                     )
                 );
             }
@@ -486,7 +515,13 @@ export function AccountProfileView() {
 
     const handleSaveLichess = async () => {
         if (!initial.userId) {
-            setLichessError('Sign in again to update your Lichess.org account.');
+            setLichessError(
+                pick(
+                    'Sign in again to update your Lichess.org account.',
+                    'Inicia sesión de nuevo para actualizar tu cuenta de Lichess.org.',
+                    'Entre novamente para atualizar sua conta do Lichess.org.'
+                )
+            );
             return;
         }
         const verified = await handleVerifyLichess();
@@ -518,14 +553,16 @@ export function AccountProfileView() {
             setLichessSuccess(
                 pick(
                     `Connected Lichess.org account "${canonical}". Your Dashboard and Openings will sync games from Lichess automatically.`,
-                    `Cuenta de Lichess.org "${canonical}" conectada. Tu Panel y Aperturas sincronizarán tus partidas automáticamente.`
+                    `Cuenta de Lichess.org "${canonical}" conectada. Tu Panel y Aperturas sincronizarán tus partidas automáticamente.`,
+                    `Conta do Lichess.org "${canonical}" conectada. Seu Painel e suas Aberturas sincronizarão suas partidas automaticamente.`
                 )
             );
         } catch {
             setLichessError(
                 pick(
                     'Could not save your Lichess.org username. Try again.',
-                    'No se pudo guardar tu usuario de Lichess.org. Inténtalo de nuevo.'
+                    'No se pudo guardar tu usuario de Lichess.org. Inténtalo de nuevo.',
+                    'Não foi possível salvar seu usuário do Lichess.org. Tente novamente.'
                 )
             );
         } finally {
@@ -538,7 +575,8 @@ export function AccountProfileView() {
             setProfileError(
                 pick(
                     'Sign in again to update your profile.',
-                    'Inicia sesión de nuevo para actualizar tu perfil.'
+                    'Inicia sesión de nuevo para actualizar tu perfil.',
+                    'Entre novamente para atualizar seu perfil.'
                 )
             );
             return;
@@ -550,7 +588,8 @@ export function AccountProfileView() {
             setProfileError(
                 pick(
                     'First and last name are required.',
-                    'El nombre y el apellido son obligatorios.'
+                    'El nombre y el apellido son obligatorios.',
+                    'Nome e sobrenome são obrigatórios.'
                 )
             );
             return;
@@ -559,7 +598,8 @@ export function AccountProfileView() {
             setProfileError(
                 pick(
                     'Enter a 10-digit phone number.',
-                    'Ingresa un número de teléfono de 10 dígitos.'
+                    'Ingresa un número de teléfono de 10 dígitos.',
+                    'Digite um número de telefone com 10 dígitos.'
                 )
             );
             return;
@@ -589,13 +629,18 @@ export function AccountProfileView() {
             setLastName(saved.lastName || '');
             setPhoneNumber(saved.phoneNumber ? formatUsPhoneNumber(saved.phoneNumber) : '');
             setProfileSuccess(
-                pick('Personal information saved.', 'Información personal guardada.')
+                pick(
+                    'Personal information saved.',
+                    'Información personal guardada.',
+                    'Informações pessoais salvas.'
+                )
             );
         } catch {
             setProfileError(
                 pick(
                     'The profile could not be saved. Try again.',
-                    'No se pudo guardar el perfil. Inténtalo de nuevo.'
+                    'No se pudo guardar el perfil. Inténtalo de nuevo.',
+                    'Não foi possível salvar o perfil. Tente novamente.'
                 )
             );
         } finally {
@@ -621,7 +666,7 @@ export function AccountProfileView() {
             icon: <BoltRoundedIcon sx={{ fontSize: 16, color: AMBER_XP }} />,
         },
         {
-            label: pick('Rapid', 'Rápida'),
+            label: pick('Rapid', 'Rápida', 'Rápidas'),
             value: ratingSourceStats?.chess_rapid?.last?.rating,
             best: ratingSourceStats?.chess_rapid?.best?.rating,
             color: SUCCESS_GREEN,
@@ -727,7 +772,7 @@ export function AccountProfileView() {
                                             size="small"
                                             label={
                                                 initial.role === 'Player'
-                                                    ? pick('Player', 'Jugador')
+                                                    ? pick('Player', 'Jugador', 'Jogador')
                                                     : initial.role
                                             }
                                             sx={{
@@ -791,7 +836,11 @@ export function AccountProfileView() {
                                                     lineHeight: 1.1,
                                                 }}
                                             >
-                                                {pick('Chess.com Connected', 'Chess.com conectado')}
+                                                {pick(
+                                                    'Chess.com Connected',
+                                                    'Chess.com conectado',
+                                                    'Chess.com conectado'
+                                                )}
                                             </Typography>
                                             <Typography
                                                 variant="subtitle2"
@@ -810,7 +859,8 @@ export function AccountProfileView() {
                                     <Chip
                                         label={pick(
                                             'Chess.com not linked',
-                                            'Chess.com sin vincular'
+                                            'Chess.com sin vincular',
+                                            'Chess.com não vinculado'
                                         )}
                                         sx={{
                                             fontWeight: 700,
@@ -880,13 +930,22 @@ export function AccountProfileView() {
                                 <Box sx={{ flex: 1, minWidth: 0 }}>
                                     <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                         {activePlatform === 'lichess'
-                                            ? pick('Lichess.org Account', 'Cuenta de Lichess.org')
-                                            : pick('Chess.com Account', 'Cuenta de Chess.com')}
+                                            ? pick(
+                                                  'Lichess.org Account',
+                                                  'Cuenta de Lichess.org',
+                                                  'Conta do Lichess.org'
+                                              )
+                                            : pick(
+                                                  'Chess.com Account',
+                                                  'Cuenta de Chess.com',
+                                                  'Conta do Chess.com'
+                                              )}
                                     </Typography>
                                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                         {pick(
                                             'Powers your live Dashboard games, weakness analysis, and White/Black Openings stats.',
-                                            'Alimenta tus partidas en el Panel, el análisis de debilidades y tus estadísticas de aperturas.'
+                                            'Alimenta tus partidas en el Panel, el análisis de debilidades y tus estadísticas de aperturas.',
+                                            'Alimenta suas partidas no Painel, a análise de pontos fracos e suas estatísticas de Aberturas de Brancas e Pretas.'
                                         )}
                                     </Typography>
                                 </Box>
@@ -980,9 +1039,10 @@ export function AccountProfileView() {
                                         fullWidth
                                         label={pick(
                                             'Chess.com username',
-                                            'Usuario de Chess.com'
+                                            'Usuario de Chess.com',
+                                            'Usuário do Chess.com'
                                         )}
-                                        placeholder={pick('e.g. hikaru', 'ej. hikaru')}
+                                        placeholder={pick('e.g. hikaru', 'ej. hikaru', 'ex.: hikaru')}
                                         value={chessComUsername}
                                         onChange={(e) => {
                                             setChessComUsername(e.target.value);
@@ -1013,9 +1073,13 @@ export function AccountProfileView() {
                                         {verifying || savingChessCom ? (
                                             <CircularProgress size={18} color="inherit" />
                                         ) : savedChessComUsername ? (
-                                            pick('Verify & Update', 'Verificar y actualizar')
+                                            pick(
+                                                'Verify & Update',
+                                                'Verificar y actualizar',
+                                                'Verificar e atualizar'
+                                            )
                                         ) : (
-                                            pick('Connect Account', 'Conectar cuenta')
+                                            pick('Connect Account', 'Conectar cuenta', 'Conectar conta')
                                         )}
                                     </Button>
                                 </Stack>
@@ -1064,7 +1128,12 @@ export function AccountProfileView() {
                                                     )}
                                                 </Stack>
                                                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                                                    {chessProfile.name || 'Chess.com Member'}
+                                                    {chessProfile.name ||
+                                                        pick(
+                                                            'Chess.com Member',
+                                                            'Miembro de Chess.com',
+                                                            'Membro do Chess.com'
+                                                        )}
                                                     {chessProfile.league
                                                         ? ` · ${chessProfile.league} League`
                                                         : ''}
@@ -1087,7 +1156,11 @@ export function AccountProfileView() {
                                                     borderRadius: 2,
                                                 }}
                                             >
-                                                {pick('View on Chess.com', 'Ver en Chess.com')}
+                                                {pick(
+                                                    'View on Chess.com',
+                                                    'Ver en Chess.com',
+                                                    'Ver no Chess.com'
+                                                )}
                                             </Button>
                                         )}
                                     </Box>
@@ -1111,9 +1184,14 @@ export function AccountProfileView() {
                                         fullWidth
                                         label={pick(
                                             'Lichess.org username',
-                                            'Usuario de Lichess.org'
+                                            'Usuario de Lichess.org',
+                                            'Usuário do Lichess.org'
                                         )}
-                                        placeholder={pick('e.g. DrNykterstein', 'ej. DrNykterstein')}
+                                        placeholder={pick(
+                                            'e.g. DrNykterstein',
+                                            'ej. DrNykterstein',
+                                            'ex.: DrNykterstein'
+                                        )}
                                         value={lichessUsername}
                                         onChange={(e) => {
                                             setLichessUsername(e.target.value);
@@ -1148,9 +1226,13 @@ export function AccountProfileView() {
                                         {verifyingLichess || savingLichess ? (
                                             <CircularProgress size={18} color="inherit" />
                                         ) : savedLichessUsername ? (
-                                            pick('Verify & Update', 'Verificar y actualizar')
+                                            pick(
+                                                'Verify & Update',
+                                                'Verificar y actualizar',
+                                                'Verificar e atualizar'
+                                            )
                                         ) : (
-                                            pick('Connect Account', 'Conectar cuenta')
+                                            pick('Connect Account', 'Conectar cuenta', 'Conectar conta')
                                         )}
                                     </Button>
                                 </Stack>
@@ -1204,7 +1286,12 @@ export function AccountProfileView() {
                                                     )}
                                                 </Stack>
                                                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                                                    {lichessProfile.profile?.realName || 'Lichess.org Player'}
+                                                    {lichessProfile.profile?.realName ||
+                                                        pick(
+                                                            'Lichess.org Player',
+                                                            'Jugador de Lichess.org',
+                                                            'Jogador do Lichess.org'
+                                                        )}
                                                     {lichessStats?.chess_blitz?.last?.rating
                                                         ? ` · Blitz ${lichessStats.chess_blitz.last.rating}`
                                                         : ''}
@@ -1232,7 +1319,11 @@ export function AccountProfileView() {
                                                 borderRadius: 2,
                                             }}
                                         >
-                                            {pick('View on Lichess.org', 'Ver en Lichess.org')}
+                                            {pick(
+                                                'View on Lichess.org',
+                                                'Ver en Lichess.org',
+                                                'Ver no Lichess.org'
+                                            )}
                                         </Button>
                                     </Box>
                                 )}
@@ -1269,12 +1360,17 @@ export function AccountProfileView() {
                                 </Box>
                                 <Box>
                                     <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                                        {pick('Personal Information', 'Información personal')}
+                                        {pick(
+                                            'Personal Information',
+                                            'Información personal',
+                                            'Informações pessoais'
+                                        )}
                                     </Typography>
                                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                         {pick(
                                             'Manage your Mule Chess contact details and identity.',
-                                            'Administra tus datos de contacto e identidad en Mule Chess.'
+                                            'Administra tus datos de contacto e identidad en Mule Chess.',
+                                            'Gerencie seus dados de contato e perfil no Mule Chess.'
                                         )}
                                     </Typography>
                                 </Box>
@@ -1294,14 +1390,14 @@ export function AccountProfileView() {
 
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <TextField
-                                        label={pick('First name', 'Nombre')}
+                                        label={pick('First name', 'Nombre', 'Nome')}
                                         value={firstName}
                                         onChange={(event) => setFirstName(event.target.value)}
                                         fullWidth
                                         sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
                                     />
                                     <TextField
-                                        label={pick('Last name', 'Apellido')}
+                                        label={pick('Last name', 'Apellido', 'Sobrenome')}
                                         value={lastName}
                                         onChange={(event) => setLastName(event.target.value)}
                                         fullWidth
@@ -1311,14 +1407,14 @@ export function AccountProfileView() {
 
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <TextField
-                                        label={pick('Email', 'Correo electrónico')}
+                                        label={pick('Email', 'Correo electrónico', 'E-mail')}
                                         value={initial.email}
                                         fullWidth
                                         disabled
                                         sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
                                     />
                                     <TextField
-                                        label={pick('Phone', 'Teléfono')}
+                                        label={pick('Phone', 'Teléfono', 'Telefone')}
                                         value={phoneNumber}
                                         onChange={(event) =>
                                             setPhoneNumber(formatUsPhoneNumber(event.target.value))
@@ -1346,8 +1442,8 @@ export function AccountProfileView() {
                                         }}
                                     >
                                         {savingProfile
-                                            ? pick('Saving…', 'Guardando…')
-                                            : pick('Save Changes', 'Guardar cambios')}
+                                            ? pick('Saving…', 'Guardando…', 'Salvando…')
+                                            : pick('Save Changes', 'Guardar cambios', 'Salvar alterações')}
                                     </Button>
                                 </Box>
                             </Stack>
@@ -1370,7 +1466,11 @@ export function AccountProfileView() {
                             }}
                         >
                             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', mb: 1.75 }}>
-                                {pick('Live Chess.com Ratings', 'Rating de Chess.com en vivo')}
+                                {pick(
+                                    'Live Chess.com Ratings',
+                                    'Rating de Chess.com en vivo',
+                                    'Ratings do Chess.com ao vivo'
+                                )}
                             </Typography>
 
                             <Stack direction="row" spacing={1.25} mb={2.25}>
@@ -1405,7 +1505,7 @@ export function AccountProfileView() {
                                                 variant="caption"
                                                 sx={{ color: 'text.disabled', fontSize: '0.675rem' }}
                                             >
-                                                {pick('Peak', 'Máx.')} {item.best}
+                                                {pick('Peak', 'Máx.', 'Máx.')} {item.best}
                                             </Typography>
                                         )}
                                     </Box>
@@ -1427,7 +1527,11 @@ export function AccountProfileView() {
                                         '&:hover': { bgcolor: '#124578' },
                                     }}
                                 >
-                                    {pick('Open Game Dashboard', 'Abrir Panel de partidas')}
+                                    {pick(
+                                        'Open Game Dashboard',
+                                        'Abrir Panel de partidas',
+                                        'Abrir Painel de partidas'
+                                    )}
                                 </Button>
                                 <Button
                                     fullWidth
@@ -1443,7 +1547,11 @@ export function AccountProfileView() {
                                         '&:hover': { bgcolor: 'background.neutral', borderColor: 'text.secondary' },
                                     }}
                                 >
-                                    {pick('Explore My Openings', 'Explorar mis aperturas')}
+                                    {pick(
+                                        'Explore My Openings',
+                                        'Explorar mis aperturas',
+                                        'Explorar minhas aberturas'
+                                    )}
                                 </Button>
                             </Stack>
                         </Paper>
@@ -1477,7 +1585,11 @@ export function AccountProfileView() {
                                         variant="subtitle2"
                                         sx={{ fontWeight: 800, color: 'text.primary' }}
                                     >
-                                        {pick('Subscription Plan', 'Plan de suscripción')}
+                                        {pick(
+                                            'Subscription Plan',
+                                            'Plan de suscripción',
+                                            'Plano de assinatura'
+                                        )}
                                     </Typography>
                                 </Stack>
                                 <Chip
@@ -1485,11 +1597,23 @@ export function AccountProfileView() {
                                     label={
                                         isPro
                                             ? cancelAtPeriodEnd
-                                                ? pick('PRO · EXPIRING', 'PRO · POR VENCER')
+                                                ? pick(
+                                                      'PRO · EXPIRING',
+                                                      'PRO · POR VENCER',
+                                                      'PRO · A VENCER'
+                                                  )
                                                 : billingInterval === 'ANNUAL'
-                                                  ? pick('PRO · $53.88/yr', 'PRO · $53.88/año')
-                                                  : pick('PRO · $5.99/mo', 'PRO · $5.99/mes')
-                                            : pick('FREE', 'GRATIS')
+                                                  ? pick(
+                                                        'PRO · $53.88/yr',
+                                                        'PRO · $53.88/año',
+                                                        'PRO · $53.88/ano'
+                                                    )
+                                                  : pick(
+                                                        'PRO · $5.99/mo',
+                                                        'PRO · $5.99/mes',
+                                                        'PRO · $5.99/mês'
+                                                    )
+                                            : pick('FREE', 'GRATIS', 'GRÁTIS')
                                     }
                                     sx={{
                                         height: 22,
@@ -1526,7 +1650,8 @@ export function AccountProfileView() {
                                     >
                                         {pick(
                                             'Your Pro subscription is canceled, but you still have full Pro access until the end of your current billing period.',
-                                            'Tu suscripción Pro está cancelada, pero mantendrás acceso completo hasta el final de tu período actual.'
+                                            'Tu suscripción Pro está cancelada, pero mantendrás acceso completo hasta el final de tu período actual.',
+                                            'Sua assinatura Pro foi cancelada, mas você ainda tem acesso completo até o fim do período atual.'
                                         )}
                                     </Typography>
                                     <Box
@@ -1556,11 +1681,13 @@ export function AccountProfileView() {
                                             {formattedRenewalDate
                                                 ? pick(
                                                       `Pro access expires on ${formattedRenewalDate}`,
-                                                      `El acceso Pro vence el ${formattedRenewalDate}`
+                                                      `El acceso Pro vence el ${formattedRenewalDate}`,
+                                                      `O acesso Pro expira em ${formattedRenewalDate}`
                                                   )
                                                 : pick(
                                                       'Pro access ends after your current period',
-                                                      'El acceso Pro finaliza al terminar tu período actual'
+                                                      'El acceso Pro finaliza al terminar tu período actual',
+                                                      'O acesso Pro termina após o período atual'
                                                   )}
                                         </Typography>
                                     </Box>
@@ -1580,8 +1707,12 @@ export function AccountProfileView() {
                                         }}
                                     >
                                         {resumingPro
-                                            ? pick('Resuming…', 'Reactivando…')
-                                            : pick('Resume Subscription', 'Reactivar suscripción')}
+                                            ? pick('Resuming…', 'Reactivando…', 'Reativando…')
+                                            : pick(
+                                                  'Resume Subscription',
+                                                  'Reactivar suscripción',
+                                                  'Reativar assinatura'
+                                              )}
                                     </Button>
                                 </>
                             ) : isPro ? (
@@ -1597,7 +1728,8 @@ export function AccountProfileView() {
                                     >
                                         {pick(
                                             `Mule Chess Pro (${billingInterval === 'ANNUAL' ? 'Annual — 25% off' : 'Monthly'}) is active — full Pro features are unlocked, and you can advance through all 10 tiers with Mule Chess Gems.`,
-                                            `Mule Chess Pro (${billingInterval === 'ANNUAL' ? 'Anual — 25% dto.' : 'Mensual'}) está activo: todas las funciones Pro están desbloqueadas y puedes avanzar por los 10 niveles con Gemas Mule.`
+                                            `Mule Chess Pro (${billingInterval === 'ANNUAL' ? 'Anual — 25% dto.' : 'Mensual'}) está activo: todas las funciones Pro están desbloqueadas y puedes avanzar por los 10 niveles con Gemas Mule.`,
+                                            `Mule Chess Pro (${billingInterval === 'ANNUAL' ? 'Anual — 25% off' : 'Mensal'}) está ativo — todos os recursos Pro estão liberados e você pode avançar pelos 10 níveis com Mule Gems.`
                                         )}
                                     </Typography>
                                     {formattedRenewalDate && (
@@ -1612,7 +1744,8 @@ export function AccountProfileView() {
                                         >
                                             {pick(
                                                 `Renews on ${formattedRenewalDate}`,
-                                                `Se renueva el ${formattedRenewalDate}`
+                                                `Se renueva el ${formattedRenewalDate}`,
+                                                `Renova em ${formattedRenewalDate}`
                                             )}
                                         </Typography>
                                     )}
@@ -1641,11 +1774,13 @@ export function AccountProfileView() {
                                                 {openingPortal
                                                     ? pick(
                                                           'Opening Billing Portal…',
-                                                          'Abriendo portal de facturación…'
+                                                          'Abriendo portal de facturación…',
+                                                          'Abrindo portal de cobrança…'
                                                       )
                                                     : pick(
                                                           'Manage Billing & Invoices',
-                                                          'Gestionar facturación y facturas'
+                                                          'Gestionar facturación y facturas',
+                                                          'Gerenciar cobrança e faturas'
                                                       )}
                                             </Button>
                                         )}
@@ -1670,10 +1805,11 @@ export function AccountProfileView() {
                                             }}
                                         >
                                             {cancelingPro
-                                                ? pick('Canceling…', 'Cancelando…')
+                                                ? pick('Canceling…', 'Cancelando…', 'Cancelando…')
                                                 : pick(
                                                       'Cancel Pro Subscription',
-                                                      'Cancelar suscripción Pro'
+                                                      'Cancelar suscripción Pro',
+                                                      'Cancelar assinatura Pro'
                                                   )}
                                         </Button>
                                     </Stack>
@@ -1691,7 +1827,8 @@ export function AccountProfileView() {
                                     >
                                         {pick(
                                             'Starter lessons are free. Upgrade to Pro ($5.99/mo or $53.88/yr — save 25%) for Pro features and higher-tier progression with Mule Chess Gems.',
-                                            'Las lecciones iniciales son gratis. Pasa a Pro ($5.99/mes o $53.88/año — ahorra 25%) para funciones Pro y progreso en niveles avanzados con Gemas Mule.'
+                                            'Las lecciones iniciales son gratis. Pasa a Pro ($5.99/mes o $53.88/año — ahorra 25%) para funciones Pro y progreso en niveles avanzados con Gemas Mule.',
+                                            'As lições iniciais são gratuitas. Faça upgrade para o Pro ($5.99/mês ou $53.88/ano — economize 25%) para recursos Pro e progressão nos níveis avançados com Mule Gems.'
                                         )}
                                     </Typography>
                                     <Button
@@ -1710,7 +1847,8 @@ export function AccountProfileView() {
                                     >
                                         {pick(
                                             'Upgrade to Pro — $5.99/mo',
-                                            'Mejorar a Pro — $5.99/mes'
+                                            'Mejorar a Pro — $5.99/mes',
+                                            'Assinar Pro — $5.99/mês'
                                         )}
                                     </Button>
                                 </>
@@ -1737,12 +1875,12 @@ export function AccountProfileView() {
                                 mb={1.5}
                             >
                                 <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                                    {pick('Appearance', 'Apariencia')}
+                                    {pick('Appearance', 'Apariencia', 'Aparência')}
                                 </Typography>
                                 <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                     {darkMode
-                                        ? pick('Dark Mode', 'Modo oscuro')
-                                        : pick('Light Mode', 'Modo claro')}
+                                        ? pick('Dark Mode', 'Modo oscuro', 'Modo escuro')
+                                        : pick('Light Mode', 'Modo claro', 'Modo claro')}
                                 </Typography>
                             </Stack>
 
@@ -1779,7 +1917,7 @@ export function AccountProfileView() {
                                         },
                                     }}
                                 >
-                                    {pick('Light', 'Claro')}
+                                    {pick('Light', 'Claro', 'Claro')}
                                 </Button>
                                 <Button
                                     fullWidth
@@ -1811,7 +1949,7 @@ export function AccountProfileView() {
                                         },
                                     }}
                                 >
-                                    {pick('Dark', 'Oscuro')}
+                                    {pick('Dark', 'Oscuro', 'Escuro')}
                                 </Button>
                             </Stack>
                         </Paper>
@@ -1831,7 +1969,7 @@ export function AccountProfileView() {
                             }}
                         >
                             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', mb: 1.75 }}>
-                                {pick('Security & Session', 'Seguridad y sesión')}
+                                {pick('Security & Session', 'Seguridad y sesión', 'Segurança e sessão')}
                             </Typography>
 
                             <Stack spacing={1.25}>
@@ -1855,7 +1993,7 @@ export function AccountProfileView() {
                                         },
                                     }}
                                 >
-                                    {pick('Change Password', 'Cambiar contraseña')}
+                                    {pick('Change Password', 'Cambiar contraseña', 'Alterar senha')}
                                 </Button>
 
                                 <Divider />
@@ -1875,7 +2013,7 @@ export function AccountProfileView() {
                                         fontWeight: 700,
                                     }}
                                 >
-                                    {pick('Sign Out', 'Cerrar sesión')}
+                                    {pick('Sign Out', 'Cerrar sesión', 'Sair')}
                                 </Button>
                             </Stack>
                         </Paper>

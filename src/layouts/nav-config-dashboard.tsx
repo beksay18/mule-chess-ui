@@ -83,35 +83,36 @@ export const getNavData = (role?: string | null, lang: AppLanguage = 'en'): NavI
         return items;
     }
 
-    const isEs = lang === 'es';
+    const pickNav = (en: string, es: string, pt: string) =>
+        lang === 'pt' ? pt : lang === 'es' ? es : en;
     return [
         {
-            title: isEs ? 'Panel' : 'Dashboard',
+            title: pickNav('Dashboard', 'Panel', 'Painel'),
             path: '/dashboard',
             icon: <DashboardOutlinedIcon />,
         },
         {
-            title: isEs ? 'Aprender Ajedrez' : 'Learn Chess',
+            title: pickNav('Learn Chess', 'Aprender Ajedrez', 'Aprender Xadrez'),
             path: '/foundations',
             icon: <SchoolOutlinedIcon />,
         },
         {
-            title: isEs ? 'Aperturas' : 'Openings',
+            title: pickNav('Openings', 'Aperturas', 'Aberturas'),
             path: '/openings',
             icon: <MenuBookOutlinedIcon />,
         },
         {
-            title: isEs ? 'Medio Juego' : 'Middlegame',
+            title: pickNav('Middlegame', 'Medio Juego', 'Meio-Jogo'),
             path: '/middlegame',
             icon: <TrackChangesOutlinedIcon />,
         },
         {
-            title: isEs ? 'Finales' : 'Endgame',
+            title: pickNav('Endgame', 'Finales', 'Finais'),
             path: '/endgame',
             icon: <EmojiEventsOutlinedIcon />,
         },
         {
-            title: isEs ? 'Táctica' : 'Puzzles',
+            title: pickNav('Puzzles', 'Táctica', 'Tática'),
             path: '/puzzles',
             icon: <ExtensionOutlinedIcon />,
         },

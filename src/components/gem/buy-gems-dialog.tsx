@@ -69,35 +69,62 @@ export function BuyGemsDialog({
     currentGems,
     onClose,
 }: BuyGemsDialogProps) {
-    const { isEs, pick } = useAppLanguage();
+    const { lang, pick } = useAppLanguage();
     const [selectedId, setSelectedId] = useState<string>('popular');
-    const packs: GemPack[] = isEs
-        ? [
-              {
-                  id: 'starter',
-                  name: 'Bolsa Inicial',
-                  gems: 44,
-                  priceUsd: 1.99,
-                  subtitle: 'Desbloquea 2 unidades completas',
-              },
-              {
-                  id: 'popular',
-                  name: 'Bolsa del Caballo',
-                  gems: 220,
-                  priceUsd: 6.99,
-                  badge: 'MÁS POPULAR',
-                  subtitle: 'Ahorra 30% frente a la Inicial',
-              },
-              {
-                  id: 'chest',
-                  name: 'Cofre Gran Maestro',
-                  gems: 528,
-                  priceUsd: 12.99,
-                  badge: 'MEJOR VALOR',
-                  subtitle: 'Ahorra 45% — paquete más grande',
-              },
-          ]
-        : GEM_PACKS;
+    const packs: GemPack[] =
+        lang === 'pt'
+            ? [
+                  {
+                      id: 'starter',
+                      name: 'Bolsa Inicial',
+                      gems: 44,
+                      priceUsd: 1.99,
+                      subtitle: 'Desbloqueia 2 unidades completas do curso',
+                  },
+                  {
+                      id: 'popular',
+                      name: 'Bolsa do Cavalo',
+                      gems: 220,
+                      priceUsd: 6.99,
+                      badge: 'MAIS POPULAR',
+                      subtitle: 'Economize 30% em relação à Inicial',
+                  },
+                  {
+                      id: 'chest',
+                      name: 'Baú Grande Mestre',
+                      gems: 528,
+                      priceUsd: 12.99,
+                      badge: 'MELHOR CUSTO-BENEFÍCIO',
+                      subtitle: 'Economize 45% — maior pacote de gemas',
+                  },
+              ]
+            : lang === 'es'
+              ? [
+                    {
+                        id: 'starter',
+                        name: 'Bolsa Inicial',
+                        gems: 44,
+                        priceUsd: 1.99,
+                        subtitle: 'Desbloquea 2 unidades completas',
+                    },
+                    {
+                        id: 'popular',
+                        name: 'Bolsa del Caballo',
+                        gems: 220,
+                        priceUsd: 6.99,
+                        badge: 'MÁS POPULAR',
+                        subtitle: 'Ahorra 30% frente a la Inicial',
+                    },
+                    {
+                        id: 'chest',
+                        name: 'Cofre Gran Maestro',
+                        gems: 528,
+                        priceUsd: 12.99,
+                        badge: 'MEJOR VALOR',
+                        subtitle: 'Ahorra 45% — paquete más grande',
+                    },
+                ]
+              : GEM_PACKS;
     const selectedPack = packs.find((p) => p.id === selectedId) ?? packs[1];
 
     const [purchasing, setPurchasing] = useState(false);
@@ -117,7 +144,8 @@ export function BuyGemsDialog({
             toast.error(
                 pick(
                     'Unable to start Stripe checkout. Please try again.',
-                    'No se pudo iniciar el pago con Stripe. Inténtalo de nuevo.'
+                    'No se pudo iniciar el pago con Stripe. Inténtalo de nuevo.',
+                    'Não foi possível iniciar o pagamento no Stripe. Tente novamente.'
                 )
             );
             setPurchasing(false);
@@ -127,7 +155,8 @@ export function BuyGemsDialog({
                     err,
                     pick(
                         'Unable to start Stripe checkout. Please try again.',
-                        'No se pudo iniciar el pago con Stripe. Inténtalo de nuevo.'
+                        'No se pudo iniciar el pago con Stripe. Inténtalo de nuevo.',
+                        'Não foi possível iniciar o pagamento no Stripe. Tente novamente.'
                     )
                 )
             );
@@ -194,12 +223,17 @@ export function BuyGemsDialog({
                     </Box>
                     <Box>
                         <Typography variant="h5" sx={{ fontWeight: 800, color: '#ffffff', lineHeight: 1.2 }}>
-                            {pick('Buy Mule Chess Gems', 'Comprar Gemas Mule Chess')}
+                            {pick(
+                                'Buy Mule Chess Gems',
+                                'Comprar Gemas Mule Chess',
+                                'Comprar Mule Chess Gems'
+                            )}
                         </Typography>
                         <Typography variant="body2" sx={{ color: alpha('#ffffff', 0.82), mt: 0.35 }}>
-                            {pick('Current balance:', 'Saldo actual:')}{' '}
+                            {pick('Current balance:', 'Saldo actual:', 'Saldo atual:')}{' '}
                             <strong>
-                                {currentGems.toLocaleString()} {pick('Mule Gems', 'Gemas Mule')}
+                                {currentGems.toLocaleString()}{' '}
+                                {pick('Mule Gems', 'Gemas Mule', 'Mule Gems')}
                             </strong>
                         </Typography>
                     </Box>
@@ -240,7 +274,7 @@ export function BuyGemsDialog({
                                     <Box>
                                         <Stack direction="row" alignItems="center" spacing={0.85} flexWrap="wrap" useFlexGap>
                                             <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                                                {pack.gems.toLocaleString()} {pick('Gems', 'Gemas')}
+                                                {pack.gems.toLocaleString()} {pick('Gems', 'Gemas', 'Gemas')}
                                             </Typography>
                                             {pack.badge && (
                                                 <Chip
@@ -295,6 +329,7 @@ export function BuyGemsDialog({
                 >
                     {pick(
                         `Buy ${selectedPack.gems.toLocaleString()} Gems — $${selectedPack.priceUsd.toFixed(2)}`,
+                        `Comprar ${selectedPack.gems.toLocaleString()} Gemas — $${selectedPack.priceUsd.toFixed(2)}`,
                         `Comprar ${selectedPack.gems.toLocaleString()} Gemas — $${selectedPack.priceUsd.toFixed(2)}`
                     )}
                 </Button>

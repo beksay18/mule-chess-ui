@@ -120,7 +120,10 @@ export function DashboardLayout({
 
     const firstName = userSnapshot.user?.person?.firstName || '';
     const lastName = userSnapshot.user?.person?.lastName || '';
-    const displayName = `${firstName} ${lastName}`.trim() || userSnapshot.user?.username || 'Player';
+    const displayName =
+        `${firstName} ${lastName}`.trim() ||
+        userSnapshot.user?.username ||
+        pick('Player', 'Jugador', 'Jogador');
     const initials = `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() || 'MC';
 
     const isProfileRoute = pathname.startsWith('/account/');
@@ -194,7 +197,7 @@ export function DashboardLayout({
                                 letterSpacing: '-0.01em',
                             }}
                         >
-                            {pick('Mule Gems', 'Gemas Mule')}
+                            {pick('Mule Gems', 'Gemas Mule', 'Mule Gems')}
                         </Typography>
                     </Stack>
                     <Typography
@@ -323,7 +326,9 @@ export function DashboardLayout({
                                     minWidth: 0,
                                 }}
                             >
-                                {isStaff ? 'Profile & Settings' : pick('Profile & Settings', 'Perfil y Ajustes')}
+                                {isStaff
+                                    ? 'Profile & Settings'
+                                    : pick('Profile & Settings', 'Perfil y Ajustes', 'Perfil e Configurações')}
                             </Typography>
                             {roleBadgeLabel && (
                                 <Box

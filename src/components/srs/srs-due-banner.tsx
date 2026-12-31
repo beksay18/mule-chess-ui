@@ -123,8 +123,16 @@ export function SrsDueBanner({ compact = false, onSummaryLoaded }: SrsDueBannerP
                                 sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.25 }}
                             >
                                 {hasDue
-                                    ? pick('Spaced Repetition Review', 'Repaso por repetición espaciada')
-                                    : pick('Opening Memory Fresh', 'Memoria de aperturas al día')}
+                                    ? pick(
+                                          'Spaced Repetition Review',
+                                          'Repaso por repetición espaciada',
+                                          'Revisão por repetição espaciada'
+                                      )
+                                    : pick(
+                                          'Opening Memory Fresh',
+                                          'Memoria de aperturas al día',
+                                          'Memória de aberturas em dia'
+                                      )}
                             </Typography>
                             <Chip
                                 size="small"
@@ -139,11 +147,13 @@ export function SrsDueBanner({ compact = false, onSummaryLoaded }: SrsDueBannerP
                                     hasDue
                                         ? pick(
                                               `Due for Review (${summary.dueCount})`,
-                                              `Pendientes de repaso (${summary.dueCount})`
+                                              `Pendientes de repaso (${summary.dueCount})`,
+                                              `Pendentes para revisão (${summary.dueCount})`
                                           )
                                         : pick(
                                               `0 Due · ${summary.masteredCount}/${summary.totalCards} Mastered`,
-                                              `0 pendientes · ${summary.masteredCount}/${summary.totalCards} dominadas`
+                                              `0 pendientes · ${summary.masteredCount}/${summary.totalCards} dominadas`,
+                                              `0 pendentes · ${summary.masteredCount}/${summary.totalCards} dominadas`
                                           )
                                 }
                                 sx={{
@@ -171,15 +181,23 @@ export function SrsDueBanner({ compact = false, onSummaryLoaded }: SrsDueBannerP
                                                   (o) =>
                                                       `${tTopic(translateOpeningName(o.topicName, lang))} (${o.dueCount})`
                                               )
+                                              .join(', ')}.`,
+                                          `Revisando posições fracas e decisivas de ${topDueOpenings
+                                              .map(
+                                                  (o) =>
+                                                      `${tTopic(translateOpeningName(o.topicName, lang))} (${o.dueCount})`
+                                              )
                                               .join(', ')}.`
                                       )
                                     : pick(
                                           'Drill your missed and due opening positions to lock them into long-term memory.',
-                                          'Entrena tus posiciones falladas y pendientes para fijarlas en tu memoria a largo plazo.'
+                                          'Entrena tus posiciones falladas y pendientes para fijarlas en tu memoria a largo plazo.',
+                                          'Treine suas posições erradas e pendentes para fixá-las na memória de longo prazo.'
                                       )
                                 : pick(
                                       `All ${summary.totalCards} tracked positions are scheduled for future intervals.`,
-                                      `Las ${summary.totalCards} posiciones guardadas están programadas para intervalos futuros.`
+                                      `Las ${summary.totalCards} posiciones guardadas están programadas para intervalos futuros.`,
+                                      `Todas as ${summary.totalCards} posições acompanhadas estão agendadas para intervalos futuros.`
                                   )}
                         </Typography>
                     </Box>
@@ -208,8 +226,16 @@ export function SrsDueBanner({ compact = false, onSummaryLoaded }: SrsDueBannerP
                     }}
                 >
                     {hasDue
-                        ? pick(`Review Now (${summary.dueCount})`, `Repasar ahora (${summary.dueCount})`)
-                        : pick('Open Review Deck', 'Abrir mazo de repaso')}
+                        ? pick(
+                              `Review Now (${summary.dueCount})`,
+                              `Repasar ahora (${summary.dueCount})`,
+                              `Revisar agora (${summary.dueCount})`
+                          )
+                        : pick(
+                              'Open Review Deck',
+                              'Abrir mazo de repaso',
+                              'Abrir baralho de revisão'
+                          )}
                 </Button>
             </Stack>
         </Paper>

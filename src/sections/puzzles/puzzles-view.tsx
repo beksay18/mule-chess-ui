@@ -117,7 +117,7 @@ interface ActiveSession {
 export function PuzzlesView() {
     const user = getCurrentUser();
     const { darkMode } = useAppDarkMode();
-    const { isEs, pick } = useAppLanguage();
+    const { isEs, isPt, pick } = useAppLanguage();
 
     const [profile, setProfile] = useState<PuzzleProfileState>(() => loadPuzzleState(user?.userId));
     const [boardTheme, setBoardTheme] = useState<BoardThemeKey>(loadBoardTheme);
@@ -517,7 +517,8 @@ export function PuzzlesView() {
             toast.info(
                 pick(
                     `You need ${activeHintCostGems} Mule Gems for a hint. Complete lessons or top up to earn Gems!`,
-                    `Necesitas ${activeHintCostGems} Gemas Mule para una pista. ¡Completa lecciones o recarga gemas!`
+                    `Necesitas ${activeHintCostGems} Gemas Mule para una pista. ¡Completa lecciones o recarga gemas!`,
+                    `Você precisa de ${activeHintCostGems} Gemas Mule para uma dica. Conclua lições ou recarregue para ganhar Gemas!`
                 )
             );
             setBuyGemsOpen(true);
@@ -533,9 +534,10 @@ export function PuzzlesView() {
             activeHintCostGems > 0
                 ? pick(
                       `Hint unlocked (-${activeHintCostGems} Mule Gems)`,
-                      `Pista desbloqueada (-${activeHintCostGems} Gemas Mule)`
+                      `Pista desbloqueada (-${activeHintCostGems} Gemas Mule)`,
+                      `Dica desbloqueada (-${activeHintCostGems} Gemas Mule)`
                   )
-                : pick('Hint unlocked!', '¡Pista desbloqueada!')
+                : pick('Hint unlocked!', '¡Pista desbloqueada!', 'Dica desbloqueada!')
         );
     }, [activePuzzle, puzzleStatus, showHint, user?.userId, activeHintCostGems, pick]);
 
@@ -639,7 +641,7 @@ export function PuzzlesView() {
                                     flexShrink: 0,
                                 }}
                             >
-                                {pick('Path', 'Ruta')}
+                                {pick('Path', 'Ruta', 'Trilha')}
                             </Button>
 
                             {/* Green Duolingo Progress Bar */}
@@ -665,7 +667,8 @@ export function PuzzlesView() {
                                 size="small"
                                 label={pick(
                                     `MATE IN ${activePuzzle.mateIn}`,
-                                    `MATE EN ${activePuzzle.mateIn}`
+                                    `MATE EN ${activePuzzle.mateIn}`,
+                                    `MATE EM ${activePuzzle.mateIn}`
                                 )}
                                 sx={{
                                     height: 26,
@@ -759,10 +762,11 @@ export function PuzzlesView() {
                                 size="small"
                                 label={
                                     session.sessionFailed
-                                        ? pick('SHIELDS BROKEN', 'ESCUDOS ROTOS')
+                                        ? pick('SHIELDS BROKEN', 'ESCUDOS ROTOS', 'ESCUDOS QUEBRADOS')
                                         : pick(
                                               `MATE IN ${activePuzzle.mateIn} CONQUERED!`,
-                                              `¡MATE EN ${activePuzzle.mateIn} SUPERADO!`
+                                              `¡MATE EN ${activePuzzle.mateIn} SUPERADO!`,
+                                              `MATE EM ${activePuzzle.mateIn} CONQUISTADO!`
                                           )
                                 }
                                 sx={{
@@ -780,21 +784,28 @@ export function PuzzlesView() {
                                 sx={{ fontWeight: 900, color: textPrimary, mb: 0.75 }}
                             >
                                 {session.sessionFailed
-                                    ? pick('So close! Run it back?', '¡Muy cerca! ¿Intentar de nuevo?')
+                                    ? pick(
+                                          'So close! Run it back?',
+                                          '¡Muy cerca! ¿Intentar de nuevo?',
+                                          'Tão perto! Tentar novamente?'
+                                      )
                                     : pick(
                                           `${session.title} Complete!`,
-                                          `¡${session.title} completado!`
+                                          `¡${session.title} completado!`,
+                                          `${session.title} concluído!`
                                       )}
                             </Typography>
                             <Typography variant="body2" sx={{ color: textSecondary, mb: 3 }}>
                                 {session.sessionFailed
                                     ? pick(
                                           'Every missed mate sharpens your pattern vision. Reset your shields and crush it!',
-                                          'Cada mate fallado afina tu visión táctica. ¡Reinicia tus escudos y supéralo!'
+                                          'Cada mate fallado afina tu visión táctica. ¡Reinicia tus escudos y supéralo!',
+                                          'Cada mate perdido afia sua visão tática. Reinicie seus escudos e vença!'
                                       )
                                     : pick(
                                           `You solved ${session.cleanSolves}/${session.puzzles.length} cleanly. Total mastery: ${totalPuzzlePoints.toLocaleString()} / ${totalCustomPuzzles.toLocaleString()} puzzles!`,
-                                          `Resolviste ${session.cleanSolves}/${session.puzzles.length} sin errores. Dominio total: ${totalPuzzlePoints.toLocaleString()} / ${totalCustomPuzzles.toLocaleString()} problemas.`
+                                          `Resolviste ${session.cleanSolves}/${session.puzzles.length} sin errores. Dominio total: ${totalPuzzlePoints.toLocaleString()} / ${totalCustomPuzzles.toLocaleString()} problemas.`,
+                                          `Você resolveu ${session.cleanSolves}/${session.puzzles.length} sem erros. Domínio total: ${totalPuzzlePoints.toLocaleString()} / ${totalCustomPuzzles.toLocaleString()} problemas!`
                                       )}
                             </Typography>
 
@@ -810,7 +821,7 @@ export function PuzzlesView() {
                                     }}
                                 >
                                     <Typography variant="caption" sx={{ color: textSecondary, fontWeight: 800 }}>
-                                        {pick('PUZZLE POINTS', 'PUNTOS TÁCTICOS')}
+                                        {pick('PUZZLE POINTS', 'PUNTOS TÁCTICOS', 'PONTOS TÁTICOS')}
                                     </Typography>
                                     <Typography variant="h6" sx={{ fontWeight: 900, color: textPrimary }}>
                                         {totalPuzzlePoints.toLocaleString()}
@@ -827,7 +838,7 @@ export function PuzzlesView() {
                                     }}
                                 >
                                     <Typography variant="caption" sx={{ color: textSecondary, fontWeight: 800 }}>
-                                        {pick('STREAK', 'RACHA')}
+                                        {pick('STREAK', 'RACHA', 'SEQUÊNCIA')}
                                     </Typography>
                                     <Typography variant="h6" sx={{ fontWeight: 900, color: '#f97316' }}>
                                         🔥 {profile.currentStreak}
@@ -859,7 +870,11 @@ export function PuzzlesView() {
                                             boxShadow: `0 4px 0 ${BOSS_PURPLE_DARK}`,
                                         }}
                                     >
-                                        {pick('Retry Boss Sprint', 'Reintentar desafío jefe')}
+                                        {pick(
+                                            'Retry Boss Sprint',
+                                            'Reintentar desafío jefe',
+                                            'Tentar Duelo Chefe novamente'
+                                        )}
                                     </Button>
                                 )}
                                 <Button
@@ -876,7 +891,7 @@ export function PuzzlesView() {
                                         color: textPrimary,
                                     }}
                                 >
-                                    {pick('Back to Path', 'Volver a la ruta')}
+                                    {pick('Back to Path', 'Volver a la ruta', 'Voltar à trilha')}
                                 </Button>
                                 {!session.sessionFailed &&
                                     !session.isDaily &&
@@ -911,7 +926,8 @@ export function PuzzlesView() {
                                         >
                                             {pick(
                                                 `Next Puzzle (#${activePuzzle.number + 1}) →`,
-                                                `Siguiente problema (#${activePuzzle.number + 1}) →`
+                                                `Siguiente problema (#${activePuzzle.number + 1}) →`,
+                                                `Próximo problema (#${activePuzzle.number + 1}) →`
                                             )}
                                         </Button>
                                     )}
@@ -965,11 +981,12 @@ export function PuzzlesView() {
                                             sx={{ fontWeight: 800, color: textPrimary }}
                                         >
                                             {activePuzzle.playerColor === 'w'
-                                                ? pick('⬜ White', '⬜ Blancas')
-                                                : pick('⬛ Black', '⬛ Negras')}{' '}
+                                                ? pick('⬜ White', '⬜ Blancas', '⬜ Brancas')
+                                                : pick('⬛ Black', '⬛ Negras', '⬛ Pretas')}{' '}
                                             {pick(
                                                 `to mate in ${movesRemaining}`,
-                                                `dan mate en ${movesRemaining}`
+                                                `dan mate en ${movesRemaining}`,
+                                                `dão mate em ${movesRemaining}`
                                             )}
                                         </Typography>
                                     </Stack>
@@ -984,7 +1001,8 @@ export function PuzzlesView() {
                                     >
                                         {pick(
                                             'H hint · R retry · Enter next',
-                                            'H pista · R reintentar · Enter siguiente'
+                                            'H pista · R reintentar · Enter siguiente',
+                                            'H dica · R tentar novamente · Enter próximo'
                                         )}
                                     </Typography>
                                 </Stack>
@@ -1029,8 +1047,8 @@ export function PuzzlesView() {
                                             size="small"
                                             label={
                                                 solvedSet.has(activePuzzle.id)
-                                                    ? '1 Puzzle Pt'
-                                                    : '+1 Puzzle Pt'
+                                                    ? pick('1 Puzzle Pt', '1 Pt Táctica', '1 Pt Tática')
+                                                    : pick('+1 Puzzle Pt', '+1 Pt Táctica', '+1 Pt Tática')
                                             }
                                             sx={{
                                                 height: 22,
@@ -1089,6 +1107,7 @@ export function PuzzlesView() {
                                         size="small"
                                         label={pick(
                                             `Puzzle ${session.index + 1} of ${session.puzzles.length}`,
+                                            `Problema ${session.index + 1} de ${session.puzzles.length}`,
                                             `Problema ${session.index + 1} de ${session.puzzles.length}`
                                         )}
                                         sx={{
@@ -1159,21 +1178,32 @@ export function PuzzlesView() {
                                                         ? lastDelta && lastDelta > 0
                                                             ? pick(
                                                                   'Checkmate! (+1 Puzzle Point)',
-                                                                  '¡Jaque mate! (+1 punto táctico)'
+                                                                  '¡Jaque mate! (+1 punto táctico)',
+                                                                  'Xeque-mate! (+1 ponto tático)'
                                                               )
                                                             : pick(
                                                                   'Checkmate! (Point Already Earned)',
-                                                                  '¡Jaque mate! (Punto ya obtenido)'
+                                                                  '¡Jaque mate! (Punto ya obtenido)',
+                                                                  'Xeque-mate! (Ponto já obtido)'
                                                               )
                                                         : puzzleStatus === 'revealed'
-                                                          ? pick('Solution Shown', 'Solución mostrada')
+                                                          ? pick(
+                                                                'Solution Shown',
+                                                                'Solución mostrada',
+                                                                'Solução exibida'
+                                                            )
                                                           : feedback === 'wrong'
                                                             ? pick(
                                                                   'Not quite — try another forcing check!',
-                                                                  'Casi — ¡prueba otro jaque forzado!'
+                                                                  'Casi — ¡prueba otro jaque forzado!',
+                                                                  'Quase — tente outro xeque forçado!'
                                                               )
                                                             : showHint
-                                                              ? pick('Mentor Hint', 'Pista del Mentor')
+                                                              ? pick(
+                                                                    'Mentor Hint',
+                                                                    'Pista del Mentor',
+                                                                    'Dica do Mentor'
+                                                                )
                                                               : 'Mule Mentor'}
                                                 </Typography>
                                             </Stack>
@@ -1190,9 +1220,11 @@ export function PuzzlesView() {
                                                     ? tPuzzle(activePuzzle.explanation)
                                                     : showHint
                                                       ? tPuzzle(activePuzzle.hint)
-                                                      : isEs
-                                                        ? `¡Encuentra el jaque mate forzado en ${activePuzzle.mateIn} con ${activePuzzle.playerColor === 'w' ? 'Blancas' : 'Negras'}!`
-                                                        : `Find the forced checkmate in ${activePuzzle.mateIn} for ${activePuzzle.playerColor === 'w' ? 'White' : 'Black'}!`}
+                                                      : isPt
+                                                        ? `Encontre o xeque-mate forçado em ${activePuzzle.mateIn} com as ${activePuzzle.playerColor === 'w' ? 'Brancas' : 'Pretas'}!`
+                                                        : isEs
+                                                          ? `¡Encuentra el jaque mate forzado en ${activePuzzle.mateIn} con ${activePuzzle.playerColor === 'w' ? 'Blancas' : 'Negras'}!`
+                                                          : `Find the forced checkmate in ${activePuzzle.mateIn} for ${activePuzzle.playerColor === 'w' ? 'White' : 'Black'}!`}
                                             </Typography>
                                         </Box>
                                     </Stack>
@@ -1224,8 +1256,12 @@ export function PuzzlesView() {
                                             }}
                                         >
                                             {session.index + 1 >= session.puzzles.length
-                                                ? pick('Continue', 'Continuar')
-                                                : pick('Next Checkmate', 'Siguiente jaque mate')}
+                                                ? pick('Continue', 'Continuar', 'Continuar')
+                                                : pick(
+                                                      'Next Checkmate',
+                                                      'Siguiente jaque mate',
+                                                      'Próximo xeque-mate'
+                                                  )}
                                         </Button>
                                     ) : (
                                         <>
@@ -1255,7 +1291,7 @@ export function PuzzlesView() {
                                                     }}
                                                 >
                                                     {showHint ? (
-                                                        pick('Hint Active', 'Pista activa')
+                                                        pick('Hint Active', 'Pista activa', 'Dica ativa')
                                                     ) : (
                                                         <Stack
                                                             direction="row"
@@ -1263,7 +1299,7 @@ export function PuzzlesView() {
                                                             spacing={0.6}
                                                         >
                                                             <span>
-                                                                {pick('Hint', 'Pista')} ·{' '}
+                                                                {pick('Hint', 'Pista', 'Dica')} ·{' '}
                                                                 {activeHintCostGems}
                                                             </span>
                                                             <MuleGemIcon size={16} />
@@ -1275,7 +1311,8 @@ export function PuzzlesView() {
                                                     onClick={handleRetryPuzzle}
                                                     aria-label={pick(
                                                         'Retry puzzle',
-                                                        'Reintentar problema'
+                                                        'Reintentar problema',
+                                                        'Tentar problema novamente'
                                                     )}
                                                     sx={{
                                                         minWidth: 44,
@@ -1300,7 +1337,8 @@ export function PuzzlesView() {
                                             >
                                                 {pick(
                                                     `Stuck? Get a hint for ${activeHintCostGems} Mule Gems · You have ${walletGems.toLocaleString()} Gems`,
-                                                    `¿Atascado? Obtén una pista por ${activeHintCostGems} Gemas Mule · Tienes ${walletGems.toLocaleString()} Gemas`
+                                                    `¿Atascado? Obtén una pista por ${activeHintCostGems} Gemas Mule · Tienes ${walletGems.toLocaleString()} Gemas`,
+                                                    `Travou? Pegue uma dica por ${activeHintCostGems} Gemas Mule · Você tem ${walletGems.toLocaleString()} Gemas`
                                                 )}
                                             </Typography>
                                         </>
@@ -1370,7 +1408,7 @@ export function PuzzlesView() {
                             >
                                 <CircularProgress size={28} sx={{ color: DUO_GREEN }} />
                                 <Typography variant="body2" sx={{ color: textSecondary, fontWeight: 600 }}>
-                                    {pick('Loading puzzles…', 'Cargando problemas…')}
+                                    {pick('Loading puzzles…', 'Cargando problemas…', 'Carregando problemas…')}
                                 </Typography>
                             </Paper>
                         ) : visibleUnits.length === 0 ? (
@@ -1391,14 +1429,19 @@ export function PuzzlesView() {
                                 >
                                     {pick(
                                         'No custom puzzles added yet',
-                                        'Aún no se han añadido problemas'
+                                        'Aún no se han añadido problemas',
+                                        'Nenhum problema personalizado adicionado ainda'
                                     )}
                                 </Typography>
                                 <Typography
                                     variant="body2"
                                     sx={{ color: textSecondary, mt: 0.75 }}
                                 >
-                                    Puzzles configured by your coach or manager will appear here automatically.
+                                    {pick(
+                                        'Puzzles configured by your coach or manager will appear here automatically.',
+                                        'Los problemas configurados por tu entrenador o administrador aparecerán aquí automáticamente.',
+                                        'Os problemas configurados pelo seu treinador ou administrador aparecerão aqui automaticamente.'
+                                    )}
                                 </Typography>
                             </Paper>
                         ) : (
@@ -1435,7 +1478,7 @@ export function PuzzlesView() {
                                 `${firstName} ${lastName}`.trim() ||
                                 user?.person?.chessComUsername ||
                                 user?.username?.split('@')[0] ||
-                                'You';
+                                pick('You', 'Tú', 'Você');
                             const fallbackInitials =
                                 `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() ||
                                 fallbackName.slice(0, 2).toUpperCase();
@@ -1554,14 +1597,15 @@ export function PuzzlesView() {
                                                 variant="subtitle2"
                                                 sx={{ fontWeight: 900, color: textPrimary }}
                                             >
-                                                {pick('Top 10 Solvers', 'Top 10 Jugadores')}
+                                                {pick('Top 10 Solvers', 'Top 10 Jugadores', 'Top 10 Jogadores')}
                                             </Typography>
                                         </Stack>
                                         <Chip
                                             size="small"
                                             label={pick(
                                                 `Your Rank #${myRank.rank}`,
-                                                `Tu puesto #${myRank.rank}`
+                                                `Tu puesto #${myRank.rank}`,
+                                                `Sua posição #${myRank.rank}`
                                             )}
                                             sx={{
                                                 height: 22,
@@ -1671,7 +1715,7 @@ export function PuzzlesView() {
                                                                             flexShrink: 0,
                                                                         }}
                                                                     >
-                                                                        {pick('You', 'Tú')}
+                                                                        {pick('You', 'Tú', 'Você')}
                                                                     </Box>
                                                                 )}
                                                             </Stack>
@@ -1690,11 +1734,13 @@ export function PuzzlesView() {
                                                                 {(entry.puzzlePoints ?? entry.solvedCount) === 1
                                                                     ? pick(
                                                                           'Puzzle Point',
-                                                                          'Punto táctico'
+                                                                          'Punto táctico',
+                                                                          'Ponto tático'
                                                                       )
                                                                     : pick(
                                                                           'Puzzle Points',
-                                                                          'Puntos tácticos'
+                                                                          'Puntos tácticos',
+                                                                          'Pontos táticos'
                                                                       )}
                                                             </Typography>
                                                         </Box>
@@ -1752,7 +1798,7 @@ export function PuzzlesView() {
                                                         color: darkMode ? '#86efac' : DUO_GREEN_DARK,
                                                     }}
                                                 >
-                                                    {pick('Your Position', 'Tu posición')}
+                                                    {pick('Your Position', 'Tu posición', 'Sua posição')}
                                                 </Typography>
                                                 <Typography
                                                     variant="caption"
@@ -1764,11 +1810,11 @@ export function PuzzlesView() {
                                                         color: textPrimary,
                                                     }}
                                                 >
-                                                    #{myRank.rank} {pick('of', 'de')}{' '}
+                                                    #{myRank.rank} {pick('of', 'de', 'de')}{' '}
                                                     {totalRanked.toLocaleString()}{' '}
                                                     {totalRanked === 1
-                                                        ? pick('solver', 'jugador')
-                                                        : pick('solvers', 'jugadores')}
+                                                        ? pick('solver', 'jugador', 'jogador')
+                                                        : pick('solvers', 'jugadores', 'jogadores')}
                                                     {!isInTopTen ? ` · ${myRank.displayName}` : ''}
                                                 </Typography>
                                             </Box>
@@ -1801,11 +1847,13 @@ export function PuzzlesView() {
                                                     {myRank.solvedCount === 1
                                                         ? pick(
                                                               'puzzle solved',
-                                                              'problema resuelto'
+                                                              'problema resuelto',
+                                                              'problema resolvido'
                                                           )
                                                         : pick(
                                                               'puzzles solved',
-                                                              'problemas resueltos'
+                                                              'problemas resueltos',
+                                                              'problemas resolvidos'
                                                           )}
                                                 </Typography>
                                             </Box>
@@ -1882,10 +1930,10 @@ export function PuzzlesView() {
                                         sx={{ fontWeight: 800, color: textSecondary }}
                                     >
                                         {selectedNode.status === 'locked'
-                                            ? pick('Locked', 'Bloqueado')
+                                            ? pick('Locked', 'Bloqueado', 'Bloqueado')
                                             : selectedNode.solvedCount >= 1
-                                              ? pick('Completed', 'Completado')
-                                              : pick('Ready', 'Listo')}
+                                              ? pick('Completed', 'Completado', 'Concluído')
+                                              : pick('Ready', 'Listo', 'Pronto')}
                                     </Typography>
                                 </Stack>
                                 <Typography
@@ -1952,13 +2000,14 @@ export function PuzzlesView() {
                             {selectedNode.status === 'locked'
                                 ? pick(
                                       `Complete #${selectedNode.prevPuzzleNumber ?? 1} First`,
-                                      `Completa #${selectedNode.prevPuzzleNumber ?? 1} primero`
+                                      `Completa #${selectedNode.prevPuzzleNumber ?? 1} primero`,
+                                      `Conclua #${selectedNode.prevPuzzleNumber ?? 1} primeiro`
                                   )
                                 : selectedNode.status === 'completed'
-                                  ? pick('Practice Again', 'Practicar de nuevo')
+                                  ? pick('Practice Again', 'Practicar de nuevo', 'Praticar novamente')
                                   : selectedNode.isBoss
-                                    ? pick('Play Boss Mate', 'Jugar mate jefe')
-                                    : pick('Start Puzzle', 'Iniciar problema')}
+                                    ? pick('Play Boss Mate', 'Jugar mate jefe', 'Jogar Mate Chefe')
+                                    : pick('Start Puzzle', 'Iniciar problema', 'Iniciar problema')}
                         </Button>
                     </>
                 )}

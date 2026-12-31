@@ -91,16 +91,19 @@ export function TierLockBanner({
                                 {unlock.needsPro && unlock.needsGems
                                     ? pick(
                                           `Requires Pro + ${unlock.requiredGems} Mule Gems to unlock ${localizedTierName}`,
-                                          `Requiere Pro + ${unlock.requiredGems} Mule Gems para desbloquear ${localizedTierName}`
+                                          `Requiere Pro + ${unlock.requiredGems} Mule Gems para desbloquear ${localizedTierName}`,
+                                          `Requer Pro + ${unlock.requiredGems} Mule Gems para desbloquear ${localizedTierName}`
                                       )
                                     : unlock.needsPro
                                       ? pick(
                                             `Upgrade to Pro to unlock ${localizedTierName}`,
-                                            `Mejora a Pro para desbloquear ${localizedTierName}`
+                                            `Mejora a Pro para desbloquear ${localizedTierName}`,
+                                            `Faça upgrade para Pro para desbloquear ${localizedTierName}`
                                         )
                                       : pick(
                                             `Unlock ${localizedTierName} with ${unlock.requiredGems} Mule Gems`,
-                                            `Desbloquea ${localizedTierName} con ${unlock.requiredGems} Mule Gems`
+                                            `Desbloquea ${localizedTierName} con ${unlock.requiredGems} Mule Gems`,
+                                            `Desbloqueie ${localizedTierName} com ${unlock.requiredGems} Mule Gems`
                                         )}
                             </Typography>
                             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.2 }}>
@@ -108,15 +111,18 @@ export function TierLockBanner({
                                     ? canAffordWithWallet
                                         ? pick(
                                               `You have ${walletGems} Mule Gems available. Spend ${unlock.missingGems} Gems to unlock ${localizedTierName}.`,
-                                              `Tienes ${walletGems} Mule Gems disponibles. Usa ${unlock.missingGems} Gemas para desbloquear ${localizedTierName}.`
+                                              `Tienes ${walletGems} Mule Gems disponibles. Usa ${unlock.missingGems} Gemas para desbloquear ${localizedTierName}.`,
+                                              `Você tem ${walletGems} Mule Gems disponíveis. Use ${unlock.missingGems} Gemas para desbloquear ${localizedTierName}.`
                                           )
                                         : pick(
                                               `Your Mule Gems: ${walletGems} / ${unlock.requiredGems} (${remainingToBuy} more needed). Earn Gems in ${localizedPrevTierName} or buy Mule Gems to unlock.`,
-                                              `Tus Mule Gems: ${walletGems} / ${unlock.requiredGems} (faltan ${remainingToBuy}). Gana Gemas en ${localizedPrevTierName} o compra Mule Gems para desbloquear.`
+                                              `Tus Mule Gems: ${walletGems} / ${unlock.requiredGems} (faltan ${remainingToBuy}). Gana Gemas en ${localizedPrevTierName} o compra Mule Gems para desbloquear.`,
+                                              `Suas Mule Gems: ${walletGems} / ${unlock.requiredGems} (faltam ${remainingToBuy}). Ganhe Gemas em ${localizedPrevTierName} ou compre Mule Gems para desbloquear.`
                                           )
                                     : pick(
                                           `You already unlocked ${localizedTierName} with Gems! Activate Pro to access ${localizedTierName} → Legend.`,
-                                          `¡Ya desbloqueaste ${localizedTierName} con Gemas! Activa Pro para acceder desde ${localizedTierName} hasta Leyenda.`
+                                          `¡Ya desbloqueaste ${localizedTierName} con Gemas! Activa Pro para acceder desde ${localizedTierName} hasta Leyenda.`,
+                                          `Você já desbloqueou ${localizedTierName} com Gemas! Ative o Pro para acessar de ${localizedTierName} até Lenda.`
                                       )}
                             </Typography>
                         </Box>
@@ -139,7 +145,7 @@ export function TierLockBanner({
                                     '&:hover': { bgcolor: '#c2410c' },
                                 }}
                             >
-                                {pick('Upgrade to Pro', 'Mejorar a Pro')}
+                                {pick('Upgrade to Pro', 'Mejorar a Pro', 'Fazer upgrade para Pro')}
                             </Button>
                         ) : (
                             <>
@@ -165,7 +171,8 @@ export function TierLockBanner({
                                     >
                                         {pick(
                                             `Earn in ${localizedPrevTierName}`,
-                                            `Ganar en ${localizedPrevTierName}`
+                                            `Ganar en ${localizedPrevTierName}`,
+                                            `Ganhar em ${localizedPrevTierName}`
                                         )}
                                     </Button>
                                 )}
@@ -188,6 +195,7 @@ export function TierLockBanner({
                                     >
                                         {pick(
                                             `Unlock (${unlock.missingGems} Gems)`,
+                                            `Desbloquear (${unlock.missingGems} Gemas)`,
                                             `Desbloquear (${unlock.missingGems} Gemas)`
                                         )}
                                     </Button>
@@ -207,7 +215,7 @@ export function TierLockBanner({
                                             '&:hover': { bgcolor: '#124578' },
                                         }}
                                     >
-                                        {pick('Buy More Gems', 'Comprar más Gemas')}
+                                        {pick('Buy More Gems', 'Comprar más Gemas', 'Comprar mais Gemas')}
                                     </Button>
                                 )}
                             </>
@@ -219,10 +227,10 @@ export function TierLockBanner({
                     <Box>
                         <Stack direction="row" justifyContent="space-between" mb={0.5}>
                             <Typography variant="caption" sx={{ fontWeight: 700, color: '#0369a1' }}>
-                                {pick('Your Mule Gems', 'Tus Mule Gems')}
+                                {pick('Your Mule Gems', 'Tus Mule Gems', 'Suas Mule Gems')}
                             </Typography>
                             <Typography variant="caption" sx={{ fontWeight: 800, color: '#0369a1' }}>
-                                {walletGems} / {unlock.requiredGems} {pick('Gems', 'Gemas')}
+                                {walletGems} / {unlock.requiredGems} {pick('Gems', 'Gemas', 'Gemas')}
                             </Typography>
                         </Stack>
                         <LinearProgress

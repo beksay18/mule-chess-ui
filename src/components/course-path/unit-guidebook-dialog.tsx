@@ -133,7 +133,8 @@ export function UnitGuidebookDialog({
                             >
                                 {pick(
                                     `Unit ${unitNumber} Guidebook · ${localizedTier.name}`,
-                                    `Guía de Unidad ${unitNumber} · ${localizedTier.name}`
+                                    `Guía de Unidad ${unitNumber} · ${localizedTier.name}`,
+                                    `Guia da Unidade ${unitNumber} · ${localizedTier.name}`
                                 )}
                             </Typography>
                             <Typography
@@ -147,7 +148,7 @@ export function UnitGuidebookDialog({
 
                     <IconButton
                         onClick={onClose}
-                        aria-label={pick('Close guidebook', 'Cerrar guía')}
+                        aria-label={pick('Close guidebook', 'Cerrar guía', 'Fechar guia')}
                         sx={{
                             color: '#ffffff',
                             bgcolor: alpha('#ffffff', 0.16),
@@ -186,14 +187,19 @@ export function UnitGuidebookDialog({
                                     color: tier.accent,
                                 }}
                             >
-                                {pick('Unit Key Objective', 'Objetivo clave de la unidad')}
+                                {pick(
+                                    'Unit Key Objective',
+                                    'Objetivo clave de la unidad',
+                                    'Objetivo principal da unidade'
+                                )}
                             </Typography>
                         </Stack>
                         <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                             {tText(localizedTier.focusDescription)}{' '}
                             {pick(
                                 `Master these ${lessons.length} signature lines as ${translateSide(color, lang)} before facing the Unit Boss Match.`,
-                                `Domina estas ${lessons.length} líneas clave con ${translateSide(color, lang)} antes de enfrentar el Duelo Jefe de la unidad.`
+                                `Domina estas ${lessons.length} líneas clave con ${translateSide(color, lang)} antes de enfrentar el Duelo Jefe de la unidad.`,
+                                `Domine estas ${lessons.length} linhas-chave de ${translateSide(color, lang)} antes de enfrentar o Duelo Chefe da unidade.`
                             )}
                         </Typography>
                     </Box>
@@ -260,7 +266,11 @@ export function UnitGuidebookDialog({
                                     >
                                         <Chip
                                             size="small"
-                                            label={pick(`Key Line ${idx + 1}`, `Línea clave ${idx + 1}`)}
+                                            label={pick(
+                                                `Key Line ${idx + 1}`,
+                                                `Línea clave ${idx + 1}`,
+                                                `Linha-chave ${idx + 1}`
+                                            )}
                                             sx={{
                                                 height: 20,
                                                 fontSize: '0.66rem',
@@ -306,7 +316,7 @@ export function UnitGuidebookDialog({
                                         {isDone && (
                                             <Chip
                                                 size="small"
-                                                label={pick('Mastered', 'Dominada')}
+                                                label={pick('Mastered', 'Dominada', 'Dominada')}
                                                 sx={{
                                                     height: 20,
                                                     fontSize: '0.66rem',
@@ -386,7 +396,9 @@ export function UnitGuidebookDialog({
                                             },
                                         }}
                                     >
-                                        {isDone ? pick('Review', 'Repasar') : pick('Practice', 'Practicar')}
+                                        {isDone
+                                            ? pick('Review', 'Repasar', 'Revisar')
+                                            : pick('Practice', 'Practicar', 'Praticar')}
                                     </Button>
                                 )}
                             </Box>

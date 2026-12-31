@@ -28,8 +28,16 @@ export function ChessSoundToggle() {
     };
 
     const label = enabled
-        ? pick('Mute board sounds', 'Silenciar sonidos del tablero')
-        : pick('Enable board sounds', 'Activar sonidos del tablero');
+        ? pick(
+              'Mute board sounds',
+              'Silenciar sonidos del tablero',
+              'Silenciar sons do tabuleiro'
+          )
+        : pick(
+              'Enable board sounds',
+              'Activar sonidos del tablero',
+              'Ativar sons do tabuleiro'
+          );
 
     return (
         <Tooltip title={label} arrow>

@@ -301,13 +301,146 @@ const TERMS_SECTIONS_ES: LegalSection[] = [
     },
 ];
 
+const PRIVACY_SECTIONS_PT: LegalSection[] = [
+    {
+        id: 'overview',
+        heading: '1. Visão Geral',
+        paragraphs: [
+            'O Mule Chess ("nós") respeita a sua privacidade e tem o compromisso de proteger as informações pessoais que você compartilha ao usar nossa aplicação web, cursos de treinamento, exercícios táticos e análises de partidas do Chess.com.',
+            'Esta Política de Privacidade explica quais informações coletamos, como as utilizamos, como interagimos com serviços de terceiros como Chess.com e Login com Google, e quais opções você tem disponíveis.',
+        ],
+    },
+    {
+        id: 'data-collected',
+        heading: '2. Informações que Coletamos',
+        paragraphs: [
+            'Coletamos apenas as informações necessárias para oferecer, personalizar e proteger sua experiência de treinamento no Mule Chess:',
+        ],
+        bullets: [
+            'Dados da conta: Nome, sobrenome, endereço de e-mail, telefone (se informado) e senha criptografada ao criar sua conta.',
+            'Login com Google: Se você optar por entrar com o Google, recebemos suas informações básicas de perfil (nome e e-mail) por meio do Google Identity Services para autenticar sua conta.',
+            'Dados públicos do Chess.com e Lichess: Quando você conecta seu usuário, consultamos informações públicas de perfil, ratings e partidas em PGN para gerar seu Painel, estatísticas de Abertura/Meio-Jogo/Final e recomendações do Mule Mentor.',
+            'Progresso e preferências: Lições concluídas, etapas de Aprenda Xadrez, Mule Gems, rating de tática, sequências, tema do tabuleiro e idioma preferido.',
+            'Status da assinatura: Seu plano (Starter Grátis ou Mule Chess Pro), ciclo de cobrança (mensal ou anual) e data de renovação.',
+        ],
+    },
+    {
+        id: 'how-we-use',
+        heading: '3. Como Usamos Suas Informações',
+        paragraphs: ['Usamos as informações coletadas exclusivamente para operar e melhorar o Mule Chess:'],
+        bullets: [
+            'Autenticar sua conta e proteger o acesso ao seu painel pessoal.',
+            'Analisar suas partidas públicas para identificar aberturas mais fracas, temas de meio-jogo, finais e padrões táticos.',
+            'Gerar lições interativas personalizadas em nossos 10 níveis de domínio (de Starter até Lenda).',
+            'Acompanhar suas sequências de estudo, Mule Gems e rating de tática entre sessões.',
+            'Gerenciar sua assinatura Mule Chess Pro e responder a solicitações de suporte.',
+        ],
+    },
+    {
+        id: 'third-parties',
+        heading: '4. Serviços de Terceiros',
+        paragraphs: [
+            'O Mule Chess integra-se às APIs públicas do Chess.com e do Lichess exclusivamente para consultar partidas públicas e estatísticas do usuário informado. Nunca solicitamos nem acessamos sua senha do Chess.com.',
+            'Se você usar o Login com Google ou pagamentos via Stripe, esses serviços operam sob suas próprias políticas de privacidade. Não vendemos, alugamos nem compartilhamos suas informações pessoais com anunciantes ou corretores de dados.',
+        ],
+    },
+    {
+        id: 'storage-security',
+        heading: '5. Armazenamento, Cookies e Segurança',
+        paragraphs: [
+            'Utilizamos o armazenamento do navegador para tokens de sessão e preferências de interface (como idioma, tema do tabuleiro e progresso). As senhas são armazenadas com hash criptográfico unidirecional e nunca em texto puro.',
+            'Embora nenhum serviço online possa garantir 100% de segurança, aplicamos controles de acesso padrão do setor, criptografia HTTPS em trânsito e verificações rigorosas de autorização no servidor.',
+        ],
+    },
+    {
+        id: 'your-rights',
+        heading: '6. Seus Direitos e Escolhas',
+        paragraphs: [
+            'Você mantém controle total sobre seus dados a todo momento. Pode atualizar seu perfil, alterar seu usuário do Chess.com, trocar o idioma ou cancelar sua assinatura Pro diretamente na página de Perfil.',
+            'Para solicitar uma cópia dos dados da sua conta ou a exclusão permanente da sua conta e registros associados, entre em contato pelo e-mail support@mulechess.com.',
+        ],
+    },
+    {
+        id: 'updates',
+        heading: '7. Atualizações desta Política',
+        paragraphs: [
+            'Podemos atualizar esta Política de Privacidade periodicamente para refletir novos recursos ou requisitos legais. Quaisquer alterações serão publicadas nesta página com uma nova data de vigência.',
+        ],
+    },
+];
+
+const TERMS_SECTIONS_PT: LegalSection[] = [
+    {
+        id: 'acceptance',
+        heading: '1. Aceitação dos Termos',
+        paragraphs: [
+            'Ao acessar ou usar o Mule Chess (o "Serviço"), você concorda em ficar vinculado a estes Termos de Serviço ("Termos") e à nossa Política de Privacidade. Se não concordar com estes Termos, não utilize o Serviço.',
+        ],
+    },
+    {
+        id: 'accounts',
+        heading: '2. Contas e Elegibilidade',
+        paragraphs: [
+            'Para acessar o treinamento personalizado, análises de partidas e progresso salvo, você deve criar uma conta com informações verdadeiras e manter suas credenciais em segurança. Você é responsável por toda a atividade realizada na sua conta.',
+            'Você deve conectar um nome de usuário válido do Chess.com ou Lichess.org que pertença a você ou que esteja autorizado a analisar.',
+        ],
+    },
+    {
+        id: 'subscriptions',
+        heading: '3. Plano Grátis e Assinaturas Mule Chess Pro',
+        paragraphs: [
+            'O Mule Chess oferece um plano Starter Grátis (incluindo sincronização com o Chess.com, diagnóstico do Mule Mentor, lições iniciais em cada curso de Abertura, Meio-Jogo e Final, Aprenda Xadrez e exercícios táticos diários gratuitos), além de uma assinatura Pro de acesso completo.',
+        ],
+        bullets: [
+            'Preços do Pro: O Mule Chess Pro custa $5.99 USD por mês (cobrança mensal) ou $53.88 USD por ano (equivalente a $4.49/mês, economizando 25% em relação ao plano mensal).',
+            'Alcance do Pro e Mule Gems: Um plano Pro ativo libera recursos Pro em todos os 10 níveis de domínio (Starter até Lenda), exercícios ranqueados ilimitados, tática Difícil (1600+) e treinos personalizados de recuperação de derrotas. Desbloquear níveis mais altos também exige Mule Gems, que podem ser ganhas concluindo lições ou adquiridas opcionalmente em pacotes.',
+            'Cancelamento: Você pode cancelar sua assinatura Pro a qualquer momento na página de Perfil. Ao cancelar, você mantém o acesso Pro até o final do período já pago e não será cobrado novamente.',
+        ],
+    },
+    {
+        id: 'acceptable-use',
+        heading: '4. Uso Aceitável',
+        paragraphs: ['Você concorda em usar o Mule Chess de forma justa e legal. Você não pode:'],
+        bullets: [
+            'Tentar contornar controles de acesso, limites de taxa, bloqueios de assinatura ou proteções de segurança.',
+            'Extrair, redistribuir ou revender comercialmente lições, conjuntos de exercícios, ilustrações ou a marca Mule Chess sem autorização por escrito.',
+            'Usar bots automatizados ou requisições abusivas que sobrecarreguem os servidores do Mule Chess ou as APIs públicas do Chess.com.',
+            'Fazer-se passar por outra pessoa ou fornecer informações falsas no cadastro.',
+        ],
+    },
+    {
+        id: 'intellectual-property',
+        heading: '5. Propriedade Intelectual e Marcas',
+        paragraphs: [
+            'Todo o software, currículo, ilustrações originais (incluindo o logotipo do Mule Chess e o mascote Mule Mentor) e componentes de interface são propriedade do Mule Chess e protegidos pelas leis de propriedade intelectual aplicáveis.',
+            'O Mule Chess é uma plataforma independente de treinamento de xadrez e não é afiliado, endossado nem oficialmente ligado ao Chess.com. O Chess.com e suas marcas pertencem aos seus respectivos proprietários.',
+        ],
+    },
+    {
+        id: 'disclaimers',
+        heading: '6. Isenção de Garantias e Limitação de Responsabilidade',
+        paragraphs: [
+            'O Mule Chess é fornecido "no estado em que se encontra" e "conforme disponibilidade". Como a análise de partidas depende de APIs públicas de terceiros (incluindo o Chess.com), podem ocorrer interrupções ou atrasos temporários fora do nosso controle.',
+            'Na máxima extensão permitida por lei, o Mule Chess não será responsável por danos indiretos, incidentais, especiais ou consequenciais decorrentes do uso do Serviço.',
+        ],
+    },
+    {
+        id: 'contact',
+        heading: '7. Alterações e Contato',
+        paragraphs: [
+            'Podemos revisar estes Termos periodicamente. O uso contínuo do Mule Chess após a entrada em vigor de Termos atualizados constitui aceitação das alterações.',
+            'Dúvidas sobre estes Termos? Fale com nossa equipe a qualquer momento em support@mulechess.com.',
+        ],
+    },
+];
+
 type LegalDocumentViewProps = {
     kind: 'privacy' | 'terms';
 };
 
 export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
     const router = useRouter();
-    const { isEs, pick } = useAppLanguage();
+    const { pick } = useAppLanguage();
     const isLoggedIn = useMemo(() => {
         const token = SessionStorage.getJSONValue('access-token');
         return Boolean(token?.['access-token']);
@@ -315,24 +448,22 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
 
     const isPrivacy = kind === 'privacy';
     const title = isPrivacy
-        ? pick('Privacy Policy', 'Política de Privacidad')
-        : pick('Terms of Service', 'Términos de Servicio');
+        ? pick('Privacy Policy', 'Política de Privacidad', 'Política de Privacidade')
+        : pick('Terms of Service', 'Términos de Servicio', 'Termos de Serviço');
     const subtitle = isPrivacy
         ? pick(
               'How Mule Chess collects, uses, and protects your account and Chess.com training data.',
-              'Cómo Mule Chess recopila, utiliza y protege tu cuenta y tus datos de entrenamiento.'
+              'Cómo Mule Chess recopila, utiliza y protege tu cuenta y tus datos de entrenamiento.',
+              'Como o Mule Chess coleta, utiliza e protege sua conta e seus dados de treinamento.'
           )
         : pick(
               'The rules, subscription terms, and fair-use guidelines for using Mule Chess.',
-              'Las reglas, condiciones de suscripción y pautas de uso de Mule Chess.'
+              'Las reglas, condiciones de suscripción y pautas de uso de Mule Chess.',
+              'As regras, condições de assinatura e diretrizes de uso do Mule Chess.'
           );
     const sections = isPrivacy
-        ? isEs
-            ? PRIVACY_SECTIONS_ES
-            : PRIVACY_SECTIONS
-        : isEs
-          ? TERMS_SECTIONS_ES
-          : TERMS_SECTIONS;
+        ? pick(PRIVACY_SECTIONS, PRIVACY_SECTIONS_ES, PRIVACY_SECTIONS_PT)
+        : pick(TERMS_SECTIONS, TERMS_SECTIONS_ES, TERMS_SECTIONS_PT);
 
     return (
         <Box sx={{ bgcolor: '#f8fafc', minHeight: '100vh', color: '#0f172a' }}>
@@ -371,7 +502,7 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
                                     color: '#475569',
                                 }}
                             >
-                                {pick('Home', 'Inicio')}
+                                {pick('Home', 'Inicio', 'Início')}
                             </Button>
                             <Button
                                 size="small"
@@ -388,7 +519,9 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
                                     '&:hover': { bgcolor: '#124578' },
                                 }}
                             >
-                                {isLoggedIn ? pick('Dashboard', 'Panel') : pick('Start Free', 'Empieza Gratis')}
+                                {isLoggedIn
+                                    ? pick('Dashboard', 'Panel', 'Painel')
+                                    : pick('Start Free', 'Empieza Gratis', 'Começar Grátis')}
                             </Button>
                         </Stack>
                     </Stack>
@@ -418,7 +551,11 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
                                     />
                                 )
                             }
-                            label={pick(`Effective ${EFFECTIVE_DATE}`, 'Vigente desde el 12 de diciembre de 2026')}
+                            label={pick(
+                                `Effective ${EFFECTIVE_DATE}`,
+                                'Vigente desde el 12 de diciembre de 2026',
+                                'Vigente desde 12 de dezembro de 2026'
+                            )}
                             sx={{
                                 height: 26,
                                 fontWeight: 800,
@@ -464,7 +601,7 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
                                 },
                             }}
                         >
-                            {pick('Privacy Policy', 'Política de Privacidad')}
+                            {pick('Privacy Policy', 'Política de Privacidad', 'Política de Privacidade')}
                         </Button>
                         <Button
                             component={RouterLink}
@@ -483,7 +620,7 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
                                 },
                             }}
                         >
-                            {pick('Terms of Service', 'Términos de Servicio')}
+                            {pick('Terms of Service', 'Términos de Servicio', 'Termos de Serviço')}
                         </Button>
                     </Stack>
                 </Container>
@@ -569,7 +706,11 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
                     >
                         <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
                             © {new Date().getFullYear()} Mule Chess ·{' '}
-                            {pick('All rights reserved.', 'Todos los derechos reservados.')}
+                            {pick(
+                                'All rights reserved.',
+                                'Todos los derechos reservados.',
+                                'Todos os direitos reservados.'
+                            )}
                         </Typography>
                         <Stack direction="row" spacing={2.5}>
                             <Link
@@ -582,7 +723,7 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
                                     color: isPrivacy ? BRAND_BLUE : '#64748b',
                                 }}
                             >
-                                {pick('Privacy Policy', 'Política de Privacidad')}
+                                {pick('Privacy Policy', 'Política de Privacidad', 'Política de Privacidade')}
                             </Link>
                             <Link
                                 component={RouterLink}
@@ -594,7 +735,7 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
                                     color: !isPrivacy ? BRAND_BLUE : '#64748b',
                                 }}
                             >
-                                {pick('Terms of Service', 'Términos de Servicio')}
+                                {pick('Terms of Service', 'Términos de Servicio', 'Termos de Serviço')}
                             </Link>
                         </Stack>
                     </Stack>

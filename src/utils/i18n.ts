@@ -4,7 +4,7 @@ import { getCurrentUser, updateCurrentUserPerson } from 'src/api';
 import { updatePersonalInfo } from 'src/api/profile';
 import { isDashboardRoute } from 'src/utils/app-theme-mode';
 
-export type AppLanguage = 'en' | 'es';
+export type AppLanguage = 'en' | 'es' | 'pt';
 
 const LANGUAGE_STORAGE_KEY = 'mule-chess:language';
 const LANGUAGE_EVENT = 'mule-language-updated';
@@ -12,6 +12,7 @@ const LANGUAGE_EVENT = 'mule-language-updated';
 export function normalizeAppLanguage(raw?: string | null): AppLanguage | null {
     if (!raw) return null;
     const lower = raw.trim().toLowerCase();
+    if (lower === 'pt' || lower.startsWith('pt-')) return 'pt';
     if (lower === 'es' || lower.startsWith('es-')) return 'es';
     if (lower === 'en' || lower.startsWith('en-')) return 'en';
     return null;
@@ -34,6 +35,7 @@ export function isManagerOnlyRoute(pathname?: string): boolean {
 
 /**
  * Detects default language from the browser:
+ * - If the browser's primary language is Portuguese (pt / pt-*), returns 'pt'
  * - If the browser's primary language is Spanish (es / es-*), returns 'es'
  * - For all other languages, defaults to 'en'
  */
@@ -43,7 +45,10 @@ export function detectBrowserLanguage(): AppLanguage {
         (Array.isArray(navigator.languages) && navigator.languages.length > 0
             ? navigator.languages[0]
             : navigator.language) || '';
-    return primary.trim().toLowerCase().startsWith('es') ? 'es' : 'en';
+    const lower = primary.trim().toLowerCase();
+    if (lower.startsWith('pt')) return 'pt';
+    if (lower.startsWith('es')) return 'es';
+    return 'en';
 }
 
 export function loadSavedLanguage(): AppLanguage | null {
@@ -101,7 +106,8 @@ if (typeof window !== 'undefined') {
 
 export function setAppLanguage(nextLang: AppLanguage): void {
     if (typeof window === 'undefined') return;
-    const normalized: AppLanguage = nextLang === 'es' ? 'es' : 'en';
+    const normalized: AppLanguage =
+        nextLang === 'pt' ? 'pt' : nextLang === 'es' ? 'es' : 'en';
     try {
         window.localStorage.setItem(LANGUAGE_STORAGE_KEY, normalized);
     } catch {
@@ -151,9 +157,10 @@ export function syncStoredLanguageFromUser(): void {
 export function useAppLanguage(pathnameOverride?: string): {
     lang: AppLanguage;
     isEs: boolean;
+    isPt: boolean;
     hasManualPreference: boolean;
     setLanguage: (next: AppLanguage) => void;
-    pick: <T = string>(en: T, es: T) => T;
+    pick: <T = string>(en: T, es: T, pt?: T) => T;
 } {
     const [lang, setLangState] = useState<AppLanguage>(() =>
         resolveEffectiveLanguage(pathnameOverride)
@@ -190,13 +197,18 @@ export function useAppLanguage(pathnameOverride?: string): {
     }, []);
 
     const pick = useCallback(
-        <T = string>(en: T, es: T): T => (lang === 'es' ? es : en),
+        <T = string>(en: T, es: T, pt?: T): T => {
+            if (lang === 'pt') return pt !== undefined ? pt : en;
+            if (lang === 'es') return es;
+            return en;
+        },
         [lang]
     );
 
     return {
         lang,
         isEs: lang === 'es',
+        isPt: lang === 'pt',
         hasManualPreference,
         setLanguage,
         pick,

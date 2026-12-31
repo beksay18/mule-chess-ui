@@ -204,7 +204,8 @@ export function OpeningBookExplorer({
                             <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2 }}>
                                 {pick(
                                     'Interactive Opening Book Explorer',
-                                    'Explorador interactivo del libro de aperturas'
+                                    'Explorador interactivo del libro de aperturas',
+                                    'Explorador interativo do livro de aberturas'
                                 )}
                             </Typography>
                             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -212,7 +213,8 @@ export function OpeningBookExplorer({
                                     ? `${family.mcoRef} · ${family.bcoRef}`
                                     : pick(
                                           'Click candidate book moves or play directly on the board to explore MCO-15 & BCO lines',
-                                          'Haz clic en las jugadas teóricas o juega directamente en el tablero para explorar líneas MCO-15 y BCO'
+                                          'Haz clic en las jugadas teóricas o juega directamente en el tablero para explorar líneas MCO-15 y BCO',
+                                          'Clique nos lances teóricos ou jogue diretamente no tabuleiro para explorar linhas de MCO-15 e BCO'
                                       )}
                             </Typography>
                         </Box>
@@ -220,7 +222,7 @@ export function OpeningBookExplorer({
 
                     <Stack direction="row" alignItems="center" spacing={0.75}>
                         <ChessSoundToggle />
-                        <Tooltip title={pick('Flip board', 'Girar tablero')}>
+                        <Tooltip title={pick('Flip board', 'Girar tablero', 'Girar tabuleiro')}>
                             <IconButton
                                 size="small"
                                 onClick={() => setFlipped((f) => !f)}
@@ -255,7 +257,7 @@ export function OpeningBookExplorer({
                         {/* Move Breadcrumb & Step Controls */}
                         <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
                             <Stack direction="row" spacing={0.5}>
-                                <Tooltip title={pick('Reset to opening start', 'Volver al inicio de la apertura')}>
+                                <Tooltip title={pick('Reset to opening start', 'Volver al inicio de la apertura', 'Voltar ao início da abertura')}>
                                     <span>
                                         <IconButton
                                             size="small"
@@ -267,7 +269,7 @@ export function OpeningBookExplorer({
                                         </IconButton>
                                     </span>
                                 </Tooltip>
-                                <Tooltip title={pick('Step back', 'Retroceder una jugada')}>
+                                <Tooltip title={pick('Step back', 'Retroceder una jugada', 'Voltar um lance')}>
                                     <span>
                                         <IconButton
                                             size="small"
@@ -284,7 +286,8 @@ export function OpeningBookExplorer({
                             <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                 {pick(
                                     `${tree.matchingLines.length} ${tree.matchingLines.length === 1 ? 'book line' : 'book lines'} match · Move ${currentMoveNum} (${isWhiteToMove ? 'White' : 'Black'} to move)`,
-                                    `${tree.matchingLines.length} ${tree.matchingLines.length === 1 ? 'línea teórica coincide' : 'líneas teóricas coinciden'} · Jugada ${currentMoveNum} (turno de ${isWhiteToMove ? 'Blancas' : 'Negras'})`
+                                    `${tree.matchingLines.length} ${tree.matchingLines.length === 1 ? 'línea teórica coincide' : 'líneas teóricas coinciden'} · Jugada ${currentMoveNum} (turno de ${isWhiteToMove ? 'Blancas' : 'Negras'})`,
+                                    `${tree.matchingLines.length} ${tree.matchingLines.length === 1 ? 'linha teórica encontrada' : 'linhas teóricas encontradas'} · Lance ${currentMoveNum} (vez das ${isWhiteToMove ? 'Brancas' : 'Pretas'})`
                                 )}
                             </Typography>
                         </Stack>
@@ -336,7 +339,8 @@ export function OpeningBookExplorer({
                             <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                                 {pick(
                                     `Book Continuations (${tree.nextMoves.length})`,
-                                    `Continuaciones teóricas (${tree.nextMoves.length})`
+                                    `Continuaciones teóricas (${tree.nextMoves.length})`,
+                                    `Continuações teóricas (${tree.nextMoves.length})`
                                 )}
                             </Typography>
                             {currentMoves.length > commonPrefix.length && (
@@ -347,7 +351,8 @@ export function OpeningBookExplorer({
                                 >
                                     {pick(
                                         `Back to ${localizedOpeningName} root`,
-                                        `Volver al inicio de ${localizedOpeningName}`
+                                        `Volver al inicio de ${localizedOpeningName}`,
+                                        `Voltar ao início de ${localizedOpeningName}`
                                     )}
                                 </Button>
                             )}
@@ -364,17 +369,23 @@ export function OpeningBookExplorer({
                                 }}
                             >
                                 <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', mb: 0.5 }}>
-                                    {pick('End of Book Line Reached', 'Fin de la línea teórica')}
+                                    {pick(
+                                        'End of Book Line Reached',
+                                        'Fin de la línea teórica',
+                                        'Fim da linha teórica'
+                                    )}
                                 </Typography>
                                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                                     {activeLeadLine
                                         ? pick(
                                               `You completed "${tBook(activeLeadLine.name)}". Ready to drill it?`,
-                                              `Completaste "${tBook(activeLeadLine.name)}". ¿Listo para practicarla?`
+                                              `Completaste "${tBook(activeLeadLine.name)}". ¿Listo para practicarla?`,
+                                              `Você concluiu "${tBook(activeLeadLine.name)}". Pronto para praticá-la?`
                                           )
                                         : pick(
                                               'Step back to explore other branches.',
-                                              'Retrocede para explorar otras variantes.'
+                                              'Retrocede para explorar otras variantes.',
+                                              'Volte para explorar outras variantes.'
                                           )}
                                 </Typography>
                                 <Stack direction="row" spacing={1} justifyContent="center">
@@ -384,7 +395,7 @@ export function OpeningBookExplorer({
                                         onClick={() => setCurrentMoves(commonPrefix)}
                                         sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 2 }}
                                     >
-                                        {pick('Reset Position', 'Reiniciar posición')}
+                                        {pick('Reset Position', 'Reiniciar posición', 'Reiniciar posição')}
                                     </Button>
                                     {activeLeadLine && onTrainVariation && (
                                         <Button
@@ -405,7 +416,7 @@ export function OpeningBookExplorer({
                                                 '&:hover': { bgcolor: '#c2410c' },
                                             }}
                                         >
-                                            {pick('Train This Line', 'Entrenar esta línea')}
+                                            {pick('Train This Line', 'Entrenar esta línea', 'Treinar esta linha')}
                                         </Button>
                                     )}
                                 </Stack>
@@ -538,8 +549,12 @@ export function OpeningBookExplorer({
                                     <LightbulbOutlinedIcon sx={{ fontSize: 18, color: PURPLE_ACCENT, mt: 0.15 }} />
                                     <Box>
                                         <Typography variant="caption" sx={{ fontWeight: 800, color: PURPLE_ACCENT, display: 'block' }}>
-                                            {pick('Key Strategic Idea', 'Idea estratégica clave')} ·{' '}
-                                            {tBook(activeLeadLine.name)}
+                                            {pick(
+                                                'Key Strategic Idea',
+                                                'Idea estratégica clave',
+                                                'Ideia estratégica principal'
+                                            )}{' '}
+                                            · {tBook(activeLeadLine.name)}
                                         </Typography>
                                         <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.45 }}>
                                             {tBook(activeLeadLine.keyIdea)}
@@ -574,13 +589,15 @@ export function OpeningBookExplorer({
                         <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                             {pick(
                                 `Book Variations Reference (${bookLines.length})`,
-                                `Referencia de variantes teóricas (${bookLines.length})`
+                                `Referencia de variantes teóricas (${bookLines.length})`,
+                                `Referência de variantes teóricas (${bookLines.length})`
                             )}
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                             {pick(
                                 'Combined MCO-15 & Batsford Chess Openings (BCO) theory · click any line to inspect or train',
-                                'Teoría combinada de MCO-15 y Batsford Chess Openings (BCO) · haz clic en cualquier línea para inspeccionar o entrenar'
+                                'Teoría combinada de MCO-15 y Batsford Chess Openings (BCO) · haz clic en cualquier línea para inspeccionar o entrenar',
+                                'Teoria combinada de MCO-15 e Batsford Chess Openings (BCO) · clique em qualquer linha para inspecionar ou treinar'
                             )}
                         </Typography>
                     </Box>
@@ -589,7 +606,8 @@ export function OpeningBookExplorer({
                         size="small"
                         placeholder={pick(
                             'Filter variations, ECO, moves…',
-                            'Filtrar variantes, ECO, jugadas…'
+                            'Filtrar variantes, ECO, jugadas…',
+                            'Filtrar variantes, ECO, lances…'
                         )}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
@@ -756,7 +774,7 @@ export function OpeningBookExplorer({
                                                 },
                                             }}
                                         >
-                                            {pick('Train', 'Entrenar')}
+                                            {pick('Train', 'Entrenar', 'Treinar')}
                                         </Button>
                                     )}
                                 </Stack>

@@ -153,35 +153,35 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
             {
                 slug: 'step-1',
                 kind: 'lesson',
-                badge: pick(`Mate in ${tier.mateIn}`, `Mate en ${tier.mateIn}`),
+                badge: pick(`Mate in ${tier.mateIn}`, `Mate en ${tier.mateIn}`, `Mate em ${tier.mateIn}`),
                 index: 0,
                 isBoss: false,
             },
             {
                 slug: 'step-2',
                 kind: 'drill',
-                badge: pick('Pattern Drill', 'Práctica de patrón'),
+                badge: pick('Pattern Drill', 'Práctica de patrón', 'Treino de padrão'),
                 index: 1,
                 isBoss: false,
             },
             {
                 slug: 'step-3',
                 kind: 'lesson',
-                badge: pick(`Mate in ${tier.mateIn}`, `Mate en ${tier.mateIn}`),
+                badge: pick(`Mate in ${tier.mateIn}`, `Mate en ${tier.mateIn}`, `Mate em ${tier.mateIn}`),
                 index: 2,
                 isBoss: false,
             },
             {
                 slug: 'step-4',
                 kind: 'drill',
-                badge: pick('Sharp Drill', 'Práctica aguda'),
+                badge: pick('Sharp Drill', 'Práctica aguda', 'Treino afiado'),
                 index: 3,
                 isBoss: false,
             },
             {
                 slug: 'boss',
                 kind: 'boss',
-                badge: pick('Boss Mate', 'Mate Jefe'),
+                badge: pick('Boss Mate', 'Mate Jefe', 'Mate Chefe'),
                 index: 4,
                 isBoss: true,
             },
@@ -225,13 +225,15 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                     status === 'locked' && prevPuzzle
                         ? pick(
                               `Complete #${prevPuzzle.number} (${localizedPrevTitle}) first to unlock.`,
-                              `Completa el #${prevPuzzle.number} (${localizedPrevTitle}) primero para desbloquear.`
+                              `Completa el #${prevPuzzle.number} (${localizedPrevTitle}) primero para desbloquear.`,
+                              `Conclua o #${prevPuzzle.number} (${localizedPrevTitle}) primeiro para desbloquear.`
                           )
                         : pick(
                               `Forced Mate in ${tier.mateIn} · ${localizedMotif} · +1 Puzzle Pt`,
-                              `Mate forzado en ${tier.mateIn} · ${localizedMotif} · +1 Pt Táctica`
+                              `Mate forzado en ${tier.mateIn} · ${localizedMotif} · +1 Pt Táctica`,
+                              `Mate forçado em ${tier.mateIn} · ${localizedMotif} · +1 Pt Tática`
                           ),
-                badge: status === 'locked' ? pick('Locked', 'Bloqueado') : step.badge,
+                badge: status === 'locked' ? pick('Locked', 'Bloqueado', 'Bloqueado') : step.badge,
                 puzzles: [puzzle],
                 solvedCount: isDone ? 1 : 0,
                 prevPuzzleNumber: prevPuzzle?.number,
@@ -390,14 +392,16 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                         >
                             {pick(
                                 `${localizedTierName} · Unit ${unitNumber} of ${totalUnitsInTier} · Mate in ${tier.mateIn}`,
-                                `${localizedTierName} · Unidad ${unitNumber} de ${totalUnitsInTier} · Mate en ${tier.mateIn}`
+                                `${localizedTierName} · Unidad ${unitNumber} de ${totalUnitsInTier} · Mate en ${tier.mateIn}`,
+                                `${localizedTierName} · Unidade ${unitNumber} de ${totalUnitsInTier} · Mate em ${tier.mateIn}`
                             )}
                         </Typography>
                         <Chip
                             size="small"
                             label={pick(
                                 `${unitSolvedCount}/${unitPuzzles.length} DONE`,
-                                `${unitSolvedCount}/${unitPuzzles.length} LISTO`
+                                `${unitSolvedCount}/${unitPuzzles.length} LISTO`,
+                                `${unitSolvedCount}/${unitPuzzles.length} FEITO`
                             )}
                             sx={{
                                 height: 20,
@@ -425,10 +429,12 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                         {unitPuzzles.length === 1
                             ? pick(
                                   `Puzzle #${unitPuzzles[0]?.number} of ${totalCustomPuzzles.toLocaleString()}`,
+                                  `Problema #${unitPuzzles[0]?.number} de ${totalCustomPuzzles.toLocaleString()}`,
                                   `Problema #${unitPuzzles[0]?.number} de ${totalCustomPuzzles.toLocaleString()}`
                               )
                             : pick(
                                   `Puzzles #${unitPuzzles[0]?.number}–#${unitPuzzles[unitPuzzles.length - 1]?.number} of ${totalCustomPuzzles.toLocaleString()}`,
+                                  `Problemas #${unitPuzzles[0]?.number}–#${unitPuzzles[unitPuzzles.length - 1]?.number} de ${totalCustomPuzzles.toLocaleString()}`,
                                   `Problemas #${unitPuzzles[0]?.number}–#${unitPuzzles[unitPuzzles.length - 1]?.number} de ${totalCustomPuzzles.toLocaleString()}`
                               )}
                         {' · '}
@@ -683,10 +689,10 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                                             }}
                                         >
                                             {node.isBoss
-                                                ? pick('BOSS MATE', 'MATE JEFE')
+                                                ? pick('BOSS MATE', 'MATE JEFE', 'MATE CHEFE')
                                                 : node.kind === 'drill'
-                                                  ? pick('DRILL', 'PRÁCTICA')
-                                                  : pick('START', 'INICIAR')}
+                                                  ? pick('DRILL', 'PRÁCTICA', 'TREINO')
+                                                  : pick('START', 'INICIAR', 'INICIAR')}
                                         </Typography>
                                     </Box>
                                 )}

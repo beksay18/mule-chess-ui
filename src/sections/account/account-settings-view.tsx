@@ -37,7 +37,8 @@ export function AccountSettingsView() {
             setError(
                 pick(
                     'Sign in again to change your password.',
-                    'Inicia sesión de nuevo para cambiar tu contraseña.'
+                    'Inicia sesión de nuevo para cambiar tu contraseña.',
+                    'Entre novamente para alterar sua senha.'
                 )
             );
             return;
@@ -46,7 +47,8 @@ export function AccountSettingsView() {
             setError(
                 pick(
                     'Fill in the current password and the new password.',
-                    'Completa la contraseña actual y la nueva contraseña.'
+                    'Completa la contraseña actual y la nueva contraseña.',
+                    'Preencha a senha atual e a nova senha.'
                 )
             );
             return;
@@ -55,7 +57,8 @@ export function AccountSettingsView() {
             setError(
                 pick(
                     'The new password must be at least 8 characters.',
-                    'La nueva contraseña debe tener al menos 8 caracteres.'
+                    'La nueva contraseña debe tener al menos 8 caracteres.',
+                    'A nova senha deve ter pelo menos 8 caracteres.'
                 )
             );
             return;
@@ -64,7 +67,8 @@ export function AccountSettingsView() {
             setError(
                 pick(
                     'The new passwords do not match.',
-                    'Las nuevas contraseñas no coinciden.'
+                    'Las nuevas contraseñas no coinciden.',
+                    'As novas senhas não coincidem.'
                 )
             );
             return;
@@ -73,7 +77,8 @@ export function AccountSettingsView() {
             setError(
                 pick(
                     'Choose a password that is different from the current one.',
-                    'Elige una contraseña diferente a la actual.'
+                    'Elige una contraseña diferente a la actual.',
+                    'Escolha uma senha diferente da atual.'
                 )
             );
             return;
@@ -90,14 +95,18 @@ export function AccountSettingsView() {
             setCurrentPassword('');
             setNewPassword('');
             setConfirmPassword('');
-            setSuccess(result.message || pick('Password updated.', 'Contraseña actualizada.'));
+            setSuccess(
+                result.message ||
+                    pick('Password updated.', 'Contraseña actualizada.', 'Senha atualizada.')
+            );
         } catch (err: unknown) {
             const response = (err as { response?: { data?: { message?: string } } })?.response;
             setError(
                 response?.data?.message ||
                     pick(
                         'The password could not be changed. Check the current password and try again.',
-                        'No se pudo cambiar la contraseña. Revisa tu contraseña actual e inténtalo de nuevo.'
+                        'No se pudo cambiar la contraseña. Revisa tu contraseña actual e inténtalo de nuevo.',
+                        'Não foi possível alterar a senha. Verifique a senha atual e tente novamente.'
                     )
             );
         } finally {
@@ -112,8 +121,8 @@ export function AccountSettingsView() {
                 edge="end"
                 aria-label={
                     showPasswords
-                        ? pick('Hide passwords', 'Ocultar contraseñas')
-                        : pick('Show passwords', 'Mostrar contraseñas')
+                        ? pick('Hide passwords', 'Ocultar contraseñas', 'Ocultar senhas')
+                        : pick('Show passwords', 'Mostrar contraseñas', 'Mostrar senhas')
                 }
             >
                 {showPasswords ? <VisibilityOffOutlinedIcon /> : <VisibilityOutlinedIcon />}
@@ -129,7 +138,8 @@ export function AccountSettingsView() {
                 <Typography sx={{ color: 'text.secondary' }}>
                     {pick(
                         'Change the password you use to sign in.',
-                        'Cambia la contraseña que usas para iniciar sesión.'
+                        'Cambia la contraseña que usas para iniciar sesión.',
+                        'Altere a senha usada para entrar na sua conta.'
                     )}
                 </Typography>
                 <Paper
@@ -140,7 +150,7 @@ export function AccountSettingsView() {
                         {error && <Alert severity="error">{error}</Alert>}
                         {success && <Alert severity="success">{success}</Alert>}
                         <TextField
-                            label={pick('Current password', 'Contraseña actual')}
+                            label={pick('Current password', 'Contraseña actual', 'Senha atual')}
                             type={showPasswords ? 'text' : 'password'}
                             value={currentPassword}
                             onChange={(event) => setCurrentPassword(event.target.value)}
@@ -149,16 +159,24 @@ export function AccountSettingsView() {
                             slotProps={{ input: { endAdornment: visibility } }}
                         />
                         <TextField
-                            label={pick('New password', 'Nueva contraseña')}
+                            label={pick('New password', 'Nueva contraseña', 'Nova senha')}
                             type={showPasswords ? 'text' : 'password'}
                             value={newPassword}
                             onChange={(event) => setNewPassword(event.target.value)}
                             fullWidth
                             autoComplete="new-password"
-                            helperText={pick('At least 8 characters', 'Al menos 8 caracteres')}
+                            helperText={pick(
+                                'At least 8 characters',
+                                'Al menos 8 caracteres',
+                                'Pelo menos 8 caracteres'
+                            )}
                         />
                         <TextField
-                            label={pick('Confirm new password', 'Confirmar nueva contraseña')}
+                            label={pick(
+                                'Confirm new password',
+                                'Confirmar nueva contraseña',
+                                'Confirmar nova senha'
+                            )}
                             type={showPasswords ? 'text' : 'password'}
                             value={confirmPassword}
                             onChange={(event) => setConfirmPassword(event.target.value)}
@@ -178,8 +196,8 @@ export function AccountSettingsView() {
                                 }}
                             >
                                 {saving
-                                    ? pick('Saving…', 'Guardando…')
-                                    : pick('Update password', 'Actualizar contraseña')}
+                                    ? pick('Saving…', 'Guardando…', 'Salvando…')
+                                    : pick('Update password', 'Actualizar contraseña', 'Atualizar senha')}
                             </Button>
                         </Box>
                     </Stack>

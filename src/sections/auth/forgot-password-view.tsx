@@ -35,11 +35,23 @@ export function ForgotPasswordView() {
         const username = email.trim();
         const name = lastName.trim();
         if (!isValidEmail(username)) {
-            setError(pick('Enter the email on your account.', 'Ingresa el correo electrónico de tu cuenta.'));
+            setError(
+                pick(
+                    'Enter the email on your account.',
+                    'Ingresa el correo electrónico de tu cuenta.',
+                    'Digite o e-mail da sua conta.'
+                )
+            );
             return;
         }
         if (!name) {
-            setError(pick('Enter the last name on your account.', 'Ingresa el apellido registrado en tu cuenta.'));
+            setError(
+                pick(
+                    'Enter the last name on your account.',
+                    'Ingresa el apellido registrado en tu cuenta.',
+                    'Digite o sobrenome cadastrado na sua conta.'
+                )
+            );
             return;
         }
         setSending(true);
@@ -52,7 +64,8 @@ export function ForgotPasswordView() {
             setMessage(
                 pick(
                     result.message,
-                    'Enviamos un código de 6 dígitos a ese correo. Tu contraseña no cambiará hasta que ingreses el código.'
+                    'Enviamos un código de 6 dígitos a ese correo. Tu contraseña no cambiará hasta que ingreses el código.',
+                    'Enviamos um código de 6 dígitos para esse e-mail. Sua senha não será alterada até você digitar o código.'
                 )
             );
             setStep('code');
@@ -62,7 +75,8 @@ export function ForgotPasswordView() {
                     err,
                     pick(
                         'The verification email could not be sent. The password was not changed.',
-                        'No se pudo enviar el correo de verificación. La contraseña no fue modificada.'
+                        'No se pudo enviar el correo de verificación. La contraseña no fue modificada.',
+                        'Não foi possível enviar o e-mail de verificação. A senha não foi alterada.'
                     )
                 )
             );
@@ -76,7 +90,8 @@ export function ForgotPasswordView() {
             setError(
                 pick(
                     'Enter the 6-digit code from your email. The password was not changed.',
-                    'Ingresa el código de 6 dígitos de tu correo. La contraseña no fue modificada.'
+                    'Ingresa el código de 6 dígitos de tu correo. La contraseña no fue modificada.',
+                    'Digite o código de 6 dígitos enviado ao seu e-mail. A senha não foi alterada.'
                 )
             );
             return;
@@ -89,7 +104,8 @@ export function ForgotPasswordView() {
             setMessage(
                 pick(
                     result.message,
-                    `Se envió una nueva contraseña a ${email}. Inicia sesión con esa contraseña.`
+                    `Se envió una nueva contraseña a ${email}. Inicia sesión con esa contraseña.`,
+                    `Uma nova senha foi enviada para ${email}. Entre usando essa senha.`
                 )
             );
             setStep('done');
@@ -99,7 +115,8 @@ export function ForgotPasswordView() {
                     err,
                     pick(
                         'That code does not match this email, so the password was not changed.',
-                        'Ese código no coincide con este correo, por lo que la contraseña no fue modificada.'
+                        'Ese código no coincide con este correo, por lo que la contraseña no fue modificada.',
+                        'Esse código não corresponde a este e-mail, portanto a senha não foi alterada.'
                     )
                 )
             );
@@ -123,12 +140,13 @@ export function ForgotPasswordView() {
                 <Stack spacing={3} alignItems="center">
                     <Box sx={{ textAlign: 'center', maxWidth: 440 }}>
                         <Typography sx={{ fontWeight: 800, fontSize: { xs: '2rem', md: '2.25rem' }, letterSpacing: '-0.03em' }}>
-                            {pick('Forgot password', 'Recuperar contraseña')}
+                            {pick('Forgot password', 'Recuperar contraseña', 'Recuperar senha')}
                         </Typography>
                         <Typography sx={{ color: 'text.secondary', mt: 1, lineHeight: 1.6 }}>
                             {pick(
                                 'Enter the email and last name on the account. We send a code only when both match. The password changes only after you enter that code.',
-                                'Ingresa el correo y el apellido de tu cuenta. Solo enviaremos un código si ambos coinciden. Tu contraseña cambiará únicamente después de ingresar el código.'
+                                'Ingresa el correo y el apellido de tu cuenta. Solo enviaremos un código si ambos coinciden. Tu contraseña cambiará únicamente después de ingresar el código.',
+                                'Digite o e-mail e o sobrenome da sua conta. Enviaremos um código somente se ambos coincidirem. Sua senha só será alterada após você inserir esse código.'
                             )}
                         </Typography>
                     </Box>
@@ -150,14 +168,14 @@ export function ForgotPasswordView() {
                             {step === 'email' && (
                                 <>
                                     <TextField
-                                        label={pick('Email address', 'Correo electrónico')}
+                                        label={pick('Email address', 'Correo electrónico', 'Endereço de e-mail')}
                                         value={email}
                                         onChange={(event) => setEmail(event.target.value)}
                                         fullWidth
                                         autoComplete="email"
                                     />
                                     <TextField
-                                        label={pick('Last name', 'Apellido')}
+                                        label={pick('Last name', 'Apellido', 'Sobrenome')}
                                         value={lastName}
                                         onChange={(event) => setLastName(event.target.value)}
                                         fullWidth
@@ -177,18 +195,32 @@ export function ForgotPasswordView() {
                                         }}
                                     >
                                         {sending
-                                            ? pick('Sending…', 'Enviando…')
-                                            : pick('Send verification code', 'Enviar código de verificación')}
+                                            ? pick('Sending…', 'Enviando…', 'Enviando…')
+                                            : pick(
+                                                  'Send verification code',
+                                                  'Enviar código de verificación',
+                                                  'Enviar código de verificação'
+                                              )}
                                     </Button>
                                 </>
                             )}
 
                             {step === 'code' && (
                                 <>
-                                    <TextField label={pick('Email address', 'Correo electrónico')} value={email} fullWidth disabled />
-                                    <TextField label={pick('Last name', 'Apellido')} value={lastName} fullWidth disabled />
                                     <TextField
-                                        label={pick('6-digit code', 'Código de 6 dígitos')}
+                                        label={pick('Email address', 'Correo electrónico', 'Endereço de e-mail')}
+                                        value={email}
+                                        fullWidth
+                                        disabled
+                                    />
+                                    <TextField
+                                        label={pick('Last name', 'Apellido', 'Sobrenome')}
+                                        value={lastName}
+                                        fullWidth
+                                        disabled
+                                    />
+                                    <TextField
+                                        label={pick('6-digit code', 'Código de 6 dígitos', 'Código de 6 dígitos')}
                                         value={code}
                                         onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
                                         fullWidth
@@ -196,7 +228,8 @@ export function ForgotPasswordView() {
                                         slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 6 } }}
                                         helperText={pick(
                                             'This code only verifies your email. The new password is sent after the code matches.',
-                                            'Este código solo verifica tu correo. La nueva contraseña se enviará cuando el código coincida.'
+                                            'Este código solo verifica tu correo. La nueva contraseña se enviará cuando el código coincida.',
+                                            'Este código apenas verifica seu e-mail. A nova senha será enviada quando o código conferir.'
                                         )}
                                     />
                                     <Button
@@ -213,8 +246,12 @@ export function ForgotPasswordView() {
                                         }}
                                     >
                                         {sending
-                                            ? pick('Checking…', 'Verificando…')
-                                            : pick('Verify and send new password', 'Verificar y enviar nueva contraseña')}
+                                            ? pick('Checking…', 'Verificando…', 'Verificando…')
+                                            : pick(
+                                                  'Verify and send new password',
+                                                  'Verificar y enviar nueva contraseña',
+                                                  'Verificar e enviar nova senha'
+                                              )}
                                     </Button>
                                 </>
                             )}
@@ -233,15 +270,15 @@ export function ForgotPasswordView() {
                                         '&:hover': { bgcolor: '#124578' },
                                     }}
                                 >
-                                    {pick('Sign in', 'Iniciar sesión')}
+                                    {pick('Sign in', 'Iniciar sesión', 'Entrar')}
                                 </Button>
                             )}
 
                             {step !== 'done' && (
                                 <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center' }}>
-                                    {pick('Remember your password?', '¿Recuerdas tu contraseña?')}{' '}
+                                    {pick('Remember your password?', '¿Recuerdas tu contraseña?', 'Lembrou da sua senha?')}{' '}
                                     <Link href="/sign-in" underline="hover" sx={{ fontWeight: 700, color: BRAND_BLUE }}>
-                                        {pick('Sign in', 'Iniciar sesión')}
+                                        {pick('Sign in', 'Iniciar sesión', 'Entrar')}
                                     </Link>
                                 </Typography>
                             )}

@@ -4,7 +4,7 @@ export interface ProfileRequest {
     phoneNumber?: string;
     chessComUsername?: string;
     lichessUsername?: string;
-    preferredLanguage?: 'en' | 'es';
+    preferredLanguage?: 'en' | 'es' | 'pt';
 }
 
 export interface MessageResponse {
@@ -17,7 +17,7 @@ export interface PersonResponse {
     phoneNumber: string;
     chessComUsername?: string | null;
     lichessUsername?: string | null;
-    preferredLanguage?: 'en' | 'es' | string | null;
+    preferredLanguage?: 'en' | 'es' | 'pt' | string | null;
 }
 
 export interface PasswordRequest {

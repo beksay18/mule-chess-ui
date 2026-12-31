@@ -2,7 +2,7 @@ import { axios } from 'src/api/http';
 import { ENDPOINTS } from 'src/api/constant';
 
 export interface BatchTranslateRequest {
-    targetLang: 'es' | 'en';
+    targetLang: 'es' | 'pt' | 'en';
     texts: string[];
 }
 

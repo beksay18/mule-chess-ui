@@ -55,7 +55,7 @@ function TimeClassIcon({ timeClass }: { timeClass: TimeClass }) {
 
 export function DashboardView() {
     const router = useRouter();
-    const { lang, isEs, pick } = useAppLanguage();
+    const { lang, isEs, isPt, pick } = useAppLanguage();
     const {
         chessComUsername,
         chessComHandle,
@@ -133,7 +133,7 @@ export function DashboardView() {
             icon: <BoltRoundedIcon sx={{ fontSize: 16, color: AMBER_XP }} />,
         },
         {
-            label: pick('Rapid', 'Rápida'),
+            label: pick('Rapid', 'Rápida', 'Rápida'),
             rating: overview?.stats.chess_rapid?.last?.rating,
             best: overview?.stats.chess_rapid?.best?.rating,
             icon: <TimerOutlinedIcon sx={{ fontSize: 16, color: SUCCESS_GREEN }} />,
@@ -162,12 +162,17 @@ export function DashboardView() {
                     }}
                 >
                     <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
-                        {pick('Connect your Chess.com account', 'Conecta tu cuenta de Chess.com')}
+                        {pick(
+                            'Connect your Chess.com account',
+                            'Conecta tu cuenta de Chess.com',
+                            'Conecte sua conta do Chess.com'
+                        )}
                     </Typography>
                     <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
                         {pick(
                             'Link your Chess.com username to sync your recent games, discover your weaker sides, and explore your opening win rates.',
-                            'Vincula tu usuario de Chess.com para sincronizar tus partidas recientes, descubrir tus puntos débiles y ver tus tasas de victoria por apertura.'
+                            'Vincula tu usuario de Chess.com para sincronizar tus partidas recientes, descubrir tus puntos débiles y ver tus tasas de victoria por apertura.',
+                            'Vincule seu usuário do Chess.com para sincronizar suas partidas recentes, descobrir seus pontos fracos e explorar suas taxas de vitória por abertura.'
                         )}
                     </Typography>
                     <Button
@@ -182,7 +187,7 @@ export function DashboardView() {
                             '&:hover': { bgcolor: '#124578' },
                         }}
                     >
-                        {pick('Go to Profile', 'Ir al Perfil')}
+                        {pick('Go to Profile', 'Ir al Perfil', 'Ir para o Perfil')}
                     </Button>
                 </Paper>
             </DashboardContent>
@@ -196,7 +201,12 @@ export function DashboardView() {
                     <Box sx={{ py: 14, textAlign: 'center' }}>
                         <CircularProgress sx={{ color: BRAND_BLUE, mb: 2 }} />
                         <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                            {isEs ? (
+                            {isPt ? (
+                                <>
+                                    Sincronizando e analisando partidas de{' '}
+                                    <strong>{chessComUsername}</strong>…
+                                </>
+                            ) : isEs ? (
                                 <>
                                     Sincronizando y analizando partidas de{' '}
                                     <strong>{chessComUsername}</strong>…
@@ -218,14 +228,14 @@ export function DashboardView() {
                         action={
                             <Stack direction="row" spacing={1}>
                                 <Button size="small" color="inherit" onClick={refresh}>
-                                    {pick('Retry', 'Reintentar')}
+                                    {pick('Retry', 'Reintentar', 'Tentar novamente')}
                                 </Button>
                                 <Button
                                     size="small"
                                     color="inherit"
                                     onClick={() => router.push('/account/profile')}
                                 >
-                                    {pick('Update Profile', 'Actualizar perfil')}
+                                    {pick('Update Profile', 'Actualizar perfil', 'Atualizar perfil')}
                                 </Button>
                             </Stack>
                         }
@@ -266,7 +276,7 @@ export function DashboardView() {
                                             variant="subtitle1"
                                             sx={{ fontWeight: 800, color: 'text.primary' }}
                                         >
-                                            {pick('Your last game', 'Tu última partida')}
+                                            {pick('Your last game', 'Tu última partida', 'Sua última partida')}
                                         </Typography>
 
                                         <Stack direction="row" alignItems="center" spacing={0.5}>
@@ -275,11 +285,13 @@ export function DashboardView() {
                                                     lastSyncedAt
                                                         ? pick(
                                                               `Loaded from saved database snapshot · Last synced ${new Date(lastSyncedAt).toLocaleString()}`,
-                                                              `Cargado desde tu copia guardada · Última sincronización ${new Date(lastSyncedAt).toLocaleString()}`
+                                                              `Cargado desde tu copia guardada · Última sincronización ${new Date(lastSyncedAt).toLocaleString()}`,
+                                                              `Carregado da cópia salva · Última sincronização ${new Date(lastSyncedAt).toLocaleString()}`
                                                           )
                                                         : pick(
                                                               'Loaded from saved database snapshot · Refreshes automatically once a day at night',
-                                                              'Cargado desde tu copia guardada · Se actualiza automáticamente una vez al día por la noche'
+                                                              'Cargado desde tu copia guardada · Se actualiza automáticamente una vez al día por la noche',
+                                                              'Carregado da cópia salva · Atualiza automaticamente uma vez por dia à noite'
                                                           )
                                                 }
                                             >
@@ -293,14 +305,16 @@ export function DashboardView() {
                                                 >
                                                     {pick(
                                                         `${syncPlatformLabel} games auto-refresh once a day`,
-                                                        `Las partidas de ${syncPlatformLabel} se actualizan una vez al día`
+                                                        `Las partidas de ${syncPlatformLabel} se actualizan una vez al día`,
+                                                        `As partidas do ${syncPlatformLabel} são atualizadas automaticamente uma vez por dia`
                                                     )}
                                                 </Typography>
                                             </Tooltip>
                                             <Tooltip
                                                 title={pick(
                                                     `Sync latest ${syncPlatformLabel} games now`,
-                                                    `Sincronizar las últimas partidas de ${syncPlatformLabel} ahora`
+                                                    `Sincronizar las últimas partidas de ${syncPlatformLabel} ahora`,
+                                                    `Sincronizar as últimas partidas do ${syncPlatformLabel} agora`
                                                 )}
                                             >
                                                 <IconButton
@@ -384,10 +398,10 @@ export function DashboardView() {
                                                         }}
                                                     >
                                                         {lastGame.outcome === 'win'
-                                                            ? pick('Won', 'Victoria')
+                                                            ? pick('Won', 'Victoria', 'Vitória')
                                                             : lastGame.outcome === 'loss'
-                                                              ? pick('Lost', 'Derrota')
-                                                              : pick('Draw', 'Tablas')}
+                                                              ? pick('Lost', 'Derrota', 'Derrota')
+                                                              : pick('Draw', 'Tablas', 'Empate')}
                                                     </Typography>
                                                 </Stack>
 
@@ -414,7 +428,8 @@ export function DashboardView() {
                                                             size="small"
                                                             label={pick(
                                                                 `${lastGame.playerAccuracy.toFixed(1)}% accuracy`,
-                                                                `${lastGame.playerAccuracy.toFixed(1)}% precisión`
+                                                                `${lastGame.playerAccuracy.toFixed(1)}% precisión`,
+                                                                `${lastGame.playerAccuracy.toFixed(1)}% precisão`
                                                             )}
                                                             sx={{
                                                                 fontWeight: 700,
@@ -458,7 +473,11 @@ export function DashboardView() {
                                                             '&:hover': { bgcolor: '#c2410c' },
                                                         }}
                                                     >
-                                                        {pick('Get Game Review', 'Ver análisis de partida')}
+                                                        {pick(
+                                                            'Get Game Review',
+                                                            'Ver análisis de partida',
+                                                            'Ver análise da partida'
+                                                        )}
                                                     </Button>
                                                 </Stack>
                                             </Box>
@@ -478,10 +497,10 @@ export function DashboardView() {
                                 >
                                     <Stack direction="row" alignItems="baseline" spacing={1.25}>
                                         <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                                            {pick('Earlier Games', 'Partidas anteriores')}
+                                            {pick('Earlier Games', 'Partidas anteriores', 'Partidas anteriores')}
                                         </Typography>
                                         <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                                            {filteredEarlierGames.length} {pick('games', 'partidas')}
+                                            {filteredEarlierGames.length} {pick('games', 'partidas', 'partidas')}
                                         </Typography>
                                     </Stack>
 
@@ -489,12 +508,12 @@ export function DashboardView() {
                                     <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
                                         {(
                                             [
-                                                { key: 'all', label: pick('All', 'Todas') },
-                                                { key: 'rapid', label: pick('Rapid', 'Rápida') },
+                                                { key: 'all', label: pick('All', 'Todas', 'Todas') },
+                                                { key: 'rapid', label: pick('Rapid', 'Rápida', 'Rápida') },
                                                 { key: 'blitz', label: 'Blitz' },
                                                 { key: 'bullet', label: 'Bullet' },
-                                                { key: 'win', label: pick('Wins', 'Victorias') },
-                                                { key: 'loss', label: pick('Losses', 'Derrotas') },
+                                                { key: 'win', label: pick('Wins', 'Victorias', 'Vitórias') },
+                                                { key: 'loss', label: pick('Losses', 'Derrotas', 'Derrotas') },
                                             ] as Array<{ key: GameFilter; label: string }>
                                         ).map((item) => {
                                             const active = filter === item.key;
@@ -539,7 +558,8 @@ export function DashboardView() {
                                         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                             {pick(
                                                 'No games match this filter.',
-                                                'Ninguna partida coincide con este filtro.'
+                                                'Ninguna partida coincide con este filtro.',
+                                                'Nenhuma partida corresponde a este filtro.'
                                             )}
                                         </Typography>
                                     </Paper>
@@ -624,10 +644,10 @@ export function DashboardView() {
                                                                     }}
                                                                 >
                                                                     {game.outcome === 'win'
-                                                                        ? pick('Won', 'Victoria')
+                                                                        ? pick('Won', 'Victoria', 'Vitória')
                                                                         : game.outcome === 'loss'
-                                                                          ? pick('Lost', 'Derrota')
-                                                                          : pick('Draw', 'Tablas')}
+                                                                          ? pick('Lost', 'Derrota', 'Derrota')
+                                                                          : pick('Draw', 'Tablas', 'Empate')}
                                                                 </Typography>
                                                             </Stack>
 
@@ -668,7 +688,8 @@ export function DashboardView() {
                                                                             >
                                                                                 {pick(
                                                                                     `analyzed (${game.playerAccuracy.toFixed(0)}%)`,
-                                                                                    `analizada (${game.playerAccuracy.toFixed(0)}%)`
+                                                                                    `analizada (${game.playerAccuracy.toFixed(0)}%)`,
+                                                                                    `analisada (${game.playerAccuracy.toFixed(0)}%)`
                                                                                 )}
                                                                             </Typography>
                                                                         </>
@@ -707,7 +728,8 @@ export function DashboardView() {
                                             >
                                                 {pick(
                                                     `Load more games (${filteredEarlierGames.length - visibleCount} remaining)`,
-                                                    `Cargar más partidas (${filteredEarlierGames.length - visibleCount} restantes)`
+                                                    `Cargar más partidas (${filteredEarlierGames.length - visibleCount} restantes)`,
+                                                    `Carregar mais partidas (${filteredEarlierGames.length - visibleCount} restantes)`
                                                 )}
                                             </Button>
                                         )}
@@ -727,6 +749,7 @@ export function DashboardView() {
                                             tile.best
                                                 ? pick(
                                                       `Peak ${tile.label}: ${tile.best}`,
+                                                      `Máximo ${tile.label}: ${tile.best}`,
                                                       `Máximo ${tile.label}: ${tile.best}`
                                                   )
                                                 : tile.label
@@ -793,9 +816,11 @@ export function DashboardView() {
                                                 variant="h6"
                                                 sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2 }}
                                             >
-                                                {isEs
-                                                    ? `Racha de ${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'día' : 'días'}`
-                                                    : `${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'Day' : 'Days'} Streak`}
+                                                {isPt
+                                                    ? `Sequência de ${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'dia' : 'dias'}`
+                                                    : isEs
+                                                      ? `Racha de ${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'día' : 'días'}`
+                                                      : `${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'Day' : 'Days'} Streak`}
                                             </Typography>
                                             <Typography
                                                 variant="caption"
@@ -809,10 +834,11 @@ export function DashboardView() {
                                                 }}
                                             >
                                                 {roadmap.completedToday
-                                                    ? pick('Completed for today', 'Completado hoy')
+                                                    ? pick('Completed for today', 'Completado hoy', 'Concluído hoje')
                                                     : pick(
                                                           'Finish a lesson today to extend your streak',
-                                                          'Termina una lección hoy para extender tu racha'
+                                                          'Termina una lección hoy para extender tu racha',
+                                                          'Conclua uma lição hoje para manter sua sequência'
                                                       )}
                                             </Typography>
                                         </Box>
@@ -913,8 +939,8 @@ export function DashboardView() {
                                         >
                                             {gemTotals.totalGems.toLocaleString()}{' '}
                                             {gemTotals.totalGems === 1
-                                                ? pick('Mule Gem', 'Gema Mule')
-                                                : pick('Mule Gems', 'Gemas Mule')}
+                                                ? pick('Mule Gem', 'Gema Mule', 'Gema Mule')
+                                                : pick('Mule Gems', 'Gemas Mule', 'Gemas Mule')}
                                         </Typography>
                                         <Typography
                                             variant="caption"
@@ -927,7 +953,8 @@ export function DashboardView() {
                                         >
                                             {pick(
                                                 'Your total Mule Chess Gems',
-                                                'Tu total de Gemas Mule Chess'
+                                                'Tu total de Gemas Mule Chess',
+                                                'Seu total de Gemas Mule Chess'
                                             )}
                                         </Typography>
                                     </Box>
@@ -964,7 +991,7 @@ export function DashboardView() {
                                         '&:hover': { bgcolor: '#124578' },
                                     }}
                                 >
-                                    {pick('Buy More Gems', 'Comprar más gemas')}
+                                    {pick('Buy More Gems', 'Comprar más gemas', 'Comprar mais gemas')}
                                 </Button>
                             </Paper>
 
@@ -1008,7 +1035,8 @@ export function DashboardView() {
                                             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                                 {pick(
                                                     `Synced from ${syncPlatformLabel}`,
-                                                    `Sincronizado desde ${syncPlatformLabel}`
+                                                    `Sincronizado desde ${syncPlatformLabel}`,
+                                                    `Sincronizado do ${syncPlatformLabel}`
                                                 )}
                                             </Typography>
                                         </Box>
@@ -1017,7 +1045,8 @@ export function DashboardView() {
                                     <Tooltip
                                         title={pick(
                                             `Refresh games from ${syncPlatformLabel}`,
-                                            `Actualizar partidas desde ${syncPlatformLabel}`
+                                            `Actualizar partidas desde ${syncPlatformLabel}`,
+                                            `Atualizar partidas do ${syncPlatformLabel}`
                                         )}
                                     >
                                         <IconButton
@@ -1053,7 +1082,7 @@ export function DashboardView() {
                                             '&:hover': { bgcolor: '#124578' },
                                         }}
                                     >
-                                        {pick('View Openings', 'Ver aperturas')}
+                                        {pick('View Openings', 'Ver aperturas', 'Ver aberturas')}
                                     </Button>
                                     <Button
                                         fullWidth
@@ -1069,7 +1098,7 @@ export function DashboardView() {
                                             color: 'text.secondary',
                                         }}
                                     >
-                                        {pick('Switch', 'Cambiar')}
+                                        {pick('Switch', 'Cambiar', 'Trocar')}
                                     </Button>
                                 </Stack>
                             </Paper>

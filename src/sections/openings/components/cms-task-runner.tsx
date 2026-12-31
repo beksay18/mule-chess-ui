@@ -194,7 +194,7 @@ export function CmsTaskRunner({
                                     color: 'text.primary',
                                 }}
                             >
-                                {pick('Course', 'Curso')}
+                                {pick('Course', 'Curso', 'Curso')}
                             </Button>
                             <Box sx={{ minWidth: 0 }}>
                                 <Stack direction="row" spacing={0.75} alignItems="center">
@@ -209,8 +209,12 @@ export function CmsTaskRunner({
                                         }
                                         label={
                                             isQuiz
-                                                ? pick('Opening Quiz', 'Cuestionario')
-                                                : pick('Tactical Puzzle', 'Problema táctico')
+                                                ? pick('Opening Quiz', 'Cuestionario', 'Quiz de abertura')
+                                                : pick(
+                                                      'Tactical Puzzle',
+                                                      'Problema táctico',
+                                                      'Problema tático'
+                                                  )
                                         }
                                         sx={{
                                             height: 22,
@@ -242,7 +246,7 @@ export function CmsTaskRunner({
                                         sx={{ fontSize: '15px !important', color: `${SUCCESS_GREEN} !important` }}
                                     />
                                 }
-                                label={pick('Completed', 'Completado')}
+                                label={pick('Completed', 'Completado', 'Concluído')}
                                 sx={{
                                     height: 28,
                                     fontWeight: 800,
@@ -254,7 +258,7 @@ export function CmsTaskRunner({
                             <Chip
                                 size="small"
                                 icon={<MuleGemIcon size={15} />}
-                                label={`+${lesson.xpReward} ${pick('Gems', 'Gemas')}`}
+                                label={`+${lesson.xpReward} ${pick('Gems', 'Gemas', 'Gemas')}`}
                                 sx={{
                                     height: 28,
                                     fontWeight: 800,
@@ -318,7 +322,11 @@ export function CmsTaskRunner({
                                             color: QUIZ_AMBER,
                                         }}
                                     >
-                                        {pick('Knowledge Check', 'Evaluación de conocimientos')}
+                                        {pick(
+                                            'Knowledge Check',
+                                            'Evaluación de conocimientos',
+                                            'Teste de conhecimento'
+                                        )}
                                     </Typography>
                                     <Typography
                                         variant="h6"
@@ -404,7 +412,8 @@ export function CmsTaskRunner({
                                     <Typography variant="body2" sx={{ color: ERROR_RED, fontWeight: 700 }}>
                                         {pick(
                                             'Not quite — look closely at the position and try another answer.',
-                                            'Casi — observa bien la posición e intenta otra respuesta.'
+                                            'Casi — observa bien la posición e intenta otra respuesta.',
+                                            'Quase lá — observe bem a posição e tente outra resposta.'
                                         )}
                                     </Typography>
                                 )}
@@ -421,7 +430,7 @@ export function CmsTaskRunner({
                                         <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
                                             <CheckCircleRoundedIcon sx={{ color: SUCCESS_GREEN, fontSize: 20 }} />
                                             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: SUCCESS_GREEN }}>
-                                                {pick('Correct!', '¡Correcto!')}
+                                                {pick('Correct!', '¡Correcto!', 'Correto!')}
                                             </Typography>
                                         </Stack>
                                         {quiz.explanation && (
@@ -445,8 +454,16 @@ export function CmsTaskRunner({
                                         }}
                                     >
                                         {initialPos.turn === 'w'
-                                            ? pick('White to Move', 'Juegan las Blancas')
-                                            : pick('Black to Move', 'Juegan las Negras')}
+                                            ? pick(
+                                                  'White to Move',
+                                                  'Juegan las Blancas',
+                                                  'Brancas jogam'
+                                              )
+                                            : pick(
+                                                  'Black to Move',
+                                                  'Juegan las Negras',
+                                                  'Pretas jogam'
+                                              )}
                                     </Typography>
                                     <Typography
                                         variant="h6"
@@ -456,7 +473,8 @@ export function CmsTaskRunner({
                                             ? tCms(puzzle.instruction)
                                             : pick(
                                                   'Find the best move in this opening position.',
-                                                  'Encuentra la mejor jugada en esta posición.'
+                                                  'Encuentra la mejor jugada en esta posición.',
+                                                  'Encontre o melhor lance nesta posição de abertura.'
                                               )}
                                     </Typography>
                                     {lesson.subtitle && (
@@ -478,7 +496,8 @@ export function CmsTaskRunner({
                                         <Typography variant="body2" sx={{ color: ERROR_RED, fontWeight: 700 }}>
                                             {pick(
                                                 "That's not the strongest continuation — try again or use a hint!",
-                                                'Esa no es la continuación más fuerte — ¡inténtalo de nuevo o usa una pista!'
+                                                'Esa no es la continuación más fuerte — ¡inténtalo de nuevo o usa una pista!',
+                                                'Essa não é a continuação mais forte — tente novamente ou use uma dica!'
                                             )}
                                         </Typography>
                                     </Box>
@@ -494,12 +513,13 @@ export function CmsTaskRunner({
                                         }}
                                     >
                                         <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 600 }}>
-                                            <strong>{pick('Hint:', 'Pista:')}</strong>{' '}
+                                            <strong>{pick('Hint:', 'Pista:', 'Dica:')}</strong>{' '}
                                             {puzzle.hint
                                                 ? tCms(puzzle.hint)
                                                 : pick(
                                                       `Look at the highlighted arrow (${puzzle.solutionSan}).`,
-                                                      `Mira la flecha resaltada (${puzzle.solutionSan}).`
+                                                      `Mira la flecha resaltada (${puzzle.solutionSan}).`,
+                                                      `Observe a seta destacada (${puzzle.solutionSan}).`
                                                   )}
                                         </Typography>
                                     </Box>
@@ -517,7 +537,7 @@ export function CmsTaskRunner({
                                         <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
                                             <CheckCircleRoundedIcon sx={{ color: SUCCESS_GREEN, fontSize: 20 }} />
                                             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: SUCCESS_GREEN }}>
-                                                {pick('Solved!', '¡Resuelto!')} ({puzzle.solutionSan})
+                                                {pick('Solved!', '¡Resuelto!', 'Resolvido!')} ({puzzle.solutionSan})
                                             </Typography>
                                         </Stack>
                                         {puzzle.explanation && (
@@ -544,8 +564,8 @@ export function CmsTaskRunner({
                                             }}
                                         >
                                             {showHint
-                                                ? pick('Hide Hint', 'Ocultar pista')
-                                                : pick('Show Hint', 'Ver pista')}
+                                                ? pick('Hide Hint', 'Ocultar pista', 'Ocultar dica')
+                                                : pick('Show Hint', 'Ver pista', 'Ver dica')}
                                         </Button>
                                     )}
                                     <Button
@@ -561,7 +581,7 @@ export function CmsTaskRunner({
                                             color: 'text.secondary',
                                         }}
                                     >
-                                        {pick('Reset', 'Reiniciar')}
+                                        {pick('Reset', 'Reiniciar', 'Reiniciar')}
                                     </Button>
                                 </Stack>
                             </Stack>
@@ -585,10 +605,11 @@ export function CmsTaskRunner({
                                     }}
                                 >
                                     {nextLesson
-                                        ? `${pick('Next:', 'Siguiente:')} ${tCms(nextLesson.title)}`
+                                        ? `${pick('Next:', 'Siguiente:', 'Próximo:')} ${tCms(nextLesson.title)}`
                                         : pick(
                                               'Next: Memory Review',
-                                              'Siguiente: Repaso de memoria'
+                                              'Siguiente: Repaso de memoria',
+                                              'Próximo: Revisão de memória'
                                           )}
                                 </Button>
                             </Stack>

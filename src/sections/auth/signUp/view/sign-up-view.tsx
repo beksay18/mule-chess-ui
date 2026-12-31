@@ -37,26 +37,41 @@ export function SignUpView() {
     const highlights = [
         {
             icon: <AutoGraphRoundedIcon sx={{ fontSize: 18, color: '#38bdf8' }} />,
-            title: pick('Instant Chess.com & Lichess Sync', 'Sincronización instantánea con Chess.com y Lichess'),
+            title: pick(
+                'Instant Chess.com & Lichess Sync',
+                'Sincronización instantánea con Chess.com y Lichess',
+                'Sincronização instantânea com Chess.com e Lichess'
+            ),
             desc: pick(
                 'Connect your Chess.com or Lichess.org username once for automatic game, phase, and weakness diagnostics.',
-                'Conecta tu usuario de Chess.com o Lichess.org una sola vez para diagnosticar partidas, fases y puntos débiles.'
+                'Conecta tu usuario de Chess.com o Lichess.org una sola vez para diagnosticar partidas, fases y puntos débiles.',
+                'Conecte seu usuário do Chess.com ou Lichess.org uma única vez para diagnosticar partidas, fases e pontos fracos.'
             ),
         },
         {
             icon: <MenuBookOutlinedIcon sx={{ fontSize: 18, color: '#fbbf24' }} />,
-            title: pick('Openings, Middlegame & Endgame', 'Aperturas, Medio Juego y Finales'),
+            title: pick(
+                'Openings, Middlegame & Endgame',
+                'Aperturas, Medio Juego y Finales',
+                'Aberturas, Meio-Jogo e Finais'
+            ),
             desc: pick(
                 'Track White & Black win rates and climb 10 personalized mastery tiers in every phase.',
-                'Analiza tu rendimiento con Blancas y Negras y avanza por 10 niveles personalizados en cada fase.'
+                'Analiza tu rendimiento con Blancas y Negras y avanza por 10 niveles personalizados en cada fase.',
+                'Acompanhe seu desempenho de Brancas e Pretas e avance por 10 níveis personalizados em cada fase.'
             ),
         },
         {
             icon: <SchoolOutlinedIcon sx={{ fontSize: 18, color: '#34d399' }} />,
-            title: pick('Learn Chess & Rated Puzzles', 'Aprende Ajedrez y Táctica con Elo'),
+            title: pick(
+                'Learn Chess & Rated Puzzles',
+                'Aprende Ajedrez y Táctica con Elo',
+                'Aprenda Xadrez e Exercícios Ranqueados'
+            ),
             desc: pick(
                 'Sharpen your board vision with 85 interactive stages, rated tactical puzzles, and daily streaks.',
-                'Mejora tu visión de tablero con 85 etapas interactivas, problemas tácticos con Elo y rachas diarias.'
+                'Mejora tu visión de tablero con 85 etapas interactivas, problemas tácticos con Elo y rachas diarias.',
+                'Aprimore sua visão de tabuleiro com 85 etapas interativas, exercícios táticos com Elo e sequências diárias.'
             ),
         },
     ];
@@ -82,7 +97,12 @@ export function SignUpView() {
                           ?.message
                     : undefined;
             setErrorMessage(
-                apiMessage || pick('Sign-up failed. Please try again.', 'Error al crear la cuenta. Inténtalo de nuevo.')
+                apiMessage ||
+                    pick(
+                        'Sign-up failed. Please try again.',
+                        'Error al crear la cuenta. Inténtalo de nuevo.',
+                        'Falha ao criar a conta. Tente novamente.'
+                    )
             );
             console.error('Sign-up failed:', error);
         } finally {
@@ -197,7 +217,11 @@ export function SignUpView() {
                     <Box>
                         <Chip
                             size="small"
-                            label={pick('Free Personal Chess Coach', 'Entrenador Personal de Ajedrez Gratis')}
+                            label={pick(
+                                'Free Personal Chess Coach',
+                                'Entrenador Personal de Ajedrez Gratis',
+                                'Treinador Pessoal de Xadrez Grátis'
+                            )}
                             sx={{
                                 mb: 2,
                                 fontWeight: 700,
@@ -219,7 +243,8 @@ export function SignUpView() {
                         >
                             {pick(
                                 'Start playing smarter from game one.',
-                                'Empieza a jugar con más inteligencia desde la primera partida.'
+                                'Empieza a jugar con más inteligencia desde la primera partida.',
+                                'Comece a jogar de forma mais inteligente desde a primeira partida.'
                             )}
                         </Typography>
                     </Box>
@@ -250,11 +275,11 @@ export function SignUpView() {
                                     variant="subtitle2"
                                     sx={{ fontWeight: 800, color: '#ffffff' }}
                                 >
-                                    {pick('Italian Game', 'Apertura Italiana')}
+                                    {pick('Italian Game', 'Apertura Italiana', 'Abertura Italiana')}
                                 </Typography>
                                 <Chip
                                     size="small"
-                                    label={pick('64% win', '64% victorias')}
+                                    label={pick('64% win', '64% victorias', '64% vitórias')}
                                     sx={{
                                         height: 20,
                                         fontSize: '0.68rem',
@@ -270,7 +295,8 @@ export function SignUpView() {
                             >
                                 {pick(
                                     'Connect your Chess.com username during sign-up to unlock your personalized Dashboard and Opening stats immediately.',
-                                    'Conecta tu usuario de Chess.com al registrarte para desbloquear tu Panel personalizado y estadísticas de Aperturas al instante.'
+                                    'Conecta tu usuario de Chess.com al registrarte para desbloquear tu Panel personalizado y estadísticas de Aperturas al instante.',
+                                    'Conecte seu usuário do Chess.com no cadastro para liberar seu Painel personalizado e estatísticas de Aberturas na hora.'
                                 )}
                             </Typography>
                         </Box>
@@ -321,7 +347,11 @@ export function SignUpView() {
                     sx={{ position: 'relative', zIndex: 1, color: alpha('#ffffff', 0.55) }}
                 >
                     © {new Date().getFullYear()} Mule Chess ·{' '}
-                    {pick('Built for ambitious players', 'Creado para jugadores ambiciosos')}
+                    {pick(
+                        'Built for ambitious players',
+                        'Creado para jugadores ambiciosos',
+                        'Feito para jogadores ambiciosos'
+                    )}
                 </Typography>
             </Box>
 
@@ -369,14 +399,19 @@ export function SignUpView() {
                                     variant="h4"
                                     sx={{ fontWeight: 800, color: '#0f172a', mb: 0.75 }}
                                 >
-                                    {pick('Your account is ready', 'Tu cuenta está lista')}
+                                    {pick('Your account is ready', 'Tu cuenta está lista', 'Sua conta está pronta')}
                                 </Typography>
                                 <Typography variant="body2" sx={{ color: '#64748b', lineHeight: 1.6 }}>
-                                    {pick('We created an account for ', 'Creamos una cuenta para ')}
+                                    {pick(
+                                        'We created an account for ',
+                                        'Creamos una cuenta para ',
+                                        'Criamos uma conta para '
+                                    )}
                                     <strong style={{ color: '#0f172a' }}>{createdEmail}</strong>
                                     {pick(
                                         '. Sign in to explore your Dashboard and Openings.',
-                                        '. Inicia sesión para explorar tu Panel y Aperturas.'
+                                        '. Inicia sesión para explorar tu Panel y Aperturas.',
+                                        '. Entre para explorar seu Painel e suas Aberturas.'
                                     )}
                                 </Typography>
                             </Box>
@@ -396,7 +431,11 @@ export function SignUpView() {
                                     '&:hover': { bgcolor: '#124578' },
                                 }}
                             >
-                                {pick('Continue to Sign in', 'Continuar a Iniciar sesión')}
+                                {pick(
+                                    'Continue to Sign in',
+                                    'Continuar a Iniciar sesión',
+                                    'Continuar para Entrar'
+                                )}
                             </Button>
                         </Stack>
                     ) : (
@@ -411,12 +450,13 @@ export function SignUpView() {
                                         mb: 0.75,
                                     }}
                                 >
-                                    {pick('Create your account', 'Crea tu cuenta')}
+                                    {pick('Create your account', 'Crea tu cuenta', 'Crie sua conta')}
                                 </Typography>
                                 <Typography variant="body2" sx={{ color: '#64748b', lineHeight: 1.6 }}>
                                     {pick(
                                         'Connect your Chess.com username to analyze your games and train openings, middlegame, endgame, puzzles, and lessons.',
-                                        'Conecta tu usuario de Chess.com para analizar tus partidas y entrenar aperturas, medio juego, finales, táctica y lecciones.'
+                                        'Conecta tu usuario de Chess.com para analizar tus partidas y entrenar aperturas, medio juego, finales, táctica y lecciones.',
+                                        'Conecte seu usuário do Chess.com para analisar suas partidas e treinar aberturas, meio-jogo, finais, tática e lições.'
                                     )}
                                 </Typography>
                             </Box>
@@ -439,23 +479,27 @@ export function SignUpView() {
                                     lineHeight: 1.5,
                                 }}
                             >
-                                {pick('By creating an account, you agree to our ', 'Al crear una cuenta, aceptas nuestros ')}
+                                {pick(
+                                    'By creating an account, you agree to our ',
+                                    'Al crear una cuenta, aceptas nuestros ',
+                                    'Ao criar uma conta, você concorda com nossos '
+                                )}
                                 <Link
                                     component={RouterLink}
                                     href="/terms"
                                     underline="hover"
                                     sx={{ fontWeight: 700, color: '#64748b' }}
                                 >
-                                    {pick('Terms of Service', 'Términos de Servicio')}
+                                    {pick('Terms of Service', 'Términos de Servicio', 'Termos de Serviço')}
                                 </Link>{' '}
-                                {pick('and', 'y')}{' '}
+                                {pick('and', 'y', 'e')}{' '}
                                 <Link
                                     component={RouterLink}
                                     href="/privacy"
                                     underline="hover"
                                     sx={{ fontWeight: 700, color: '#64748b' }}
                                 >
-                                    {pick('Privacy Policy', 'Política de Privacidad')}
+                                    {pick('Privacy Policy', 'Política de Privacidad', 'Política de Privacidade')}
                                 </Link>
                                 .
                             </Typography>
@@ -464,14 +508,14 @@ export function SignUpView() {
                                 variant="body2"
                                 sx={{ color: '#64748b', textAlign: 'center', mt: 2.5 }}
                             >
-                                {pick('Already have an account?', '¿Ya tienes una cuenta?')}{' '}
+                                {pick('Already have an account?', '¿Ya tienes una cuenta?', 'Já tem uma conta?')}{' '}
                                 <Link
                                     component={RouterLink}
                                     href="/sign-in"
                                     underline="hover"
                                     sx={{ fontWeight: 800, color: BRAND_BLUE }}
                                 >
-                                    {pick('Sign in', 'Iniciar sesión')}
+                                    {pick('Sign in', 'Iniciar sesión', 'Entrar')}
                                 </Link>
                             </Typography>
                         </>

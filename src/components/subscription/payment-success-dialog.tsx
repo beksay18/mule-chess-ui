@@ -126,7 +126,7 @@ export function PaymentSuccessDialog({ data, onClose }: PaymentSuccessDialogProp
                             sx={{ fontSize: '15px !important', color: '#34d399 !important' }}
                         />
                     }
-                    label={pick('PAYMENT CONFIRMED', 'PAGO CONFIRMADO')}
+                    label={pick('PAYMENT CONFIRMED', 'PAGO CONFIRMADO', 'PAGAMENTO CONFIRMADO')}
                     sx={{
                         mb: 1.25,
                         fontWeight: 800,
@@ -140,19 +140,25 @@ export function PaymentSuccessDialog({ data, onClose }: PaymentSuccessDialogProp
 
                 <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
                     {isPro
-                        ? pick('Congratulations! You’re Pro!', '¡Felicidades! ¡Ya eres Pro!')
-                        : pick('Congratulations!', '¡Felicidades!')}
+                        ? pick(
+                              'Congratulations! You’re Pro!',
+                              '¡Felicidades! ¡Ya eres Pro!',
+                              'Parabéns! Agora você é Pro!'
+                          )
+                        : pick('Congratulations!', '¡Felicidades!', 'Parabéns!')}
                 </Typography>
 
                 <Typography variant="body2" sx={{ color: alpha('#ffffff', 0.88), mt: 0.75 }}>
                     {isPro
                         ? pick(
                               'Your Mule Chess Pro account is now active and all Pro features are unlocked.',
-                              'Tu cuenta Mule Chess Pro ya está activa y todas las funciones Pro están desbloqueadas.'
+                              'Tu cuenta Mule Chess Pro ya está activa y todas las funciones Pro están desbloqueadas.',
+                              'Sua conta Mule Chess Pro já está ativa e todos os recursos Pro foram desbloqueados.'
                           )
                         : pick(
                               'Your Mule Chess Gems have been added to your account.',
-                              'Tus Gemas Mule Chess se han añadido a tu cuenta.'
+                              'Tus Gemas Mule Chess se han añadido a tu cuenta.',
+                              'Suas Mule Chess Gems foram adicionadas à sua conta.'
                           )}
                 </Typography>
             </Box>
@@ -174,20 +180,32 @@ export function PaymentSuccessDialog({ data, onClose }: PaymentSuccessDialogProp
                                 variant="caption"
                                 sx={{ fontWeight: 800, color: ACCENT_ORANGE, letterSpacing: '0.06em' }}
                             >
-                                {pick('ACTIVE SUBSCRIPTION', 'SUSCRIPCIÓN ACTIVA')}
+                                {pick('ACTIVE SUBSCRIPTION', 'SUSCRIPCIÓN ACTIVA', 'ASSINATURA ATIVA')}
                             </Typography>
                             <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.35 }}>
-                                Mule Chess Pro · {isAnnual ? pick('Annual', 'Anual') : pick('Monthly', 'Mensual')}
+                                Mule Chess Pro ·{' '}
+                                {isAnnual
+                                    ? pick('Annual', 'Anual', 'Anual')
+                                    : pick('Monthly', 'Mensual', 'Mensal')}
                             </Typography>
                             <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.4 }}>
                                 {data.renewsAt
                                     ? pick(
                                           `Renews on ${dayjs(data.renewsAt).format('MMM D, YYYY')}`,
-                                          `Se renueva el ${dayjs(data.renewsAt).format('MMM D, YYYY')}`
+                                          `Se renueva el ${dayjs(data.renewsAt).format('MMM D, YYYY')}`,
+                                          `Renova em ${dayjs(data.renewsAt).format('MMM D, YYYY')}`
                                       )
                                     : isAnnual
-                                      ? pick('Annual plan active (25% savings)', 'Plan anual activo (25% de ahorro)')
-                                      : pick('Monthly plan active', 'Plan mensual activo')}
+                                      ? pick(
+                                            'Annual plan active (25% savings)',
+                                            'Plan anual activo (25% de ahorro)',
+                                            'Plano anual ativo (25% de economia)'
+                                        )
+                                      : pick(
+                                            'Monthly plan active',
+                                            'Plan mensual activo',
+                                            'Plano mensal ativo'
+                                        )}
                             </Typography>
                         </Box>
                     ) : (
@@ -206,7 +224,7 @@ export function PaymentSuccessDialog({ data, onClose }: PaymentSuccessDialogProp
                             >
                                 {data.itemName
                                     ? data.itemName.toUpperCase()
-                                    : pick('GEMS RECEIVED', 'GEMAS RECIBIDAS')}
+                                    : pick('GEMS RECEIVED', 'GEMAS RECIBIDAS', 'GEMAS RECEBIDAS')}
                             </Typography>
 
                             <Stack
@@ -228,7 +246,8 @@ export function PaymentSuccessDialog({ data, onClose }: PaymentSuccessDialogProp
                             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0369a1', mt: 0.25 }}>
                                 {pick(
                                     `Mule ${data.gemsReceived === 1 ? 'Gem' : 'Gems'} Received`,
-                                    `${data.gemsReceived === 1 ? 'Gema Mule Recibida' : 'Gemas Mule Recibidas'}`
+                                    `${data.gemsReceived === 1 ? 'Gema Mule Recibida' : 'Gemas Mule Recibidas'}`,
+                                    `${data.gemsReceived === 1 ? 'Mule Gem Recebida' : 'Mule Gems Recebidas'}`
                                 )}
                             </Typography>
 
@@ -241,13 +260,17 @@ export function PaymentSuccessDialog({ data, onClose }: PaymentSuccessDialogProp
                                     }}
                                 >
                                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                                        {pick('New Total Balance:', 'Nuevo Saldo Total:')}{' '}
+                                        {pick(
+                                            'New Total Balance:',
+                                            'Nuevo Saldo Total:',
+                                            'Novo Saldo Total:'
+                                        )}{' '}
                                         <Box
                                             component="strong"
                                             sx={{ color: 'text.primary', fontWeight: 800 }}
                                         >
                                             {data.newTotalGems.toLocaleString()}{' '}
-                                            {pick('Mule Gems', 'Gemas Mule')}
+                                            {pick('Mule Gems', 'Gemas Mule', 'Mule Gems')}
                                         </Box>
                                     </Typography>
                                 </Box>
@@ -271,15 +294,24 @@ export function PaymentSuccessDialog({ data, onClose }: PaymentSuccessDialogProp
                         >
                             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                                 {data.orderNumber
-                                    ? pick(`Order ${data.orderNumber}`, `Pedido ${data.orderNumber}`)
-                                    : pick('Payment Receipt', 'Recibo de Pago')}
+                                    ? pick(
+                                          `Order ${data.orderNumber}`,
+                                          `Pedido ${data.orderNumber}`,
+                                          `Pedido ${data.orderNumber}`
+                                      )
+                                    : pick(
+                                          'Payment Receipt',
+                                          'Recibo de Pago',
+                                          'Recibo de Pagamento'
+                                      )}
                             </Typography>
                             {typeof data.amountPaidUsd === 'number' && (
                                 <Typography
                                     variant="caption"
                                     sx={{ color: SUCCESS_GREEN, fontWeight: 800 }}
                                 >
-                                    ${data.amountPaidUsd.toFixed(2)} USD {pick('Paid', 'Pagado')}
+                                    ${data.amountPaidUsd.toFixed(2)} USD{' '}
+                                    {pick('Paid', 'Pagado', 'Pago')}
                                 </Typography>
                             )}
                         </Stack>
@@ -304,8 +336,12 @@ export function PaymentSuccessDialog({ data, onClose }: PaymentSuccessDialogProp
                         }}
                     >
                         {isPro
-                            ? pick('Start Pro Training', 'Empezar Entrenamiento Pro')
-                            : pick('Awesome, Let’s Go!', '¡Genial, Vamos!')}
+                            ? pick(
+                                  'Start Pro Training',
+                                  'Empezar Entrenamiento Pro',
+                                  'Começar Treino Pro'
+                              )
+                            : pick('Awesome, Let’s Go!', '¡Genial, Vamos!', 'Incrível, Vamos Lá!')}
                     </Button>
                 </Stack>
             </DialogContent>

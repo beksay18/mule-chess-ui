@@ -147,7 +147,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                     <IconButton
                         onClick={onClose}
                         size="small"
-                        aria-label={pick('Close review', 'Cerrar análisis')}
+                        aria-label={pick('Close review', 'Cerrar análisis', 'Fechar revisão')}
                     >
                         <CloseRoundedIcon />
                     </IconButton>
@@ -197,7 +197,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                 size="small"
                                 disabled={ply === 0}
                                 onClick={() => setPly(0)}
-                                aria-label={pick('First move', 'Primera jugada')}
+                                aria-label={pick('First move', 'Primera jugada', 'Primeiro lance')}
                             >
                                 <FirstPageRoundedIcon fontSize="small" />
                             </IconButton>
@@ -205,7 +205,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                 size="small"
                                 disabled={ply === 0}
                                 onClick={() => setPly((p) => Math.max(0, p - 1))}
-                                aria-label={pick('Previous move', 'Jugada anterior')}
+                                aria-label={pick('Previous move', 'Jugada anterior', 'Lance anterior')}
                             >
                                 <ChevronLeftRoundedIcon fontSize="small" />
                             </IconButton>
@@ -219,13 +219,13 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                                 }}
                             >
-                                {pick('Move', 'Jugada')} {Math.ceil(ply / 2)} / {game.moveCount}
+                                {pick('Move', 'Jugada', 'Lance')} {Math.ceil(ply / 2)} / {game.moveCount}
                             </Typography>
                             <IconButton
                                 size="small"
                                 disabled={ply >= maxPly}
                                 onClick={() => setPly((p) => Math.min(maxPly, p + 1))}
-                                aria-label={pick('Next move', 'Siguiente jugada')}
+                                aria-label={pick('Next move', 'Siguiente jugada', 'Próximo lance')}
                             >
                                 <ChevronRightRoundedIcon fontSize="small" />
                             </IconButton>
@@ -233,7 +233,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                 size="small"
                                 disabled={ply >= maxPly}
                                 onClick={() => setPly(maxPly)}
-                                aria-label={pick('Final move', 'Última jugada')}
+                                aria-label={pick('Final move', 'Última jugada', 'Último lance')}
                             >
                                 <LastPageRoundedIcon fontSize="small" />
                             </IconButton>
@@ -255,7 +255,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                     }}
                                 >
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                                        {pick('You', 'Tú')} ({translateSide(game.playerColor, lang)})
+                                        {pick('You', 'Tú', 'Você')} ({translateSide(game.playerColor, lang)})
                                     </Typography>
                                     <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                         {game.playerRating}
@@ -266,7 +266,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                             sx={{ fontWeight: 700, color: BRAND_BLUE }}
                                         >
                                             {game.playerAccuracy.toFixed(1)}%{' '}
-                                            {pick('accuracy', 'precisión')}
+                                            {pick('accuracy', 'precisión', 'precisão')}
                                         </Typography>
                                     )}
                                 </Box>
@@ -292,7 +292,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                             sx={{ fontWeight: 700, color: 'text.secondary' }}
                                         >
                                             {game.opponentAccuracy.toFixed(1)}%{' '}
-                                            {pick('accuracy', 'precisión')}
+                                            {pick('accuracy', 'precisión', 'precisão')}
                                         </Typography>
                                     )}
                                 </Box>
@@ -322,7 +322,8 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                 >
                                     {pick(
                                         'Game Moves (Use ← / → keys)',
-                                        'Jugadas de la partida (Usa las teclas ← / →)'
+                                        'Jugadas de la partida (Usa las teclas ← / →)',
+                                        'Lances da partida (Use as teclas ← / →)'
                                     )}
                                 </Typography>
 
@@ -330,7 +331,8 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                     <Typography variant="body2" sx={{ color: '#94a3b8' }}>
                                         {pick(
                                             'No PGN moves available for this game.',
-                                            'No hay jugadas PGN disponibles para esta partida.'
+                                            'No hay jugadas PGN disponibles para esta partida.',
+                                            'Nenhum lance PGN disponível para esta partida.'
                                         )}
                                     </Typography>
                                 ) : (
@@ -441,11 +443,13 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                 {game.source === 'lichess'
                                     ? pick(
                                           'Open Full Analysis on Lichess',
-                                          'Abrir análisis completo en Lichess'
+                                          'Abrir análisis completo en Lichess',
+                                          'Abrir análise completa no Lichess'
                                       )
                                     : pick(
                                           'Open Full Analysis on Chess.com',
-                                          'Abrir análisis completo en Chess.com'
+                                          'Abrir análisis completo en Chess.com',
+                                          'Abrir análise completa no Chess.com'
                                       )}
                             </Button>
                         )}

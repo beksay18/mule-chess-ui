@@ -77,7 +77,8 @@ export function ChessComOnboardingGate() {
             setError(
                 pick(
                     `Please enter your ${siteLabel} username to continue.`,
-                    `Ingresa tu usuario de ${siteLabel} para continuar.`
+                    `Ingresa tu usuario de ${siteLabel} para continuar.`,
+                    `Informe seu nome de usuário do ${siteLabel} para continuar.`
                 )
             );
             return;
@@ -87,7 +88,8 @@ export function ChessComOnboardingGate() {
             setError(
                 pick(
                     `Enter a valid ${siteLabel} username (letters, numbers, underscores, or hyphens).`,
-                    `Ingresa un usuario válido de ${siteLabel} (letras, números, guiones bajos o guiones).`
+                    `Ingresa un usuario válido de ${siteLabel} (letras, números, guiones bajos o guiones).`,
+                    `Informe um nome de usuário válido do ${siteLabel} (letras, números, sublinhados ou hifens).`
                 )
             );
             return;
@@ -123,14 +125,16 @@ export function ChessComOnboardingGate() {
                 setError(
                     pick(
                         `No ${siteLabel} player found with username "${trimmed}". Check the spelling and try again.`,
-                        `No se encontró ningún jugador de ${siteLabel} con el usuario "${trimmed}". Verifica la ortografía e inténtalo de nuevo.`
+                        `No se encontró ningún jugador de ${siteLabel} con el usuario "${trimmed}". Verifica la ortografía e inténtalo de nuevo.`,
+                        `Nenhum jogador do ${siteLabel} encontrado com o usuário "${trimmed}". Verifique a grafia e tente novamente.`
                     )
                 );
             } else {
                 setError(
                     pick(
                         `Could not reach ${siteLabel} to verify that username. Please try again.`,
-                        `No se pudo conectar con ${siteLabel} para verificar ese usuario. Inténtalo de nuevo.`
+                        `No se pudo conectar con ${siteLabel} para verificar ese usuario. Inténtalo de nuevo.`,
+                        `Não foi possível conectar ao ${siteLabel} para verificar esse usuário. Tente novamente.`
                     )
                 );
             }
@@ -169,7 +173,8 @@ export function ChessComOnboardingGate() {
             setError(
                 pick(
                     'Could not save your chess account. Please try again.',
-                    'No se pudo guardar tu cuenta de ajedrez. Inténtalo de nuevo.'
+                    'No se pudo guardar tu cuenta de ajedrez. Inténtalo de nuevo.',
+                    'Não foi possível salvar sua conta de xadrez. Tente novamente.'
                 )
             );
         } finally {
@@ -218,7 +223,7 @@ export function ChessComOnboardingGate() {
                         <SportsEsportsRoundedIcon sx={{ fontSize: 22 }} />
                     </Box>
                     <Chip
-                        label={pick('Required Step', 'Paso requerido')}
+                        label={pick('Required Step', 'Paso requerido', 'Etapa obrigatória')}
                         size="small"
                         sx={{
                             fontWeight: 800,
@@ -233,13 +238,15 @@ export function ChessComOnboardingGate() {
                 <Typography variant="h5" sx={{ fontWeight: 800, color: '#ffffff' }}>
                     {pick(
                         'Connect your Chess.com or Lichess account',
-                        'Conecta tu cuenta de Chess.com o Lichess'
+                        'Conecta tu cuenta de Chess.com o Lichess',
+                        'Conecte sua conta do Chess.com ou Lichess'
                     )}
                 </Typography>
                 <Typography variant="body2" sx={{ color: alpha('#ffffff', 0.85), mt: 0.5 }}>
                     {pick(
                         "We'll import your recent games, analyze your weaker sides, and map your White & Black opening win rates automatically.",
-                        'Importaremos tus partidas recientes, analizaremos tus puntos débiles y calcularemos tus tasas de victoria con Blancas y Negras automáticamente.'
+                        'Importaremos tus partidas recientes, analizaremos tus puntos débiles y calcularemos tus tasas de victoria con Blancas y Negras automáticamente.',
+                        'Vamos importar suas partidas recentes, analisar seus pontos fracos e calcular automaticamente suas taxas de vitória de Brancas e Pretas.'
                     )}
                 </Typography>
             </Box>
@@ -305,15 +312,28 @@ export function ChessComOnboardingGate() {
                             autoFocus
                             label={
                                 platform === 'lichess'
-                                    ? pick('Lichess.org username', 'Usuario de Lichess.org')
-                                    : pick('Chess.com username', 'Usuario de Chess.com')
+                                    ? pick(
+                                          'Lichess.org username',
+                                          'Usuario de Lichess.org',
+                                          'Usuário do Lichess.org'
+                                      )
+                                    : pick(
+                                          'Chess.com username',
+                                          'Usuario de Chess.com',
+                                          'Usuário do Chess.com'
+                                      )
                             }
                             placeholder={
                                 platform === 'lichess'
-                                    ? pick('e.g. DrNykterstein', 'ej. DrNykterstein')
+                                    ? pick(
+                                          'e.g. DrNykterstein',
+                                          'ej. DrNykterstein',
+                                          'ex.: DrNykterstein'
+                                      )
                                     : pick(
                                           'e.g. hikaru or magnuscarlsen',
-                                          'ej. hikaru o magnuscarlsen'
+                                          'ej. hikaru o magnuscarlsen',
+                                          'ex.: hikaru ou magnuscarlsen'
                                       )
                             }
                             value={input}
@@ -346,7 +366,7 @@ export function ChessComOnboardingGate() {
                             {verifying ? (
                                 <CircularProgress size={18} color="inherit" />
                             ) : (
-                                pick('Verify', 'Verificar')
+                                pick('Verify', 'Verificar', 'Verificar')
                             )}
                         </Button>
                     </Stack>
@@ -389,11 +409,13 @@ export function ChessComOnboardingGate() {
                                             (verified.platform === 'lichess'
                                                 ? pick(
                                                       'Verified Lichess.org player',
-                                                      'Jugador verificado de Lichess.org'
+                                                      'Jugador verificado de Lichess.org',
+                                                      'Jogador verificado do Lichess.org'
                                                   )
                                                 : pick(
                                                       'Verified Chess.com player',
-                                                      'Jugador verificado de Chess.com'
+                                                      'Jugador verificado de Chess.com',
+                                                      'Jogador verificado do Chess.com'
                                                   ))}
                                     </Typography>
                                 </Box>
@@ -407,7 +429,7 @@ export function ChessComOnboardingGate() {
                                         icon: <BoltRoundedIcon sx={{ fontSize: 14, color: '#d97706' }} />,
                                     },
                                     {
-                                        label: pick('Rapid', 'Rápida'),
+                                        label: pick('Rapid', 'Rápida', 'Rápidas'),
                                         val: verified.stats.chess_rapid?.last?.rating,
                                         icon: <TimerOutlinedIcon sx={{ fontSize: 14, color: SUCCESS_GREEN }} />,
                                     },
@@ -468,8 +490,8 @@ export function ChessComOnboardingGate() {
                         }}
                     >
                         {saving
-                            ? pick('Connecting account…', 'Conectando cuenta…')
-                            : pick('Continue to Dashboard', 'Continuar al Panel')}
+                            ? pick('Connecting account…', 'Conectando cuenta…', 'Conectando conta…')
+                            : pick('Continue to Dashboard', 'Continuar al Panel', 'Continuar para o Painel')}
                     </Button>
                 </Stack>
             </DialogContent>

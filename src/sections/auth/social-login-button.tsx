@@ -52,7 +52,8 @@ export function SocialLoginButton({ onError }: SocialLoginButtonProps) {
             onError?.(
                 pick(
                     'Google did not return a sign-in credential. Please try again.',
-                    'Google no devolvió una credencial de inicio de sesión. Inténtalo de nuevo.'
+                    'Google no devolvió una credencial de inicio de sesión. Inténtalo de nuevo.',
+                    'O Google não retornou uma credencial de login. Tente novamente.'
                 )
             );
             return;
@@ -81,7 +82,8 @@ export function SocialLoginButton({ onError }: SocialLoginButtonProps) {
                 message ||
                     pick(
                         'Google sign-in failed. Please try again.',
-                        'No se pudo iniciar sesión con Google. Inténtalo de nuevo.'
+                        'No se pudo iniciar sesión con Google. Inténtalo de nuevo.',
+                        'Falha ao entrar com o Google. Tente novamente.'
                     )
             );
         }

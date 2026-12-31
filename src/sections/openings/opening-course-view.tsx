@@ -379,7 +379,13 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         const { claimed, newlyClaimed } = claimDailyQuestReward(user?.userId, questKey, rewardGems);
         setClaimedQuests(claimed);
         if (newlyClaimed) {
-            toast.success(`Quest "${title}" completed! +${rewardGems} Mule Gems!`);
+            toast.success(
+                pick(
+                    `Quest "${title}" completed! +${rewardGems} Mule Gems!`,
+                    `¡Misión "${title}" completada! +${rewardGems} Gemas Mule!`,
+                    `Missão "${title}" concluída! +${rewardGems} Mule Gems!`
+                )
+            );
         }
     };
 
@@ -415,7 +421,13 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         const { claimed, newlyClaimed } = claimPathChest(user?.userId, chestId);
         setClaimedChests(claimed);
         if (newlyClaimed) {
-            toast.success(`Treasure Chest opened! +${PATH_CHEST_REWARD_GEMS} Mule Gems added!`);
+            toast.success(
+                pick(
+                    `Treasure Chest opened! +${PATH_CHEST_REWARD_GEMS} Mule Gems added!`,
+                    `¡Cofre del tesoro abierto! +${PATH_CHEST_REWARD_GEMS} Gemas Mule añadidas!`,
+                    `Baú do tesouro aberto! +${PATH_CHEST_REWARD_GEMS} Mule Gems adicionadas!`
+                )
+            );
         }
     };
 
@@ -457,7 +469,8 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         toast.success(
             pick(
                 `Unlocked ${unlock.tierName} with ${unlock.missingGems} Mule Gems!`,
-                `¡Desbloqueaste ${translateTierName(unlock.tierId, lang)} con ${unlock.missingGems} Gemas Mule!`
+                `¡Desbloqueaste ${translateTierName(unlock.tierId, lang)} con ${unlock.missingGems} Gemas Mule!`,
+                `Você desbloqueou ${translateTierName(unlock.tierId, lang)} com ${unlock.missingGems} Mule Gems!`
             )
         );
     };
@@ -485,7 +498,8 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
             toast.info(
                 pick(
                     `Unlock ${unlock.tierName} using ${unlock.missingGems} Mule Gems from your balance.`,
-                    `Desbloquea ${translateTierName(unlock.tierId, lang)} usando ${unlock.missingGems} Gemas Mule de tu saldo.`
+                    `Desbloquea ${translateTierName(unlock.tierId, lang)} usando ${unlock.missingGems} Gemas Mule de tu saldo.`,
+                    `Desbloqueie ${translateTierName(unlock.tierId, lang)} usando ${unlock.missingGems} Mule Gems do seu saldo.`
                 )
             );
             return;
@@ -502,7 +516,8 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                 toast.info(
                     pick(
                         'Complete the previous task first to unlock this one.',
-                        'Completa la tarea anterior primero para desbloquear esta.'
+                        'Completa la tarea anterior primero para desbloquear esta.',
+                        'Conclua a tarefa anterior primeiro para desbloquear esta.'
                     )
                 );
                 return;
@@ -587,7 +602,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                     },
                                 }}
                             >
-                                {pick('Openings', 'Aperturas')}
+                                {pick('Openings', 'Aperturas', 'Aberturas')}
                             </Button>
 
                             <Box sx={{ minWidth: 0 }}>
@@ -603,8 +618,8 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                         size="small"
                                         label={
                                             color === 'w'
-                                                ? pick('As White', 'Con Blancas')
-                                                : pick('As Black', 'Con Negras')
+                                                ? pick('As White', 'Con Blancas', 'De Brancas')
+                                                : pick('As Black', 'Con Negras', 'De Pretas')
                                         }
                                         sx={{
                                             height: 22,
@@ -665,7 +680,11 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                     variant="body2"
                                     sx={{ fontWeight: 700, color: darkMode ? '#94a3b8' : '#64748b' }}
                                 >
-                                    Loading course tasks...
+                                    {pick(
+                                        'Loading course tasks...',
+                                        'Cargando tareas del curso...',
+                                        'Carregando tarefas do curso...'
+                                    )}
                                 </Typography>
                             </Paper>
                         ) : (

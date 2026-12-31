@@ -56,8 +56,16 @@ export function ComboFlowPill({
             }
             label={
                 inFlowState
-                    ? pick(`Flow State · ${comboStreak}`, `Estado de flujo · ${comboStreak}`)
-                    : pick(`${comboStreak} Streak`, `Racha de ${comboStreak}`)
+                    ? pick(
+                          `Flow State · ${comboStreak}`,
+                          `Estado de flujo · ${comboStreak}`,
+                          `Em fluxo · ${comboStreak}`
+                      )
+                    : pick(
+                          `${comboStreak} Streak`,
+                          `Racha de ${comboStreak}`,
+                          `Sequência de ${comboStreak}`
+                      )
             }
             sx={{
                 height: 24,
@@ -119,7 +127,7 @@ export function InteractiveExplainModeSwitch({
                 }}
             >
                 <TouchAppRoundedIcon sx={{ fontSize: 13 }} />
-                {pick('Play Move', 'Jugar movimiento')}
+                {pick('Play Move', 'Jugar movimiento', 'Jogar lance')}
             </Box>
             <Box
                 component="button"
@@ -142,7 +150,7 @@ export function InteractiveExplainModeSwitch({
                 }}
             >
                 <AutoStoriesOutlinedIcon sx={{ fontSize: 13 }} />
-                {pick('Read', 'Leer')}
+                {pick('Read', 'Leer', 'Ler')}
             </Box>
         </Stack>
     );
@@ -163,7 +171,7 @@ export function InteractiveExplainPromptCard({
     lastWrongComparison,
     onRevealMove,
 }: InteractiveExplainPromptCardProps) {
-    const { lang, isEs, pick } = useAppLanguage();
+    const { lang, isEs, isPt, pick } = useAppLanguage();
     const translatedHint = useTranslatedText(step.hint);
     const sideLabel = translateSide(color, lang);
     const moveNotation = `${step.moveNumber}${step.moverColor === 'w' ? '.' : '...'} ${step.san}`;
@@ -192,7 +200,8 @@ export function InteractiveExplainPromptCard({
                     >
                         {pick(
                             `Guided Move · Move ${step.moveNumber}`,
-                            `Jugada guiada · Jugada ${step.moveNumber}`
+                            `Jugada guiada · Jugada ${step.moveNumber}`,
+                            `Lance guiado · Lance ${step.moveNumber}`
                         )}
                     </Typography>
                 </Stack>
@@ -207,11 +216,27 @@ export function InteractiveExplainPromptCard({
                 >
                     {pick(
                         'Play the move indicated by the green arrow',
-                        'Haz la jugada indicada por la flecha verde'
+                        'Haz la jugada indicada por la flecha verde',
+                        'Faça o lance indicado pela seta verde'
                     )}
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.5 }}>
-                    {isEs ? (
+                    {isPt ? (
+                        <>
+                            Jogue o lance das {sideLabel} (
+                            <Box
+                                component="span"
+                                sx={{
+                                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                    fontWeight: 800,
+                                    color: 'text.primary',
+                                }}
+                            >
+                                {moveNotation}
+                            </Box>
+                            ) no tabuleiro para desbloquear a explicação e aumentar sua sequência.
+                        </>
+                    ) : isEs ? (
                         <>
                             Juega el movimiento de {sideLabel} (
                             <Box
@@ -295,16 +320,19 @@ export function InteractiveExplainPromptCard({
                                 {lastWrongComparison.quality === 'good'
                                     ? pick(
                                           `is playable (${lastWrongComparison.yourEval}), but there is a stronger plan move (${lastWrongComparison.engineEval}).`,
-                                          `es jugable (${lastWrongComparison.yourEval}), pero hay una jugada más fuerte (${lastWrongComparison.engineEval}).`
+                                          `es jugable (${lastWrongComparison.yourEval}), pero hay una jugada más fuerte (${lastWrongComparison.engineEval}).`,
+                                          `é jogável (${lastWrongComparison.yourEval}), mas há um lance de plano mais forte (${lastWrongComparison.engineEval}).`
                                       )
                                     : lastWrongComparison.quality === 'mistake'
                                       ? pick(
                                             `gives up the initiative (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). Try again!`,
-                                            `cede la iniciativa (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). ¡Inténtalo de nuevo!`
+                                            `cede la iniciativa (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). ¡Inténtalo de nuevo!`,
+                                            `cede a iniciativa (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). Tente novamente!`
                                         )
                                       : pick(
                                             `is slightly inaccurate (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). Look for a sharper move.`,
-                                            `es ligeramente imprecisa (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). Busca una jugada más precisa.`
+                                            `es ligeramente imprecisa (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). Busca una jugada más precisa.`,
+                                            `é ligeiramente impreciso (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). Procure um lance mais preciso.`
                                         )}
                             </Typography>
                             <Typography
@@ -316,11 +344,12 @@ export function InteractiveExplainPromptCard({
                                     fontWeight: 600,
                                 }}
                             >
-                                {pick('Hint:', 'Pista:')} {translatedHint}
+                                {pick('Hint:', 'Pista:', 'Dica:')} {translatedHint}
                                 {wrongAttempts >= 2 &&
                                     pick(
                                         ` (Look at the piece on ${step.from.toUpperCase()}.)`,
-                                        ` (Mira la pieza en ${step.from.toUpperCase()}.)`
+                                        ` (Mira la pieza en ${step.from.toUpperCase()}.)`,
+                                        ` (Observe a peça em ${step.from.toUpperCase()}.)`
                                     )}
                             </Typography>
                         </Box>
@@ -333,16 +362,19 @@ export function InteractiveExplainPromptCard({
                     {wrongAttempts === 0
                         ? pick(
                               'Drag or tap the piece shown by the green arrow',
-                              'Arrastra o toca la pieza que señala la flecha verde'
+                              'Arrastra o toca la pieza que señala la flecha verde',
+                              'Arraste ou toque na peça indicada pela seta verde'
                           )
                         : wrongAttempts === 1
                           ? pick(
                                 'Follow the green arrow on the board — try again!',
-                                'Sigue la flecha verde en el tablero — ¡inténtalo de nuevo!'
+                                'Sigue la flecha verde en el tablero — ¡inténtalo de nuevo!',
+                                'Siga a seta verde no tabuleiro — tente novamente!'
                             )
                           : pick(
                                 'Piece highlighted — follow the green arrow',
-                                'Pieza resaltada — sigue la flecha verde'
+                                'Pieza resaltada — sigue la flecha verde',
+                                'Peça destacada — siga a seta verde'
                             )}
                 </Typography>
                 <Button
@@ -357,7 +389,7 @@ export function InteractiveExplainPromptCard({
                         '&:hover': { color: ACCENT_ORANGE },
                     }}
                 >
-                    {pick('Play for me', 'Jugar por mí')}
+                    {pick('Play for me', 'Jugar por mí', 'Jogar por mim')}
                 </Button>
             </Stack>
         </Box>
@@ -417,17 +449,21 @@ export function HumanVsEngineSection({
                                 noWrap
                                 sx={{ fontWeight: 800, color: SUCCESS_GREEN }}
                             >
-                                {pick('Spot on!', '¡Excelente!')} {recapStep.moveNumber}
+                                {pick('Spot on!', '¡Excelente!', 'Na mosca!')} {recapStep.moveNumber}
                                 {recapStep.moverColor === 'w' ? '.' : '...'} {recapStep.san}
                                 {isOpponentAutoReplying
-                                    ? pick(' · Opponent replying…', ' · Rival respondiendo…')
+                                    ? pick(
+                                          ' · Opponent replying…',
+                                          ' · Rival respondiendo…',
+                                          ' · Adversário respondendo…'
+                                      )
                                     : ''}
                             </Typography>
                         </Stack>
                         {recapFlow && (
                             <Chip
                                 size="small"
-                                label={pick('Flow State!', '¡En racha!')}
+                                label={pick('Flow State!', '¡En racha!', 'Em fluxo!')}
                                 sx={{
                                     height: 20,
                                     fontSize: '0.68rem',
@@ -482,7 +518,7 @@ export function HumanVsEngineSection({
                             }}
                         >
                             <LightbulbOutlinedIcon sx={{ fontSize: 14 }} />
-                            {pick('Human Plan', 'Plan humano')}
+                            {pick('Human Plan', 'Plan humano', 'Plano humano')}
                         </Box>
                         <Box
                             component="button"
@@ -507,7 +543,7 @@ export function HumanVsEngineSection({
                             }}
                         >
                             <PsychologyOutlinedIcon sx={{ fontSize: 14 }} />
-                            {pick('Engine Truth', 'Análisis del motor')}
+                            {pick('Engine Truth', 'Análisis del motor', 'Análise do motor')}
                         </Box>
                     </Stack>
                 </Stack>
@@ -683,7 +719,8 @@ export function HumanVsEngineSection({
                     <Typography variant="caption" sx={{ fontWeight: 700, color: '#065f46' }}>
                         {pick(
                             `Your turn — play the move indicated by the green arrow (${nextPlayableStep.moveNumber}${nextPlayableStep.moverColor === 'w' ? '.' : '...'} ${nextPlayableStep.san}) to keep going!`,
-                            `Tu turno — haz la jugada indicada por la flecha verde (${nextPlayableStep.moveNumber}${nextPlayableStep.moverColor === 'w' ? '.' : '...'} ${nextPlayableStep.san}) para continuar.`
+                            `Tu turno — haz la jugada indicada por la flecha verde (${nextPlayableStep.moveNumber}${nextPlayableStep.moverColor === 'w' ? '.' : '...'} ${nextPlayableStep.san}) para continuar.`,
+                            `Sua vez — faça o lance indicado pela seta verde (${nextPlayableStep.moveNumber}${nextPlayableStep.moverColor === 'w' ? '.' : '...'} ${nextPlayableStep.san}) para continuar!`
                         )}
                     </Typography>
                 </Stack>

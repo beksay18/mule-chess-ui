@@ -188,7 +188,7 @@ export function OpeningLessonModal({
                         <Chip
                             size="small"
                             icon={<MuleGemIcon size={14} sx={{ ml: 0.5 }} />}
-                            label={`+${lesson.xpReward} ${pick('Gems', 'Gemas')}`}
+                            label={`+${lesson.xpReward} ${pick('Gems', 'Gemas', 'Gemas')}`}
                             sx={{
                                 height: 22,
                                 fontWeight: 800,
@@ -227,7 +227,7 @@ export function OpeningLessonModal({
                     <IconButton
                         size="small"
                         onClick={onClose}
-                        aria-label={pick('Close lesson', 'Cerrar lección')}
+                        aria-label={pick('Close lesson', 'Cerrar lección', 'Fechar lição')}
                     >
                         <CloseRoundedIcon />
                     </IconButton>
@@ -282,7 +282,8 @@ export function OpeningLessonModal({
                                     size="small"
                                     label={pick(
                                         `Position ${stepIdx + 1} of ${lesson.steps.length}`,
-                                        `Posición ${stepIdx + 1} de ${lesson.steps.length}`
+                                        `Posición ${stepIdx + 1} de ${lesson.steps.length}`,
+                                        `Posição ${stepIdx + 1} de ${lesson.steps.length}`
                                     )}
                                     sx={{
                                         fontWeight: 800,
@@ -296,8 +297,8 @@ export function OpeningLessonModal({
                                     sx={{ fontWeight: 700, color: 'text.secondary' }}
                                 >
                                     {currentStep.playerColor === 'w'
-                                        ? pick('White to move', 'Turno de Blancas')
-                                        : pick('Black to move', 'Turno de Negras')}
+                                        ? pick('White to move', 'Turno de Blancas', 'Vez das Brancas')
+                                        : pick('Black to move', 'Turno de Negras', 'Vez das Pretas')}
                                 </Typography>
                             </Stack>
 
@@ -365,13 +366,22 @@ export function OpeningLessonModal({
                                         {solved
                                             ? pick(
                                                   `Played ${currentStep.expectedSan} · Correct!`,
-                                                  `Jugaste ${currentStep.expectedSan} · ¡Correcto!`
+                                                  `Jugaste ${currentStep.expectedSan} · ¡Correcto!`,
+                                                  `Jogou ${currentStep.expectedSan} · Correto!`
                                               )
                                             : feedback === 'wrong'
-                                              ? pick('Try Another Move', 'Intenta otra jugada')
+                                              ? pick(
+                                                    'Try Another Move',
+                                                    'Intenta otra jugada',
+                                                    'Tente outro lance'
+                                                )
                                               : showHint
-                                                ? pick('Coach Hint', 'Pista del entrenador')
-                                                : pick('Source', 'Fuente')}
+                                                ? pick(
+                                                      'Coach Hint',
+                                                      'Pista del entrenador',
+                                                      'Dica do treinador'
+                                                  )
+                                                : pick('Source', 'Fuente', 'Fonte')}
                                     </Typography>
                                 </Stack>
                                 <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.55 }}>
@@ -380,13 +390,15 @@ export function OpeningLessonModal({
                                         : feedback === 'wrong'
                                           ? pick(
                                                 'That move misses the key idea here. Try again or press Show Hint.',
-                                                'Esa jugada no cumple la idea clave aquí. Inténtalo de nuevo o presiona Ver pista.'
+                                                'Esa jugada no cumple la idea clave aquí. Inténtalo de nuevo o presiona Ver pista.',
+                                                'Esse lance foge da ideia principal aqui. Tente novamente ou clique em Ver dica.'
                                             )
                                           : showHint
                                             ? tModal(currentStep.hint)
                                             : pick(
                                                   `${tModal(currentStep.sourceLabel)} — play the strongest move on the board.`,
-                                                  `${tModal(currentStep.sourceLabel)} — haz la jugada más fuerte en el tablero.`
+                                                  `${tModal(currentStep.sourceLabel)} — haz la jugada más fuerte en el tablero.`,
+                                                  `${tModal(currentStep.sourceLabel)} — faça o lance mais forte no tabuleiro.`
                                               )}
                                 </Typography>
                             </Box>
@@ -420,8 +432,8 @@ export function OpeningLessonModal({
                                         }}
                                     >
                                         {showHint
-                                            ? pick('Hide Hint', 'Ocultar pista')
-                                            : pick('Show Hint', 'Ver pista')}
+                                            ? pick('Hide Hint', 'Ocultar pista', 'Ocultar dica')
+                                            : pick('Show Hint', 'Ver pista', 'Ver dica')}
                                     </Button>
                                     <Button
                                         size="small"
@@ -439,7 +451,7 @@ export function OpeningLessonModal({
                                             color: 'text.secondary',
                                         }}
                                     >
-                                        {pick('Reset', 'Reiniciar')}
+                                        {pick('Reset', 'Reiniciar', 'Reiniciar')}
                                     </Button>
                                 </Stack>
 
@@ -463,16 +475,19 @@ export function OpeningLessonModal({
                                     {!solved
                                         ? pick(
                                               'Play the move to continue',
-                                              'Haz la jugada para continuar'
+                                              'Haz la jugada para continuar',
+                                              'Faça o lance para continuar'
                                           )
                                         : stepIdx + 1 < lesson.steps.length
                                           ? pick(
                                                 `Next Position (${stepIdx + 2}/${lesson.steps.length})`,
-                                                `Siguiente posición (${stepIdx + 2}/${lesson.steps.length})`
+                                                `Siguiente posición (${stepIdx + 2}/${lesson.steps.length})`,
+                                                `Próxima posição (${stepIdx + 2}/${lesson.steps.length})`
                                             )
                                           : pick(
                                                 `Complete Lesson (+${lesson.xpReward} Gems)`,
-                                                `Completar lección (+${lesson.xpReward} Gemas)`
+                                                `Completar lección (+${lesson.xpReward} Gemas)`,
+                                                `Concluir lição (+${lesson.xpReward} Gemas)`
                                             )}
                                 </Button>
                             </Stack>

@@ -2,29 +2,57 @@ import { useMemo, useState, useEffect, useCallback } from 'react';
 
 import { translateBatchApi } from 'src/api/translate/translate.api';
 
-import { useAppLanguage } from './i18n';
+import { useAppLanguage, type AppLanguage } from './i18n';
 
-const CACHE_STORAGE_KEY = 'mule-chess:es-translations:v1';
+type TranslatableLang = 'es' | 'pt';
+
 const MAX_LOCAL_CACHE_ENTRIES = 2000;
-const CACHE_UPDATE_EVENT = 'mule-es-cache-updated';
+const CACHE_UPDATE_EVENT = 'mule-translations-cache-updated';
 
-const memoryCache = new Map<string, string>();
-const inFlight = new Set<string>();
-const pendingQueue = new Set<string>();
-let flushTimer: number | null = null;
-let cacheLoaded = false;
+interface LangCacheState {
+    storageKey: string;
+    memoryCache: Map<string, string>;
+    inFlight: Set<string>;
+    pendingQueue: Set<string>;
+    flushTimer: number | null;
+    loaded: boolean;
+}
 
-function ensureCacheLoaded(): void {
-    if (cacheLoaded || typeof window === 'undefined') return;
-    cacheLoaded = true;
+const langStates: Record<TranslatableLang, LangCacheState> = {
+    es: {
+        storageKey: 'mule-chess:es-translations:v1',
+        memoryCache: new Map<string, string>(),
+        inFlight: new Set<string>(),
+        pendingQueue: new Set<string>(),
+        flushTimer: null,
+        loaded: false,
+    },
+    pt: {
+        storageKey: 'mule-chess:pt-translations:v1',
+        memoryCache: new Map<string, string>(),
+        inFlight: new Set<string>(),
+        pendingQueue: new Set<string>(),
+        flushTimer: null,
+        loaded: false,
+    },
+};
+
+function isTranslatableLang(lang: AppLanguage): lang is TranslatableLang {
+    return lang === 'es' || lang === 'pt';
+}
+
+function ensureCacheLoaded(lang: TranslatableLang): void {
+    const state = langStates[lang];
+    if (state.loaded || typeof window === 'undefined') return;
+    state.loaded = true;
     try {
-        const raw = window.localStorage.getItem(CACHE_STORAGE_KEY);
+        const raw = window.localStorage.getItem(state.storageKey);
         if (!raw) return;
         const parsed = JSON.parse(raw) as Record<string, string>;
         if (parsed && typeof parsed === 'object') {
             Object.entries(parsed).forEach(([k, v]) => {
                 if (typeof k === 'string' && typeof v === 'string') {
-                    memoryCache.set(k, v);
+                    state.memoryCache.set(k, v);
                 }
             });
         }
@@ -33,10 +61,11 @@ function ensureCacheLoaded(): void {
     }
 }
 
-function persistCache(): void {
+function persistCache(lang: TranslatableLang): void {
     if (typeof window === 'undefined') return;
+    const state = langStates[lang];
     try {
-        const entries = Array.from(memoryCache.entries());
+        const entries = Array.from(state.memoryCache.entries());
         const trimmed =
             entries.length > MAX_LOCAL_CACHE_ENTRIES
                 ? entries.slice(entries.length - MAX_LOCAL_CACHE_ENTRIES)
@@ -45,41 +74,42 @@ function persistCache(): void {
         for (const [k, v] of trimmed) {
             obj[k] = v;
         }
-        window.localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(obj));
+        window.localStorage.setItem(state.storageKey, JSON.stringify(obj));
     } catch {
         // Ignore quota errors
     }
 }
 
-function flushQueue(): void {
-    flushTimer = null;
-    if (pendingQueue.size === 0) return;
+function flushQueue(lang: TranslatableLang): void {
+    const state = langStates[lang];
+    state.flushTimer = null;
+    if (state.pendingQueue.size === 0) return;
 
-    const batch = Array.from(pendingQueue).slice(0, 35);
+    const batch = Array.from(state.pendingQueue).slice(0, 35);
     batch.forEach((item) => {
-        pendingQueue.delete(item);
-        inFlight.add(item);
+        state.pendingQueue.delete(item);
+        state.inFlight.add(item);
     });
 
-    if (pendingQueue.size > 0) {
-        flushTimer = window.setTimeout(flushQueue, 40);
+    if (state.pendingQueue.size > 0) {
+        state.flushTimer = window.setTimeout(() => flushQueue(lang), 40);
     }
 
-    translateBatchApi({ targetLang: 'es', texts: batch })
+    translateBatchApi({ targetLang: lang, texts: batch })
         .then((res) => {
             const map = res?.translations ?? {};
             let updated = false;
             batch.forEach((orig) => {
                 const translated = map[orig];
                 if (typeof translated === 'string' && translated.trim()) {
-                    if (memoryCache.get(orig) !== translated) {
-                        memoryCache.set(orig, translated);
+                    if (state.memoryCache.get(orig) !== translated) {
+                        state.memoryCache.set(orig, translated);
                         updated = true;
                     }
                 }
             });
             if (updated) {
-                persistCache();
+                persistCache(lang);
                 window.dispatchEvent(new Event(CACHE_UPDATE_EVENT));
             }
         })
@@ -87,68 +117,83 @@ function flushQueue(): void {
             // Gracefully keep English fallback when offline/unavailable
         })
         .finally(() => {
-            batch.forEach((item) => inFlight.delete(item));
+            batch.forEach((item) => state.inFlight.delete(item));
         });
 }
 
-function enqueueForSpanish(texts: Array<string | null | undefined>): void {
+function enqueueForTranslation(
+    lang: TranslatableLang,
+    texts: Array<string | null | undefined>
+): void {
     if (typeof window === 'undefined') return;
-    ensureCacheLoaded();
+    ensureCacheLoaded(lang);
+    const state = langStates[lang];
 
     let added = false;
     for (const raw of texts) {
         if (!raw) continue;
         const trimmed = raw.trim();
         if (!trimmed || trimmed.length > 1500) continue;
-        if (memoryCache.has(trimmed) || inFlight.has(trimmed) || pendingQueue.has(trimmed)) {
+        if (
+            state.memoryCache.has(trimmed) ||
+            state.inFlight.has(trimmed) ||
+            state.pendingQueue.has(trimmed)
+        ) {
             continue;
         }
-        pendingQueue.add(trimmed);
+        state.pendingQueue.add(trimmed);
         added = true;
     }
 
-    if (added && flushTimer === null) {
-        flushTimer = window.setTimeout(flushQueue, 25);
+    if (added && state.flushTimer === null) {
+        state.flushTimer = window.setTimeout(() => flushQueue(lang), 25);
     }
 }
 
-export function getCachedSpanish(text: string | null | undefined): string {
+export function getCachedTranslation(
+    lang: TranslatableLang,
+    text: string | null | undefined
+): string {
     if (!text) return '';
-    ensureCacheLoaded();
+    ensureCacheLoaded(lang);
     const trimmed = text.trim();
-    return memoryCache.get(trimmed) ?? text;
+    return langStates[lang].memoryCache.get(trimmed) ?? text;
+}
+
+export function getCachedSpanish(text: string | null | undefined): string {
+    return getCachedTranslation('es', text);
 }
 
 /**
  * Translates dynamic English text (CMS lesson titles, descriptions, move explanations, Learn Chess
- * stage prompts, puzzle hints) into Spanish when Player View is set to 'es'.
+ * stage prompts, puzzle hints) into Spanish or Portuguese when Player View is set to 'es' or 'pt'.
  * Returns original text immediately when lang === 'en' or before cache resolves, with zero DB changes.
  */
 export function useTranslatedText(text: string | null | undefined): string {
-    const { isEs } = useAppLanguage();
+    const { lang } = useAppLanguage();
     const [, setTick] = useState(0);
 
     useEffect(() => {
-        if (!isEs || !text || !text.trim()) return undefined;
-        enqueueForSpanish([text]);
+        if (!isTranslatableLang(lang) || !text || !text.trim()) return undefined;
+        enqueueForTranslation(lang, [text]);
 
         const onCacheUpdate = () => setTick((t) => t + 1);
         window.addEventListener(CACHE_UPDATE_EVENT, onCacheUpdate);
         return () => window.removeEventListener(CACHE_UPDATE_EVENT, onCacheUpdate);
-    }, [isEs, text]);
+    }, [lang, text]);
 
     if (!text) return '';
-    if (!isEs) return text;
-    return getCachedSpanish(text);
+    if (!isTranslatableLang(lang)) return text;
+    return getCachedTranslation(lang, text);
 }
 
 /**
- * Batch-translates a list of dynamic English strings into Spanish and returns a lookup helper `t(text)`.
+ * Batch-translates a list of dynamic English strings into Spanish or Portuguese and returns a lookup helper `t(text)`.
  */
 export function useTranslatedMap(
     texts: Array<string | null | undefined>
 ): (text?: string | null) => string {
-    const { isEs } = useAppLanguage();
+    const { lang } = useAppLanguage();
     const [tick, setTick] = useState(0);
 
     const key = useMemo(
@@ -161,21 +206,21 @@ export function useTranslatedMap(
     );
 
     useEffect(() => {
-        if (!isEs || !key) return undefined;
-        enqueueForSpanish(key.split('\u0001'));
+        if (!isTranslatableLang(lang) || !key) return undefined;
+        enqueueForTranslation(lang, key.split('\u0001'));
 
         const onCacheUpdate = () => setTick((t) => t + 1);
         window.addEventListener(CACHE_UPDATE_EVENT, onCacheUpdate);
         return () => window.removeEventListener(CACHE_UPDATE_EVENT, onCacheUpdate);
-    }, [isEs, key]);
+    }, [lang, key]);
 
     return useCallback(
         (value?: string | null): string => {
             void tick;
             if (!value) return '';
-            if (!isEs) return value;
-            return getCachedSpanish(value);
+            if (!isTranslatableLang(lang)) return value;
+            return getCachedTranslation(lang, value);
         },
-        [isEs, tick]
+        [lang, tick]
     );
 }

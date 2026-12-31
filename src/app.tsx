@@ -106,13 +106,17 @@ function useStripeCheckoutReturn(
       window.history.replaceState({}, '', nextUrl);
     };
 
-    const isEs = resolveEffectiveLanguage(pathname) === 'es';
+    const effectiveLang = resolveEffectiveLanguage(pathname);
+    const pickToast = (en: string, es: string, pt: string) =>
+      effectiveLang === 'pt' ? pt : effectiveLang === 'es' ? es : en;
     if (checkoutState === 'canceled') {
       cleanStripeQueryParams();
       toast.info(
-        isEs
-          ? 'Pago cancelado — no se realizó ningún cargo.'
-          : 'Checkout canceled — no charge was made.'
+        pickToast(
+          'Checkout canceled — no charge was made.',
+          'Pago cancelado — no se realizó ningún cargo.',
+          'Pagamento cancelado — nenhuma cobrança foi realizada.'
+        )
       );
       return;
     }
@@ -127,9 +131,11 @@ function useStripeCheckoutReturn(
         cleanStripeQueryParams();
         if (!result?.paid) {
           toast.info(
-            isEs
-              ? 'El pago aún se está procesando. Tu cuenta se actualizará automáticamente al confirmarse.'
-              : 'Payment is still processing. Your account will update automatically once confirmed.'
+            pickToast(
+              'Payment is still processing. Your account will update automatically once confirmed.',
+              'El pago aún se está procesando. Tu cuenta se actualizará automáticamente al confirmarse.',
+              'O pagamento ainda está sendo processado. Sua conta será atualizada automaticamente assim que confirmado.'
+            )
           );
           return;
         }
@@ -171,7 +177,9 @@ function useStripeCheckoutReturn(
             orderNumber: result.orderNumber,
           });
         } else {
-          toast.success(isEs ? '¡Pago confirmado!' : 'Payment confirmed!');
+          toast.success(
+            pickToast('Payment confirmed!', '¡Pago confirmado!', 'Pagamento confirmado!')
+          );
         }
       })
       .catch((err) => {
@@ -179,9 +187,11 @@ function useStripeCheckoutReturn(
         toast.error(
           extractApiErrorMessage(
             err,
-            isEs
-              ? 'No se pudo verificar la sesión de pago de Stripe. Por favor actualiza la página.'
-              : 'Could not verify Stripe payment session. Please refresh.'
+            pickToast(
+              'Could not verify Stripe payment session. Please refresh.',
+              'No se pudo verificar la sesión de pago de Stripe. Por favor actualiza la página.',
+              'Não foi possível verificar a sessão de pagamento do Stripe. Atualize a página.'
+            )
           )
         );
       });

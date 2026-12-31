@@ -333,8 +333,20 @@ export function formatTimeControlLabel(timeControl: string): string {
     return incStr ? `${mins}+${incStr}` : `${mins} min`;
 }
 
-export function formatRelativeTime(unixSeconds: number, lang: 'en' | 'es' = 'en'): string {
+export function formatRelativeTime(unixSeconds: number, lang: 'en' | 'es' | 'pt' = 'en'): string {
     const diffSec = Math.max(0, Math.floor(Date.now() / 1000) - unixSeconds);
+    if (lang === 'pt') {
+        if (diffSec < 60) return 'agora mesmo';
+        const mins = Math.floor(diffSec / 60);
+        if (mins < 60) return `há ${mins} min`;
+        const hours = Math.floor(mins / 60);
+        if (hours < 24) return `há ${hours} h`;
+        const days = Math.floor(hours / 24);
+        if (days === 1) return 'ontem';
+        if (days < 30) return `há ${days} dias`;
+        const months = Math.floor(days / 30);
+        return months === 1 ? 'há 1 mês' : `há ${months} meses`;
+    }
     const isEs = lang === 'es';
     if (diffSec < 60) return isEs ? 'hace un momento' : 'just now';
     const mins = Math.floor(diffSec / 60);
