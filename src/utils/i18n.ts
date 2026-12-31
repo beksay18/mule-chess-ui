@@ -49,9 +49,13 @@ export function useAppLanguage(pathnameOverride?: string): {
   lang: AppLanguage;
   isEs: boolean;
   isPt: boolean;
+  isFr: boolean;
+  isKo: boolean;
+  isJa: boolean;
+  isRu: boolean;
   hasManualPreference: boolean;
   setLanguage: (next: AppLanguage) => void;
-  pick: <T = string>(en: T, es: T, pt?: T) => T;
+  pick: <T = string>(en: T, es: T, pt?: T, fr?: T) => T;
 } {
   const [lang, setLangState] = useState<AppLanguage>(() =>
     resolveEffectiveLanguage(pathnameOverride)
@@ -93,7 +97,8 @@ export function useAppLanguage(pathnameOverride?: string): {
   }, []);
 
   const pick = useCallback(
-    <T = string>(en: T, es: T, pt?: T): T => {
+    <T = string>(en: T, es: T, pt?: T, fr?: T): T => {
+      if (lang === 'fr') return fr !== undefined ? fr : en;
       if (lang === 'pt') return pt !== undefined ? pt : en;
       if (lang === 'es') return es;
       return en;
@@ -105,6 +110,10 @@ export function useAppLanguage(pathnameOverride?: string): {
     lang,
     isEs: lang === 'es',
     isPt: lang === 'pt',
+    isFr: lang === 'fr',
+    isKo: lang === 'ko',
+    isJa: lang === 'ja',
+    isRu: lang === 'ru',
     hasManualPreference,
     setLanguage,
     pick,

@@ -66,14 +66,165 @@ const GEM_PACKS: GemPack[] = [
 
 export function GemsStoreView() {
     const router = useRouter();
-    const { isEs, isPt, t } = useTranslation();
+    const { isEs, isPt, isFr, isKo, isJa, isRu, t } = useTranslation();
     const currentUser = getCurrentUser();
     const [selectedId, setSelectedId] = useState<string>('popular');
     const [purchased, setPurchased] = useState(false);
     const [roadmapXp, setRoadmapXp] = useState(0);
     const [gemTick, setGemTick] = useState(0);
 
-    const packs: GemPack[] = isPt
+    const packs: GemPack[] = isKo
+        ? [
+              {
+                  id: 'starter',
+                  name: '스타터 파우치',
+                  gems: 44,
+                  priceUsd: 1.99,
+                  subtitle: '코스 유닛 2개 완전 잠금 해제',
+                  perks: ['Mule Chess 젬 44개 (2유닛)', '잔액에 즉시 지급'],
+              },
+              {
+                  id: 'popular',
+                  name: '나이트 백',
+                  gems: 220,
+                  priceUsd: 6.99,
+                  badge: '가장 인기',
+                  subtitle: '스타터 대비 30% 절약',
+                  perks: [
+                      'Mule Chess 젬 220개 (10유닛)',
+                      '30% 보너스 혜택',
+                      '잔액에 즉시 지급',
+                  ],
+              },
+              {
+                  id: 'chest',
+                  name: '그랜드마스터 상자',
+                  gems: 528,
+                  priceUsd: 12.99,
+                  badge: '최고 가성비',
+                  subtitle: '45% 절약 — 최대 젬 패키지',
+                  perks: [
+                      'Mule Chess 젬 528개 (24유닛)',
+                      '45% 보너스 혜택',
+                      '잔액에 즉시 지급',
+                  ],
+              },
+          ]
+        : isJa
+          ? [
+                {
+                    id: 'starter',
+                    name: 'スターターポーチ',
+                    gems: 44,
+                    priceUsd: 1.99,
+                    subtitle: 'コースの2ユニットを完全解放',
+                    perks: ['Mule Chess ジェム 44個（2ユニット）', '残高に即時反映'],
+                },
+                {
+                    id: 'popular',
+                    name: 'ナイトバッグ',
+                    gems: 220,
+                    priceUsd: 6.99,
+                    badge: '一番人気',
+                    subtitle: 'スターター比で30%お得',
+                    perks: [
+                        'Mule Chess ジェム 220個（10ユニット）',
+                        '30%ボーナス価値',
+                        '残高に即時反映',
+                    ],
+                },
+                {
+                    id: 'chest',
+                    name: 'グランドマスターチェスト',
+                    gems: 528,
+                    priceUsd: 12.99,
+                    badge: '最もお得',
+                    subtitle: '45%お得 — 最大ジェムパック',
+                    perks: [
+                        'Mule Chess ジェム 528個（24ユニット）',
+                        '45%ボーナス価値',
+                        '残高に即時反映',
+                    ],
+                },
+            ]
+          : isRu
+            ? [
+                  {
+                      id: 'starter',
+                      name: 'Стартовый мешочек',
+                      gems: 44,
+                      priceUsd: 1.99,
+                      subtitle: 'Открывает 2 полных раздела курса',
+                      perks: ['44 кристалла Mule Chess (2 раздела)', 'Мгновенное зачисление на баланс'],
+                  },
+                  {
+                      id: 'popular',
+                      name: 'Сумка коня',
+                      gems: 220,
+                      priceUsd: 6.99,
+                      badge: 'ПОПУЛЯРНЫЙ',
+                      subtitle: 'Экономия 30% по сравнению со стартовым',
+                      perks: [
+                          '220 кристаллов Mule Chess (10 разделов)',
+                          'Выгода 30%',
+                          'Мгновенное зачисление на баланс',
+                      ],
+                  },
+                  {
+                      id: 'chest',
+                      name: 'Сундук гроссмейстера',
+                      gems: 528,
+                      priceUsd: 12.99,
+                      badge: 'ЛУЧШАЯ ВЫГОДА',
+                      subtitle: 'Экономия 45% — максимальный набор',
+                      perks: [
+                          '528 кристаллов Mule Chess (24 раздела)',
+                          'Выгода 45%',
+                          'Мгновенное зачисление на баланс',
+                      ],
+                  },
+              ]
+            : isFr
+        ? [
+              {
+                  id: 'starter',
+                  name: 'Bourse Départ',
+                  gems: 44,
+                  priceUsd: 1.99,
+                  subtitle: 'Débloque 2 unités complètes de cours',
+                  perks: [
+                      '44 Gemmes Mule Chess (2 unités)',
+                      'Ajoutées immédiatement à votre solde',
+                  ],
+              },
+              {
+                  id: 'popular',
+                  name: 'Sac du Cavalier',
+                  gems: 220,
+                  priceUsd: 6.99,
+                  badge: 'PLUS POPULAIRE',
+                  subtitle: 'Économisez 30 % par rapport à Départ',
+                  perks: [
+                      '220 Gemmes Mule Chess (10 unités)',
+                      '30 % de valeur bonus',
+                      'Ajoutées immédiatement à votre solde',
+                  ],
+              },
+              {
+                  id: 'chest',
+                  name: 'Coffre Grand Maître',
+                  gems: 528,
+                  priceUsd: 12.99,
+                  badge: 'MEILLEURE VALEUR',
+                  subtitle: 'Économisez 45 % — plus grand pack de gemmes',
+                  perks: [
+                      '528 Gemmes Mule Chess (24 unités)',
+                      '45 % de valeur bonus',
+                      'Ajoutées immédiatement à votre solde',
+                  ],
+              },
+          ]
+        : isPt
         ? [
               {
                   id: 'starter',

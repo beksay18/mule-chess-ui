@@ -175,16 +175,39 @@ function formatCompactNodeLabel(
 ): string {
     if (node.type === 'chest') {
         if (chestOpened) {
-            if (lang === 'pt') return 'Baú aberto';
-            if (lang === 'es') return 'Cofre abierto';
-            return 'Chest Opened';
+            const opened: Record<AppLanguage, string> = {
+                en: 'Chest Opened',
+                es: 'Cofre abierto',
+                pt: 'Baú aberto',
+                fr: 'Coffre ouvert',
+                ko: '상자 열림',
+                ja: '宝箱開封済み',
+                ru: 'Сундук открыт',
+            };
+            return opened[lang] ?? 'Chest Opened';
         }
-        return `+${node.gemReward} ${lang === 'en' ? 'Gems' : 'Gemas'}`;
+        const gemWord: Record<AppLanguage, string> = {
+            en: 'Gems',
+            es: 'Gemas',
+            pt: 'Gemas',
+            fr: 'Gemmes',
+            ko: '젬',
+            ja: 'ジェム',
+            ru: 'кристаллов',
+        };
+        return `+${node.gemReward} ${gemWord[lang] ?? 'Gems'}`;
     }
     if (node.type === 'review') {
-        if (lang === 'pt') return 'Revisão de memória';
-        if (lang === 'es') return 'Repaso de memoria';
-        return 'Memory Review';
+        const reviewLabel: Record<AppLanguage, string> = {
+            en: 'Memory Review',
+            es: 'Repaso de memoria',
+            pt: 'Revisão de memória',
+            fr: 'Révision mémoire',
+            ko: '기억 복습',
+            ja: '記憶復習',
+            ru: 'Повторение памяти',
+        };
+        return reviewLabel[lang] ?? 'Memory Review';
     }
     // Strip verbose prefixes like "Against 2...Nc6: " to keep labels crisp on the trail
     const trimmed = node.title.replace(/^Against\s+[^:]+:\s*/i, '').trim();

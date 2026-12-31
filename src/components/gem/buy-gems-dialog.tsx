@@ -72,7 +72,111 @@ export function BuyGemsDialog({
     const { lang, t } = useTranslation();
     const [selectedId, setSelectedId] = useState<string>('popular');
     const packs: GemPack[] =
-        lang === 'pt'
+        lang === 'ko'
+            ? [
+                  {
+                      id: 'starter',
+                      name: '스타터 파우치',
+                      gems: 44,
+                      priceUsd: 1.99,
+                      subtitle: '코스 유닛 2개 완전 잠금 해제',
+                  },
+                  {
+                      id: 'popular',
+                      name: '나이트 백',
+                      gems: 220,
+                      priceUsd: 6.99,
+                      badge: '가장 인기',
+                      subtitle: '스타터 대비 30% 절약',
+                  },
+                  {
+                      id: 'chest',
+                      name: '그랜드마스터 상자',
+                      gems: 528,
+                      priceUsd: 12.99,
+                      badge: '최고 가성비',
+                      subtitle: '45% 절약 — 최대 젬 패키지',
+                  },
+              ]
+            : lang === 'ja'
+              ? [
+                    {
+                        id: 'starter',
+                        name: 'スターターポーチ',
+                        gems: 44,
+                        priceUsd: 1.99,
+                        subtitle: 'コースの2ユニットを完全解放',
+                    },
+                    {
+                        id: 'popular',
+                        name: 'ナイトバッグ',
+                        gems: 220,
+                        priceUsd: 6.99,
+                        badge: '一番人気',
+                        subtitle: 'スターター比で30%お得',
+                    },
+                    {
+                        id: 'chest',
+                        name: 'グランドマスターチェスト',
+                        gems: 528,
+                        priceUsd: 12.99,
+                        badge: '最もお得',
+                        subtitle: '45%お得 — 最大ジェムパック',
+                    },
+                ]
+              : lang === 'ru'
+                ? [
+                      {
+                          id: 'starter',
+                          name: 'Стартовый мешочек',
+                          gems: 44,
+                          priceUsd: 1.99,
+                          subtitle: 'Открывает 2 полных раздела курса',
+                      },
+                      {
+                          id: 'popular',
+                          name: 'Сумка коня',
+                          gems: 220,
+                          priceUsd: 6.99,
+                          badge: 'ПОПУЛЯРНЫЙ',
+                          subtitle: 'Экономия 30% по сравнению со стартовым',
+                      },
+                      {
+                          id: 'chest',
+                          name: 'Сундук гроссмейстера',
+                          gems: 528,
+                          priceUsd: 12.99,
+                          badge: 'ЛУЧШАЯ ВЫГОДА',
+                          subtitle: 'Экономия 45% — максимальный набор',
+                      },
+                  ]
+                : lang === 'fr'
+            ? [
+                  {
+                      id: 'starter',
+                      name: 'Bourse Départ',
+                      gems: 44,
+                      priceUsd: 1.99,
+                      subtitle: 'Débloque 2 unités complètes de cours',
+                  },
+                  {
+                      id: 'popular',
+                      name: 'Sac du Cavalier',
+                      gems: 220,
+                      priceUsd: 6.99,
+                      badge: 'PLUS POPULAIRE',
+                      subtitle: 'Économisez 30 % par rapport à Départ',
+                  },
+                  {
+                      id: 'chest',
+                      name: 'Coffre Grand Maître',
+                      gems: 528,
+                      priceUsd: 12.99,
+                      badge: 'MEILLEURE VALEUR',
+                      subtitle: 'Économisez 45 % — plus grand pack de gemmes',
+                  },
+              ]
+            : lang === 'pt'
             ? [
                   {
                       id: 'starter',

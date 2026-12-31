@@ -2,7 +2,11 @@ import { useState, useEffect, useCallback } from 'react';
 
 import enTranslations from './en-US/translations';
 import esTranslations from './es-ES/translations';
+import frTranslations from './fr-FR/translations';
+import jaTranslations from './ja-JP/translations';
+import koTranslations from './ko-KR/translations';
 import ptTranslations from './pt-PT/translations';
+import ruTranslations from './ru-RU/translations';
 import {
   languageManager,
   type FullLanguageCode,
@@ -17,6 +21,10 @@ const TRANSLATION_MAP: Record<FullLanguageCode, { bundle: TranslationBundle; lan
   'en-US': { bundle: enTranslations, langKey: 'en-US' },
   'es-ES': { bundle: esTranslations, langKey: 'es-ES' },
   'pt-PT': { bundle: ptTranslations, langKey: 'pt-PT' },
+  'fr-FR': { bundle: frTranslations, langKey: 'fr-FR' },
+  'ko-KR': { bundle: koTranslations, langKey: 'ko-KR' },
+  'ja-JP': { bundle: jaTranslations, langKey: 'ja-JP' },
+  'ru-RU': { bundle: ruTranslations, langKey: 'ru-RU' },
 };
 
 export type TranslationParams = Record<string, string | number | null | undefined>;
@@ -118,6 +126,10 @@ export const useTranslation = (pathnameOverride?: string) => {
     lang,
     isEs: lang === 'es',
     isPt: lang === 'pt',
+    isFr: lang === 'fr',
+    isKo: lang === 'ko',
+    isJa: lang === 'ja',
+    isRu: lang === 'ru',
     changeLanguage,
   };
 };

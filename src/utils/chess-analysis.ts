@@ -333,8 +333,59 @@ export function formatTimeControlLabel(timeControl: string): string {
     return incStr ? `${mins}+${incStr}` : `${mins} min`;
 }
 
-export function formatRelativeTime(unixSeconds: number, lang: 'en' | 'es' | 'pt' = 'en'): string {
+export function formatRelativeTime(
+    unixSeconds: number,
+    lang: 'en' | 'es' | 'pt' | 'fr' | 'ko' | 'ja' | 'ru' = 'en'
+): string {
     const diffSec = Math.max(0, Math.floor(Date.now() / 1000) - unixSeconds);
+    if (lang === 'ko') {
+        if (diffSec < 60) return '방금 전';
+        const mins = Math.floor(diffSec / 60);
+        if (mins < 60) return `${mins}분 전`;
+        const hours = Math.floor(mins / 60);
+        if (hours < 24) return `${hours}시간 전`;
+        const days = Math.floor(hours / 24);
+        if (days === 1) return '어제';
+        if (days < 30) return `${days}일 전`;
+        const months = Math.floor(days / 30);
+        return `${months}개월 전`;
+    }
+    if (lang === 'ja') {
+        if (diffSec < 60) return 'たった今';
+        const mins = Math.floor(diffSec / 60);
+        if (mins < 60) return `${mins}分前`;
+        const hours = Math.floor(mins / 60);
+        if (hours < 24) return `${hours}時間前`;
+        const days = Math.floor(hours / 24);
+        if (days === 1) return '昨日';
+        if (days < 30) return `${days}日前`;
+        const months = Math.floor(days / 30);
+        return `${months}か月前`;
+    }
+    if (lang === 'ru') {
+        if (diffSec < 60) return 'только что';
+        const mins = Math.floor(diffSec / 60);
+        if (mins < 60) return `${mins} мин назад`;
+        const hours = Math.floor(mins / 60);
+        if (hours < 24) return `${hours} ч назад`;
+        const days = Math.floor(hours / 24);
+        if (days === 1) return 'вчера';
+        if (days < 30) return `${days} дн. назад`;
+        const months = Math.floor(days / 30);
+        return `${months} мес. назад`;
+    }
+    if (lang === 'fr') {
+        if (diffSec < 60) return 'à l’instant';
+        const mins = Math.floor(diffSec / 60);
+        if (mins < 60) return `il y a ${mins} min`;
+        const hours = Math.floor(mins / 60);
+        if (hours < 24) return `il y a ${hours} h`;
+        const days = Math.floor(hours / 24);
+        if (days === 1) return 'hier';
+        if (days < 30) return `il y a ${days} jours`;
+        const months = Math.floor(days / 30);
+        return `il y a ${months} mois`;
+    }
     if (lang === 'pt') {
         if (diffSec < 60) return 'agora mesmo';
         const mins = Math.floor(diffSec / 60);

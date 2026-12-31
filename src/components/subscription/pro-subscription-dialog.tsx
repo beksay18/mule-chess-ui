@@ -60,7 +60,35 @@ export function ProSubscriptionDialog({
 
     const isAnnual = interval === 'ANNUAL';
     const proBenefits =
-        lang === 'pt'
+        lang === 'ko'
+            ? [
+                  '모든 백/흑 오프닝, 미들게임, 엔드게임, 실전 연습에 대한 Pro 액세스',
+                  'Mule Gems를 획득하거나 충전하며 10개 마스터리 티어(스타터~레전드) 전체 도전',
+                  'Chess.com 대국과 패배에서 직접 분석된 맞춤형 개별 레슨',
+                  '무제한 인터랙티브 게임 복기, 바리에이션 분석, 약점 진단 — 언제든 해지 가능',
+              ]
+            : lang === 'ja'
+              ? [
+                    'すべての白・黒オープニング、ミドルゲーム、エンドゲーム、実践ドリルへのProアクセス',
+                    'Mule Gemsを獲得または購入しながら全10段階のマスターティア（スターター〜レジェンド）を攻略',
+                    'Chess.comの対局と敗局から直接分析されたパーソナライズ個別レッスン',
+                    '無制限のインタラクティブ棋譜検討、変化分析、弱点診断 — いつでも解約可能',
+                ]
+              : lang === 'ru'
+                ? [
+                      'Pro-доступ ко всем дебютам за Белых и Чёрных, миттельшпилю, эндшпилю и практике',
+                      'Продвигайтесь через все 10 уровней мастерства (от Старта до Легенды) с помощью Mule Gems',
+                      'Персональные уроки на основе ваших партий и поражений на Chess.com',
+                      'Безлимитный интерактивный разбор партий, анализ вариантов и диагностика слабых сторон — отмена в любой момент',
+                  ]
+                : lang === 'fr'
+            ? [
+                  'Accès Pro à toutes les ouvertures Blancs & Noirs, Milieu de jeu, Finales et Pratique',
+                  'Progressez à travers les 10 paliers de maîtrise (Départ à Légende) en gagnant ou en achetant des Gemmes Mule',
+                  'Leçons personnalisées analysées directement à partir de vos parties et défaites Chess.com',
+                  'Analyses interactives illimitées, étude de variantes et diagnostic des points faibles — résiliable à tout moment',
+              ]
+            : lang === 'pt'
             ? [
                   'Acesso Pro em todas as aberturas de Brancas e Pretas, Meio-Jogo, Finais e Prática',
                   'Avance pelos 10 níveis de domínio (Inicial até Lenda) ganhando ou comprando Mule Gems',

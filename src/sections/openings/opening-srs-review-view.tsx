@@ -72,7 +72,16 @@ function loadBoardTheme(): BoardThemeKey {
 
 function previewNextIntervalLabel(card: SrsCardDto, quality: number, lang: AppLanguage): string {
     if (quality < 3) {
-        return lang === 'pt' ? '1d (De novo)' : lang === 'es' ? '1d (Otra vez)' : '1d (Again)';
+        const againLabels: Record<AppLanguage, string> = {
+            en: '1d (Again)',
+            es: '1d (Otra vez)',
+            pt: '1d (De novo)',
+            fr: '1j (À revoir)',
+            ko: '1일 (다시)',
+            ja: '1日 (もう一度)',
+            ru: '1д (Снова)',
+        };
+        return againLabels[lang] ?? '1d (Again)';
     }
     const reps = card.repetitions || 0;
     const ef = card.easeFactor || 2.5;

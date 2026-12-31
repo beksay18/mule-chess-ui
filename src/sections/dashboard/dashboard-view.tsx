@@ -55,7 +55,7 @@ function TimeClassIcon({ timeClass }: { timeClass: TimeClass }) {
 
 export function DashboardView() {
     const router = useRouter();
-    const { lang, isEs, isPt, t } = useTranslation();
+    const { lang, isEs, isPt, isFr, isKo, isJa, isRu, t } = useTranslation();
     const {
         chessComUsername,
         chessComHandle,
@@ -193,7 +193,26 @@ export function DashboardView() {
                     <Box sx={{ py: 14, textAlign: 'center' }}>
                         <CircularProgress sx={{ color: BRAND_BLUE, mb: 2 }} />
                         <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                            {isPt ? (
+                            {isKo ? (
+                                <>
+                                    <strong>{chessComUsername}</strong>의 대국을 동기화하고 분석하는
+                                    중…
+                                </>
+                            ) : isJa ? (
+                                <>
+                                    <strong>{chessComUsername}</strong>の対局を同期・分析中…
+                                </>
+                            ) : isRu ? (
+                                <>
+                                    Синхронизация и анализ партий{' '}
+                                    <strong>{chessComUsername}</strong>…
+                                </>
+                            ) : isFr ? (
+                                <>
+                                    Synchronisation et analyse des parties de{' '}
+                                    <strong>{chessComUsername}</strong>…
+                                </>
+                            ) : isPt ? (
                                 <>
                                     Sincronizando e analisando partidas de{' '}
                                     <strong>{chessComUsername}</strong>…
@@ -768,11 +787,19 @@ export function DashboardView() {
                                                 variant="h6"
                                                 sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2 }}
                                             >
-                                                {isPt
-                                                    ? `Sequência de ${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'dia' : 'dias'}`
-                                                    : isEs
-                                                      ? `Racha de ${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'día' : 'días'}`
-                                                      : `${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'Day' : 'Days'} Streak`}
+                                                {isKo
+                                                    ? `${roadmap.currentStreak}일 연속 학습`
+                                                    : isJa
+                                                      ? `${roadmap.currentStreak}日連続記録`
+                                                      : isRu
+                                                        ? `Серия: ${roadmap.currentStreak} дн.`
+                                                        : isFr
+                                                          ? `Série de ${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'jour' : 'jours'}`
+                                                          : isPt
+                                                            ? `Sequência de ${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'dia' : 'dias'}`
+                                                            : isEs
+                                                              ? `Racha de ${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'día' : 'días'}`
+                                                              : `${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'Day' : 'Days'} Streak`}
                                             </Typography>
                                             <Typography
                                                 variant="caption"

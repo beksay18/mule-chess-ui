@@ -117,7 +117,7 @@ interface ActiveSession {
 export function PuzzlesView() {
     const user = getCurrentUser();
     const { darkMode } = useAppDarkMode();
-    const { isEs, isPt, t } = useTranslation();
+    const { isEs, isPt, isFr, isKo, isJa, isRu, t } = useTranslation();
 
     const [profile, setProfile] = useState<PuzzleProfileState>(() => loadPuzzleState(user?.userId));
     const [boardTheme, setBoardTheme] = useState<BoardThemeKey>(loadBoardTheme);
@@ -1148,11 +1148,19 @@ export function PuzzlesView() {
                                                     ? tPuzzle(activePuzzle.explanation)
                                                     : showHint
                                                       ? tPuzzle(activePuzzle.hint)
-                                                      : isPt
-                                                        ? `Encontre o xeque-mate forçado em ${activePuzzle.mateIn} com as ${activePuzzle.playerColor === 'w' ? 'Brancas' : 'Pretas'}!`
-                                                        : isEs
-                                                          ? `¡Encuentra el jaque mate forzado en ${activePuzzle.mateIn} con ${activePuzzle.playerColor === 'w' ? 'Blancas' : 'Negras'}!`
-                                                          : `Find the forced checkmate in ${activePuzzle.mateIn} for ${activePuzzle.playerColor === 'w' ? 'White' : 'Black'}!`}
+                                                      : isKo
+                                                        ? `${activePuzzle.playerColor === 'w' ? '백' : '흑'}의 ${activePuzzle.mateIn}수 강제 체크메이트를 찾으세요!`
+                                                        : isJa
+                                                          ? `${activePuzzle.playerColor === 'w' ? '白' : '黒'}の${activePuzzle.mateIn}手詰めを見つけましょう！`
+                                                          : isRu
+                                                            ? `Найдите форсированный мат в ${activePuzzle.mateIn} за ${activePuzzle.playerColor === 'w' ? 'Белых' : 'Чёрных'}!`
+                                                            : isFr
+                                                              ? `Trouvez le mat forcé en ${activePuzzle.mateIn} pour les ${activePuzzle.playerColor === 'w' ? 'Blancs' : 'Noirs'} !`
+                                                              : isPt
+                                                                ? `Encontre o xeque-mate forçado em ${activePuzzle.mateIn} com as ${activePuzzle.playerColor === 'w' ? 'Brancas' : 'Pretas'}!`
+                                                                : isEs
+                                                                  ? `¡Encuentra el jaque mate forzado en ${activePuzzle.mateIn} con ${activePuzzle.playerColor === 'w' ? 'Blancas' : 'Negras'}!`
+                                                                  : `Find the forced checkmate in ${activePuzzle.mateIn} for ${activePuzzle.playerColor === 'w' ? 'White' : 'Black'}!`}
                                             </Typography>
                                         </Box>
                                     </Stack>

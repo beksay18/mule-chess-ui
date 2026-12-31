@@ -60,52 +60,64 @@ function sourceBadgeMeta(
     lang: AppLanguage
 ): { label: string; color: string; bg: string } | null {
     if (!source) return null;
+    const labels: Record<
+        AppLanguage,
+        { lesson: string; book: string; chesscom: string; engine: string }
+    > = {
+        en: {
+            lesson: 'Main Line',
+            book: 'Book Sideline',
+            chesscom: 'Your Chess.com Opponent',
+            engine: 'Tactical Engine',
+        },
+        es: {
+            lesson: 'Línea principal',
+            book: 'Variante teórica',
+            chesscom: 'Tu rival de Chess.com',
+            engine: 'Motor táctico',
+        },
+        pt: {
+            lesson: 'Linha principal',
+            book: 'Variante teórica',
+            chesscom: 'Seu adversário do Chess.com',
+            engine: 'Motor tático',
+        },
+        fr: {
+            lesson: 'Ligne principale',
+            book: 'Variante théorique',
+            chesscom: 'Votre adversaire Chess.com',
+            engine: 'Moteur tactique',
+        },
+        ko: {
+            lesson: '메인 라인',
+            book: '이론 사이드라인',
+            chesscom: 'Chess.com 상대',
+            engine: '전술 엔진',
+        },
+        ja: {
+            lesson: 'メインライン',
+            book: '定跡サイドライン',
+            chesscom: 'Chess.comの対戦相手',
+            engine: '戦術エンジン',
+        },
+        ru: {
+            lesson: 'Основная линия',
+            book: 'Теоретический вариант',
+            chesscom: 'Ваш соперник на Chess.com',
+            engine: 'Тактический движок',
+        },
+    };
+    const dict = labels[lang] ?? labels.en;
     if (source === 'lesson') {
-        return {
-            label:
-                lang === 'pt'
-                    ? 'Linha principal'
-                    : lang === 'es'
-                      ? 'Línea principal'
-                      : 'Main Line',
-            color: BRAND_BLUE,
-            bg: alpha(BRAND_BLUE, 0.1),
-        };
+        return { label: dict.lesson, color: BRAND_BLUE, bg: alpha(BRAND_BLUE, 0.1) };
     }
     if (source === 'book') {
-        return {
-            label:
-                lang === 'pt'
-                    ? 'Variante teórica'
-                    : lang === 'es'
-                      ? 'Variante teórica'
-                      : 'Book Sideline',
-            color: BOSS_PURPLE,
-            bg: alpha(BOSS_PURPLE, 0.1),
-        };
+        return { label: dict.book, color: BOSS_PURPLE, bg: alpha(BOSS_PURPLE, 0.1) };
     }
     if (source === 'chesscom') {
-        return {
-            label:
-                lang === 'pt'
-                    ? 'Seu adversário do Chess.com'
-                    : lang === 'es'
-                      ? 'Tu rival de Chess.com'
-                      : 'Your Chess.com Opponent',
-            color: ACCENT_ORANGE,
-            bg: alpha(ACCENT_ORANGE, 0.1),
-        };
+        return { label: dict.chesscom, color: ACCENT_ORANGE, bg: alpha(ACCENT_ORANGE, 0.1) };
     }
-    return {
-        label:
-            lang === 'pt'
-                ? 'Motor tático'
-                : lang === 'es'
-                  ? 'Motor táctico'
-                  : 'Tactical Engine',
-        color: 'text.secondary',
-        bg: 'background.neutral',
-    };
+    return { label: dict.engine, color: 'text.secondary', bg: 'background.neutral' };
 }
 
 export function BossBattlePanel({

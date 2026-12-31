@@ -100,10 +100,19 @@ function formatLessonTypeLabel(
     type: FoundationLessonDetailResponse['lessonType'],
     lang: AppLanguage
 ): string {
-    if (type === 'DRILL') return lang === 'pt' ? 'Prática' : lang === 'es' ? 'Práctica' : 'Drill';
-    if (type === 'MASTERY')
-        return lang === 'pt' ? 'Maestria' : lang === 'es' ? 'Maestría' : 'Mastery';
-    return lang === 'pt' ? 'Lição' : lang === 'es' ? 'Lección' : 'Lesson';
+    const labels: Record<AppLanguage, { DRILL: string; MASTERY: string; LESSON: string }> = {
+        en: { DRILL: 'Drill', MASTERY: 'Mastery', LESSON: 'Lesson' },
+        es: { DRILL: 'Práctica', MASTERY: 'Maestría', LESSON: 'Lección' },
+        pt: { DRILL: 'Prática', MASTERY: 'Maestria', LESSON: 'Lição' },
+        fr: { DRILL: 'Exercice', MASTERY: 'Maîtrise', LESSON: 'Leçon' },
+        ko: { DRILL: '훈련', MASTERY: '마스터리', LESSON: '레슨' },
+        ja: { DRILL: 'ドリル', MASTERY: 'マスタリー', LESSON: 'レッスン' },
+        ru: { DRILL: 'Тренировка', MASTERY: 'Мастерство', LESSON: 'Урок' },
+    };
+    const dict = labels[lang] ?? labels.en;
+    if (type === 'DRILL') return dict.DRILL;
+    if (type === 'MASTERY') return dict.MASTERY;
+    return dict.LESSON;
 }
 
 type LessonPlayerViewProps = {

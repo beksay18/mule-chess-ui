@@ -141,7 +141,16 @@ function loadBoardTheme(): BoardThemeKey {
 function formatMoveLabel(step: WalkthroughStep, lang: AppLanguage = 'en'): string {
     if (step.isPlanStep) {
         if (!step.planHeading) return step.san;
-        return lang === 'pt' ? 'O plano' : lang === 'es' ? 'El plan' : 'The plan';
+        const planLabels: Record<AppLanguage, string> = {
+            en: 'The plan',
+            es: 'El plan',
+            pt: 'O plano',
+            fr: 'Le plan',
+            ko: '핵심 플랜',
+            ja: 'プラン',
+            ru: 'План игры',
+        };
+        return planLabels[lang] ?? 'The plan';
     }
     return `${step.moveNumber}${step.moverColor === 'w' ? '.' : '...'} ${step.san}`;
 }

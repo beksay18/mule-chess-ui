@@ -20,44 +20,86 @@ import { useTranslation } from 'src/assets/languages/useTranslation';
 
 const BRAND_BLUE = '#175195';
 
-const CANCEL_REASONS: Array<{ value: string; en: string; es: string; pt: string }> = [
+const CANCEL_REASONS: Array<{
+    value: string;
+    en: string;
+    es: string;
+    pt: string;
+    fr: string;
+    ko: string;
+    ja: string;
+    ru: string;
+}> = [
     {
         value: 'Too expensive for me right now',
         en: 'Too expensive for me right now',
         es: 'Demasiado caro para mí en este momento',
         pt: 'Muito caro para mim no momento',
+        fr: 'Trop cher pour moi en ce moment',
+        ko: '지금은 가격이 다소 부담스러워요',
+        ja: '今は料金が少し高いと感じています',
+        ru: 'Сейчас для меня слишком дорого',
     },
     {
         value: 'Not playing or training enough',
         en: 'Not playing or training enough',
         es: 'No estoy jugando ni entrenando lo suficiente',
         pt: 'Não estou jogando nem treinando o suficiente',
+        fr: 'Je ne joue ou ne m’entraîne pas assez',
+        ko: '체스를 자주 두거나 훈련하지 못하고 있어요',
+        ja: '対局やトレーニングの時間が十分に取れていません',
+        ru: 'Я недостаточно часто играю и тренируюсь',
     },
     {
         value: 'Found another chess training platform',
         en: 'Found another chess training platform',
         es: 'Encontré otra plataforma de entrenamiento',
         pt: 'Encontrei outra plataforma de treinamento de xadrez',
+        fr: 'J’ai trouvé une autre plateforme d’entraînement',
+        ko: '다른 체스 훈련 플랫폼을 이용 중이에요',
+        ja: '別のチェス学習プラットフォームを利用しています',
+        ru: 'Нашёл другую платформу для тренировок',
     },
     {
         value: 'Missing openings or features I need',
         en: 'Missing openings or features I need',
         es: 'Faltan aperturas o funciones que necesito',
         pt: 'Faltam aberturas ou recursos de que preciso',
+        fr: 'Il manque des ouvertures ou fonctionnalités dont j’ai besoin',
+        ko: '필요한 오프닝이나 기능이 부족해요',
+        ja: '必要なオープニングや機能が不足しています',
+        ru: 'Не хватает нужных дебютов или функций',
     },
     {
         value: 'Technical issues or bugs',
         en: 'Technical issues or bugs',
         es: 'Problemas técnicos o errores',
         pt: 'Problemas técnicos ou bugs',
+        fr: 'Problèmes techniques ou bugs',
+        ko: '기술적인 문제나 버그가 있었어요',
+        ja: '技術的な問題やバグがありました',
+        ru: 'Технические проблемы или ошибки',
     },
     {
         value: 'Taking a temporary break',
         en: 'Taking a temporary break',
         es: 'Tomando un descanso temporal',
         pt: 'Fazendo uma pausa temporária',
+        fr: 'Je fais une pause temporaire',
+        ko: '잠시 휴식을 취하려고 해요',
+        ja: '一時的に休止します',
+        ru: 'Делаю временный перерыв',
     },
-    { value: 'Other', en: 'Other', es: 'Otro', pt: 'Outro' },
+    {
+        value: 'Other',
+        en: 'Other',
+        es: 'Otro',
+        pt: 'Outro',
+        fr: 'Autre',
+        ko: '기타',
+        ja: 'その他',
+        ru: 'Другое',
+    },
 ];
 
 type CancelProSubscriptionDialogProps = {
@@ -230,11 +272,7 @@ export function CancelProSubscriptionDialog({
                                                 color: selected ? 'text.primary' : 'text.secondary',
                                             }}
                                         >
-                                            {lang === 'pt'
-                                                ? reason.pt
-                                                : lang === 'es'
-                                                  ? reason.es
-                                                  : reason.en}
+                                            {reason[lang] ?? reason.en}
                                         </Typography>
                                     </Box>
                                 );

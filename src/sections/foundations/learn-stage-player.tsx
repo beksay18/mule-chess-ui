@@ -84,7 +84,7 @@ type LearnStagePlayerProps = {
 
 export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
     const router = useRouter();
-    const { t, lang, isEs, isPt } = useTranslation();
+    const { t, lang, isEs, isPt, isFr, isKo, isJa, isRu } = useTranslation();
     const user = getCurrentUser();
     const module = useMemo(() => getLearnModuleById(moduleId), [moduleId]);
 
@@ -910,7 +910,34 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                                         variant="caption"
                                                         sx={{ color: '#9a3412', lineHeight: 1.5, display: 'block' }}
                                                     >
-                                                        {isPt ? (
+                                                        {isKo ? (
+                                                            <>
+                                                                아쉽습니다! 국면을 자세히 살펴보고
+                                                                다른 수를 시도하거나{' '}
+                                                                <strong>힌트 보기</strong>를
+                                                                눌러 보세요.
+                                                            </>
+                                                        ) : isJa ? (
+                                                            <>
+                                                                惜しい！局面をよく見て別の手を試すか、
+                                                                <strong>ヒントを見る</strong>を押して
+                                                                ください。
+                                                            </>
+                                                        ) : isRu ? (
+                                                            <>
+                                                                Почти! Внимательно посмотрите на
+                                                                позицию и попробуйте другой ход или
+                                                                нажмите{' '}
+                                                                <strong>Показать подсказку</strong>.
+                                                            </>
+                                                        ) : isFr ? (
+                                                            <>
+                                                                Presque ! Observez attentivement la
+                                                                position et essayez un autre coup,
+                                                                ou cliquez sur{' '}
+                                                                <strong>Afficher l’indice</strong>.
+                                                            </>
+                                                        ) : isPt ? (
                                                             <>
                                                                 Quase! Observe bem a posição e tente
                                                                 outro lance, ou clique em{' '}

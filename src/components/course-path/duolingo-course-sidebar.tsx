@@ -95,7 +95,7 @@ export function DuolingoCourseSidebar({
     onUnlockWithGems,
     onResetProgress,
 }: DuolingoCourseSidebarProps) {
-    const { t, lang, isEs, isPt } = useTranslation();
+    const { t, lang, isEs, isPt, isFr, isKo, isJa, isRu } = useTranslation();
     const localizedTier = translateTierMeta(currentTier, lang);
     const localizedNextTier = nextTier ? translateTierMeta(nextTier, lang) : null;
     const localizedTopicName = translateOpeningName(topicName, lang);
@@ -656,7 +656,42 @@ export function DuolingoCourseSidebar({
                         variant="body2"
                         sx={{ color: textSecondary, lineHeight: 1.6, mb: 1.75 }}
                     >
-                        {isPt ? (
+                        {isKo ? (
+                            <>
+                                이 작업은{' '}
+                                <Box component="span" sx={{ fontWeight: 800, color: textPrimary }}>
+                                    {localizedTopicName}
+                                </Box>
+                                의 완료 표시와 기억 복습 진행도를 초기화하여 유닛 1부터 코스를
+                                다시 연습할 수 있게 합니다.
+                            </>
+                        ) : isJa ? (
+                            <>
+                                これにより{' '}
+                                <Box component="span" sx={{ fontWeight: 800, color: textPrimary }}>
+                                    {localizedTopicName}
+                                </Box>
+                                の完了マークと記憶復習の進捗がリセットされ、ユニット1からコースを
+                                やり直せます。
+                            </>
+                        ) : isRu ? (
+                            <>
+                                Это сбросит отметки о прохождении и прогресс повторения памяти для{' '}
+                                <Box component="span" sx={{ fontWeight: 800, color: textPrimary }}>
+                                    {localizedTopicName}
+                                </Box>
+                                , чтобы вы могли пройти курс заново с раздела 1.
+                            </>
+                        ) : isFr ? (
+                            <>
+                                Cela effacera vos coches de réussite et votre progression en
+                                Révision mémoire pour{' '}
+                                <Box component="span" sx={{ fontWeight: 800, color: textPrimary }}>
+                                    {localizedTopicName}
+                                </Box>{' '}
+                                afin que vous puissiez recommencer le cours depuis l’Unité 1.
+                            </>
+                        ) : isPt ? (
                             <>
                                 Isso apagará suas marcas de conclusão e o progresso da Revisão de
                                 Memória de{' '}
@@ -701,7 +736,33 @@ export function DuolingoCourseSidebar({
                             variant="caption"
                             sx={{ color: textPrimary, lineHeight: 1.55, fontWeight: 600 }}
                         >
-                            {isPt ? (
+                            {isKo ? (
+                                <>
+                                    <strong>Mule Gems는 1회성 보상입니다.</strong> 이미 획득한
+                                    Mule Gems는 유지되며, 이미 완료한 과제를 다시 풀어도 새 젬은
+                                    지급되지 않습니다.
+                                </>
+                            ) : isJa ? (
+                                <>
+                                    <strong>Mule Gemsは1回限りの報酬です。</strong>すでに獲得した
+                                    Mule Gemsは保持されますが、完了済みのタスクを再プレイしても
+                                    新しいジェムは付与されません。
+                                </>
+                            ) : isRu ? (
+                                <>
+                                    <strong>Mule Gems выдаются один раз.</strong> Уже заработанные
+                                    Mule Gems сохранятся, но повторное прохождение завершённых
+                                    заданий не принесёт новых кристаллов.
+                                </>
+                            ) : isFr ? (
+                                <>
+                                    <strong>
+                                        Les Gemmes Mule sont des récompenses uniques.
+                                    </strong>{' '}
+                                    Vous conserverez les Gemmes Mule déjà gagnées, et rejouer des
+                                    tâches déjà terminées n’attribuera pas de nouvelles gemmes.
+                                </>
+                            ) : isPt ? (
                                 <>
                                     <strong>Mule Gems são recompensas únicas.</strong> Você manterá
                                     as Mule Gems que já ganhou, e repetir tarefas já concluídas não

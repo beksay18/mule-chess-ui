@@ -25,6 +25,10 @@ export const LANGUAGE_OPTIONS: LanguageOption[] = [
     { code: 'en', label: 'English' },
     { code: 'es', label: 'Español' },
     { code: 'pt', label: 'Português' },
+    { code: 'fr', label: 'Français' },
+    { code: 'ko', label: '한국어' },
+    { code: 'ja', label: '日本語' },
+    { code: 'ru', label: 'Русский' },
 ];
 
 export function LanguageFlagIcon({
@@ -109,6 +113,107 @@ export function LanguageFlagIcon({
                 <rect x="6.8" y="6.4" width="3.0" height="0.9" rx="0.3" fill="#aa151b" />
                 <rect x="5.4" y="7.8" width="0.8" height="4.2" fill="#b45309" />
                 <rect x="10.4" y="7.8" width="0.8" height="4.2" fill="#b45309" />
+            </Box>
+        );
+    }
+
+    if (code === 'fr') {
+        // France Flag
+        return (
+            <Box
+                component="svg"
+                viewBox="0 0 28 20"
+                aria-hidden="true"
+                sx={{
+                    width,
+                    height,
+                    borderRadius: '3px',
+                    flexShrink: 0,
+                    display: 'block',
+                    boxShadow: '0 0 0 1px rgba(15, 23, 42, 0.14)',
+                }}
+            >
+                <rect width="9.34" height="20" fill="#002395" />
+                <rect x="9.34" width="9.33" height="20" fill="#ffffff" />
+                <rect x="18.67" width="9.33" height="20" fill="#ed2939" />
+            </Box>
+        );
+    }
+
+    if (code === 'ko') {
+        // South Korea Flag
+        return (
+            <Box
+                component="svg"
+                viewBox="0 0 28 20"
+                aria-hidden="true"
+                sx={{
+                    width,
+                    height,
+                    borderRadius: '3px',
+                    flexShrink: 0,
+                    display: 'block',
+                    boxShadow: '0 0 0 1px rgba(15, 23, 42, 0.14)',
+                }}
+            >
+                <rect width="28" height="20" fill="#ffffff" />
+                <circle cx="14" cy="10" r="4.5" fill="#cd2e3a" />
+                <path d="M9.5 10a4.5 4.5 0 0 0 9 0 2.25 2.25 0 0 1-4.5 0 2.25 2.25 0 0 0-4.5 0z" fill="#0047a0" />
+                <g stroke="#111827" strokeWidth="0.9" strokeLinecap="round">
+                    <line x1="5.2" y1="5.6" x2="7.6" y2="3.2" />
+                    <line x1="6.3" y1="6.7" x2="8.7" y2="4.3" />
+                    <line x1="20.4" y1="3.2" x2="22.8" y2="5.6" />
+                    <line x1="19.3" y1="4.3" x2="21.7" y2="6.7" />
+                    <line x1="5.2" y1="14.4" x2="7.6" y2="16.8" />
+                    <line x1="6.3" y1="13.3" x2="8.7" y2="15.7" />
+                    <line x1="20.4" y1="16.8" x2="22.8" y2="14.4" />
+                    <line x1="19.3" y1="15.7" x2="21.7" y2="13.3" />
+                </g>
+            </Box>
+        );
+    }
+
+    if (code === 'ja') {
+        // Japan Flag
+        return (
+            <Box
+                component="svg"
+                viewBox="0 0 28 20"
+                aria-hidden="true"
+                sx={{
+                    width,
+                    height,
+                    borderRadius: '3px',
+                    flexShrink: 0,
+                    display: 'block',
+                    boxShadow: '0 0 0 1px rgba(15, 23, 42, 0.14)',
+                }}
+            >
+                <rect width="28" height="20" fill="#ffffff" />
+                <circle cx="14" cy="10" r="5.2" fill="#bc002d" />
+            </Box>
+        );
+    }
+
+    if (code === 'ru') {
+        // Russia Flag
+        return (
+            <Box
+                component="svg"
+                viewBox="0 0 28 20"
+                aria-hidden="true"
+                sx={{
+                    width,
+                    height,
+                    borderRadius: '3px',
+                    flexShrink: 0,
+                    display: 'block',
+                    boxShadow: '0 0 0 1px rgba(15, 23, 42, 0.14)',
+                }}
+            >
+                <rect width="28" height="6.67" fill="#ffffff" />
+                <rect y="6.67" width="28" height="6.67" fill="#0039a6" />
+                <rect y="13.34" width="28" height="6.66" fill="#d52b1e" />
             </Box>
         );
     }

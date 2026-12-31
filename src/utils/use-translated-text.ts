@@ -4,7 +4,7 @@ import { translateBatchApi } from 'src/api/translate/translate.api';
 
 import { useAppLanguage, type AppLanguage } from './i18n';
 
-type TranslatableLang = 'es' | 'pt';
+type TranslatableLang = 'es' | 'pt' | 'fr' | 'ko' | 'ja' | 'ru';
 
 const MAX_LOCAL_CACHE_ENTRIES = 2000;
 const CACHE_UPDATE_EVENT = 'mule-translations-cache-updated';
@@ -35,10 +35,49 @@ const langStates: Record<TranslatableLang, LangCacheState> = {
         flushTimer: null,
         loaded: false,
     },
+    fr: {
+        storageKey: 'mule-chess:fr-translations:v1',
+        memoryCache: new Map<string, string>(),
+        inFlight: new Set<string>(),
+        pendingQueue: new Set<string>(),
+        flushTimer: null,
+        loaded: false,
+    },
+    ko: {
+        storageKey: 'mule-chess:ko-translations:v1',
+        memoryCache: new Map<string, string>(),
+        inFlight: new Set<string>(),
+        pendingQueue: new Set<string>(),
+        flushTimer: null,
+        loaded: false,
+    },
+    ja: {
+        storageKey: 'mule-chess:ja-translations:v1',
+        memoryCache: new Map<string, string>(),
+        inFlight: new Set<string>(),
+        pendingQueue: new Set<string>(),
+        flushTimer: null,
+        loaded: false,
+    },
+    ru: {
+        storageKey: 'mule-chess:ru-translations:v1',
+        memoryCache: new Map<string, string>(),
+        inFlight: new Set<string>(),
+        pendingQueue: new Set<string>(),
+        flushTimer: null,
+        loaded: false,
+    },
 };
 
 function isTranslatableLang(lang: AppLanguage): lang is TranslatableLang {
-    return lang === 'es' || lang === 'pt';
+    return (
+        lang === 'es' ||
+        lang === 'pt' ||
+        lang === 'fr' ||
+        lang === 'ko' ||
+        lang === 'ja' ||
+        lang === 'ru'
+    );
 }
 
 function ensureCacheLoaded(lang: TranslatableLang): void {

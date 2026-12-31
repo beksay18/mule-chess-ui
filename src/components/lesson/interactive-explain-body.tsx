@@ -163,7 +163,7 @@ export function InteractiveExplainPromptCard({
     lastWrongComparison,
     onRevealMove,
 }: InteractiveExplainPromptCardProps) {
-    const { lang, isEs, isPt, t } = useTranslation();
+    const { lang, isEs, isPt, isFr, isKo, isJa, isRu, t } = useTranslation();
     const translatedHint = useTranslatedText(step.hint);
     const sideLabel = translateSide(color, lang);
     const moveNotation = `${step.moveNumber}${step.moverColor === 'w' ? '.' : '...'} ${step.san}`;
@@ -205,7 +205,67 @@ export function InteractiveExplainPromptCard({
                     {t('explainBody.playTheMoveIndicatedBy')}
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.5 }}>
-                    {isPt ? (
+                    {isKo ? (
+                        <>
+                            보드에서 {sideLabel}의 수(
+                            <Box
+                                component="span"
+                                sx={{
+                                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                    fontWeight: 800,
+                                    color: 'text.primary',
+                                }}
+                            >
+                                {moveNotation}
+                            </Box>
+                            )를 두어 해설을 열고 콤보 연속 기록을 쌓아 보세요.
+                        </>
+                    ) : isJa ? (
+                        <>
+                            盤上で{sideLabel}の手（
+                            <Box
+                                component="span"
+                                sx={{
+                                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                    fontWeight: 800,
+                                    color: 'text.primary',
+                                }}
+                            >
+                                {moveNotation}
+                            </Box>
+                            ）を指して解説を解放し、コンボを繋げましょう。
+                        </>
+                    ) : isRu ? (
+                        <>
+                            Сделайте ход за {sideLabel} (
+                            <Box
+                                component="span"
+                                sx={{
+                                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                    fontWeight: 800,
+                                    color: 'text.primary',
+                                }}
+                            >
+                                {moveNotation}
+                            </Box>
+                            ) на доске, чтобы открыть разбор и продолжить серию.
+                        </>
+                    ) : isFr ? (
+                        <>
+                            Jouez le coup des {sideLabel} (
+                            <Box
+                                component="span"
+                                sx={{
+                                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                    fontWeight: 800,
+                                    color: 'text.primary',
+                                }}
+                            >
+                                {moveNotation}
+                            </Box>
+                            ) sur l’échiquier pour débloquer l’explication et prolonger votre série.
+                        </>
+                    ) : isPt ? (
                         <>
                             Jogue o lance das {sideLabel} (
                             <Box

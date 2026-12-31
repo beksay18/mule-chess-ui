@@ -2,8 +2,15 @@ import { getCurrentUser, updateCurrentUserPerson } from 'src/api';
 import { updatePersonalInfo } from 'src/api/profile';
 import { isDashboardRoute } from 'src/utils/app-theme-mode';
 
-export type ShortLanguageCode = 'en' | 'es' | 'pt';
-export type FullLanguageCode = 'en-US' | 'es-ES' | 'pt-PT';
+export type ShortLanguageCode = 'en' | 'es' | 'pt' | 'fr' | 'ko' | 'ja' | 'ru';
+export type FullLanguageCode =
+  | 'en-US'
+  | 'es-ES'
+  | 'pt-PT'
+  | 'fr-FR'
+  | 'ko-KR'
+  | 'ja-JP'
+  | 'ru-RU';
 
 type LanguageListener = (language: FullLanguageCode) => void;
 
@@ -16,6 +23,10 @@ export const LEGACY_LANGUAGE_EVENT = 'mule-language-updated';
 export function normalizeShortLanguage(raw?: string | null): ShortLanguageCode | null {
   if (!raw) return null;
   const lower = raw.trim().toLowerCase();
+  if (lower === 'ko' || lower.startsWith('ko-') || lower.startsWith('ko_')) return 'ko';
+  if (lower === 'ja' || lower.startsWith('ja-') || lower.startsWith('ja_') || lower === 'jp') return 'ja';
+  if (lower === 'ru' || lower.startsWith('ru-') || lower.startsWith('ru_')) return 'ru';
+  if (lower === 'fr' || lower.startsWith('fr-') || lower.startsWith('fr_')) return 'fr';
   if (lower === 'pt' || lower.startsWith('pt-') || lower.startsWith('pt_')) return 'pt';
   if (lower === 'es' || lower.startsWith('es-') || lower.startsWith('es_')) return 'es';
   if (lower === 'en' || lower.startsWith('en-') || lower.startsWith('en_')) return 'en';
@@ -39,6 +50,10 @@ export function isManagerOnlyRoute(pathname?: string): boolean {
 
 /**
  * Detects default language from the browser:
+ * - Korean browser (ko / ko-*) -> 'ko'
+ * - Japanese browser (ja / ja-*) -> 'ja'
+ * - Russian browser (ru / ru-*) -> 'ru'
+ * - French browser (fr / fr-*) -> 'fr'
  * - Portuguese browser (pt / pt-*) -> 'pt'
  * - Spanish browser (es / es-*) -> 'es'
  * - All other browser languages -> 'en'
@@ -50,6 +65,10 @@ export function detectBrowserShortLanguage(): ShortLanguageCode {
       ? navigator.languages[0]
       : navigator.language) || '';
   const lower = primary.trim().toLowerCase();
+  if (lower.startsWith('ko')) return 'ko';
+  if (lower.startsWith('ja')) return 'ja';
+  if (lower.startsWith('ru')) return 'ru';
+  if (lower.startsWith('fr')) return 'fr';
   if (lower.startsWith('pt')) return 'pt';
   if (lower.startsWith('es')) return 'es';
   return 'en';
@@ -67,12 +86,20 @@ class LanguageManager {
   }
 
   /**
-   * Maps short codes (en, es, pt) or regional variants (pt-BR, es-MX)
-   * to canonical full locale codes (en-US, es-ES, pt-PT).
+   * Maps short codes (en, es, pt, fr, ko, ja, ru) or regional variants
+   * to canonical full locale codes (en-US, es-ES, pt-PT, fr-FR, ko-KR, ja-JP, ru-RU).
    */
   mapLanguageCode(code: string): FullLanguageCode {
     const short = normalizeShortLanguage(code);
     switch (short) {
+      case 'ko':
+        return 'ko-KR';
+      case 'ja':
+        return 'ja-JP';
+      case 'ru':
+        return 'ru-RU';
+      case 'fr':
+        return 'fr-FR';
       case 'es':
         return 'es-ES';
       case 'pt':
