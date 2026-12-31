@@ -1,4 +1,6 @@
 import type {
+    AppleConfigResponse,
+    AppleSignInRequest,
     CheckEmailResponse,
     GoogleClientIdResponse,
     GoogleSignInRequest,
@@ -90,6 +92,22 @@ export const loginWithGoogle = (
             payload,
             skipAuthHeader
         )
+        .then(({ data }) => data);
+
+export const loginWithApple = (
+    payload: AppleSignInRequest
+): Promise<SignInResponse> =>
+    axios
+        .postWithRetries<SignInResponse, AppleSignInRequest>(
+            ENDPOINTS.AUTH.LOGIN_WITH_APPLE,
+            payload,
+            skipAuthHeader
+        )
+        .then(({ data }) => data);
+
+export const getAppleConfig = (): Promise<AppleConfigResponse> =>
+    axios
+        .getWithRetries<AppleConfigResponse>(ENDPOINTS.AUTH.APPLE_CONFIG, skipAuthHeader)
         .then(({ data }) => data);
 
 export const requestPasswordReset = (username: string, lastName: string): Promise<MessageResponse> =>

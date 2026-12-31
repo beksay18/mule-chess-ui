@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
+import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 
@@ -9,6 +10,7 @@ import { loginWithGoogle, getGoogleClientId } from 'src/api/auth';
 import { useTranslation } from 'src/assets/languages/useTranslation';
 import { useRouter } from 'src/routes/hooks';
 import { syncStoredLanguageFromUser } from 'src/utils/i18n';
+import { AppleLoginButton } from './apple-login-button';
 
 const BRAND_BLUE = '#175195';
 
@@ -159,74 +161,78 @@ export function SocialLoginButton({ onError }: SocialLoginButtonProps) {
     }, [onError, lang]);
 
     return (
-        <Box
-            ref={wrapperRef}
-            sx={{
-                position: 'relative',
-                width: '100%',
-                height: 48,
-                borderRadius: 999,
-                overflow: 'hidden',
-                bgcolor: '#ffffff',
-                border: '1.5px solid #dde5ef',
-                boxShadow: '0 2px 8px -2px rgba(15, 23, 42, 0.08)',
-                cursor: signingIn ? 'wait' : 'pointer',
-                transition: 'border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease',
-                '&:hover': {
-                    borderColor: alpha(BRAND_BLUE, 0.45),
-                    bgcolor: '#f8fbff',
-                    boxShadow: `0 8px 20px -8px ${alpha(BRAND_BLUE, 0.25)}`,
-                },
-            }}
-        >
-            {/* Visual Custom Pill Button */}
+        <Stack spacing={1.25} sx={{ width: '100%' }}>
+            <AppleLoginButton onError={onError} />
+
             <Box
-                aria-hidden="true"
+                ref={wrapperRef}
                 sx={{
-                    position: 'absolute',
-                    inset: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 1.5,
-                    px: 2.5,
-                    pointerEvents: 'none',
-                    opacity: ready || signingIn ? 1 : 0.72,
+                    position: 'relative',
+                    width: '100%',
+                    height: 48,
+                    borderRadius: 999,
+                    overflow: 'hidden',
+                    bgcolor: '#ffffff',
+                    border: '1.5px solid #dde5ef',
+                    boxShadow: '0 2px 8px -2px rgba(15, 23, 42, 0.08)',
+                    cursor: signingIn ? 'wait' : 'pointer',
+                    transition: 'border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease',
+                    '&:hover': {
+                        borderColor: alpha(BRAND_BLUE, 0.45),
+                        bgcolor: '#f8fbff',
+                        boxShadow: `0 8px 20px -8px ${alpha(BRAND_BLUE, 0.25)}`,
+                    },
                 }}
             >
-                {signingIn ? (
-                    <CircularProgress size={19} sx={{ color: BRAND_BLUE }} />
-                ) : (
-                    <GoogleMarkIcon />
-                )}
-                <Typography
+                {/* Visual Custom Pill Button */}
+                <Box
+                    aria-hidden="true"
                     sx={{
-                        fontWeight: 700,
-                        fontSize: '0.93rem',
-                        color: '#1e293b',
-                        letterSpacing: '-0.01em',
-                        whiteSpace: 'nowrap',
+                        position: 'absolute',
+                        inset: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 1.5,
+                        px: 2.5,
+                        pointerEvents: 'none',
+                        opacity: ready || signingIn ? 1 : 0.72,
                     }}
                 >
-                    {t('socialLogin.continueWithGoogle')}
-                </Typography>
-            </Box>
+                    {signingIn ? (
+                        <CircularProgress size={19} sx={{ color: BRAND_BLUE }} />
+                    ) : (
+                        <GoogleMarkIcon />
+                    )}
+                    <Typography
+                        sx={{
+                            fontWeight: 700,
+                            fontSize: '0.93rem',
+                            color: '#1e293b',
+                            letterSpacing: '-0.01em',
+                            whiteSpace: 'nowrap',
+                        }}
+                    >
+                        {t('socialLogin.continueWithGoogle')}
+                    </Typography>
+                </Box>
 
-            {/* Official Google GIS Click Layer (transparent, covers full pill cleanly) */}
-            <Box
-                ref={googleHostRef}
-                sx={{
-                    position: 'absolute',
-                    inset: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    opacity: 0.0001,
-                    transform: 'scale(1.22)',
-                    transformOrigin: 'center',
-                    pointerEvents: signingIn ? 'none' : 'auto',
-                }}
-            />
-        </Box>
+                {/* Official Google GIS Click Layer (transparent, covers full pill cleanly) */}
+                <Box
+                    ref={googleHostRef}
+                    sx={{
+                        position: 'absolute',
+                        inset: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: 0.0001,
+                        transform: 'scale(1.22)',
+                        transformOrigin: 'center',
+                        pointerEvents: signingIn ? 'none' : 'auto',
+                    }}
+                />
+            </Box>
+        </Stack>
     );
 }

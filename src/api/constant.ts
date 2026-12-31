@@ -10,6 +10,8 @@ export const ENDPOINTS = {
         FORGOT_PASSWORD_CONFIRM: "/mule-chess/api/auth/forgot-password/confirm",
         LOGIN_WITH_GOOGLE: "/mule-chess/api/auth/login-with-google",
         GOOGLE_CLIENT_ID: "/mule-chess/api/auth/google-client-id",
+        LOGIN_WITH_APPLE: "/mule-chess/api/auth/login-with-apple",
+        APPLE_CONFIG: "/mule-chess/api/auth/apple-config",
         REFRESH_TOKEN: "/mule-chess/api/auth/refresh-token",
         LOGOUT: "/mule-chess/api/auth/logout"
     },

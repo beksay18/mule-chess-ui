@@ -23,6 +23,7 @@ import TableRow from '@mui/material/TableRow';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
+import AppleIcon from '@mui/icons-material/Apple';
 import AttachMoneyRoundedIcon from '@mui/icons-material/AttachMoneyRounded';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import CloseIcon from '@mui/icons-material/Close';
@@ -708,6 +709,7 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
                                         {members.map((member) => {
                                             const memberIsPremium = member.subscriptionPlan === 'PRO';
                                             const isGoogleSignup = member.provider?.toUpperCase() === 'GOOGLE';
+                                            const isAppleSignup = member.provider?.toUpperCase() === 'APPLE';
                                             const isAnnual = member.billingInterval?.toUpperCase() === 'ANNUAL';
                                             const ach = member.achievements;
                                             const busy = updatingId === member.id;
@@ -770,6 +772,13 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
                                                                             color: '#1d4ed8 !important',
                                                                         }}
                                                                     />
+                                                                ) : isAppleSignup ? (
+                                                                    <AppleIcon
+                                                                        sx={{
+                                                                            fontSize: '15px !important',
+                                                                            color: '#0f172a !important',
+                                                                        }}
+                                                                    />
                                                                 ) : (
                                                                     <MailOutlineRoundedIcon
                                                                         sx={{
@@ -779,19 +788,27 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
                                                                     />
                                                                 )
                                                             }
-                                                            label={isGoogleSignup ? 'Google' : 'Local'}
+                                                            label={isGoogleSignup ? 'Google' : isAppleSignup ? 'Apple' : 'Local'}
                                                             sx={{
                                                                 height: 24,
                                                                 fontWeight: 700,
                                                                 fontSize: '0.72rem',
                                                                 bgcolor: isGoogleSignup
                                                                     ? alpha('#2563eb', 0.12)
-                                                                    : alpha('#059669', 0.12),
-                                                                color: isGoogleSignup ? '#1d4ed8' : '#047857',
+                                                                    : isAppleSignup
+                                                                      ? alpha('#0f172a', 0.1)
+                                                                      : alpha('#059669', 0.12),
+                                                                color: isGoogleSignup
+                                                                    ? '#1d4ed8'
+                                                                    : isAppleSignup
+                                                                      ? '#0f172a'
+                                                                      : '#047857',
                                                                 border: `1px solid ${
                                                                     isGoogleSignup
                                                                         ? alpha('#2563eb', 0.25)
-                                                                        : alpha('#059669', 0.25)
+                                                                        : isAppleSignup
+                                                                          ? alpha('#0f172a', 0.22)
+                                                                          : alpha('#059669', 0.25)
                                                                 }`,
                                                             }}
                                                         />

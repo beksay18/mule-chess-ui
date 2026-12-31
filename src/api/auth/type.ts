@@ -81,3 +81,16 @@ export type GoogleSignInRequest = {
 export type GoogleClientIdResponse = {
     googleClientId: string;
 };
+
+export type AppleSignInRequest = {
+    idToken: string;
+    firstName?: string;
+    lastName?: string;
+    preferredLanguage?: string;
+};
+
+export type AppleConfigResponse = {
+    clientId: string;
+    redirectUri: string;
+    enabled: boolean;
+};
