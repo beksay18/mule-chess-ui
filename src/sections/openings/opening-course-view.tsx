@@ -640,12 +640,12 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                             lg: 'minmax(0, 1fr) 280px',
                             xl: 'minmax(0, 1fr) 310px',
                         },
-                        gap: { xs: 3, lg: 3 },
+                        gap: { xs: 2.25, lg: 3 },
                         alignItems: 'start',
                     }}
                 >
                     {/* LEFT / MAIN COLUMN: ALL Units Displayed Continuously */}
-                    <Box sx={{ minWidth: 0 }}>
+                    <Box sx={{ minWidth: 0, order: { xs: 2, lg: 1 } }}>
                         {!cmsLoaded ? (
                             <Paper
                                 elevation={0}
@@ -727,7 +727,16 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                         )}
                     </Box>
 
-                    {/* RIGHT STICKY SIDEBAR */}
+                    {/* RIGHT STICKY SIDEBAR (slim sticky mobile HUD on < lg, full sticky sidebar on lg+) */}
+                    <Box
+                        sx={{
+                            minWidth: 0,
+                            order: { xs: 1, lg: 2 },
+                            position: 'sticky',
+                            top: { xs: 'calc(var(--layout-header-mobile-height, 64px) + 8px)', lg: 24 },
+                            zIndex: { xs: 20, lg: 'auto' },
+                        }}
+                    >
                     <DuolingoCourseSidebar
                         topicName={openingName}
                         currentTier={currentTierEntry.meta}
@@ -767,6 +776,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                         onUnlockWithGems={() => handleUnlockTierWithGems(tierIdx)}
                         onResetProgress={handleResetProgress}
                     />
+                    </Box>
                 </Box>
             </Box>
 

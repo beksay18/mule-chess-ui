@@ -264,12 +264,331 @@ export function DashboardView() {
                                 lg: 'minmax(0, 1fr) 290px',
                                 xl: 'minmax(0, 1fr) 320px',
                             },
-                            gap: { xs: 3, lg: 3 },
+                            gap: { xs: 2.25, lg: 3 },
                             alignItems: 'start',
                         }}
                     >
-                        {/* LEFT / MAIN COLUMN: Mule Chess Mentor + SRS Due Review + Last Game + Earlier Games */}
-                        <Stack spacing={3.5} sx={{ minWidth: 0 }}>
+                        {/* LEFT / MAIN COLUMN: Mobile Top Summary + Mule Chess Mentor + Last Game + Earlier Games */}
+                        <Stack spacing={{ xs: 2.25, lg: 3.5 }} sx={{ minWidth: 0 }}>
+                            {/* Mobile-Only Top Overview: Account + Ratings + Streak & Gems */}
+                            <Stack spacing={1.25} sx={{ display: { xs: 'flex', lg: 'none' } }}>
+                                {/* Compact Connected Account Header */}
+                                <Paper
+                                    elevation={0}
+                                    sx={{
+                                        px: 1.5,
+                                        py: 1.1,
+                                        borderRadius: 2.75,
+                                        bgcolor: 'background.paper',
+                                        border: '1px solid var(--palette-divider)',
+                                    }}
+                                >
+                                    <Stack
+                                        direction="row"
+                                        alignItems="center"
+                                        justifyContent="space-between"
+                                        spacing={1}
+                                    >
+                                        <Stack
+                                            direction="row"
+                                            alignItems="center"
+                                            spacing={1}
+                                            sx={{ minWidth: 0 }}
+                                        >
+                                            <Avatar
+                                                src={overview.profile.avatar}
+                                                sx={{
+                                                    width: 34,
+                                                    height: 34,
+                                                    bgcolor: BRAND_BLUE,
+                                                    fontWeight: 800,
+                                                    fontSize: '0.82rem',
+                                                }}
+                                            >
+                                                {overview.profile.username.slice(0, 2).toUpperCase()}
+                                            </Avatar>
+                                            <Box sx={{ minWidth: 0 }}>
+                                                <Typography
+                                                    variant="subtitle2"
+                                                    noWrap
+                                                    sx={{
+                                                        fontWeight: 800,
+                                                        color: 'text.primary',
+                                                        fontSize: '0.86rem',
+                                                        lineHeight: 1.2,
+                                                    }}
+                                                >
+                                                    {overview.profile.username}
+                                                </Typography>
+                                                <Typography
+                                                    variant="caption"
+                                                    noWrap
+                                                    sx={{
+                                                        color: 'text.secondary',
+                                                        fontSize: '0.68rem',
+                                                        display: 'block',
+                                                    }}
+                                                >
+                                                    {t('dashboard.syncedFrom', { syncPlatformLabel })}
+                                                </Typography>
+                                            </Box>
+                                        </Stack>
+
+                                        <Stack
+                                            direction="row"
+                                            alignItems="center"
+                                            spacing={0.75}
+                                            sx={{ flexShrink: 0 }}
+                                        >
+                                            <Button
+                                                size="small"
+                                                variant="contained"
+                                                onClick={() => router.push('/openings')}
+                                                sx={{
+                                                    px: 1.4,
+                                                    py: 0.45,
+                                                    minWidth: 0,
+                                                    borderRadius: 999,
+                                                    textTransform: 'none',
+                                                    fontWeight: 700,
+                                                    fontSize: '0.72rem',
+                                                    bgcolor: BRAND_BLUE,
+                                                    boxShadow: 'none',
+                                                    '&:hover': { bgcolor: '#124578' },
+                                                }}
+                                            >
+                                                {t('dashboard.viewOpenings')}
+                                            </Button>
+                                            <IconButton
+                                                size="small"
+                                                onClick={refresh}
+                                                disabled={loading}
+                                                aria-label={t('dashboard.refreshGamesFrom', { syncPlatformLabel })}
+                                                sx={{
+                                                    width: 30,
+                                                    height: 30,
+                                                    border: '1px solid var(--palette-divider)',
+                                                    bgcolor: 'background.neutral',
+                                                }}
+                                            >
+                                                {loading ? (
+                                                    <CircularProgress size={14} />
+                                                ) : (
+                                                    <RefreshRoundedIcon sx={{ fontSize: 16 }} />
+                                                )}
+                                            </IconButton>
+                                        </Stack>
+                                    </Stack>
+                                </Paper>
+
+                                {/* 3-Column Ratings Row (Blitz / Rapid / Bullet) */}
+                                <Box
+                                    sx={{
+                                        display: 'grid',
+                                        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                                        gap: 1,
+                                    }}
+                                >
+                                    {ratingTiles.map((tile) => (
+                                        <Paper
+                                            key={`mobile-${tile.label}`}
+                                            elevation={0}
+                                            sx={{
+                                                px: 1.25,
+                                                py: 1.1,
+                                                borderRadius: 2.5,
+                                                bgcolor: 'background.paper',
+                                                border: '1px solid var(--palette-divider)',
+                                                minWidth: 0,
+                                            }}
+                                        >
+                                            <Stack
+                                                direction="row"
+                                                alignItems="center"
+                                                justifyContent="space-between"
+                                                spacing={0.5}
+                                                mb={0.35}
+                                            >
+                                                <Typography
+                                                    variant="caption"
+                                                    noWrap
+                                                    sx={{
+                                                        fontWeight: 700,
+                                                        color: 'text.secondary',
+                                                        fontSize: '0.7rem',
+                                                    }}
+                                                >
+                                                    {tile.label}
+                                                </Typography>
+                                                {tile.icon}
+                                            </Stack>
+                                            <Typography
+                                                variant="subtitle1"
+                                                sx={{
+                                                    fontWeight: 800,
+                                                    color: 'text.primary',
+                                                    lineHeight: 1.15,
+                                                    fontSize: '1.05rem',
+                                                }}
+                                            >
+                                                {tile.rating ?? '—'}
+                                            </Typography>
+                                        </Paper>
+                                    ))}
+                                </Box>
+
+                                {/* Compact 2-Column Streak + Mule Gems Row */}
+                                <Box
+                                    sx={{
+                                        display: 'grid',
+                                        gridTemplateColumns: roadmap
+                                            ? 'repeat(2, minmax(0, 1fr))'
+                                            : '1fr',
+                                        gap: 1,
+                                    }}
+                                >
+                                    {roadmap && (
+                                        <Paper
+                                            elevation={0}
+                                            sx={{
+                                                p: 1.35,
+                                                borderRadius: 2.5,
+                                                bgcolor: 'background.paper',
+                                                border: '1px solid var(--palette-divider)',
+                                                minWidth: 0,
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                justifyContent: 'space-between',
+                                                gap: 1,
+                                            }}
+                                        >
+                                            <Stack
+                                                direction="row"
+                                                alignItems="center"
+                                                justifyContent="space-between"
+                                                spacing={0.5}
+                                            >
+                                                <Typography
+                                                    variant="caption"
+                                                    noWrap
+                                                    sx={{
+                                                        fontWeight: 800,
+                                                        color: 'text.primary',
+                                                        fontSize: '0.78rem',
+                                                    }}
+                                                >
+                                                    {isKo
+                                                        ? `${roadmap.currentStreak}일 연속`
+                                                        : isJa
+                                                          ? `${roadmap.currentStreak}日連続`
+                                                          : isRu
+                                                            ? `Серия: ${roadmap.currentStreak}`
+                                                            : isFr
+                                                              ? `Série : ${roadmap.currentStreak} j`
+                                                              : isPt
+                                                                ? `${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'dia' : 'dias'}`
+                                                                : isEs
+                                                                  ? `${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'día' : 'días'}`
+                                                                  : `${roadmap.currentStreak} ${roadmap.currentStreak === 1 ? 'Day' : 'Days'}`}
+                                                </Typography>
+                                                <LocalFireDepartmentRoundedIcon
+                                                    sx={{
+                                                        fontSize: 18,
+                                                        color:
+                                                            roadmap.currentStreak > 0
+                                                                ? ACCENT_ORANGE
+                                                                : '#cbd5e1',
+                                                        flexShrink: 0,
+                                                    }}
+                                                />
+                                            </Stack>
+                                            <Stack
+                                                direction="row"
+                                                justifyContent="space-between"
+                                                spacing={0.25}
+                                            >
+                                                {roadmap.weekDays.map((day) => (
+                                                    <Box
+                                                        key={`m-day-${day.date}`}
+                                                        sx={{
+                                                            width: 18,
+                                                            height: 18,
+                                                            borderRadius: '50%',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'center',
+                                                            bgcolor: day.completed
+                                                                ? ACCENT_ORANGE
+                                                                : 'background.neutral',
+                                                            color: day.completed
+                                                                ? '#ffffff'
+                                                                : 'transparent',
+                                                            border:
+                                                                day.today && !day.completed
+                                                                    ? `1.5px solid ${ACCENT_ORANGE}`
+                                                                    : '1px solid transparent',
+                                                        }}
+                                                    >
+                                                        <CheckRoundedIcon sx={{ fontSize: 11 }} />
+                                                    </Box>
+                                                ))}
+                                            </Stack>
+                                        </Paper>
+                                    )}
+
+                                    <Paper
+                                        elevation={0}
+                                        onClick={() => router.push('/gems')}
+                                        sx={{
+                                            p: 1.35,
+                                            borderRadius: 2.5,
+                                            bgcolor: 'background.paper',
+                                            border: '1px solid var(--palette-divider)',
+                                            minWidth: 0,
+                                            cursor: 'pointer',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            justifyContent: 'space-between',
+                                            gap: 0.85,
+                                        }}
+                                    >
+                                        <Stack
+                                            direction="row"
+                                            alignItems="center"
+                                            justifyContent="space-between"
+                                            spacing={0.5}
+                                        >
+                                            <Typography
+                                                variant="caption"
+                                                noWrap
+                                                sx={{
+                                                    fontWeight: 800,
+                                                    color: 'text.primary',
+                                                    fontSize: '0.78rem',
+                                                }}
+                                            >
+                                                {gemTotals.totalGems.toLocaleString()}{' '}
+                                                {gemTotals.totalGems === 1
+                                                    ? t('dashboard.muleGem')
+                                                    : t('dashboard.muleGems')}
+                                            </Typography>
+                                            <MuleGemIcon size={18} />
+                                        </Stack>
+                                        <Typography
+                                            variant="caption"
+                                            noWrap
+                                            sx={{
+                                                fontWeight: 800,
+                                                fontSize: '0.7rem',
+                                                color: BRAND_BLUE,
+                                            }}
+                                        >
+                                            {t('dashboard.buyMoreGems')} →
+                                        </Typography>
+                                    </Paper>
+                                </Box>
+                            </Stack>
+
                             {/* Mule Chess Mentor: Explains Weaker Sides & Concrete Next Steps */}
                             <MuleMentorCard analysis={analysis} />
 
@@ -335,24 +654,29 @@ export function DashboardView() {
                                     <Paper
                                         elevation={0}
                                         sx={{
-                                            p: { xs: 2, sm: 2.5 },
-                                            borderRadius: 3.5,
+                                            p: { xs: 1.75, sm: 2.5 },
+                                            borderRadius: { xs: 3, sm: 3.5 },
                                             bgcolor: 'background.paper',
                                             border: '1px solid var(--palette-divider)',
                                             boxShadow: '0 8px 26px -10px rgba(15, 23, 42, 0.08)',
                                         }}
                                     >
                                         <Stack
-                                            direction={{ xs: 'column', sm: 'row' }}
-                                            spacing={2.5}
-                                            alignItems={{ xs: 'stretch', sm: 'center' }}
+                                            direction="row"
+                                            spacing={{ xs: 1.5, sm: 2.5 }}
+                                            alignItems={{ xs: 'flex-start', sm: 'center' }}
                                         >
-                                            <Box sx={{ width: { xs: 112, sm: 108 }, mx: { xs: 'auto', sm: 0 } }}>
+                                            <Box
+                                                sx={{
+                                                    width: { xs: 84, sm: 108 },
+                                                    flexShrink: 0,
+                                                }}
+                                            >
                                                 <MiniChessBoard
                                                     fen={lastGame.finalFen}
                                                     orientation={lastGame.playerColor}
                                                     boardTheme="walnut"
-                                                    size={108}
+                                                    size="100%"
                                                     borderRadius={2}
                                                 />
                                             </Box>
@@ -368,13 +692,22 @@ export function DashboardView() {
                                                         <Typography
                                                             variant="h6"
                                                             noWrap
-                                                            sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2 }}
+                                                            sx={{
+                                                                fontWeight: 800,
+                                                                color: 'text.primary',
+                                                                lineHeight: 1.2,
+                                                                fontSize: { xs: '0.98rem', sm: '1.15rem' },
+                                                            }}
                                                         >
                                                             {lastGame.opponentName}
                                                         </Typography>
                                                         <Typography
                                                             variant="body2"
-                                                            sx={{ fontWeight: 700, color: 'text.secondary' }}
+                                                            sx={{
+                                                                fontWeight: 700,
+                                                                color: 'text.secondary',
+                                                                fontSize: { xs: '0.78rem', sm: '0.875rem' },
+                                                            }}
                                                         >
                                                             {lastGame.opponentRating}
                                                         </Typography>
@@ -384,6 +717,8 @@ export function DashboardView() {
                                                         variant="subtitle1"
                                                         sx={{
                                                             fontWeight: 800,
+                                                            flexShrink: 0,
+                                                            fontSize: { xs: '0.9rem', sm: '1rem' },
                                                             color:
                                                                 lastGame.outcome === 'win'
                                                                     ? SUCCESS_GREEN
@@ -403,17 +738,19 @@ export function DashboardView() {
                                                 <Stack
                                                     direction="row"
                                                     alignItems="center"
-                                                    spacing={1}
+                                                    spacing={0.75}
                                                     flexWrap="wrap"
                                                     useFlexGap
-                                                    sx={{ mt: 1 }}
+                                                    sx={{ mt: 0.85 }}
                                                 >
                                                     <Chip
                                                         size="small"
                                                         label={translateOpeningName(lastGame.openingName, lang)}
                                                         sx={{
+                                                            maxWidth: '100%',
+                                                            height: { xs: 22, sm: 24 },
                                                             fontWeight: 700,
-                                                            fontSize: '0.725rem',
+                                                            fontSize: { xs: '0.68rem', sm: '0.725rem' },
                                                             bgcolor: 'background.neutral',
                                                             color: 'text.secondary',
                                                         }}
@@ -423,8 +760,9 @@ export function DashboardView() {
                                                             size="small"
                                                             label={t('dashboard.accuracy', { lastGame: lastGame.playerAccuracy.toFixed(1) })}
                                                             sx={{
+                                                                height: { xs: 22, sm: 24 },
                                                                 fontWeight: 700,
-                                                                fontSize: '0.725rem',
+                                                                fontSize: { xs: '0.68rem', sm: '0.725rem' },
                                                                 bgcolor: alpha(BRAND_BLUE, 0.08),
                                                                 color: BRAND_BLUE,
                                                             }}
@@ -436,8 +774,8 @@ export function DashboardView() {
                                                     direction={{ xs: 'column', sm: 'row' }}
                                                     alignItems={{ xs: 'stretch', sm: 'center' }}
                                                     justifyContent="space-between"
-                                                    spacing={1.5}
-                                                    sx={{ mt: 2 }}
+                                                    spacing={{ xs: 1, sm: 1.5 }}
+                                                    sx={{ mt: { xs: 1.25, sm: 2 } }}
                                                 >
                                                     <Stack direction="row" alignItems="center" spacing={0.75}>
                                                         <TimeClassIcon timeClass={lastGame.timeClass} />
@@ -454,11 +792,12 @@ export function DashboardView() {
                                                         variant="contained"
                                                         onClick={() => setReviewGame(lastGame)}
                                                         sx={{
-                                                            px: 3,
-                                                            py: 0.95,
+                                                            px: { xs: 2, sm: 3 },
+                                                            py: { xs: 0.85, sm: 0.95 },
                                                             borderRadius: 2.25,
                                                             textTransform: 'none',
                                                             fontWeight: 800,
+                                                            fontSize: { xs: '0.84rem', sm: '0.875rem' },
                                                             bgcolor: ACCENT_ORANGE,
                                                             boxShadow: `0 6px 16px ${alpha(ACCENT_ORANGE, 0.28)}`,
                                                             '&:hover': { bgcolor: '#c2410c' },
@@ -491,8 +830,19 @@ export function DashboardView() {
                                         </Typography>
                                     </Stack>
 
-                                    {/* Filter Pills */}
-                                    <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                                    {/* Filter Pills (single scrollable strip on mobile, wrapped on desktop) */}
+                                    <Stack
+                                        direction="row"
+                                        spacing={0.75}
+                                        sx={{
+                                            width: { xs: '100%', sm: 'auto' },
+                                            flexWrap: { xs: 'nowrap', sm: 'wrap' },
+                                            overflowX: { xs: 'auto', sm: 'visible' },
+                                            pb: { xs: 0.25, sm: 0 },
+                                            '&::-webkit-scrollbar': { display: 'none' },
+                                            scrollbarWidth: 'none',
+                                        }}
+                                    >
                                         {(
                                             [
                                                 { key: 'all', label: t('dashboard.all') },
@@ -514,6 +864,7 @@ export function DashboardView() {
                                                         setVisibleCount(12);
                                                     }}
                                                     sx={{
+                                                        flexShrink: 0,
                                                         fontWeight: 700,
                                                         fontSize: '0.75rem',
                                                         cursor: 'pointer',
@@ -562,8 +913,8 @@ export function DashboardView() {
                                                     elevation={0}
                                                     onClick={() => setReviewGame(game)}
                                                     sx={{
-                                                        p: 1.75,
-                                                        borderRadius: 3,
+                                                        p: { xs: 1.25, sm: 1.75 },
+                                                        borderRadius: { xs: 2.5, sm: 3 },
                                                         bgcolor: 'background.paper',
                                                         border: '1px solid var(--palette-divider)',
                                                         cursor: 'pointer',
@@ -577,14 +928,16 @@ export function DashboardView() {
                                                         },
                                                     }}
                                                 >
-                                                    <Stack direction="row" spacing={2} alignItems="center">
-                                                        <MiniChessBoard
-                                                            fen={game.finalFen}
-                                                            orientation={game.playerColor}
-                                                            boardTheme="walnut"
-                                                            size={74}
-                                                            borderRadius={1.75}
-                                                        />
+                                                    <Stack direction="row" spacing={{ xs: 1.25, sm: 2 }} alignItems="center">
+                                                        <Box sx={{ width: { xs: 58, sm: 74 }, flexShrink: 0 }}>
+                                                            <MiniChessBoard
+                                                                fen={game.finalFen}
+                                                                orientation={game.playerColor}
+                                                                boardTheme="walnut"
+                                                                size="100%"
+                                                                borderRadius={1.75}
+                                                            />
+                                                        </Box>
 
                                                         <Box sx={{ flex: 1, minWidth: 0 }}>
                                                             <Stack
@@ -600,17 +953,19 @@ export function DashboardView() {
                                                                         sx={{
                                                                             fontWeight: 800,
                                                                             color: 'text.primary',
-                                                                            fontSize: '0.95rem',
+                                                                            fontSize: { xs: '0.86rem', sm: '0.95rem' },
                                                                         }}
                                                                     >
                                                                         {game.opponentName}
                                                                     </Typography>
                                                                     <Typography
                                                                         variant="caption"
+                                                                        noWrap
                                                                         sx={{
                                                                             fontWeight: 700,
                                                                             color: 'text.secondary',
                                                                             display: 'block',
+                                                                            fontSize: { xs: '0.7rem', sm: '0.75rem' },
                                                                         }}
                                                                     >
                                                                         {game.opponentRating} ·{' '}
@@ -713,8 +1068,16 @@ export function DashboardView() {
                             </Box>
                         </Stack>
 
-                        {/* RIGHT STICKY SIDEBAR: Ratings + Streak + Connected Account */}
-                        <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 24 }, minWidth: 0 }}>
+                        {/* RIGHT STICKY SIDEBAR: Ratings + Streak + Connected Account (Desktop lg+) */}
+                        <Stack
+                            spacing={2.5}
+                            sx={{
+                                display: { xs: 'none', lg: 'flex' },
+                                position: { lg: 'sticky' },
+                                top: { lg: 24 },
+                                minWidth: 0,
+                            }}
+                        >
                             {/* Blitz / Rapid / Bullet Rating Cards */}
                             <Stack direction="row" spacing={1.25}>
                                 {ratingTiles.map((tile) => (

@@ -609,28 +609,48 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                         alignItems: 'center',
                     }}
                 >
-                    {/* Mascot Figure (Faces Right, Uses Wooden Stick to Present Active Weakness, No Circle Background) */}
-                    <Stack alignItems="center" spacing={0.75}>
-                        <MuleMentorMascot
-                            variant="full"
-                            facing="right"
-                            pointStep={safeSelectedIdx}
-                            greetKey={`${activeInsight.id}-${timerNonce}`}
-                            width={{ xs: 96, sm: 116 }}
-                        />
-                        <Chip
-                            size="small"
-                            label="Mule Chess Mentor"
-                            sx={{
-                                height: 22,
-                                fontSize: '0.68rem',
-                                fontWeight: 800,
-                                letterSpacing: '0.03em',
-                                bgcolor: alpha('#ffffff', 0.16),
-                                color: '#fef3c7',
-                                border: `1px solid ${alpha('#fbbf24', 0.35)}`,
-                            }}
-                        />
+                    {/* Mascot Figure (Compact row on mobile, standing right-facing on desktop) */}
+                    <Stack
+                        direction={{ xs: 'row', sm: 'column' }}
+                        alignItems="center"
+                        justifyContent={{ xs: 'space-between', sm: 'center' }}
+                        spacing={{ xs: 1.25, sm: 0.75 }}
+                    >
+                        <Stack direction={{ xs: 'row', sm: 'column' }} alignItems="center" spacing={{ xs: 1.1, sm: 0.75 }}>
+                            <MuleMentorMascot
+                                variant="full"
+                                facing="right"
+                                pointStep={safeSelectedIdx}
+                                greetKey={`${activeInsight.id}-${timerNonce}`}
+                                width={{ xs: 56, sm: 116 }}
+                            />
+                            <Chip
+                                size="small"
+                                label="Mule Chess Mentor"
+                                sx={{
+                                    height: 22,
+                                    fontSize: '0.68rem',
+                                    fontWeight: 800,
+                                    letterSpacing: '0.03em',
+                                    bgcolor: alpha('#ffffff', 0.16),
+                                    color: '#fef3c7',
+                                    border: `1px solid ${alpha('#fbbf24', 0.35)}`,
+                                }}
+                            />
+                        </Stack>
+                        {weaknesses.length > 1 && (
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    display: { xs: 'inline-block', sm: 'none' },
+                                    color: alpha('#ffffff', 0.72),
+                                    fontWeight: 700,
+                                    fontSize: '0.7rem',
+                                }}
+                            >
+                                {t('mentorCard.focusOf', { safeSelectedIdx: safeSelectedIdx + 1, weaknessesCount: weaknesses.length })}
+                            </Typography>
+                        )}
                     </Stack>
 
                     {/* Mentor Speech Bubble */}
@@ -811,14 +831,21 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                     </Box>
                 </Box>
 
-                {/* Switchable Weaker Sides Selector Strip (Auto-switches every 10 seconds) */}
+                {/* Switchable Weaker Sides Selector Strip (Single horizontal swipeable row on mobile) */}
                 {weaknesses.length > 1 && (
                     <Stack
                         direction="row"
-                        spacing={1}
-                        flexWrap="wrap"
-                        useFlexGap
-                        sx={{ position: 'relative', zIndex: 1, mt: 2.25 }}
+                        spacing={0.85}
+                        sx={{
+                            position: 'relative',
+                            zIndex: 1,
+                            mt: { xs: 1.5, sm: 2.25 },
+                            flexWrap: { xs: 'nowrap', sm: 'wrap' },
+                            overflowX: { xs: 'auto', sm: 'visible' },
+                            pb: { xs: 0.25, sm: 0 },
+                            '&::-webkit-scrollbar': { display: 'none' },
+                            scrollbarWidth: 'none',
+                        }}
                     >
                         {weaknesses.map((item, idx) => {
                             const active = idx === safeSelectedIdx;
@@ -831,8 +858,9 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                     sx={{
                                         position: 'relative',
                                         overflow: 'hidden',
-                                        px: 1.5,
-                                        py: 0.65,
+                                        flexShrink: 0,
+                                        px: { xs: 1.25, sm: 1.5 },
+                                        py: { xs: 0.55, sm: 0.65 },
                                         borderRadius: 2,
                                         border: '1px solid',
                                         borderColor: active
@@ -843,11 +871,12 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                             : alpha('#ffffff', 0.07),
                                         color: '#ffffff',
                                         fontWeight: active ? 800 : 600,
-                                        fontSize: '0.75rem',
+                                        fontSize: { xs: '0.72rem', sm: '0.75rem' },
+                                        whiteSpace: 'nowrap',
                                         cursor: 'pointer',
                                         display: 'inline-flex',
                                         alignItems: 'center',
-                                        gap: 0.75,
+                                        gap: 0.7,
                                         transition: 'all 140ms ease',
                                         '&:hover': { bgcolor: alpha('#ffffff', 0.18) },
                                     }}
@@ -878,13 +907,13 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
             </Box>
 
             {/* Compact Summary Metrics & Game Phase Breakdown */}
-            <Box sx={{ px: { xs: 2.25, sm: 3 }, py: 2.25 }}>
+            <Box sx={{ px: { xs: 1.75, sm: 3 }, py: { xs: 1.75, sm: 2.25 } }}>
                 <Box
                     sx={{
                         display: 'grid',
-                        gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(5, 1fr)' },
-                        gap: 1.25,
-                        mb: 2.25,
+                        gridTemplateColumns: { xs: 'repeat(6, minmax(0, 1fr))', sm: 'repeat(5, minmax(0, 1fr))' },
+                        gap: { xs: 1, sm: 1.25 },
+                        mb: { xs: 1.75, sm: 2.25 },
                     }}
                 >
                     {[
@@ -919,15 +948,20 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                     ? t('mentorCard.reviewed')
                                     : t('mentorCard.noReviews'),
                         },
-                    ].map((stat) => (
+                    ].map((stat, idx) => (
                         <Box
                             key={stat.label}
                             sx={{
-                                px: 1.5,
-                                py: 1.1,
+                                gridColumn: {
+                                    xs: idx < 3 ? 'span 2' : 'span 3',
+                                    sm: 'span 1',
+                                },
+                                px: { xs: 1.15, sm: 1.5 },
+                                py: { xs: 0.9, sm: 1.1 },
                                 borderRadius: 2,
                                 bgcolor: 'background.neutral',
                                 border: '1px solid var(--palette-divider)',
+                                minWidth: 0,
                             }}
                         >
                             <Typography

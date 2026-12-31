@@ -69,6 +69,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
     const initialColor: PieceColor = searchParams.get('color') === 'b' ? 'b' : 'w';
     const [colorTab, setColorTab] = useState<PieceColor>(initialColor);
     const [sortBy, setSortBy] = useState<SortKey>('progress');
+    const [mobileSpotlightTab, setMobileSpotlightTab] = useState<'weak' | 'strong'>('weak');
     const [query, setQuery] = useState('');
     const [progressTick, setProgressTick] = useState(0);
     const [cmsCatalog, setCmsCatalog] = useState<OpeningCmsItemDto[]>([]);
@@ -617,6 +618,271 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                 </Stack>
                             </Paper>
 
+                            {/* Mobile Compact Spotlight Strip (Weakest / Strongest) */}
+                            {(weakerTopics.length > 0 || strongerTopics.length > 0) && (() => {
+                                const activeTab =
+                                    mobileSpotlightTab === 'weak' && weakerTopics.length > 0
+                                        ? 'weak'
+                                        : strongerTopics.length > 0
+                                          ? 'strong'
+                                          : 'weak';
+                                const activeList =
+                                    activeTab === 'weak' ? weakerTopics : strongerTopics;
+                                const isWeak = activeTab === 'weak';
+
+                                return (
+                                    <Paper
+                                        elevation={0}
+                                        sx={{
+                                            display: { xs: 'block', lg: 'none' },
+                                            p: 1.5,
+                                            borderRadius: 3,
+                                            bgcolor: 'background.paper',
+                                            border: '1px solid var(--palette-divider)',
+                                            boxShadow: '0 4px 18px -8px rgba(15, 23, 42, 0.05)',
+                                        }}
+                                    >
+                                        <Stack
+                                            direction="row"
+                                            spacing={0.75}
+                                            sx={{
+                                                p: 0.4,
+                                                mb: 1.25,
+                                                borderRadius: 2,
+                                                bgcolor: 'background.neutral',
+                                                border: '1px solid var(--palette-divider)',
+                                            }}
+                                        >
+                                            {weakerTopics.length > 0 && (
+                                                <Box
+                                                    component="button"
+                                                    type="button"
+                                                    onClick={() => setMobileSpotlightTab('weak')}
+                                                    sx={{
+                                                        flex: 1,
+                                                        minWidth: 0,
+                                                        py: 0.65,
+                                                        px: 1,
+                                                        borderRadius: 1.5,
+                                                        border: 'none',
+                                                        cursor: 'pointer',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        gap: 0.6,
+                                                        bgcolor: isWeak
+                                                            ? 'background.paper'
+                                                            : 'transparent',
+                                                        color: isWeak ? LOSS_RED : 'text.secondary',
+                                                        fontWeight: isWeak ? 800 : 600,
+                                                        fontSize: '0.76rem',
+                                                        boxShadow: isWeak
+                                                            ? '0 2px 6px rgba(15, 23, 42, 0.08)'
+                                                            : 'none',
+                                                        transition: 'all 140ms ease',
+                                                    }}
+                                                >
+                                                    <TrendingDownRoundedIcon
+                                                        sx={{ fontSize: 16, flexShrink: 0 }}
+                                                    />
+                                                    <Box
+                                                        component="span"
+                                                        sx={{
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            whiteSpace: 'nowrap',
+                                                        }}
+                                                    >
+                                                        {t('openings.needsWork')}
+                                                    </Box>
+                                                    <Box
+                                                        component="span"
+                                                        sx={{
+                                                            px: 0.6,
+                                                            py: 0.1,
+                                                            borderRadius: 999,
+                                                            fontSize: '0.66rem',
+                                                            fontWeight: 800,
+                                                            bgcolor: isWeak
+                                                                ? alpha(LOSS_RED, 0.12)
+                                                                : 'rgba(148, 163, 184, 0.16)',
+                                                            color: isWeak
+                                                                ? LOSS_RED
+                                                                : 'text.secondary',
+                                                        }}
+                                                    >
+                                                        {weakerTopics.length}
+                                                    </Box>
+                                                </Box>
+                                            )}
+                                            {strongerTopics.length > 0 && (
+                                                <Box
+                                                    component="button"
+                                                    type="button"
+                                                    onClick={() => setMobileSpotlightTab('strong')}
+                                                    sx={{
+                                                        flex: 1,
+                                                        minWidth: 0,
+                                                        py: 0.65,
+                                                        px: 1,
+                                                        borderRadius: 1.5,
+                                                        border: 'none',
+                                                        cursor: 'pointer',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        gap: 0.6,
+                                                        bgcolor: !isWeak
+                                                            ? 'background.paper'
+                                                            : 'transparent',
+                                                        color: !isWeak
+                                                            ? SUCCESS_GREEN
+                                                            : 'text.secondary',
+                                                        fontWeight: !isWeak ? 800 : 600,
+                                                        fontSize: '0.76rem',
+                                                        boxShadow: !isWeak
+                                                            ? '0 2px 6px rgba(15, 23, 42, 0.08)'
+                                                            : 'none',
+                                                        transition: 'all 140ms ease',
+                                                    }}
+                                                >
+                                                    <EmojiEventsRoundedIcon
+                                                        sx={{ fontSize: 16, flexShrink: 0 }}
+                                                    />
+                                                    <Box
+                                                        component="span"
+                                                        sx={{
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            whiteSpace: 'nowrap',
+                                                        }}
+                                                    >
+                                                        {t('openings.strongest')}
+                                                    </Box>
+                                                    <Box
+                                                        component="span"
+                                                        sx={{
+                                                            px: 0.6,
+                                                            py: 0.1,
+                                                            borderRadius: 999,
+                                                            fontSize: '0.66rem',
+                                                            fontWeight: 800,
+                                                            bgcolor: !isWeak
+                                                                ? alpha(SUCCESS_GREEN, 0.14)
+                                                                : 'rgba(148, 163, 184, 0.16)',
+                                                            color: !isWeak
+                                                                ? SUCCESS_GREEN
+                                                                : 'text.secondary',
+                                                        }}
+                                                    >
+                                                        {strongerTopics.length}
+                                                    </Box>
+                                                </Box>
+                                            )}
+                                        </Stack>
+
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                gap: 1,
+                                                overflowX: 'auto',
+                                                scrollSnapType: 'x mandatory',
+                                                pb: 0.25,
+                                                '&::-webkit-scrollbar': { display: 'none' },
+                                                scrollbarWidth: 'none',
+                                            }}
+                                        >
+                                            {activeList.map((item) => {
+                                                const isPlayable = publishedTopicNames.has(
+                                                    item.name.trim().toLowerCase()
+                                                );
+                                                return (
+                                                    <Box
+                                                        key={item.name}
+                                                        onClick={
+                                                            isPlayable
+                                                                ? () => openCourse(item)
+                                                                : undefined
+                                                        }
+                                                        sx={{
+                                                            flex: '0 0 auto',
+                                                            minWidth: 196,
+                                                            maxWidth: 230,
+                                                            scrollSnapAlign: 'start',
+                                                            p: 1.15,
+                                                            borderRadius: 2,
+                                                            bgcolor: isWeak
+                                                                ? 'rgba(239, 68, 68, 0.12)'
+                                                                : 'rgba(16, 185, 129, 0.12)',
+                                                            border: '1px solid',
+                                                            borderColor: isWeak
+                                                                ? '#fecaca'
+                                                                : '#a7f3d0',
+                                                            cursor: isPlayable
+                                                                ? 'pointer'
+                                                                : 'default',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'space-between',
+                                                            gap: 0.85,
+                                                        }}
+                                                    >
+                                                        <Box sx={{ minWidth: 0 }}>
+                                                            <Typography
+                                                                variant="caption"
+                                                                noWrap
+                                                                sx={{
+                                                                    fontWeight: 800,
+                                                                    color: 'text.primary',
+                                                                    display: 'block',
+                                                                    fontSize: '0.76rem',
+                                                                }}
+                                                            >
+                                                                {tTopic(item.name)}
+                                                            </Typography>
+                                                            <Typography
+                                                                variant="caption"
+                                                                noWrap
+                                                                sx={{
+                                                                    color: 'text.secondary',
+                                                                    fontSize: '0.66rem',
+                                                                    display: 'block',
+                                                                }}
+                                                            >
+                                                                {item.games}{' '}
+                                                                {item.games === 1
+                                                                    ? t('phaseHub.game')
+                                                                    : t('phaseHub.games')}{' '}
+                                                                ·{' '}
+                                                                {t('phaseHub.wDL2', {
+                                                                    wins: item.wins,
+                                                                    draws: item.draws,
+                                                                    losses: item.losses,
+                                                                })}
+                                                            </Typography>
+                                                        </Box>
+                                                        <Chip
+                                                            size="small"
+                                                            label={`${item.winRate}%`}
+                                                            sx={{
+                                                                height: 20,
+                                                                fontWeight: 800,
+                                                                fontSize: '0.68rem',
+                                                                bgcolor: 'background.paper',
+                                                                color: isWeak
+                                                                    ? LOSS_RED
+                                                                    : SUCCESS_GREEN,
+                                                                flexShrink: 0,
+                                                            }}
+                                                        />
+                                                    </Box>
+                                                );
+                                            })}
+                                        </Box>
+                                    </Paper>
+                                );
+                            })()}
+
                             {/* Topic Card Grid (Exact same card design as Openings) */}
                             {currentTopics.length === 0 ? (
                                 <Paper
@@ -640,10 +906,10 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                     sx={{
                                         display: 'grid',
                                         gridTemplateColumns: {
-                                            xs: '1fr',
+                                            xs: 'repeat(2, minmax(0, 1fr))',
                                             sm: 'repeat(auto-fill, minmax(230px, 1fr))',
                                         },
-                                        gap: 2.25,
+                                        gap: { xs: 1.25, sm: 2.25 },
                                     }}
                                 >
                                     {currentTopics.map((topic) => {
@@ -665,8 +931,9 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                 elevation={0}
                                                 onClick={() => openCourse(topic)}
                                                 sx={{
-                                                    p: 2,
-                                                    borderRadius: 3.25,
+                                                    p: { xs: 1.25, sm: 2 },
+                                                    borderRadius: { xs: 2.5, sm: 3.25 },
+                                                    minWidth: 0,
                                                     bgcolor: 'background.paper',
                                                     border: '1px solid',
                                                     borderColor: tierAccent
@@ -679,7 +946,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                         'transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease',
                                                     display: 'flex',
                                                     flexDirection: 'column',
-                                                    gap: 1.25,
+                                                    gap: { xs: 0.85, sm: 1.25 },
                                                     '&:hover': {
                                                         transform: 'translateY(-3px)',
                                                         borderColor: tierAccent
@@ -697,7 +964,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                     title={tTopic(topic.name)}
                                                     sx={{
                                                         fontWeight: 800,
-                                                        fontSize: '0.95rem',
+                                                        fontSize: { xs: '0.8rem', sm: '0.95rem' },
                                                         color: 'text.primary',
                                                         textAlign: 'center',
                                                     }}
@@ -710,14 +977,17 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                     direction="row"
                                                     alignItems="center"
                                                     justifyContent="space-between"
-                                                    spacing={1}
+                                                    spacing={0.5}
+                                                    sx={{ minWidth: 0 }}
                                                 >
                                                     <Typography
                                                         variant="caption"
+                                                        noWrap
                                                         sx={{
                                                             fontWeight: 800,
                                                             color: rateColor,
-                                                            fontSize: '0.76rem',
+                                                            fontSize: { xs: '0.65rem', sm: '0.76rem' },
+                                                            minWidth: 0,
                                                         }}
                                                     >
                                                         {topic.games > 0
@@ -726,10 +996,12 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                     </Typography>
                                                     <Typography
                                                         variant="caption"
+                                                        noWrap
                                                         sx={{
                                                             fontWeight: 700,
                                                             color: 'text.secondary',
-                                                            fontSize: '0.76rem',
+                                                            fontSize: { xs: '0.65rem', sm: '0.76rem' },
+                                                            flexShrink: 0,
                                                         }}
                                                     >
                                                         {topic.games}{' '}
@@ -783,9 +1055,9 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                 {trainingProgress && tierAccent && (
                                                     <Box
                                                         sx={{
-                                                            px: 1.15,
-                                                            py: 0.75,
-                                                            borderRadius: 2,
+                                                            px: { xs: 0.85, sm: 1.15 },
+                                                            py: { xs: 0.55, sm: 0.75 },
+                                                            borderRadius: { xs: 1.5, sm: 2 },
                                                             bgcolor: alpha(tierAccent, 0.08),
                                                             border: `1px solid ${alpha(tierAccent, 0.25)}`,
                                                         }}
@@ -794,18 +1066,18 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                             direction="row"
                                                             alignItems="center"
                                                             justifyContent="space-between"
-                                                            spacing={0.75}
-                                                            mb={0.5}
+                                                            spacing={0.5}
+                                                            mb={0.4}
                                                         >
                                                             <Stack
                                                                 direction="row"
                                                                 alignItems="center"
-                                                                spacing={0.45}
+                                                                spacing={0.35}
                                                                 sx={{ minWidth: 0 }}
                                                             >
                                                                 <StarRoundedIcon
                                                                     sx={{
-                                                                        fontSize: 14,
+                                                                        fontSize: { xs: 12, sm: 14 },
                                                                         color: tierAccent,
                                                                         flexShrink: 0,
                                                                     }}
@@ -816,7 +1088,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                                     sx={{
                                                                         fontWeight: 800,
                                                                         color: tierAccent,
-                                                                        fontSize: '0.72rem',
+                                                                        fontSize: { xs: '0.64rem', sm: '0.72rem' },
                                                                     }}
                                                                 >
                                                                     {translateTierName(
@@ -830,7 +1102,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                                 sx={{
                                                                     fontWeight: 800,
                                                                     color: 'text.secondary',
-                                                                    fontSize: '0.68rem',
+                                                                    fontSize: { xs: '0.62rem', sm: '0.68rem' },
                                                                     flexShrink: 0,
                                                                 }}
                                                             >
@@ -871,15 +1143,17 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                     direction="row"
                                                     alignItems="center"
                                                     justifyContent="space-between"
-                                                    spacing={1}
-                                                    sx={{ pt: 0.25 }}
+                                                    spacing={0.5}
+                                                    sx={{ pt: 0.25, minWidth: 0 }}
                                                 >
                                                     <Typography
                                                         variant="caption"
+                                                        noWrap
                                                         sx={{
                                                             color: 'text.secondary',
                                                             fontWeight: 700,
-                                                            fontSize: '0.72rem',
+                                                            fontSize: { xs: '0.62rem', sm: '0.72rem' },
+                                                            minWidth: 0,
                                                         }}
                                                     >
                                                         {topic.games > 0
@@ -890,11 +1164,16 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                         size="small"
                                                         label={tTopic(topic.tag)}
                                                         sx={{
-                                                            height: 20,
-                                                            fontSize: '0.66rem',
+                                                            height: { xs: 18, sm: 20 },
+                                                            fontSize: { xs: '0.58rem', sm: '0.66rem' },
                                                             fontWeight: 800,
                                                             bgcolor: alpha(BRAND_BLUE, 0.08),
                                                             color: BRAND_BLUE,
+                                                            flexShrink: 0,
+                                                            maxWidth: { xs: '55%', sm: 'none' },
+                                                            '& .MuiChip-label': {
+                                                                px: { xs: 0.75, sm: 1 },
+                                                            },
                                                         }}
                                                     />
                                                 </Stack>
@@ -905,8 +1184,16 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                             )}
                         </Stack>
 
-                        {/* RIGHT STICKY SIDEBAR: Weakest & Strongest */}
-                        <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: { lg: 24 }, minWidth: 0 }}>
+                        {/* RIGHT STICKY SIDEBAR: Weakest & Strongest (Desktop) */}
+                        <Stack
+                            spacing={2.5}
+                            sx={{
+                                display: { xs: 'none', lg: 'flex' },
+                                position: { lg: 'sticky' },
+                                top: { lg: 24 },
+                                minWidth: 0,
+                            }}
+                        >
                             {/* Needs Attention Card */}
                             <Paper
                                 elevation={0}

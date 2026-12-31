@@ -18,6 +18,7 @@ import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import LockOpenRoundedIcon from '@mui/icons-material/LockOpenRounded';
 import LockRoundedIcon from '@mui/icons-material/LockRounded';
+import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 
 import type { FoundationRoadmapResponse } from 'src/api/foundations';
@@ -125,22 +126,228 @@ export function DuolingoCourseSidebar({
     const subtleBg = darkCanvas ? '#132028' : '#f8fafc';
 
     return (
-        <Stack spacing={2.25} sx={{ position: { lg: 'sticky' }, top: { lg: 24 } }}>
-            {/* 1. Unit Overview, Progress & 7-Day Streak Card */}
+        <>
+            {/* Mobile Sticky Single-Row Unit HUD (replaces bulky desktop sidebar on < lg) */}
             <Paper
                 elevation={0}
                 sx={{
-                    p: 2.25,
-                    borderRadius: 3.5,
-                    bgcolor: cardBg,
-                    border: `1.5px solid ${cardBorder}`,
+                    display: { xs: 'flex', lg: 'none' },
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 1,
+                    px: 1.25,
+                    py: 0.9,
+                    borderRadius: 2.75,
+                    bgcolor: darkCanvas ? alpha('#1a2b34', 0.94) : alpha('#ffffff', 0.94),
+                    backdropFilter: 'blur(10px)',
+                    border: `1px solid ${cardBorder}`,
                     boxShadow: darkCanvas
-                        ? '0 10px 26px -10px rgba(0, 0, 0, 0.45)'
-                        : '0 6px 24px -8px rgba(15, 23, 42, 0.06)',
+                        ? '0 8px 20px -8px rgba(0, 0, 0, 0.5)'
+                        : '0 8px 20px -10px rgba(15, 23, 42, 0.12)',
                 }}
             >
-                {/* Header: Unit Identity + Clean Stepper */}
-                <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} mb={1.75}>
+                {/* Left: < > Unit Stepper + Unit Name & Compact Progress */}
+                <Stack direction="row" alignItems="center" spacing={0.75} sx={{ minWidth: 0, flex: 1 }}>
+                    <Stack
+                        direction="row"
+                        alignItems="center"
+                        sx={{
+                            flexShrink: 0,
+                            borderRadius: 1.75,
+                            bgcolor: subtleBg,
+                            border: `1px solid ${cardBorder}`,
+                            px: 0.2,
+                            py: 0.15,
+                        }}
+                    >
+                        <IconButton
+                            size="small"
+                            disabled={tierIdx === 0}
+                            onClick={() => onSelectTierIdx(Math.max(0, tierIdx - 1))}
+                            aria-label="Previous unit"
+                            sx={{ width: 24, height: 24, p: 0, color: textSecondary }}
+                        >
+                            <ChevronLeftRoundedIcon sx={{ fontSize: 17 }} />
+                        </IconButton>
+                        <Typography
+                            variant="caption"
+                            sx={{
+                                fontWeight: 800,
+                                fontSize: '0.68rem',
+                                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                color: textPrimary,
+                                px: 0.25,
+                                userSelect: 'none',
+                            }}
+                        >
+                            {tierIdx + 1}/{totalTiers}
+                        </Typography>
+                        <IconButton
+                            size="small"
+                            disabled={tierIdx >= totalTiers - 1}
+                            onClick={() => onSelectTierIdx(Math.min(totalTiers - 1, tierIdx + 1))}
+                            aria-label="Next unit"
+                            sx={{ width: 24, height: 24, p: 0, color: textSecondary }}
+                        >
+                            <ChevronRightRoundedIcon sx={{ fontSize: 17 }} />
+                        </IconButton>
+                    </Stack>
+
+                    <Box sx={{ minWidth: 0 }}>
+                        <Typography
+                            variant="caption"
+                            noWrap
+                            sx={{
+                                display: 'block',
+                                fontWeight: 800,
+                                fontSize: '0.78rem',
+                                color: textPrimary,
+                                lineHeight: 1.2,
+                            }}
+                        >
+                            {localizedTier.name}
+                        </Typography>
+                        <Typography
+                            variant="caption"
+                            noWrap
+                            sx={{
+                                display: 'block',
+                                fontWeight: 700,
+                                fontSize: '0.66rem',
+                                color: isUnitComplete
+                                    ? '#059669'
+                                    : isTierLocked
+                                      ? textSecondary
+                                      : currentTier.accent,
+                                lineHeight: 1.2,
+                            }}
+                        >
+                            {isTierLocked
+                                ? currentUnlock.needsPro
+                                    ? t('courseSidebar.requiresPro')
+                                    : t('courseSidebar.lockedGems', {
+                                          requiredGems: currentUnlock.requiredGems,
+                                      })
+                                : totalLessonsInTier === 0
+                                  ? t('courseSidebar.comingSoon')
+                                  : `${completedCountInTier}/${totalLessonsInTier}`}
+                        </Typography>
+                    </Box>
+                </Stack>
+
+                {/* Right: Compact Action Pill + Subtle Reset Icon */}
+                <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flexShrink: 0 }}>
+                    {currentUnlock.needsPro ? (
+                        <Button
+                            size="small"
+                            variant="contained"
+                            onClick={onUpgradePro}
+                            sx={{
+                                px: 1.35,
+                                py: 0.55,
+                                minWidth: 0,
+                                borderRadius: 999,
+                                textTransform: 'none',
+                                fontWeight: 800,
+                                fontSize: '0.72rem',
+                                bgcolor: '#4f46e5',
+                                boxShadow: 'none',
+                                '&:hover': { bgcolor: '#4338ca' },
+                            }}
+                        >
+                            PRO
+                        </Button>
+                    ) : currentUnlock.needsGems ? (
+                        <Button
+                            size="small"
+                            variant="contained"
+                            startIcon={<MuleGemIcon size={14} />}
+                            onClick={
+                                walletGems >= currentUnlock.missingGems
+                                    ? onUnlockWithGems
+                                    : () => onSelectTierIdx(currentUnlock.previousTierIdx)
+                            }
+                            sx={{
+                                px: 1.25,
+                                py: 0.55,
+                                minWidth: 0,
+                                borderRadius: 999,
+                                textTransform: 'none',
+                                fontWeight: 800,
+                                fontSize: '0.72rem',
+                                bgcolor: BRAND_BLUE,
+                                boxShadow: 'none',
+                                '&:hover': { bgcolor: '#124578' },
+                            }}
+                        >
+                            {walletGems >= currentUnlock.missingGems
+                                ? currentUnlock.missingGems
+                                : translateTierName(currentUnlock.previousTierName, lang)}
+                        </Button>
+                    ) : (
+                        <Button
+                            size="small"
+                            variant="contained"
+                            disabled={!nextPlayableLesson}
+                            onClick={onStartTraining}
+                            sx={{
+                                px: 1.4,
+                                py: 0.55,
+                                minWidth: 0,
+                                borderRadius: 999,
+                                textTransform: 'none',
+                                fontWeight: 800,
+                                fontSize: '0.74rem',
+                                bgcolor: currentTier.accent,
+                                boxShadow: 'none',
+                                '&:hover': { bgcolor: currentTier.accent, filter: 'brightness(1.06)' },
+                            }}
+                        >
+                            {totalLessonsInTier === 0
+                                ? t('courseSidebar.noTasksYet')
+                                : completedCountInTier >= totalLessonsInTier
+                                  ? t('courseSidebar.reviewUnit')
+                                  : t('courseSidebar.continuePath')}
+                        </Button>
+                    )}
+
+                    {totalCompletedInCourse > 0 && (
+                        <IconButton
+                            size="small"
+                            onClick={() => setResetDialogOpen(true)}
+                            aria-label={t('courseSidebar.resetProgress')}
+                            sx={{
+                                width: 30,
+                                height: 30,
+                                color: textSecondary,
+                                border: `1px solid ${cardBorder}`,
+                                bgcolor: subtleBg,
+                                '&:hover': { color: LOSS_RED },
+                            }}
+                        >
+                            <RestartAltRoundedIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                    )}
+                </Stack>
+            </Paper>
+
+            {/* Desktop Right Sticky Sidebar (lg+) */}
+            <Stack spacing={2.25} sx={{ display: { xs: 'none', lg: 'flex' } }}>
+                {/* 1. Unit Overview, Progress & 7-Day Streak Card */}
+                <Paper
+                    elevation={0}
+                    sx={{
+                        p: 2.25,
+                        borderRadius: 3.5,
+                        bgcolor: cardBg,
+                        border: `1.5px solid ${cardBorder}`,
+                        boxShadow: darkCanvas
+                            ? '0 10px 26px -10px rgba(0, 0, 0, 0.45)'
+                            : '0 6px 24px -8px rgba(15, 23, 42, 0.06)',
+                    }}
+                >
+                    {/* Header: Unit Identity + Clean Stepper */}
+                    <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} mb={1.75}>
                     <Stack direction="row" alignItems="center" spacing={1.1} sx={{ minWidth: 0 }}>
                         <Box
                             sx={{
@@ -261,35 +468,55 @@ export function DuolingoCourseSidebar({
                     </Stack>
                 </Stack>
 
-                {/* Progress Metrics: Tasks + Mule Gems */}
-                <Stack spacing={1.25} mb={weekDays.length > 0 || nextTier ? 1.5 : 0}>
+                {/* Progress Metrics: Tasks + Mule Gems (side-by-side on mobile, stacked on desktop) */}
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gridTemplateColumns: {
+                            xs: showUnlockGemGoal || totalGemsInTier > 0 ? 'repeat(2, minmax(0, 1fr))' : '1fr',
+                            lg: '1fr',
+                        },
+                        gap: { xs: 1, lg: 1.25 },
+                        mb: weekDays.length > 0 || nextTier ? { xs: 1.25, lg: 1.5 } : 0,
+                    }}
+                >
                     {/* 1. Unit Tasks Progress */}
                     <Box
                         sx={{
-                            px: 1.4,
-                            py: 1.15,
+                            px: { xs: 1.1, lg: 1.4 },
+                            py: { xs: 0.9, lg: 1.15 },
                             borderRadius: 2.25,
                             bgcolor: subtleBg,
                             border: `1px solid ${cardBorder}`,
+                            minWidth: 0,
                         }}
                     >
                         <Stack
                             direction="row"
                             alignItems="center"
                             justifyContent="space-between"
-                            sx={{ mb: 0.75 }}
+                            spacing={0.5}
+                            sx={{ mb: 0.65, minWidth: 0 }}
                         >
                             <Typography
                                 variant="caption"
-                                sx={{ fontWeight: 800, color: textPrimary }}
+                                noWrap
+                                sx={{
+                                    fontWeight: 800,
+                                    color: textPrimary,
+                                    fontSize: { xs: '0.68rem', lg: '0.75rem' },
+                                }}
                             >
                                 {t('courseSidebar.unitTasks')}
                             </Typography>
                             <Typography
                                 variant="caption"
+                                noWrap
                                 sx={{
                                     fontWeight: 900,
                                     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                    fontSize: { xs: '0.66rem', lg: '0.75rem' },
+                                    flexShrink: 0,
                                     color: isUnitComplete
                                         ? '#059669'
                                         : isTierLocked || totalLessonsInTier === 0
@@ -322,8 +549,8 @@ export function DuolingoCourseSidebar({
                     {(showUnlockGemGoal || totalGemsInTier > 0) && (
                         <Box
                             sx={{
-                                px: 1.4,
-                                py: 1.15,
+                                px: { xs: 1.1, lg: 1.4 },
+                                py: { xs: 0.9, lg: 1.15 },
                                 borderRadius: 2.25,
                                 bgcolor: darkCanvas ? alpha('#0284c7', 0.1) : '#f0f9ff',
                                 border: `1px solid ${
@@ -333,19 +560,31 @@ export function DuolingoCourseSidebar({
                                           ? alpha('#38bdf8', 0.2)
                                           : '#bae6fd'
                                 }`,
+                                minWidth: 0,
                             }}
                         >
                             <Stack
                                 direction="row"
                                 alignItems="center"
                                 justifyContent="space-between"
-                                sx={{ mb: 0.75 }}
+                                spacing={0.5}
+                                sx={{ mb: 0.65, minWidth: 0 }}
                             >
-                                <Stack direction="row" alignItems="center" spacing={0.65}>
-                                    <MuleGemIcon size={17} />
+                                <Stack
+                                    direction="row"
+                                    alignItems="center"
+                                    spacing={0.5}
+                                    sx={{ minWidth: 0 }}
+                                >
+                                    <MuleGemIcon size={15} />
                                     <Typography
                                         variant="caption"
-                                        sx={{ fontWeight: 800, color: textPrimary }}
+                                        noWrap
+                                        sx={{
+                                            fontWeight: 800,
+                                            color: textPrimary,
+                                            fontSize: { xs: '0.68rem', lg: '0.75rem' },
+                                        }}
                                     >
                                         {showUnlockGemGoal
                                             ? t('courseSidebar.unlockUnit')
@@ -354,9 +593,12 @@ export function DuolingoCourseSidebar({
                                 </Stack>
                                 <Typography
                                     variant="caption"
+                                    noWrap
                                     sx={{
                                         fontWeight: 900,
                                         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                        fontSize: { xs: '0.66rem', lg: '0.75rem' },
+                                        flexShrink: 0,
                                         color: isGemBarFull
                                             ? '#059669'
                                             : darkCanvas
@@ -366,9 +608,9 @@ export function DuolingoCourseSidebar({
                                 >
                                     {showUnlockGemGoal
                                         ? canAffordUnlock
-                                            ? `${currentUnlock.requiredGems} / ${currentUnlock.requiredGems} · ${t('courseSidebar.ready')}`
-                                            : `${walletGems} / ${currentUnlock.requiredGems}`
-                                        : `${earnedGemsInTier} / ${totalGemsInTier}`}
+                                            ? `${currentUnlock.requiredGems}/${currentUnlock.requiredGems}`
+                                            : `${walletGems}/${currentUnlock.requiredGems}`
+                                        : `${earnedGemsInTier}/${totalGemsInTier}`}
                                 </Typography>
                             </Stack>
                             <LinearProgress
@@ -387,7 +629,7 @@ export function DuolingoCourseSidebar({
                             />
                         </Box>
                     )}
-                </Stack>
+                </Box>
 
                 {/* Next Unit Quick Link */}
                 {nextTier && (
@@ -425,7 +667,7 @@ export function DuolingoCourseSidebar({
 
                 {/* 7-Day Streak Row */}
                 {weekDays.length > 0 && (
-                    <Box sx={{ pt: 1.5, borderTop: `1px solid ${cardBorder}` }}>
+                    <Box sx={{ pt: { xs: 1.15, lg: 1.5 }, borderTop: `1px solid ${cardBorder}` }}>
                             <Stack
                                 direction="row"
                                 alignItems="center"
@@ -634,6 +876,7 @@ export function DuolingoCourseSidebar({
                     </Button>
                 )}
             </Stack>
+            </Stack>
 
             <Dialog
                 open={resetDialogOpen}
@@ -819,6 +1062,6 @@ export function DuolingoCourseSidebar({
                     </Button>
                 </DialogActions>
             </Dialog>
-        </Stack>
+        </>
     );
 }
