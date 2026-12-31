@@ -45,7 +45,8 @@ import {
 import { playChessSound, playComboChime } from 'src/utils/chess-sounds';
 import { translateSide, translateOpeningName } from 'src/utils/chess-i18n';
 import { isFlowStateActive } from 'src/utils/combo-xp';
-import { useAppLanguage, type AppLanguage } from 'src/utils/i18n';
+import { type AppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import {
     compareTrainingMove,
     type TrainingMoveComparison,
@@ -84,7 +85,7 @@ function previewNextIntervalLabel(card: SrsCardDto, quality: number, lang: AppLa
 
 export function OpeningSrsReviewView() {
     const router = useRouter();
-    const { lang, pick } = useAppLanguage();
+    const { t, lang } = useTranslation();
     const user = getCurrentUser();
     const [searchParams] = useSearchParams();
     const filterColor = searchParams.get('color') as PieceColor | null;
@@ -173,15 +174,11 @@ export function OpeningSrsReviewView() {
             })
             .catch(() => {
                 setError(
-                    pick(
-                        'Could not load your due review cards. Please try again.',
-                        'No se pudieron cargar tus tarjetas de repaso. Inténtalo de nuevo.',
-                        'Não foi possível carregar seus cartões de revisão. Tente novamente.'
-                    )
+                    t('openingSrs.couldNotLoadYourDue')
                 );
             })
             .finally(() => setLoading(false));
-    }, [filterColor, filterTopic, filterCourseType, persistReviewCompletion, pick]);
+    }, [filterColor, filterTopic, filterCourseType, persistReviewCompletion, t]);
 
     useEffect(() => {
         loadDueQueue();
@@ -448,7 +445,7 @@ export function OpeningSrsReviewView() {
                                     color: 'text.secondary',
                                 }}
                             >
-                                {localizedFilterTopic || pick('Openings', 'Aperturas', 'Aberturas')}
+                                {localizedFilterTopic || t('openingSrs.openings')}
                             </Button>
                             <Box>
                                 <Typography
@@ -460,24 +457,12 @@ export function OpeningSrsReviewView() {
                                         textTransform: 'uppercase',
                                     }}
                                 >
-                                    {pick(
-                                        'Spaced Repetition · Active Recall',
-                                        'Repetición Espaciada · Recuerdo Activo',
-                                        'Repetição Espaciada · Recordação Ativa'
-                                    )}
+                                    {t('openingSrs.spacedRepetitionActiveRecall')}
                                 </Typography>
                                 <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                     {localizedFilterTopic
-                                        ? pick(
-                                              `${localizedFilterTopic} Review Deck`,
-                                              `Mazo de repaso · ${localizedFilterTopic}`,
-                                              `Baralho de revisão · ${localizedFilterTopic}`
-                                          )
-                                        : pick(
-                                              'Daily Opening Review Queue',
-                                              'Cola diaria de repaso de aperturas',
-                                              'Fila diária de revisão de aberturas'
-                                          )}
+                                        ? t('openingSrs.reviewDeck', { localizedFilterTopic })
+                                        : t('openingSrs.dailyOpeningReviewQueue')}
                                 </Typography>
                             </Box>
                         </Stack>
@@ -496,11 +481,7 @@ export function OpeningSrsReviewView() {
                     <Box sx={{ py: 12, textAlign: 'center' }}>
                         <CircularProgress sx={{ color: BRAND_BLUE, mb: 2 }} />
                         <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                            {pick(
-                                'Loading your due opening positions…',
-                                'Cargando tus posiciones pendientes…',
-                                'Carregando suas posições pendentes…'
-                            )}
+                            {t('openingSrs.loadingYourDueOpeningPositions')}
                         </Typography>
                     </Box>
                 ) : error ? (
@@ -509,7 +490,7 @@ export function OpeningSrsReviewView() {
                         sx={{ borderRadius: 2.5 }}
                         action={
                             <Button size="small" color="inherit" onClick={loadDueQueue}>
-                                {pick('Retry', 'Reintentar', 'Tentar novamente')}
+                                {t('openingSrs.retry')}
                             </Button>
                         }
                     >
@@ -542,12 +523,8 @@ export function OpeningSrsReviewView() {
                             }
                             label={
                                 reviewedCount > 0
-                                    ? pick(
-                                          'Review Session Complete!',
-                                          '¡Sesión de repaso completada!',
-                                          'Sessão de revisão concluída!'
-                                      )
-                                    : pick('All Caught Up!', '¡Todo al día!', 'Tudo em dia!')
+                                    ? t('openingSrs.reviewSessionComplete')
+                                    : t('openingSrs.allCaughtUp')
                             }
                             sx={{
                                 mb: 1.5,
@@ -558,29 +535,18 @@ export function OpeningSrsReviewView() {
                         />
                         <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
                             {reviewedCount > 0
-                                ? pick(
-                                      `You sharpened ${reviewedCount} opening ${reviewedCount === 1 ? 'position' : 'positions'}`,
-                                      `Perfeccionaste ${reviewedCount} ${reviewedCount === 1 ? 'posición' : 'posiciones'} de apertura`,
-                                      `Você afiou ${reviewedCount} ${reviewedCount === 1 ? 'posição' : 'posições'} de abertura`
-                                  )
-                                : pick(
-                                      'No positions due right now',
-                                      'No hay posiciones pendientes ahora',
-                                      'Nenhuma posição pendente agora'
-                                  )}
+                                ? t(
+                                          reviewedCount === 1
+                                              ? 'openingSrs.sharpenedSingle'
+                                              : 'openingSrs.sharpenedPlural',
+                                          { count: reviewedCount }
+                                      )
+                                : t('openingSrs.noPositionsDueRightNow')}
                         </Typography>
                         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, lineHeight: 1.6 }}>
                             {reviewedCount > 0
-                                ? pick(
-                                      'Every position is now scheduled for its next optimal SM-2 review interval, and today’s training streak is locked in.',
-                                      'Cada posición quedó programada para su próximo intervalo óptimo de repaso y tu racha de hoy está asegurada.',
-                                      'Cada posição foi agendada para seu próximo intervalo ideal de revisão SM-2 e sua sequência de treino de hoje está garantida.'
-                                  )
-                                : pick(
-                                      'Complete opening lessons or miss a move in Training to automatically grow your personal Spaced Repetition deck.',
-                                      'Completa lecciones o falla una jugada en Entrenamiento para ampliar automáticamente tu mazo de repetición espaciada.',
-                                      'Conclua lições de abertura ou erre um lance no Treino para expandir automaticamente seu baralho pessoal de Repetição Espaciada.'
-                                  )}
+                                ? t('openingSrs.everyPositionIsNowScheduled')
+                                : t('openingSrs.completeOpeningLessonsOrMiss')}
                         </Typography>
 
                         {reviewedCount > 0 && (
@@ -593,20 +559,12 @@ export function OpeningSrsReviewView() {
                                 sx={{ mb: 3 }}
                             >
                                 <Chip
-                                    label={pick(
-                                        `${Math.round((cleanCount / Math.max(1, reviewedCount)) * 100)}% First-Try Accuracy`,
-                                        `${Math.round((cleanCount / Math.max(1, reviewedCount)) * 100)}% aciertos al primer intento`,
-                                        `${Math.round((cleanCount / Math.max(1, reviewedCount)) * 100)}% de acertos na 1ª tentativa`
-                                    )}
+                                    label={t('openingSrs.firstTryAccuracy', { Math: Math.round((cleanCount / Math.max(1, reviewedCount)) * 100) })}
                                     sx={{ fontWeight: 800, bgcolor: '#e0f2fe', color: '#0369a1' }}
                                 />
                                 {peakCombo >= 2 && (
                                     <Chip
-                                        label={pick(
-                                            `Peak Combo ×${peakCombo}`,
-                                            `Mejor combo ×${peakCombo}`,
-                                            `Maior combo ×${peakCombo}`
-                                        )}
+                                        label={t('openingSrs.peakCombo', { peakCombo })}
                                         sx={{ fontWeight: 800, bgcolor: '#ffedd5', color: '#c2410c' }}
                                     />
                                 )}
@@ -625,7 +583,7 @@ export function OpeningSrsReviewView() {
                                     color: 'text.secondary',
                                 }}
                             >
-                                {pick('Dashboard', 'Panel', 'Painel')}
+                                {t('openingSrs.dashboard')}
                             </Button>
                             <Button
                                 variant="contained"
@@ -640,12 +598,8 @@ export function OpeningSrsReviewView() {
                                 }}
                             >
                                 {filterTopic
-                                    ? pick('Back to Course', 'Volver al curso', 'Voltar ao curso')
-                                    : pick(
-                                          'Train More Openings',
-                                          'Entrenar más aperturas',
-                                          'Treinar mais aberturas'
-                                      )}
+                                    ? t('openingSrs.backToCourse')
+                                    : t('openingSrs.trainMoreOpenings')}
                             </Button>
                         </Stack>
                     </Paper>
@@ -707,11 +661,10 @@ export function OpeningSrsReviewView() {
                                     <Chip
                                         size="small"
                                         icon={<ReplayRoundedIcon sx={{ fontSize: 15 }} />}
-                                        label={pick(
-                                            `${queue.length} Remaining · ${currentCard.topicName}`,
-                                            `${queue.length} restantes · ${translateOpeningName(currentCard.topicName, lang)}`,
-                                            `${queue.length} restantes · ${translateOpeningName(currentCard.topicName, lang)}`
-                                        )}
+                                        label={t('openingSrs.remainingTopic', {
+                                                count: queue.length,
+                                                topic: translateOpeningName(currentCard.topicName, lang),
+                                            })}
                                         sx={{
                                             fontWeight: 800,
                                             fontSize: '0.73rem',
@@ -767,11 +720,7 @@ export function OpeningSrsReviewView() {
                                     {currentCard.lapses > 0 && (
                                         <Chip
                                             size="small"
-                                            label={pick(
-                                                `Missed ${currentCard.lapses}×`,
-                                                `Fallada ${currentCard.lapses}×`,
-                                                `Errou ${currentCard.lapses}×`
-                                            )}
+                                            label={t('openingSrs.missed', { lapses: currentCard.lapses })}
                                             sx={{
                                                 height: 22,
                                                 fontSize: '0.7rem',
@@ -790,23 +739,13 @@ export function OpeningSrsReviewView() {
                                             sx={{ fontWeight: 800, color: 'text.primary', mb: 0.75 }}
                                         >
                                             {currentCard.prevMoveSan
-                                                ? pick(
-                                                      `Opponent played ${currentCard.prevMoveSan}. Find your move!`,
-                                                      `El rival jugó ${currentCard.prevMoveSan}. ¡Encuentra tu jugada!`,
-                                                      `O adversário jogou ${currentCard.prevMoveSan}. Encontre seu lance!`
-                                                  )
-                                                : pick(
-                                                      `Find ${currentCard.color === 'w' ? 'White' : 'Black'}’s exact book move`,
-                                                      `Encuentra la jugada exacta de libro con ${translateSide(currentCard.color, lang)}`,
-                                                      `Encontre o lance exato de teoria das ${translateSide(currentCard.color, lang)}`
-                                                  )}
+                                                ? t('openingSrs.opponentPlayedFindYourMove', { prevMoveSan: currentCard.prevMoveSan })
+                                                : t('openingSrs.findExactBookMove', {
+                                                          side: translateSide(currentCard.color, lang),
+                                                      })}
                                         </Typography>
                                         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-                                            {pick(
-                                                "Play the move directly on the board. First-try recall extends this card's interval automatically.",
-                                                'Haz la jugada directamente en el tablero. Acertar al primer intento amplía el intervalo de esta tarjeta automáticamente.',
-                                                'Faça o lance diretamente no tabuleiro. Acertar de primeira amplia automaticamente o intervalo deste cartão.'
-                                            )}
+                                            {t('openingSrs.playTheMoveDirectlyOn')}
                                         </Typography>
 
                                         {comparison && (
@@ -826,11 +765,7 @@ export function OpeningSrsReviewView() {
                                                     <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 600 }}>
                                                         <strong>{comparison.playedSan}</strong> (
                                                         {comparison.yourEval}){' '}
-                                                        {pick(
-                                                            'misses the line. Try again!',
-                                                            'se sale de la línea. ¡Inténtalo de nuevo!',
-                                                            'sai da linha. Tente novamente!'
-                                                        )}
+                                                        {t('openingSrs.missesTheLineTryAgain')}
                                                     </Typography>
                                                 </Stack>
                                             </Box>
@@ -889,8 +824,8 @@ export function OpeningSrsReviewView() {
                                                     }}
                                                 >
                                                     {revealed
-                                                        ? `${pick('Answer:', 'Respuesta:', 'Resposta:')} ${currentCard.expectedSan}`
-                                                        : `${pick('Correct!', '¡Correcto!', 'Correto!')} ${currentCard.expectedSan}`}
+                                                        ? `${t('openingSrs.answer')} ${currentCard.expectedSan}`
+                                                        : `${t('openingSrs.correct')} ${currentCard.expectedSan}`}
                                                 </Typography>
                                             </Stack>
                                             {currentCard.explanation && (
@@ -914,11 +849,7 @@ export function OpeningSrsReviewView() {
                                                 mb: 1,
                                             }}
                                         >
-                                            {pick(
-                                                'How confident did that feel? (SM-2 Interval)',
-                                                '¿Qué tan seguro te sentiste? (Intervalo SM-2)',
-                                                'Qual foi seu nível de confiança? (Intervalo SM-2)'
-                                            )}
+                                            {t('openingSrs.howConfidentDidThatFeel')}
                                         </Typography>
                                         <Box
                                             sx={{
@@ -930,22 +861,22 @@ export function OpeningSrsReviewView() {
                                             {[
                                                 {
                                                     q: 1,
-                                                    label: pick('Again', 'Otra vez', 'De novo'),
+                                                    label: t('openingSrs.again'),
                                                     color: LOSS_RED,
                                                 },
                                                 {
                                                     q: 3,
-                                                    label: pick('Hard', 'Difícil', 'Difícil'),
+                                                    label: t('openingSrs.hard'),
                                                     color: AMBER_XP,
                                                 },
                                                 {
                                                     q: 4,
-                                                    label: pick('Good', 'Bien', 'Bom'),
+                                                    label: t('openingSrs.good'),
                                                     color: BRAND_BLUE,
                                                 },
                                                 {
                                                     q: 5,
-                                                    label: pick('Easy', 'Fácil', 'Fácil'),
+                                                    label: t('openingSrs.easy'),
                                                     color: SUCCESS_GREEN,
                                                 },
                                             ].map((opt) => {
@@ -1029,7 +960,7 @@ export function OpeningSrsReviewView() {
                                                 color: 'text.secondary',
                                             }}
                                         >
-                                            {pick('Hint', 'Pista', 'Dica')}
+                                            {t('openingSrs.hint')}
                                         </Button>
                                         <Button
                                             fullWidth
@@ -1045,7 +976,7 @@ export function OpeningSrsReviewView() {
                                                 color: ACCENT_ORANGE,
                                             }}
                                         >
-                                            {pick('Show Answer', 'Ver respuesta', 'Ver resposta')}
+                                            {t('openingSrs.showAnswer')}
                                         </Button>
                                     </Stack>
                                 ) : (
@@ -1064,11 +995,7 @@ export function OpeningSrsReviewView() {
                                             '&:hover': { bgcolor: '#c2410c' },
                                         }}
                                     >
-                                        {pick(
-                                            'Next Card (Enter)',
-                                            'Siguiente tarjeta (Enter)',
-                                            'Próximo cartão (Enter)'
-                                        )}
+                                        {t('openingSrs.nextCardEnter')}
                                     </Button>
                                 )}
                             </Box>

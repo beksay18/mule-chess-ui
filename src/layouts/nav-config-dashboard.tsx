@@ -8,6 +8,7 @@ import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import TrackChangesOutlinedIcon from '@mui/icons-material/TrackChangesOutlined';
 
+import { translateKey } from 'src/assets/languages/useTranslation';
 import type { AppLanguage } from 'src/utils/i18n';
 
 export type NavItem = {
@@ -83,36 +84,34 @@ export const getNavData = (role?: string | null, lang: AppLanguage = 'en'): NavI
         return items;
     }
 
-    const pickNav = (en: string, es: string, pt: string) =>
-        lang === 'pt' ? pt : lang === 'es' ? es : en;
     return [
         {
-            title: pickNav('Dashboard', 'Panel', 'Painel'),
+            title: translateKey('nav.dashboard', undefined, lang),
             path: '/dashboard',
             icon: <DashboardOutlinedIcon />,
         },
         {
-            title: pickNav('Learn Chess', 'Aprender Ajedrez', 'Aprender Xadrez'),
+            title: translateKey('nav.learnChess', undefined, lang),
             path: '/foundations',
             icon: <SchoolOutlinedIcon />,
         },
         {
-            title: pickNav('Openings', 'Aperturas', 'Aberturas'),
+            title: translateKey('nav.openings', undefined, lang),
             path: '/openings',
             icon: <MenuBookOutlinedIcon />,
         },
         {
-            title: pickNav('Middlegame', 'Medio Juego', 'Meio-Jogo'),
+            title: translateKey('nav.middlegame', undefined, lang),
             path: '/middlegame',
             icon: <TrackChangesOutlinedIcon />,
         },
         {
-            title: pickNav('Endgame', 'Finales', 'Finais'),
+            title: translateKey('nav.endgame', undefined, lang),
             path: '/endgame',
             icon: <EmojiEventsOutlinedIcon />,
         },
         {
-            title: pickNav('Puzzles', 'Táctica', 'Tática'),
+            title: translateKey('nav.puzzles', undefined, lang),
             path: '/puzzles',
             icon: <ExtensionOutlinedIcon />,
         },

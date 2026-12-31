@@ -23,7 +23,7 @@ import {
     translateTierMeta,
     translateOpeningName,
 } from 'src/utils/chess-i18n';
-import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import type { OpeningTierMeta, OpeningLessonItem } from 'src/utils/opening-curriculum';
 import { useTranslatedMap } from 'src/utils/use-translated-text';
 import { darkenHex } from './duolingo-path-utils';
@@ -55,7 +55,7 @@ export function UnitGuidebookDialog({
     isTierLocked,
     onStartLesson,
 }: UnitGuidebookDialogProps) {
-    const { lang, pick } = useAppLanguage();
+    const { lang, t } = useTranslation();
     const darkAccent = darkenHex(tier.accent, 0.25);
     const localizedTier = translateTierMeta(tier, lang);
     const staticTopicName = translateOpeningName(topicName, lang);
@@ -131,11 +131,7 @@ export function UnitGuidebookDialog({
                                     display: 'block',
                                 }}
                             >
-                                {pick(
-                                    `Unit ${unitNumber} Guidebook · ${localizedTier.name}`,
-                                    `Guía de Unidad ${unitNumber} · ${localizedTier.name}`,
-                                    `Guia da Unidade ${unitNumber} · ${localizedTier.name}`
-                                )}
+                                {t('guidebook.unitGuidebook', { unitNumber, name: localizedTier.name })}
                             </Typography>
                             <Typography
                                 variant="h5"
@@ -148,7 +144,7 @@ export function UnitGuidebookDialog({
 
                     <IconButton
                         onClick={onClose}
-                        aria-label={pick('Close guidebook', 'Cerrar guía', 'Fechar guia')}
+                        aria-label={t('guidebook.closeGuidebook')}
                         sx={{
                             color: '#ffffff',
                             bgcolor: alpha('#ffffff', 0.16),
@@ -187,20 +183,12 @@ export function UnitGuidebookDialog({
                                     color: tier.accent,
                                 }}
                             >
-                                {pick(
-                                    'Unit Key Objective',
-                                    'Objetivo clave de la unidad',
-                                    'Objetivo principal da unidade'
-                                )}
+                                {t('guidebook.unitKeyObjective')}
                             </Typography>
                         </Stack>
                         <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                             {tText(localizedTier.focusDescription)}{' '}
-                            {pick(
-                                `Master these ${lessons.length} signature lines as ${translateSide(color, lang)} before facing the Unit Boss Match.`,
-                                `Domina estas ${lessons.length} líneas clave con ${translateSide(color, lang)} antes de enfrentar el Duelo Jefe de la unidad.`,
-                                `Domine estas ${lessons.length} linhas-chave de ${translateSide(color, lang)} antes de enfrentar o Duelo Chefe da unidade.`
-                            )}
+                            {t('guidebook.masterTheseSignatureLinesAs', { lessonsCount: lessons.length, translateSide: translateSide(color, lang) })}
                         </Typography>
                     </Box>
                 </Stack>
@@ -266,11 +254,7 @@ export function UnitGuidebookDialog({
                                     >
                                         <Chip
                                             size="small"
-                                            label={pick(
-                                                `Key Line ${idx + 1}`,
-                                                `Línea clave ${idx + 1}`,
-                                                `Linha-chave ${idx + 1}`
-                                            )}
+                                            label={t('guidebook.keyLine', { idx: idx + 1 })}
                                             sx={{
                                                 height: 20,
                                                 fontSize: '0.66rem',
@@ -316,7 +300,7 @@ export function UnitGuidebookDialog({
                                         {isDone && (
                                             <Chip
                                                 size="small"
-                                                label={pick('Mastered', 'Dominada', 'Dominada')}
+                                                label={t('guidebook.mastered')}
                                                 sx={{
                                                     height: 20,
                                                     fontSize: '0.66rem',
@@ -397,8 +381,8 @@ export function UnitGuidebookDialog({
                                         }}
                                     >
                                         {isDone
-                                            ? pick('Review', 'Repasar', 'Revisar')
-                                            : pick('Practice', 'Practicar', 'Praticar')}
+                                            ? t('guidebook.review')
+                                            : t('guidebook.practice')}
                                     </Button>
                                 )}
                             </Box>

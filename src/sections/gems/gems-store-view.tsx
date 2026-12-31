@@ -21,7 +21,7 @@ import {
 import { MuleGemIcon, getPlayerGemTotals } from 'src/components/gem';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
-import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 
 const BRAND_BLUE = '#175195';
 
@@ -66,7 +66,7 @@ const GEM_PACKS: GemPack[] = [
 
 export function GemsStoreView() {
     const router = useRouter();
-    const { isEs, isPt, pick } = useAppLanguage();
+    const { isEs, isPt, t } = useTranslation();
     const currentUser = getCurrentUser();
     const [selectedId, setSelectedId] = useState<string>('popular');
     const [purchased, setPurchased] = useState(false);
@@ -168,7 +168,7 @@ export function GemsStoreView() {
     }, []);
 
     useEffect(() => {
-        const onUpdate = () => setGemTick((t) => t + 1);
+        const onUpdate = () => setGemTick((prev) => prev + 1);
         window.addEventListener('mule-gems-updated', onUpdate);
         return () => window.removeEventListener('mule-gems-updated', onUpdate);
     }, []);
@@ -194,22 +194,14 @@ export function GemsStoreView() {
                 return;
             }
             toast.error(
-                pick(
-                    'Unable to start Stripe checkout. Please try again.',
-                    'No se pudo iniciar el pago con Stripe. Inténtalo de nuevo.',
-                    'Não foi possível iniciar o pagamento com Stripe. Tente novamente.'
-                )
+                t('gemsStore.unableToStartStripeCheckout')
             );
             setPurchased(false);
         } catch (err) {
             toast.error(
                 extractApiErrorMessage(
                     err,
-                    pick(
-                        'Unable to start Stripe checkout. Please try again.',
-                        'No se pudo iniciar el pago con Stripe. Inténtalo de nuevo.',
-                        'Não foi possível iniciar o pagamento com Stripe. Tente novamente.'
-                    )
+                    t('gemsStore.unableToStartStripeCheckout')
                 )
             );
             setPurchased(false);
@@ -240,7 +232,7 @@ export function GemsStoreView() {
                             },
                         }}
                     >
-                        {pick('Back to Dashboard', 'Volver al Panel', 'Voltar ao Painel')}
+                        {t('gemsStore.backToDashboard')}
                     </Button>
                 </Box>
 
@@ -283,18 +275,10 @@ export function GemsStoreView() {
                                     variant="h4"
                                     sx={{ fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em' }}
                                 >
-                                    {pick(
-                                        'Buy Mule Chess Gems',
-                                        'Comprar Gemas Mule Chess',
-                                        'Comprar Gemas Mule Chess'
-                                    )}
+                                    {t('gemsStore.buyMuleChessGems')}
                                 </Typography>
                                 <Typography variant="body2" sx={{ color: alpha('#ffffff', 0.82), mt: 0.4 }}>
-                                    {pick(
-                                        'Select one gem bundle below to complete your purchase.',
-                                        'Selecciona un paquete de gemas abajo para completar tu compra.',
-                                        'Selecione um pacote de gemas abaixo para concluir sua compra.'
-                                    )}
+                                    {t('gemsStore.selectOneGemBundleBelow')}
                                 </Typography>
                             </Box>
                         </Stack>
@@ -319,15 +303,15 @@ export function GemsStoreView() {
                                     lineHeight: 1.2,
                                 }}
                             >
-                                {pick('Your Gems', 'Tus Gemas', 'Suas Gemas')}
+                                {t('gemsStore.yourGems')}
                             </Typography>
                             <Stack direction="row" alignItems="center" spacing={0.85} mt={0.3}>
                                 <MuleGemIcon size={22} />
                                 <Typography variant="h5" sx={{ fontWeight: 800, color: '#ffffff' }}>
                                     {totalGems.toLocaleString()}{' '}
                                     {totalGems === 1
-                                        ? pick('Gem', 'Gema', 'Gema')
-                                        : pick('Gems', 'Gemas', 'Gemas')}
+                                        ? t('gemsStore.gem')
+                                        : t('gemsStore.gems')}
                                 </Typography>
                             </Stack>
                         </Box>
@@ -426,7 +410,7 @@ export function GemsStoreView() {
                                                 {pack.gems.toLocaleString()}
                                             </Typography>
                                             <Typography variant="caption" sx={{ fontWeight: 700, color: '#0369a1' }}>
-                                                {pick('Mule Gems', 'Gemas Mule', 'Gemas Mule')}
+                                                {t('gemsStore.muleGems')}
                                             </Typography>
                                         </Box>
                                     </Stack>
@@ -479,11 +463,7 @@ export function GemsStoreView() {
                             '&:hover': { bgcolor: '#124578' },
                         }}
                     >
-                        {pick(
-                            `Purchase ${selectedPack.gems.toLocaleString()} Gems — $${selectedPack.priceUsd.toFixed(2)}`,
-                            `Comprar ${selectedPack.gems.toLocaleString()} Gemas — $${selectedPack.priceUsd.toFixed(2)}`,
-                            `Comprar ${selectedPack.gems.toLocaleString()} Gemas — $${selectedPack.priceUsd.toFixed(2)}`
-                        )}
+                        {t('gemsStore.purchaseGems', { selectedPack: selectedPack.gems.toLocaleString(), selectedPack2: selectedPack.priceUsd.toFixed(2) })}
                     </Button>
                 </Box>
             </Box>

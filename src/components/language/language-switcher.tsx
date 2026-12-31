@@ -11,7 +11,8 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded';
 import LanguageRoundedIcon from '@mui/icons-material/LanguageRounded';
 
-import { useAppLanguage, type AppLanguage } from 'src/utils/i18n';
+import { type AppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 
 const BRAND_BLUE = '#175195';
 
@@ -155,7 +156,7 @@ export function LanguageSwitcher({
     onDarkSurface = false,
     hideLabelOnXs = false,
 }: LanguageSwitcherProps) {
-    const { lang, setLanguage, pick } = useAppLanguage();
+    const { lang, changeLanguage, t } = useTranslation();
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
     const open = Boolean(anchorEl);
 
@@ -171,7 +172,7 @@ export function LanguageSwitcher({
     };
 
     const handleSelect = (code: AppLanguage) => {
-        setLanguage(code);
+        changeLanguage(code);
         handleClose();
     };
 
@@ -257,7 +258,7 @@ export function LanguageSwitcher({
                     <Stack direction="row" alignItems="center" spacing={0.75}>
                         <LanguageRoundedIcon sx={{ fontSize: 18, color: BRAND_BLUE }} />
                         <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                            {pick('Language', 'Idioma', 'Idioma')}
+                            {t('language.language')}
                         </Typography>
                     </Stack>
                     <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
@@ -271,7 +272,7 @@ export function LanguageSwitcher({
                     onClick={handleOpen}
                     aria-haspopup="listbox"
                     aria-expanded={open}
-                    aria-label={pick('Language selector', 'Selector de idioma', 'Seletor de idioma')}
+                    aria-label={t('language.languageSelector')}
                     endIcon={
                         <KeyboardArrowDownRoundedIcon
                             sx={{
@@ -319,7 +320,7 @@ export function LanguageSwitcher({
                 onClick={handleOpen}
                 aria-haspopup="listbox"
                 aria-expanded={open}
-                aria-label={pick('Language selector', 'Selector de idioma', 'Seletor de idioma')}
+                aria-label={t('language.languageSelector')}
                 sx={{
                     display: 'inline-flex',
                     alignItems: 'center',

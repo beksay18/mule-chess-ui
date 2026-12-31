@@ -10,10 +10,10 @@ import {
     setChessSoundEnabled,
     subscribeChessSoundPreference,
 } from 'src/utils/chess-sounds';
-import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 
 export function ChessSoundToggle() {
-    const { pick } = useAppLanguage();
+    const { t } = useTranslation();
     const [enabled, setEnabled] = useState<boolean>(() => isChessSoundEnabled());
 
     useEffect(() => subscribeChessSoundPreference(setEnabled), []);
@@ -28,16 +28,8 @@ export function ChessSoundToggle() {
     };
 
     const label = enabled
-        ? pick(
-              'Mute board sounds',
-              'Silenciar sonidos del tablero',
-              'Silenciar sons do tabuleiro'
-          )
-        : pick(
-              'Enable board sounds',
-              'Activar sonidos del tablero',
-              'Ativar sons do tabuleiro'
-          );
+        ? t('chessSound.muteBoardSounds')
+        : t('chessSound.enableBoardSounds');
 
     return (
         <Tooltip title={label} arrow>

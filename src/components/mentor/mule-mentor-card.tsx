@@ -15,7 +15,8 @@ import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { getCurrentUser } from 'src/api';
 import { useRouter } from 'src/routes/hooks';
 import type { WeaknessInsight, PlayerAnalysisSummary } from 'src/utils/chess-analysis';
-import { useAppLanguage, type AppLanguage } from 'src/utils/i18n';
+import { type AppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import { useTranslatedMap } from 'src/utils/use-translated-text';
 
 import { MuleMentorMascot } from './mule-mentor-mascot';
@@ -276,9 +277,9 @@ type MuleMentorCardProps = {
 
 export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
     const router = useRouter();
-    const { lang, pick } = useAppLanguage();
+    const { lang, t } = useTranslation();
     const user = getCurrentUser();
-    const firstName = user?.person?.firstName?.trim() || pick('Player', 'Jugador', 'Jogador');
+    const firstName = user?.person?.firstName?.trim() || t('mentorCard.player');
 
     const [selectedIdx, setSelectedIdx] = useState(0);
     const [timerNonce, setTimerNonce] = useState(0);
@@ -436,11 +437,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                 variant="caption"
                                 sx={{ fontWeight: 800, color: BRAND_BLUE }}
                             >
-                                {pick(
-                                    `Hey ${firstName}, here's what I spotted in your last ${analysis.totalGames} games:`,
-                                    `Hola ${firstName}, esto es lo que detecté en tus últimas ${analysis.totalGames} partidas:`,
-                                    `Olá ${firstName}, veja o que eu identifiquei nas suas últimas ${analysis.totalGames} partidas:`
-                                )}
+                                {t('mentorCard.heyHereSWhatI', { firstName, totalGames: analysis.totalGames })}
                             </Typography>
 
                             <Chip
@@ -515,7 +512,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                     mb: 0.85,
                                 }}
                             >
-                                {pick('What You Should Do', 'Qué deberías hacer', 'O que você deve fazer')}
+                                {t('mentorCard.whatYouShouldDo')}
                             </Typography>
                             <Stack spacing={0.7}>
                                 {actionPlan.steps.map((step, i) => (
@@ -571,11 +568,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
 
                             {weaknesses.length > 1 && (
                                 <Typography variant="caption" sx={{ color: '#94a3b8', fontWeight: 600 }}>
-                                    {pick(
-                                        `Focus ${safeSelectedIdx + 1} of ${weaknesses.length}`,
-                                        `Enfoque ${safeSelectedIdx + 1} de ${weaknesses.length}`,
-                                        `Foco ${safeSelectedIdx + 1} de ${weaknesses.length}`
-                                    )}
+                                    {t('mentorCard.focusOf', { safeSelectedIdx: safeSelectedIdx + 1, weaknessesCount: weaknesses.length })}
                                 </Typography>
                             )}
                         </Stack>
@@ -660,39 +653,35 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                 >
                     {[
                         {
-                            label: pick('Win Rate', 'Victorias', 'Vitórias'),
+                            label: t('mentorCard.winRate'),
                             val: `${analysis.winRate}%`,
-                            sub: pick(
-                                `${analysis.wins}W · ${analysis.draws}D · ${analysis.losses}L`,
-                                `${analysis.wins}V · ${analysis.draws}T · ${analysis.losses}D`,
-                                `${analysis.wins}V · ${analysis.draws}E · ${analysis.losses}D`
-                            ),
+                            sub: t('mentorCard.wDL', { wins: analysis.wins, draws: analysis.draws, losses: analysis.losses }),
                         },
                         {
-                            label: pick('As White', 'Con Blancas', 'De Brancas'),
+                            label: t('mentorCard.asWhite'),
                             val: `${analysis.whiteStats.winRate}%`,
-                            sub: `${analysis.whiteStats.games} ${pick('games', 'partidas', 'partidas')}`,
+                            sub: `${analysis.whiteStats.games} ${t('mentorCard.games')}`,
                         },
                         {
-                            label: pick('As Black', 'Con Negras', 'De Pretas'),
+                            label: t('mentorCard.asBlack'),
                             val: `${analysis.blackStats.winRate}%`,
-                            sub: `${analysis.blackStats.games} ${pick('games', 'partidas', 'partidas')}`,
+                            sub: `${analysis.blackStats.games} ${t('mentorCard.games')}`,
                         },
                         {
-                            label: pick('Timeouts', 'Por tiempo', 'Por tempo'),
+                            label: t('mentorCard.timeouts'),
                             val: `${analysis.timeoutLossRate}%`,
-                            sub: `${analysis.timeoutLosses} ${pick('flagged', 'por reloj', 'no relógio')}`,
+                            sub: `${analysis.timeoutLosses} ${t('mentorCard.flagged')}`,
                         },
                         {
-                            label: pick('Avg Accuracy', 'Precisión prom.', 'Precisão méd.'),
+                            label: t('mentorCard.avgAccuracy'),
                             val:
                                 analysis.avgAccuracy !== null
                                     ? `${analysis.avgAccuracy}%`
                                     : 'N/A',
                             sub:
                                 analysis.avgAccuracy !== null
-                                    ? pick('reviewed', 'analizadas', 'analisadas')
-                                    : pick('no reviews', 'sin análisis', 'sem análises'),
+                                    ? t('mentorCard.reviewed')
+                                    : t('mentorCard.noReviews'),
                         },
                     ].map((stat) => (
                         <Box

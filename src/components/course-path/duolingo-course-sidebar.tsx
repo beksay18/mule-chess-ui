@@ -27,7 +27,7 @@ import {
     translateTierName,
     translateOpeningName,
 } from 'src/utils/chess-i18n';
-import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import type { OpeningTierMeta, OpeningLessonItem } from 'src/utils/opening-curriculum';
 import { darkenHex } from './duolingo-path-utils';
 
@@ -95,7 +95,7 @@ export function DuolingoCourseSidebar({
     onUnlockWithGems,
     onResetProgress,
 }: DuolingoCourseSidebarProps) {
-    const { lang, isEs, isPt, pick } = useAppLanguage();
+    const { t, lang, isEs, isPt } = useTranslation();
     const localizedTier = translateTierMeta(currentTier, lang);
     const localizedNextTier = nextTier ? translateTierMeta(nextTier, lang) : null;
     const localizedTopicName = translateOpeningName(topicName, lang);
@@ -185,7 +185,7 @@ export function DuolingoCourseSidebar({
                                 noWrap
                                 sx={{ fontWeight: 900, color: textPrimary, lineHeight: 1.25 }}
                             >
-                                {pick('Unit', 'Unidad', 'Unidade')} {tierIdx + 1} · {localizedTier.name}
+                                {t('courseSidebar.unit')} {tierIdx + 1} · {localizedTier.name}
                             </Typography>
                             <Typography
                                 variant="caption"
@@ -201,18 +201,14 @@ export function DuolingoCourseSidebar({
                                 }}
                             >
                                 {isUnitComplete
-                                    ? pick('Unit Completed', 'Unidad completada', 'Unidade concluída')
+                                    ? t('courseSidebar.unitCompleted')
                                     : isTierLocked
                                       ? currentUnlock.needsPro
-                                          ? pick('Requires Pro', 'Requiere Pro', 'Requer Pro')
-                                          : pick(
-                                                `Locked · ${currentUnlock.requiredGems} Gems`,
-                                                `Bloqueado · ${currentUnlock.requiredGems} Gemas`,
-                                                `Bloqueado · ${currentUnlock.requiredGems} Gemas`
-                                            )
+                                          ? t('courseSidebar.requiresPro')
+                                          : t('courseSidebar.lockedGems', { requiredGems: currentUnlock.requiredGems })
                                       : totalLessonsInTier === 0
-                                        ? pick('Coming soon', 'Próximamente', 'Em breve')
-                                        : pick('In Progress', 'En progreso', 'Em andamento')}
+                                        ? t('courseSidebar.comingSoon')
+                                        : t('courseSidebar.inProgress')}
                             </Typography>
                         </Box>
                     </Stack>
@@ -287,7 +283,7 @@ export function DuolingoCourseSidebar({
                                 variant="caption"
                                 sx={{ fontWeight: 800, color: textPrimary }}
                             >
-                                {pick('Unit Tasks', 'Tareas de la unidad', 'Tarefas da unidade')}
+                                {t('courseSidebar.unitTasks')}
                             </Typography>
                             <Typography
                                 variant="caption"
@@ -302,7 +298,7 @@ export function DuolingoCourseSidebar({
                                 }}
                             >
                                 {totalLessonsInTier === 0
-                                    ? pick('Coming soon', 'Próximamente', 'Em breve')
+                                    ? t('courseSidebar.comingSoon')
                                     : `${isTierLocked ? 0 : completedCountInTier} / ${totalLessonsInTier}`}
                             </Typography>
                         </Stack>
@@ -352,8 +348,8 @@ export function DuolingoCourseSidebar({
                                         sx={{ fontWeight: 800, color: textPrimary }}
                                     >
                                         {showUnlockGemGoal
-                                            ? pick('Unlock Unit', 'Desbloquear unidad', 'Desbloquear unidade')
-                                            : pick('Unit Mule Gems', 'Gemas Mule de la unidad', 'Mule Gems da unidade')}
+                                            ? t('courseSidebar.unlockUnit')
+                                            : t('courseSidebar.unitMuleGems')}
                                     </Typography>
                                 </Stack>
                                 <Typography
@@ -370,7 +366,7 @@ export function DuolingoCourseSidebar({
                                 >
                                     {showUnlockGemGoal
                                         ? canAffordUnlock
-                                            ? `${currentUnlock.requiredGems} / ${currentUnlock.requiredGems} · ${pick('Ready', 'Listo', 'Pronto')}`
+                                            ? `${currentUnlock.requiredGems} / ${currentUnlock.requiredGems} · ${t('courseSidebar.ready')}`
                                             : `${walletGems} / ${currentUnlock.requiredGems}`
                                         : `${earnedGemsInTier} / ${totalGemsInTier}`}
                                 </Typography>
@@ -420,7 +416,7 @@ export function DuolingoCourseSidebar({
                         }}
                     >
                         <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.72rem' }}>
-                            {pick('Next:', 'Siguiente:', 'Próxima:')} {pick('Unit', 'Unidad', 'Unidade')}{' '}
+                            {t('courseSidebar.next')} {t('courseSidebar.unit')}{' '}
                             {tierIdx + 2} · {localizedNextTier?.name}
                         </Typography>
                         <ChevronRightRoundedIcon sx={{ fontSize: 16 }} />
@@ -522,21 +518,13 @@ export function DuolingoCourseSidebar({
                             variant="subtitle2"
                             sx={{ fontWeight: 900, color: textPrimary, mb: 0.4 }}
                         >
-                            {pick(
-                                'Unlock all 10 Mastery Units',
-                                'Desbloquea las 10 unidades',
-                                'Desbloqueie todas as 10 unidades de domínio'
-                            )}
+                            {t('courseSidebar.unlockAll10MasteryUnits')}
                         </Typography>
                         <Typography
                             variant="caption"
                             sx={{ color: textSecondary, display: 'block', mb: 1.75, lineHeight: 1.5 }}
                         >
-                            {pick(
-                                'Unlimited shields, full Beginner-to-Legend paths, and adaptive Boss Matches.',
-                                'Escudos ilimitados, rutas completas de Principiante a Leyenda y duelos jefe adaptativos.',
-                                'Escudos ilimitados, trilhas completas de Iniciante a Lenda e Duelos Chefe adaptativos.'
-                            )}
+                            {t('courseSidebar.unlimitedShieldsFullBeginnerTo')}
                         </Typography>
                         <Button
                             fullWidth
@@ -560,11 +548,7 @@ export function DuolingoCourseSidebar({
                                 },
                             }}
                         >
-                            {pick(
-                                'Unlock Pro · $5.99/mo',
-                                'Desbloquear Pro · $5.99/mes',
-                                'Desbloquear Pro · $5.99/mês'
-                            )}
+                            {t('courseSidebar.unlockPro599Mo')}
                         </Button>
                     </Paper>
                 ) : currentUnlock.needsGems ? (
@@ -595,16 +579,10 @@ export function DuolingoCourseSidebar({
                         }}
                     >
                         {walletGems >= currentUnlock.missingGems
-                            ? pick(
-                                  `Unlock (${currentUnlock.missingGems} Gems)`,
-                                  `Desbloquear (${currentUnlock.missingGems} Gemas)`,
-                                  `Desbloquear (${currentUnlock.missingGems} Gemas)`
-                              )
-                            : pick(
-                                  `Earn Gems in ${currentUnlock.previousTierName}`,
-                                  `Gana gemas en ${translateTierName(currentUnlock.previousTierName, lang)}`,
-                                  `Ganhe gemas em ${translateTierName(currentUnlock.previousTierName, lang)}`
-                              )}
+                            ? t('courseSidebar.unlockGems', { missingGems: currentUnlock.missingGems })
+                            : t('courseSidebar.earnGemsInTier', {
+                                  tierName: translateTierName(currentUnlock.previousTierName, lang),
+                              })}
                     </Button>
                 ) : (
                     <Button
@@ -633,10 +611,10 @@ export function DuolingoCourseSidebar({
                         }}
                     >
                         {totalLessonsInTier === 0
-                            ? pick('No Tasks Yet', 'Sin tareas aún', 'Sem tarefas ainda')
+                            ? t('courseSidebar.noTasksYet')
                             : completedCountInTier >= totalLessonsInTier
-                              ? pick('Review Unit', 'Repasar unidad', 'Revisar unidade')
-                              : pick('Continue Path →', 'Continuar ruta →', 'Continuar trilha →')}
+                              ? t('courseSidebar.reviewUnit')
+                              : t('courseSidebar.continuePath')}
                     </Button>
                 )}
 
@@ -652,7 +630,7 @@ export function DuolingoCourseSidebar({
                             '&:hover': { color: LOSS_RED },
                         }}
                     >
-                        {pick('Reset Progress', 'Reiniciar progreso', 'Reiniciar progresso')}
+                        {t('courseSidebar.resetProgress')}
                     </Button>
                 )}
             </Stack>
@@ -671,11 +649,7 @@ export function DuolingoCourseSidebar({
                 }}
             >
                 <DialogTitle sx={{ fontWeight: 900, fontSize: '1.05rem', color: textPrimary, pb: 1 }}>
-                    {pick(
-                        'Reset Course Progress?',
-                        '¿Reiniciar progreso del curso?',
-                        'Reiniciar progresso do curso?'
-                    )}
+                    {t('courseSidebar.resetCourseProgress')}
                 </DialogTitle>
                 <DialogContent>
                     <Typography
@@ -762,7 +736,7 @@ export function DuolingoCourseSidebar({
                             color: textSecondary,
                         }}
                     >
-                        {pick('Cancel', 'Cancelar', 'Cancelar')}
+                        {t('courseSidebar.cancel')}
                     </Button>
                     <Button
                         size="small"
@@ -780,7 +754,7 @@ export function DuolingoCourseSidebar({
                             '&:hover': { bgcolor: '#dc2626' },
                         }}
                     >
-                        {pick('Reset Progress', 'Reiniciar progreso', 'Reiniciar progresso')}
+                        {t('courseSidebar.resetProgress')}
                     </Button>
                 </DialogActions>
             </Dialog>

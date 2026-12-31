@@ -76,7 +76,8 @@ import {
     translateTierMeta,
     translateBoardThemeLabel,
 } from 'src/utils/chess-i18n';
-import { useAppLanguage, type AppLanguage } from 'src/utils/i18n';
+import { type AppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import { useTranslatedMap } from 'src/utils/use-translated-text';
 import type { WalkthroughStep } from 'src/utils/opening-curriculum';
 import {
@@ -136,7 +137,7 @@ export function PhaseLessonView({
     lessonId,
 }: PhaseLessonViewProps) {
     const router = useRouter();
-    const { lang, pick } = useAppLanguage();
+    const { t, lang } = useTranslation();
     const localizedSide = translateSide(color, lang);
     const [searchParams] = useSearchParams();
     const requestedModeParam = searchParams.get('mode');
@@ -861,7 +862,7 @@ export function PhaseLessonView({
                 <Stack alignItems="center" spacing={1.5}>
                     <LinearProgress sx={{ width: 220, borderRadius: 999 }} />
                     <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                        {pick('Loading task…', 'Cargando tarea…', 'Carregando tarefa…')}
+                        {t('phaseLesson.loadingTask')}
                     </Typography>
                 </Stack>
             </DashboardContent>
@@ -879,11 +880,11 @@ export function PhaseLessonView({
                             color="inherit"
                             onClick={() => router.push(courseBasePath)}
                         >
-                            {pick('Back to Course', 'Volver al curso', 'Voltar ao curso')}
+                            {t('phaseLesson.backToCourse')}
                         </Button>
                     }
                 >
-                    {pick('Lesson not found.', 'Lección no encontrada.', 'Lição não encontrada.')}
+                    {t('phaseLesson.lessonNotFound')}
                 </Alert>
             </DashboardContent>
         );
@@ -953,7 +954,7 @@ export function PhaseLessonView({
                             >
                                 <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
                                     {mode === 'analysis'
-                                        ? pick('Training', 'Entrenamiento', 'Treino')
+                                        ? t('phaseLesson.training')
                                         : topicName}
                                 </Box>
                             </Button>
@@ -978,7 +979,7 @@ export function PhaseLessonView({
                                     sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.3 }}
                                 >
                                     {mode === 'analysis'
-                                        ? `${tLesson(lesson.title)} · ${pick('Analysis', 'Análisis', 'Análise')}`
+                                        ? `${tLesson(lesson.title)} · ${t('phaseLesson.analysis')}`
                                         : tLesson(lesson.title)}
                                 </Typography>
                             </Box>
@@ -1024,7 +1025,7 @@ export function PhaseLessonView({
                                     },
                                 }}
                             >
-                                {pick('1. Explanations', '1. Explicaciones', '1. Explicações')}
+                                {t('phaseLesson.1Explanations')}
                             </Button>
                             <Button
                                 size="small"
@@ -1058,7 +1059,7 @@ export function PhaseLessonView({
                                     },
                                 }}
                             >
-                                {pick('2. Training', '2. Entrenamiento', '2. Treino')}
+                                {t('phaseLesson.2Training')}
                             </Button>
                         </Stack>
 
@@ -1084,11 +1085,7 @@ export function PhaseLessonView({
                                     return (
                                         <Tooltip
                                             key={key}
-                                            title={pick(
-                                                `${themeItem.label} board`,
-                                                `Tablero ${translateBoardThemeLabel(themeItem.label, lang)}`,
-                                                `Tabuleiro ${translateBoardThemeLabel(themeItem.label, lang)}`
-                                            )}
+                                            title={t('phaseLesson.boardThemeTooltip', { label: translateBoardThemeLabel(themeItem.label, lang) })}
                                             arrow
                                         >
                                             <Box
@@ -1129,7 +1126,7 @@ export function PhaseLessonView({
                                 <Chip
                                     size="small"
                                     icon={<MuleGemIcon size={20} sx={{ ml: 0.75 }} />}
-                                    label={`+${lesson.xpReward} ${pick('Gems', 'Gemas', 'Gemas')}`}
+                                    label={`+${lesson.xpReward} ${t('phaseLesson.gems')}`}
                                     sx={{
                                         height: 26,
                                         fontWeight: 800,
@@ -1176,7 +1173,7 @@ export function PhaseLessonView({
                                             : 'none',
                                 }}
                             >
-                                {pick('1. Explanations', '1. Explicaciones', '1. Explicações')}
+                                {t('phaseLesson.1Explanations')}
                             </Button>
                             <Button
                                 size="small"
@@ -1203,7 +1200,7 @@ export function PhaseLessonView({
                                             : 'none',
                                 }}
                             >
-                                {pick('2. Training', '2. Entrenamiento', '2. Treino')}
+                                {t('phaseLesson.2Training')}
                             </Button>
                         </Box>
                     )}
@@ -1226,29 +1223,13 @@ export function PhaseLessonView({
                     >
                         <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
                             {tierUnlock?.needsPro
-                                ? pick(
-                                      `${tier.name} Tier Requires Mule Chess Pro`,
-                                      `El nivel ${translateTierMeta(tier, lang).name} requiere Mule Chess Pro`,
-                                      `O nível ${translateTierMeta(tier, lang).name} requer o Mule Chess Pro`
-                                  )
-                                : pick(
-                                      `${tier.name} Tier Requires ${tierUnlock?.requiredGems ?? 22} Mule Gems`,
-                                      `El nivel ${translateTierMeta(tier, lang).name} requiere ${tierUnlock?.requiredGems ?? 22} Gemas Mule`,
-                                      `O nível ${translateTierMeta(tier, lang).name} requer ${tierUnlock?.requiredGems ?? 22} Mule Gems`
-                                  )}
+                                ? t('phaseLesson.tierRequiresPro', { tierName: translateTierMeta(tier, lang).name })
+                                : t('phaseLesson.tierRequiresGems', { tierName: translateTierMeta(tier, lang).name, gems: tierUnlock?.requiredGems ?? 22 })}
                         </Typography>
                         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, lineHeight: 1.6 }}>
                             {tierUnlock?.needsPro
-                                ? pick(
-                                      `Starter lessons are always free. You need Mule Chess Pro plus ${tierUnlock.requiredGems} Mule Gems to unlock ${tier.name}.`,
-                                      `Las lecciones iniciales son siempre gratis. Necesitas Mule Chess Pro más ${tierUnlock.requiredGems} Gemas Mule para desbloquear ${translateTierMeta(tier, lang).name}.`,
-                                      `As lições iniciais são sempre gratuitas. Você precisa do Mule Chess Pro mais ${tierUnlock.requiredGems} Mule Gems para desbloquear ${translateTierMeta(tier, lang).name}.`
-                                  )
-                                : pick(
-                                      `Unlock ${tier.name} by spending ${tierUnlock?.requiredGems ?? 22} Mule Gems on the course page.`,
-                                      `Desbloquea ${translateTierMeta(tier, lang).name} usando ${tierUnlock?.requiredGems ?? 22} Gemas Mule en la página del curso.`,
-                                      `Desbloqueie ${translateTierMeta(tier, lang).name} usando ${tierUnlock?.requiredGems ?? 22} Mule Gems na página do curso.`
-                                  )}
+                                ? t('phaseLesson.starterFreeNeedProAndGems', { gems: tierUnlock.requiredGems, tierName: translateTierMeta(tier, lang).name })
+                                : t('phaseLesson.unlockTierBySpending', { tierName: translateTierMeta(tier, lang).name, gems: tierUnlock?.requiredGems ?? 22 })}
                         </Typography>
                         <Stack direction="row" spacing={1.5} justifyContent="center">
                             <Button
@@ -1266,7 +1247,7 @@ export function PhaseLessonView({
                                     color: 'text.secondary',
                                 }}
                             >
-                                {pick('Back to Course', 'Volver al curso', 'Voltar ao curso')}
+                                {t('phaseLesson.backToCourse')}
                             </Button>
                             {tierUnlock?.needsPro && (
                                 <Button
@@ -1282,7 +1263,7 @@ export function PhaseLessonView({
                                         '&:hover': { bgcolor: '#c2410c' },
                                     }}
                                 >
-                                    {pick('Unlock All-Access Pro', 'Desbloquear Pro', 'Desbloquear Pro')}
+                                    {t('phaseLesson.unlockAllAccessPro')}
                                 </Button>
                             )}
                         </Stack>
@@ -1321,10 +1302,10 @@ export function PhaseLessonView({
                                         sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.01em' }}
                                     >
                                         {mode === 'explain'
-                                            ? pick('Explanations', 'Explicaciones', 'Explicações')
+                                            ? t('phaseLesson.explanations')
                                             : mode === 'analysis'
-                                                ? pick('Analysis', 'Análisis', 'Análise')
-                                                : pick('Training', 'Entrenamiento', 'Treino')}
+                                                ? t('phaseLesson.analysis')
+                                                : t('phaseLesson.training')}
                                     </Typography>
                                     <ComboFlowPill
                                         comboStreak={interactiveExplain.comboStreak}
@@ -1341,11 +1322,7 @@ export function PhaseLessonView({
 
                                 {mode === 'training' && (
                                     <Tooltip
-                                        title={pick(
-                                            'Review Explanations',
-                                            'Repasar explicaciones',
-                                            'Rever explicações'
-                                        )}
+                                        title={t('phaseLesson.reviewExplanations')}
                                         arrow
                                     >
                                         <IconButton
@@ -1383,7 +1360,7 @@ export function PhaseLessonView({
                                             py: 0.3,
                                         }}
                                     >
-                                        {pick('Back to Training', 'Volver al entrenamiento', 'Voltar ao treino')}
+                                        {t('phaseLesson.backToTraining')}
                                     </Button>
                                 )}
                             </Stack>
@@ -1436,40 +1413,16 @@ export function PhaseLessonView({
                             >
                                 <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                     {mode === 'explain'
-                                        ? pick(
-                                              `Explanations · ${explainIdx + 1} of ${walkthrough.length}`,
-                                              `Explicaciones · ${explainIdx + 1} de ${walkthrough.length}`,
-                                              `Explicações · ${explainIdx + 1} de ${walkthrough.length}`
-                                          )
+                                        ? t('phaseLesson.explanationsOf', { explainIdx: explainIdx + 1, walkthroughCount: walkthrough.length })
                                         : mode === 'analysis'
-                                            ? pick(
-                                                  `Ply ${analysisState?.clamped ?? 0} of ${practiceSteps.length}`,
-                                                  `Media jugada ${analysisState?.clamped ?? 0} de ${practiceSteps.length}`,
-                                                  `Meio-lance ${analysisState?.clamped ?? 0} de ${practiceSteps.length}`
-                                              )
+                                            ? t('phaseLesson.plyOf', { analysisState: analysisState?.clamped ?? 0, practiceStepsCount: practiceSteps.length })
                                             : lineCompleted
-                                                ? pick(
-                                                      'Training complete!',
-                                                      '¡Entrenamiento completado!',
-                                                      'Treino concluído!'
-                                                  )
+                                                ? t('phaseLesson.trainingComplete')
                                                 : isPlayerTurnInTraining
-                                                    ? pick(
-                                                          `Your turn (${localizedSide})`,
-                                                          `Tu turno (${localizedSide})`,
-                                                          `Sua vez (${localizedSide})`
-                                                      )
+                                                    ? t('phaseLesson.yourTurn', { localizedSide })
                                                     : exploredAlternativeSan
-                                                        ? pick(
-                                                              `Exploring ${exploredAlternativeSan}`,
-                                                              `Explorando ${exploredAlternativeSan}`,
-                                                              `Explorando ${exploredAlternativeSan}`
-                                                          )
-                                                        : pick(
-                                                              'Opponent replying...',
-                                                              'El rival está respondiendo...',
-                                                              'Adversário respondendo...'
-                                                          )}
+                                                        ? t('phaseLesson.exploring', { exploredAlternativeSan })
+                                                        : t('phaseLesson.opponentReplying')}
                                 </Typography>
                                 <Typography
                                     variant="caption"
@@ -1480,22 +1433,10 @@ export function PhaseLessonView({
                                     }}
                                 >
                                     {mode === 'explain'
-                                        ? pick(
-                                              '← Back · → Continue',
-                                              '← Atrás · → Continuar',
-                                              '← Voltar · → Continuar'
-                                          )
+                                        ? t('phaseLesson.backContinue')
                                         : mode === 'analysis'
-                                            ? pick(
-                                                  '← / → step · Esc close',
-                                                  '← / → mover · Esc cerrar',
-                                                  '← / → avançar · Esc fechar'
-                                              )
-                                            : pick(
-                                                  'H hint · R restart',
-                                                  'H pista · R reiniciar',
-                                                  'H dica · R reiniciar'
-                                              )}
+                                            ? t('phaseLesson.stepEscClose')
+                                            : t('phaseLesson.hHintRRestart')}
                                 </Typography>
                             </Stack>
                         </Box>
@@ -1544,11 +1485,7 @@ export function PhaseLessonView({
                                                 variant="subtitle2"
                                                 sx={{ fontWeight: 800, color: 'text.primary' }}
                                             >
-                                                {pick(
-                                                    'Mule Engine analysis',
-                                                    'Análisis del Motor Mule',
-                                                    'Análise do Motor Mule'
-                                                )}
+                                                {t('phaseLesson.muleEngineAnalysis')}
                                             </Typography>
                                         </Stack>
                                         <Typography
@@ -1560,7 +1497,7 @@ export function PhaseLessonView({
                                                     'ui-monospace, SFMono-Regular, Menlo, monospace',
                                             }}
                                         >
-                                            {pick('Top 3 lines', 'Top 3 líneas', 'Top 3 linhas')}
+                                            {t('phaseLesson.top3Lines')}
                                         </Typography>
                                     </Stack>
                                 </Box>
@@ -1590,16 +1527,8 @@ export function PhaseLessonView({
                                             }
                                             label={
                                                 mode === 'explain'
-                                                    ? pick(
-                                                          `Explanations · ${explainIdx + 1} / ${walkthrough.length}`,
-                                                          `Explicaciones · ${explainIdx + 1} / ${walkthrough.length}`,
-                                                          `Explicações · ${explainIdx + 1} / ${walkthrough.length}`
-                                                      )
-                                                    : pick(
-                                                          `Training · ${completedPlayerMoves} / ${totalPlayerMoves} moves`,
-                                                          `Entrenamiento · ${completedPlayerMoves} / ${totalPlayerMoves} jugadas`,
-                                                          `Treino · ${completedPlayerMoves} / ${totalPlayerMoves} lances`
-                                                      )
+                                                    ? t('phaseLesson.explanations2', { explainIdx: explainIdx + 1, walkthroughCount: walkthrough.length })
+                                                    : t('phaseLesson.trainingMoves', { completedPlayerMoves, totalPlayerMoves })
                                             }
                                             sx={{
                                                 fontWeight: 800,
@@ -1633,11 +1562,7 @@ export function PhaseLessonView({
                                                     '&:hover': { color: BRAND_BLUE },
                                                 }}
                                             >
-                                                {pick(
-                                                    'Skip to Training',
-                                                    'Ir a Entrenamiento',
-                                                    'Ir para o Treino'
-                                                )}
+                                                {t('phaseLesson.skipToTraining')}
                                             </Button>
                                         ) : (
                                             <Button
@@ -1654,7 +1579,7 @@ export function PhaseLessonView({
                                                     '&:hover': { color: ACCENT_ORANGE },
                                                 }}
                                             >
-                                                {pick('Explanations', 'Explicaciones', 'Explicações')}
+                                                {t('phaseLesson.explanations')}
                                             </Button>
                                         )}
                                     </Stack>
@@ -1705,7 +1630,7 @@ export function PhaseLessonView({
                                                     fontSize: '0.84rem',
                                                 }}
                                             >
-                                                {pick('Evaluation:', 'Evaluación:', 'Avaliação:')}{' '}
+                                                {t('phaseLesson.evaluation')}{' '}
                                                 <Box
                                                     component="span"
                                                     sx={{
@@ -1759,20 +1684,12 @@ export function PhaseLessonView({
                                                         }}
                                                     >
                                                         {interactiveExplain.isAwaitingExplainMove
-                                                            ? pick(
-                                                                  'Play on board',
-                                                                  'Jugar en tablero',
-                                                                  'Jogar no tabuleiro'
-                                                              )
+                                                            ? t('phaseLesson.playOnBoard')
                                                             : currentExplainStep.isBetterMoveUpgrade
-                                                                ? pick(
-                                                                      `Better (vs ${currentExplainStep.playedInGameSan})`,
-                                                                      `Mejor (vs ${currentExplainStep.playedInGameSan})`,
-                                                                      `Melhor (vs ${currentExplainStep.playedInGameSan})`
-                                                                  )
+                                                                ? t('phaseLesson.betterVs', { playedInGameSan: currentExplainStep.playedInGameSan })
                                                                 : currentExplainStep.isPlayerMove
-                                                                    ? pick('Your move', 'Tu jugada', 'Seu lance')
-                                                                    : pick('Reply', 'Respuesta', 'Resposta')}
+                                                                    ? t('phaseLesson.yourMove')
+                                                                    : t('phaseLesson.reply')}
                                                     </Typography>
                                                 )}
                                             </Stack>
@@ -1862,18 +1779,10 @@ export function PhaseLessonView({
                                                 }}
                                             >
                                                 {interactiveExplain.isAwaitingExplainMove
-                                                    ? pick(
-                                                          'Play the Move on the Board',
-                                                          'Haz la jugada en el tablero',
-                                                          'Faça o lance no tabuleiro'
-                                                      )
+                                                    ? t('phaseLesson.playTheMoveOnThe')
                                                     : explainIdx + 1 < walkthrough.length
-                                                        ? pick('Continue', 'Continuar', 'Continuar')
-                                                        : pick(
-                                                              'Start Training',
-                                                              'Iniciar entrenamiento',
-                                                              'Iniciar treino'
-                                                          )}
+                                                        ? t('phaseLesson.continue')
+                                                        : t('phaseLesson.startTraining')}
                                             </Button>
                                         </Stack>
                                     </Box>
@@ -1947,13 +1856,13 @@ export function PhaseLessonView({
                                                     variant="caption"
                                                     sx={{ color: 'text.secondary', fontWeight: 700 }}
                                                 >
-                                                    {pick('White', 'Blancas', 'Brancas')}
+                                                    {t('phaseLesson.white')}
                                                 </Typography>
                                                 <Typography
                                                     variant="caption"
                                                     sx={{ color: 'text.secondary', fontWeight: 700 }}
                                                 >
-                                                    {pick('Black', 'Negras', 'Pretas')}
+                                                    {t('phaseLesson.black')}
                                                 </Typography>
                                             </Stack>
                                         </Box>
@@ -1962,7 +1871,7 @@ export function PhaseLessonView({
                                             variant="subtitle2"
                                             sx={{ fontWeight: 800, color: 'text.primary', mb: 1.25 }}
                                         >
-                                            {pick('Engine lines', 'Líneas del motor', 'Linhas do motor')}
+                                            {t('phaseLesson.engineLines')}
                                         </Typography>
 
                                         <Stack spacing={1.1}>
@@ -2095,7 +2004,7 @@ export function PhaseLessonView({
                                             alignItems="center"
                                             justifyContent="space-between"
                                         >
-                                            <Tooltip title={pick('Flip board', 'Girar tablero', 'Girar tabuleiro')} arrow>
+                                            <Tooltip title={t('phaseLesson.flipBoard')} arrow>
                                                 <IconButton
                                                     onClick={() => setAnalysisFlipped((p) => !p)}
                                                     aria-label="Flip board"
@@ -2175,7 +2084,7 @@ export function PhaseLessonView({
                                                         fontSize: '0.84rem',
                                                     }}
                                                 >
-                                                    {pick('Engine move:', 'Jugada del motor:', 'Lance do motor:')}{' '}
+                                                    {t('phaseLesson.engineMove')}{' '}
                                                     <Box
                                                         component="span"
                                                         sx={{
@@ -2196,7 +2105,7 @@ export function PhaseLessonView({
                                                         fontSize: '0.84rem',
                                                     }}
                                                 >
-                                                    {pick('Your move:', 'Tu jugada:', 'Seu lance:')}{' '}
+                                                    {t('phaseLesson.yourMove2')}{' '}
                                                     <Box
                                                         component="span"
                                                         sx={{
@@ -2220,7 +2129,7 @@ export function PhaseLessonView({
                                                     mb: 2,
                                                 }}
                                             >
-                                                {pick('Evaluation:', 'Evaluación:', 'Avaliação:')}{' '}
+                                                {t('phaseLesson.evaluation')}{' '}
                                                 <Box
                                                     component="span"
                                                     sx={{
@@ -2250,11 +2159,7 @@ export function PhaseLessonView({
                                                         mb: 1.25,
                                                     }}
                                                 >
-                                                    {pick(
-                                                        'The move shown by the green arrow is the one you learned',
-                                                        'La jugada que señala la flecha verde es la que aprendiste',
-                                                        'O lance indicado pela seta verde é o que você aprendeu'
-                                                    )}
+                                                    {t('phaseLesson.theMoveShownByThe')}
                                                 </Typography>
                                                 <Typography
                                                     variant="body2"
@@ -2264,7 +2169,7 @@ export function PhaseLessonView({
                                                         lineHeight: 1.6,
                                                     }}
                                                 >
-                                                    {pick('You played ', 'Jugaste ', 'Você jogou ')}
+                                                    {t('phaseLesson.youPlayed')}
                                                     <Box
                                                         component="span"
                                                         sx={{
@@ -2277,7 +2182,7 @@ export function PhaseLessonView({
                                                         {pendingComparison.playedSan}
                                                     </Box>{' '}
                                                     ({pendingComparison.yourEval}).{' '}
-                                                    {pick('Play ', 'Juega ', 'Jogue ')}
+                                                    {t('phaseLesson.play')}
                                                     <Box
                                                         component="span"
                                                         sx={{
@@ -2290,11 +2195,7 @@ export function PhaseLessonView({
                                                         {pendingComparison.recommendedSan}
                                                     </Box>{' '}
                                                     ({pendingComparison.engineEval}){' '}
-                                                    {pick(
-                                                        'on the board or choose below.',
-                                                        'en el tablero o elige abajo.',
-                                                        'no tabuleiro ou escolha abaixo.'
-                                                    )}
+                                                    {t('phaseLesson.onTheBoardOrChoose')}
                                                 </Typography>
                                             </Box>
                                         ) : exploredAlternativeSan && currentTrainingStep ? (
@@ -2307,26 +2208,18 @@ export function PhaseLessonView({
                                                     mb: 2.5,
                                                 }}
                                             >
-                                                {pick('You tried ', 'Probaste ', 'Você tentou ')}
+                                                {t('phaseLesson.youTried')}
                                                 <Box component="span" sx={{ fontWeight: 800 }}>
                                                     {exploredAlternativeSan}
                                                 </Box>
-                                                {pick(
-                                                    '. Step back or switch to ',
-                                                    '. Retrocede o cambia a ',
-                                                    '. Volte ou mude para '
-                                                )}
+                                                {t('phaseLesson.stepBackOrSwitchTo')}
                                                 <Box
                                                     component="span"
                                                     sx={{ color: ACCENT_ORANGE, fontWeight: 800 }}
                                                 >
                                                     {currentTrainingStep.san}
                                                 </Box>{' '}
-                                                {pick(
-                                                    'to continue training the sequence we learned.',
-                                                    'para continuar entrenando la secuencia que aprendimos.',
-                                                    'para continuar treinando a sequência que aprendemos.'
-                                                )}
+                                                {t('phaseLesson.toContinueTrainingTheSequence')}
                                             </Typography>
                                         ) : lineCompleted ? (
                                             <Box
@@ -2366,11 +2259,7 @@ export function PhaseLessonView({
                                                                     color: SUCCESS_GREEN,
                                                                 }}
                                                             >
-                                                                {pick(
-                                                                    'Training Complete!',
-                                                                    '¡Entrenamiento completado!',
-                                                                    'Treino concluído!'
-                                                                )}
+                                                                {t('phaseLesson.trainingComplete2')}
                                                             </Typography>
                                                         </Stack>
                                                         <Typography
@@ -2382,16 +2271,8 @@ export function PhaseLessonView({
                                                             }}
                                                         >
                                                             {hasClaimedCurrentLessonGems
-                                                                ? pick(
-                                                                      `Great recall! You played all ${totalPlayerMoves} moves of this ${topicName} sequence.`,
-                                                                      `¡Gran memoria! Jugaste las ${totalPlayerMoves} jugadas de esta secuencia de ${topicName}.`,
-                                                                      `Ótima memória! Você jogou todos os ${totalPlayerMoves} lances desta sequência de ${topicName}.`
-                                                                  )
-                                                                : pick(
-                                                                      `Great recall! You played all ${totalPlayerMoves} moves and earned +${lesson.xpReward} Mule Gems.`,
-                                                                      `¡Gran memoria! Jugaste las ${totalPlayerMoves} jugadas y ganaste +${lesson.xpReward} Gemas Mule.`,
-                                                                      `Ótima memória! Você jogou todos os ${totalPlayerMoves} lances e ganhou +${lesson.xpReward} Mule Gems.`
-                                                                  )}
+                                                                ? t('phaseLesson.greatRecallYouPlayedAll', { totalPlayerMoves, topicName })
+                                                                : t('phaseLesson.greatRecallYouPlayedAll2', { totalPlayerMoves, xpReward: lesson.xpReward })}
                                                         </Typography>
                                                     </Box>
                                                 </Stack>
@@ -2409,21 +2290,9 @@ export function PhaseLessonView({
                                                 >
                                                     {isPlayerTurnInTraining
                                                         ? showHint
-                                                            ? pick(
-                                                                  'Play the move indicated by the green arrow',
-                                                                  'Haz la jugada indicada por la flecha verde',
-                                                                  'Faça o lance indicado pela seta verde'
-                                                              )
-                                                            : pick(
-                                                                  'Play the move you learned',
-                                                                  'Haz la jugada que aprendiste',
-                                                                  'Faça o lance que você aprendeu'
-                                                              )
-                                                        : pick(
-                                                              'Opponent is playing their reply...',
-                                                              'El rival está jugando su respuesta...',
-                                                              'O adversário está jogando a resposta...'
-                                                          )}
+                                                            ? t('phaseLesson.playTheMoveIndicatedBy')
+                                                            : t('phaseLesson.playTheMoveYouLearned')
+                                                        : t('phaseLesson.opponentIsPlayingTheirReply')}
                                                 </Typography>
 
                                                 {showHint && currentTrainingStep && (
@@ -2493,7 +2362,7 @@ export function PhaseLessonView({
                                                                     letterSpacing: '0.05em',
                                                                 }}
                                                             >
-                                                                {pick('Exact Move', 'Jugada exacta', 'Lance exato')}{' '}
+                                                                {t('phaseLesson.exactMove')}{' '}
                                                                 · {formatMoveLabel(lastCorrectStep, lang)}
                                                             </Typography>
                                                         </Stack>
@@ -2522,7 +2391,7 @@ export function PhaseLessonView({
                                     >
                                         {lineCompleted ? (
                                             <Stack direction="row" spacing={1.25}>
-                                                <Tooltip title={pick('Analyze sequence', 'Analizar secuencia', 'Analisar sequência')} arrow>
+                                                <Tooltip title={t('phaseLesson.analyzeSequence')} arrow>
                                                     <IconButton
                                                         onClick={openAnalysis}
                                                         aria-label="Open analysis"
@@ -2541,7 +2410,7 @@ export function PhaseLessonView({
                                                         <SearchRoundedIcon />
                                                     </IconButton>
                                                 </Tooltip>
-                                                <Tooltip title={pick('Replay training', 'Repetir entrenamiento', 'Repetir treino')} arrow>
+                                                <Tooltip title={t('phaseLesson.replayTraining')} arrow>
                                                     <IconButton
                                                         onClick={startTraining}
                                                         aria-label="Replay training"
@@ -2576,17 +2445,13 @@ export function PhaseLessonView({
                                                     }}
                                                 >
                                                     {nextLesson
-                                                        ? pick('Next Lesson', 'Siguiente lección', 'Próxima lição')
-                                                        : pick(
-                                                              'Next: Memory Review',
-                                                              'Siguiente: Repaso de memoria',
-                                                              'Próximo: Revisão de memória'
-                                                          )}
+                                                        ? t('phaseLesson.nextLesson')
+                                                        : t('phaseLesson.nextMemoryReview')}
                                                 </Button>
                                             </Stack>
                                         ) : pendingComparison && currentTrainingStep ? (
                                             <Stack direction="row" spacing={1.25} alignItems="center">
-                                                <Tooltip title={pick('Analyze position', 'Analizar posición', 'Analisar posição')} arrow>
+                                                <Tooltip title={t('phaseLesson.analyzePosition')} arrow>
                                                     <IconButton
                                                         onClick={openAnalysis}
                                                         aria-label="Open analysis"
@@ -2641,7 +2506,7 @@ export function PhaseLessonView({
                                             </Stack>
                                         ) : exploredAlternativeSan && currentTrainingStep ? (
                                             <Stack direction="row" spacing={1.25} alignItems="center">
-                                                <Tooltip title={pick('Analyze position', 'Analizar posición', 'Analisar posição')} arrow>
+                                                <Tooltip title={t('phaseLesson.analyzePosition')} arrow>
                                                     <IconButton
                                                         onClick={openAnalysis}
                                                         aria-label="Open analysis"
@@ -2672,7 +2537,7 @@ export function PhaseLessonView({
                                                         bgcolor: 'background.paper',
                                                     }}
                                                 >
-                                                    {pick('Undo', 'Deshacer', 'Desfazer')}
+                                                    {t('phaseLesson.undo')}
                                                 </Button>
 
                                                 <Button
@@ -2690,13 +2555,13 @@ export function PhaseLessonView({
                                                         '&:hover': { bgcolor: '#c2410c' },
                                                     }}
                                                 >
-                                                    {pick('Play', 'Jugar', 'Jogar')}{' '}
+                                                    {t('phaseLesson.play2')}{' '}
                                                     {currentTrainingStep.san}
                                                 </Button>
                                             </Stack>
                                         ) : (
                                             <Stack direction="row" spacing={1.25} alignItems="center">
-                                                <Tooltip title={pick('Analyze position', 'Analizar posición', 'Analisar posição')} arrow>
+                                                <Tooltip title={t('phaseLesson.analyzePosition')} arrow>
                                                     <IconButton
                                                         onClick={openAnalysis}
                                                         aria-label="Open analysis"
@@ -2734,16 +2599,12 @@ export function PhaseLessonView({
                                                     }}
                                                 >
                                                     {showHint
-                                                        ? pick('Hide Hint', 'Ocultar pista', 'Ocultar dica')
-                                                        : pick('Show Hint', 'Ver pista', 'Ver dica')}
+                                                        ? t('phaseLesson.hideHint')
+                                                        : t('phaseLesson.showHint')}
                                                 </Button>
 
                                                 <Tooltip
-                                                    title={pick(
-                                                        'Restart training',
-                                                        'Reiniciar entrenamiento',
-                                                        'Reiniciar treino'
-                                                    )}
+                                                    title={t('phaseLesson.restartTraining')}
                                                     arrow
                                                 >
                                                     <IconButton

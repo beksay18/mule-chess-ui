@@ -36,7 +36,8 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import { parseFen, applyUciMove, type ChessPosition } from 'src/utils/chess-engine';
 import { translateBoardThemeLabel } from 'src/utils/chess-i18n';
-import { useAppLanguage, type AppLanguage } from 'src/utils/i18n';
+import { type AppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import { useTranslatedMap } from 'src/utils/use-translated-text';
 
 const BRAND_BLUE = '#175195';
@@ -111,7 +112,7 @@ type LessonPlayerViewProps = {
 
 export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
     const router = useRouter();
-    const { lang, pick } = useAppLanguage();
+    const { t, lang } = useTranslation();
 
     const [lesson, setLesson] = useState<FoundationLessonDetailResponse | null>(null);
     const [loading, setLoading] = useState(true);
@@ -186,11 +187,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
             .catch(() => {
                 if (!cancelled) {
                     setError(
-                        pick(
-                            'Could not load this lesson. Please go back and try again.',
-                            'No se pudo cargar esta lección. Vuelve atrás e inténtalo de nuevo.',
-                            'Não foi possível carregar esta lição. Volte e tente novamente.'
-                        )
+                        t('foundationLesson.couldNotLoadThisLesson')
                     );
                 }
             })
@@ -202,7 +199,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
             cancelled = true;
             clearTimer();
         };
-    }, [lessonId, initStep, pick]);
+    }, [lessonId, initStep, t]);
 
     const currentStep = useMemo(() => {
         if (!lesson || !lesson.steps[stepIndex]) return null;
@@ -304,16 +301,12 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
             setFinished(true);
         } catch {
             setError(
-                pick(
-                    'Could not save your lesson completion. Please try again.',
-                    'No se pudo guardar el progreso de tu lección. Inténtalo de nuevo.',
-                    'Não foi possível salvar a conclusão da lição. Tente novamente.'
-                )
+                t('foundationLesson.couldNotSaveYourLesson')
             );
         } finally {
             setCompleting(false);
         }
-    }, [lesson, completing, stepIndex, initStep, pick]);
+    }, [lesson, completing, stepIndex, initStep, t]);
 
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
@@ -349,14 +342,10 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                 iconBg: SUCCESS_GREEN,
                 iconColor: '#ffffff',
                 headingColor: '#047857',
-                heading: pick('Brilliant Move!', '¡Jugada brillante!', 'Lance brilhante!'),
+                heading: t('foundationLesson.brilliantMove'),
                 body: currentStep.explanation
                     ? tLesson(currentStep.explanation)
-                    : pick(
-                          'Great job executing the exact move.',
-                          'Excelente trabajo ejecutando la jugada exacta.',
-                          'Ótimo trabalho executando o lance exato.'
-                      ),
+                    : t('foundationLesson.greatJobExecutingTheExact'),
                 icon: <CheckCircleRoundedIcon sx={{ fontSize: 17 }} />,
             };
         }
@@ -368,12 +357,8 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                 iconBg: '#ea580c',
                 iconColor: '#ffffff',
                 headingColor: '#ea580c',
-                heading: pick('Not Quite', 'Casi', 'Quase lá'),
-                body: pick(
-                    'Look closely at the position and try another move, or press H for a hint.',
-                    'Observa bien la posición e intenta otra jugada, o presiona H para una pista.',
-                    'Observe bem a posição e tente outro lance, ou pressione H para uma dica.'
-                ),
+                heading: t('foundationLesson.notQuite'),
+                body: t('foundationLesson.lookCloselyAtThePosition'),
                 icon: <ErrorOutlineRoundedIcon sx={{ fontSize: 17 }} />,
             };
         }
@@ -385,12 +370,8 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                 iconBg: BRAND_BLUE,
                 iconColor: '#ffffff',
                 headingColor: '#38bdf8',
-                heading: pick('Great Move!', '¡Gran jugada!', 'Ótimo lance!'),
-                body: pick(
-                    "Watching your opponent's response…",
-                    'Observando la respuesta del rival…',
-                    'Aguardando a resposta do adversário…'
-                ),
+                heading: t('foundationLesson.greatMove'),
+                body: t('foundationLesson.watchingYourOpponentSResponse'),
                 icon: <InfoOutlinedIcon sx={{ fontSize: 17 }} />,
             };
         }
@@ -402,14 +383,10 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                 iconBg: ACCENT_ORANGE,
                 iconColor: '#ffffff',
                 headingColor: '#f59e0b',
-                heading: pick('Coach Hint', 'Pista del entrenador', 'Dica do treinador'),
+                heading: t('foundationLesson.coachHint'),
                 body: currentStep.hint
                     ? tLesson(currentStep.hint)
-                    : pick(
-                          'Follow the arrow highlighted on the board.',
-                          'Sigue la flecha resaltada en el tablero.',
-                          'Siga a seta destacada no tabuleiro.'
-                      ),
+                    : t('foundationLesson.followTheArrowHighlightedOn'),
                 icon: <LightbulbOutlinedIcon sx={{ fontSize: 17 }} />,
             };
         }
@@ -422,23 +399,11 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
             headingColor: '#38bdf8',
             heading:
                 playerMovesTotal > 1
-                    ? pick(
-                          `Sequence · Move ${playerMoveNumber} of ${playerMovesTotal}`,
-                          `Secuencia · Jugada ${playerMoveNumber} de ${playerMovesTotal}`,
-                          `Sequência · Lance ${playerMoveNumber} de ${playerMovesTotal}`
-                      )
-                    : pick('How to Play', 'Cómo jugar', 'Como jogar'),
+                    ? t('foundationLesson.sequenceMoveOf', { playerMoveNumber, playerMovesTotal })
+                    : t('foundationLesson.howToPlay'),
             body: selectedSquare
-                ? pick(
-                      `Square ${selectedSquare} selected — click or drop onto one of the highlighted target squares.`,
-                      `Casilla ${selectedSquare} seleccionada — haz clic o suelta en una de las casillas resaltadas.`,
-                      `Casa ${selectedSquare} selecionada — clique ou solte em uma das casas destacadas.`
-                  )
-                : pick(
-                      'Click or drag a piece to inspect its legal squares. Press H anytime for a visual hint.',
-                      'Haz clic o arrastra una pieza para ver sus casillas legales. Presiona H en cualquier momento para ver una pista visual.',
-                      'Clique ou arraste uma peça para ver suas casas legais. Pressione H a qualquer momento para ver uma dica visual.'
-                  ),
+                ? t('foundationLesson.squareSelectedClickOrDrop', { selectedSquare })
+                : t('foundationLesson.clickOrDragAPiece'),
             icon: <InfoOutlinedIcon sx={{ fontSize: 17 }} />,
         };
     }, [
@@ -450,7 +415,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
         selectedSquare,
         playerMovesTotal,
         playerMoveNumber,
-        pick,
+        t,
         tLesson,
     ]);
 
@@ -501,7 +466,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                 }}
                             >
                                 <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                                    {pick('Learn Chess', 'Aprender Ajedrez', 'Aprender Xadrez')}
+                                    {t('foundationLesson.learnChess')}
                                 </Box>
                             </Button>
 
@@ -517,11 +482,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                                 whiteSpace: 'nowrap',
                                             }}
                                         >
-                                            {pick(
-                                                `Section ${lesson.sectionNumber}`,
-                                                `Sección ${lesson.sectionNumber}`,
-                                                `Seção ${lesson.sectionNumber}`
-                                            )}
+                                            {t('foundationLesson.section', { sectionNumber: lesson.sectionNumber })}
                                         </Typography>
                                         <Box
                                             component="span"
@@ -614,11 +575,9 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                         return (
                                             <Tooltip
                                                 key={key}
-                                                title={pick(
-                                                    `${themeItem.label} board`,
-                                                    `Tablero ${translateBoardThemeLabel(themeItem.label, lang)}`,
-                                                    `Tabuleiro ${translateBoardThemeLabel(themeItem.label, lang)}`
-                                                )}
+                                                title={t('foundationLesson.boardThemeTooltip', {
+                                                    label: translateBoardThemeLabel(themeItem.label, lang),
+                                                })}
                                                 arrow
                                             >
                                                 <Box
@@ -661,7 +620,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                             {lesson && (
                                 <Chip
                                     icon={<MuleGemIcon size={16} sx={{ ml: 0.75 }} />}
-                                    label={`+${lesson.xpReward} ${pick('Gems', 'Gemas', 'Gemas')}`}
+                                    label={`+${lesson.xpReward} ${t('foundationLesson.gems')}`}
                                     size="small"
                                     sx={{
                                         fontWeight: 800,
@@ -764,17 +723,13 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                             variant="overline"
                             sx={{ fontWeight: 800, color: SUCCESS_GREEN, letterSpacing: '0.08em' }}
                         >
-                            {pick(
-                                `Section ${lesson.sectionNumber} · Completed`,
-                                `Sección ${lesson.sectionNumber} · Completada`,
-                                `Seção ${lesson.sectionNumber} · Concluída`
-                            )}
+                            {t('foundationLesson.sectionCompleted', { sectionNumber: lesson.sectionNumber })}
                         </Typography>
                         <Typography variant="h4" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.5, mb: 1 }}>
-                            {pick('Lesson Complete!', '¡Lección completada!', 'Lição concluída!')}
+                            {t('foundationLesson.lessonComplete')}
                         </Typography>
                         <Typography sx={{ color: 'text.secondary', mb: 3.5, fontSize: '0.95rem' }}>
-                            {pick('You mastered ', 'Has dominado ', 'Você dominou ')}
+                            {t('foundationLesson.youMastered')}
                             <strong style={{ color: 'var(--palette-text-primary)' }}>
                                 {tLesson(lesson.title)}
                             </strong>
@@ -796,11 +751,11 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                 <Stack direction="row" alignItems="center" justifyContent="center" spacing={0.65}>
                                     <MuleGemIcon size={20} />
                                     <Typography variant="h6" sx={{ fontWeight: 800, color: '#0369a1' }}>
-                                        +{lesson.xpReward} {pick('Gems', 'Gemas', 'Gemas')}
+                                        +{lesson.xpReward} {t('foundationLesson.gems')}
                                     </Typography>
                                 </Stack>
                                 <Typography variant="caption" sx={{ color: '#0c4a6e', fontWeight: 600 }}>
-                                    {pick('Mule Gems Earned', 'Mule Gems ganadas', 'Mule Gems ganhas')}
+                                    {t('foundationLesson.muleGemsEarned')}
                                 </Typography>
                             </Box>
 
@@ -821,12 +776,12 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                         <Typography variant="h6" sx={{ fontWeight: 800, color: '#c2410c' }}>
                                             {updatedRoadmap.currentStreak}{' '}
                                             {updatedRoadmap.currentStreak === 1
-                                                ? pick('Day', 'Día', 'Dia')
-                                                : pick('Days', 'Días', 'Dias')}
+                                                ? t('foundationLesson.day')
+                                                : t('foundationLesson.days')}
                                         </Typography>
                                     </Stack>
                                     <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 600 }}>
-                                        {pick('Current Streak', 'Racha actual', 'Sequência atual')}
+                                        {t('foundationLesson.currentStreak')}
                                     </Typography>
                                 </Box>
                             )}
@@ -852,7 +807,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                         '&:hover': { bgcolor: '#124578' },
                                     }}
                                 >
-                                    {pick('Next Lesson', 'Siguiente lección', 'Próxima lição')}
+                                    {t('foundationLesson.nextLesson')}
                                 </Button>
                             )}
                             <Button
@@ -874,11 +829,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                         : { bgcolor: BRAND_BLUE, '&:hover': { bgcolor: '#124578' } }),
                                 }}
                             >
-                                {pick(
-                                    'Back to Learn Chess',
-                                    'Volver a Aprender Ajedrez',
-                                    'Voltar para Aprender Xadrez'
-                                )}
+                                {t('foundationLesson.backToLearnChess')}
                             </Button>
                         </Stack>
                     </Paper>
@@ -949,16 +900,8 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                     />
                                     <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
                                         {currentStep.playerColor === 'w'
-                                            ? pick(
-                                                  'White perspective',
-                                                  'Perspectiva de Blancas',
-                                                  'Perspectiva das Brancas'
-                                              )
-                                            : pick(
-                                                  'Black perspective',
-                                                  'Perspectiva de Negras',
-                                                  'Perspectiva das Pretas'
-                                              )}
+                                            ? t('foundationLesson.whitePerspective')
+                                            : t('foundationLesson.blackPerspective')}
                                     </Typography>
                                 </Stack>
 
@@ -973,7 +916,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                 >
                                     {lastMove
                                         ? `${lastMove.from} → ${lastMove.to}${stepSolved ? ' ✓' : ''}`
-                                        : pick('H hint · R reset', 'H pista · R reiniciar', 'H dica · R reiniciar')}
+                                        : t('foundationLesson.hHintRReset')}
                                 </Typography>
                             </Stack>
                         </Box>
@@ -1003,11 +946,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                 >
                                     <Chip
                                         size="small"
-                                        label={pick(
-                                            `Exercise ${stepIndex + 1} of ${lesson.steps.length}`,
-                                            `Ejercicio ${stepIndex + 1} de ${lesson.steps.length}`,
-                                            `Exercício ${stepIndex + 1} de ${lesson.steps.length}`
-                                        )}
+                                        label={t('foundationLesson.exerciseOf', { stepIndex: stepIndex + 1, stepsCount: lesson.steps.length })}
                                         sx={{
                                             fontWeight: 800,
                                             fontSize: '0.75rem',
@@ -1045,8 +984,8 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                             sx={{ fontWeight: 700, color: 'text.secondary', lineHeight: 1 }}
                                         >
                                             {currentStep.playerColor === 'w'
-                                                ? pick('White to move', 'Turno de Blancas', 'Vez das Brancas')
-                                                : pick('Black to move', 'Turno de Negras', 'Vez das Pretas')}
+                                                ? t('foundationLesson.whiteToMove')
+                                                : t('foundationLesson.blackToMove')}
                                         </Typography>
                                     </Stack>
                                 </Stack>
@@ -1180,8 +1119,8 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                             }}
                                         >
                                             {showHint
-                                                ? pick('Hide Hint', 'Ocultar pista', 'Ocultar dica')
-                                                : pick('Show Hint', 'Ver pista', 'Ver dica')}
+                                                ? t('foundationLesson.hideHint')
+                                                : t('foundationLesson.showHint')}
                                         </Button>
 
                                         <Button
@@ -1207,7 +1146,7 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                                 },
                                             }}
                                         >
-                                            {pick('Reset', 'Reiniciar', 'Reiniciar')}
+                                            {t('foundationLesson.reset')}
                                         </Button>
                                     </Stack>
 
@@ -1238,24 +1177,12 @@ export function LessonPlayerView({ lessonId }: LessonPlayerViewProps) {
                                         }}
                                     >
                                         {completing
-                                            ? pick('Saving progress…', 'Guardando progreso…', 'Salvando progresso…')
+                                            ? t('foundationLesson.savingProgress')
                                             : !stepSolved
-                                              ? pick(
-                                                    'Play the move to continue',
-                                                    'Haz la jugada para continuar',
-                                                    'Faça o lance para continuar'
-                                                )
+                                              ? t('foundationLesson.playTheMoveToContinue')
                                               : stepIndex + 1 < lesson.steps.length
-                                                ? pick(
-                                                      `Continue to Exercise ${stepIndex + 2}`,
-                                                      `Continuar al ejercicio ${stepIndex + 2}`,
-                                                      `Continuar para o exercício ${stepIndex + 2}`
-                                                  )
-                                                : pick(
-                                                      `Complete Lesson (+${lesson.xpReward} Gems)`,
-                                                      `Completar lección (+${lesson.xpReward} Gemas)`,
-                                                      `Concluir lição (+${lesson.xpReward} Gemas)`
-                                                  )}
+                                                ? t('foundationLesson.continueToExercise', { stepIndex: stepIndex + 2 })
+                                                : t('foundationLesson.completeLessonGems', { xpReward: lesson.xpReward })}
                                     </Button>
                                 </Stack>
                             </Box>

@@ -16,7 +16,8 @@ import { LanguageSwitcher } from 'src/components/language/language-switcher';
 import { Logo } from 'src/components/logo';
 import { RouterLink } from 'src/routes/components';
 import { useRouter } from 'src/routes/hooks';
-import { useAppLanguage, syncStoredLanguageFromUser } from 'src/utils/i18n';
+import { syncStoredLanguageFromUser } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import { SessionStorage } from '../../../api';
 import { signIn } from '../../../api/auth';
 import { SignInForm } from '../sign-in-form';
@@ -28,49 +29,25 @@ const SAMPLE_OPENING_FEN = 'r1bqkb1r/pp2pppp/2np1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R 
 
 export function SignInView() {
     const router = useRouter();
-    const { pick } = useAppLanguage();
+    const { t } = useTranslation();
     const [errorMessage, setErrorMessage] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const highlights = [
         {
             icon: <AutoGraphRoundedIcon sx={{ fontSize: 18, color: '#38bdf8' }} />,
-            title: pick(
-                'Weaker Sides Diagnostics',
-                'Diagnóstico de Puntos Débiles',
-                'Diagnóstico de Pontos Fracos'
-            ),
-            desc: pick(
-                'Your Mule Chess Mentor pinpoints the openings, middlegame leaks, and endgame slips costing you rating.',
-                'Tu Mule Chess Mentor detecta las aperturas, errores en el medio juego y fallos en finales que te cuestan puntos de Elo.',
-                'Seu Mule Mentor identifica as aberturas, erros no meio-jogo e deslizes nos finais que estão custando seu rating.'
-            ),
+            title: t('signIn.weakerSidesDiagnostics'),
+            desc: t('signIn.yourMuleChessMentorPinpoints'),
         },
         {
             icon: <MenuBookOutlinedIcon sx={{ fontSize: 18, color: '#fbbf24' }} />,
-            title: pick(
-                'Openings, Middlegame & Endgame',
-                'Aperturas, Medio Juego y Finales',
-                'Aberturas, Meio-Jogo e Finais'
-            ),
-            desc: pick(
-                'Sync your Chess.com games for White & Black win rates and personalized 10-tier mastery courses.',
-                'Sincroniza tus partidas de Chess.com para ver tus porcentajes con Blancas y Negras y cursos personalizados en 10 niveles.',
-                'Sincronize suas partidas do Chess.com para ver seu aproveitamento de Brancas e Pretas e cursos personalizados em 10 níveis.'
-            ),
+            title: t('signIn.openingsMiddlegameEndgame'),
+            desc: t('signIn.syncYourChessComGames'),
         },
         {
             icon: <SchoolOutlinedIcon sx={{ fontSize: 18, color: '#34d399' }} />,
-            title: pick(
-                'Learn Chess & Rated Puzzles',
-                'Aprende Ajedrez y Táctica con Elo',
-                'Aprenda Xadrez e Exercícios Ranqueados'
-            ),
-            desc: pick(
-                'Master 85 interactive stages, climb your live Puzzle Elo, and build a daily streak.',
-                'Domina 85 etapas interactivas, sube tu Elo de táctica en vivo y mantén tu racha diaria.',
-                'Domine 85 etapas interativas, suba seu Elo de tática ao vivo e mantenha sua sequência diária.'
-            ),
+            title: t('signIn.learnChessRatedPuzzles'),
+            desc: t('signIn.master85InteractiveStagesClimb'),
         },
     ];
 
@@ -97,11 +74,7 @@ export function SignInView() {
                         ? (error as { response?: { data?: { message?: string } } }).response?.data
                               ?.message
                         : undefined;
-                const invalidCredsMsg = pick(
-                    'Incorrect email or password. Please try again.',
-                    'Correo o contraseña incorrectos. Inténtalo de nuevo.',
-                    'E-mail ou senha incorretos. Tente novamente.'
-                );
+                const invalidCredsMsg = t('signIn.incorrectEmailOrPasswordPlease');
                 const message =
                     apiMessage === 'Bad credentials' || apiMessage === 'User not found'
                         ? invalidCredsMsg
@@ -112,7 +85,7 @@ export function SignInView() {
                 setIsSubmitting(false);
             }
         },
-        [router, pick]
+        [router, t]
     );
 
     return (
@@ -208,11 +181,7 @@ export function SignInView() {
                     <Box>
                         <Chip
                             size="small"
-                            label={pick(
-                                'Chess.com Analytics & Training',
-                                'Análisis de Chess.com y Entrenamiento',
-                                'Análise e Treino do Chess.com'
-                            )}
+                            label={t('signIn.chessComAnalyticsTraining')}
                             sx={{
                                 mb: 2,
                                 fontWeight: 700,
@@ -232,11 +201,7 @@ export function SignInView() {
                                 fontSize: { lg: '2.15rem', xl: '2.45rem' },
                             }}
                         >
-                            {pick(
-                                'Turn your games into a sharper repertoire.',
-                                'Convierte tus partidas en un repertorio más preciso.',
-                                'Transforme suas partidas em um repertório mais afiado.'
-                            )}
+                            {t('signIn.turnYourGamesIntoA')}
                         </Typography>
                     </Box>
 
@@ -266,11 +231,11 @@ export function SignInView() {
                                     variant="subtitle2"
                                     sx={{ fontWeight: 800, color: '#ffffff' }}
                                 >
-                                    {pick('Sicilian Defense', 'Defensa Siciliana', 'Defesa Siciliana')}
+                                    {t('signIn.sicilianDefense')}
                                 </Typography>
                                 <Chip
                                     size="small"
-                                    label={pick('59% win', '59% victorias', '59% vitórias')}
+                                    label={t('signIn.59Win')}
                                     sx={{
                                         height: 20,
                                         fontSize: '0.68rem',
@@ -284,11 +249,7 @@ export function SignInView() {
                                 variant="caption"
                                 sx={{ color: alpha('#ffffff', 0.78), display: 'block', lineHeight: 1.5 }}
                             >
-                                {pick(
-                                    'Automatically maps every opening you play as White & Black and flags your weaker lines in seconds.',
-                                    'Mapea automáticamente cada apertura que juegas con Blancas y Negras y detecta tus líneas más débiles en segundos.',
-                                    'Mapeia automaticamente cada abertura que você joga de Brancas e Pretas e aponta suas variantes mais fracas em segundos.'
-                                )}
+                                {t('signIn.automaticallyMapsEveryOpeningYou')}
                             </Typography>
                         </Box>
                     </Box>
@@ -338,11 +299,7 @@ export function SignInView() {
                     sx={{ position: 'relative', zIndex: 1, color: alpha('#ffffff', 0.55) }}
                 >
                     © {new Date().getFullYear()} Mule Chess ·{' '}
-                    {pick(
-                        'Built for ambitious players',
-                        'Creado para jugadores ambiciosos',
-                        'Feito para jogadores ambiciosos'
-                    )}
+                    {t('signIn.builtForAmbitiousPlayers')}
                 </Typography>
             </Box>
 
@@ -386,14 +343,10 @@ export function SignInView() {
                                 mb: 0.75,
                             }}
                         >
-                            {pick('Welcome back', 'Bienvenido de nuevo', 'Bem-vindo de volta')}
+                            {t('signIn.welcomeBack')}
                         </Typography>
                         <Typography variant="body2" sx={{ color: '#64748b', lineHeight: 1.6 }}>
-                            {pick(
-                                'Sign in to continue training openings, middlegame, endgame, puzzles, and interactive lessons.',
-                                'Inicia sesión para seguir entrenando aperturas, medio juego, finales, táctica y lecciones interactivas.',
-                                'Entre para continuar treinando aberturas, meio-jogo, finais, tática e lições interativas.'
-                            )}
+                            {t('signIn.signInToContinueTraining')}
                         </Typography>
                     </Box>
 
@@ -419,7 +372,7 @@ export function SignInView() {
                                 textTransform: 'uppercase',
                             }}
                         >
-                            {pick('or continue with', 'o continúa con', 'ou continue com')}
+                            {t('signIn.orContinueWith')}
                         </Typography>
                     </Divider>
 
@@ -429,14 +382,14 @@ export function SignInView() {
                         variant="body2"
                         sx={{ color: '#64748b', textAlign: 'center', mt: 3.5 }}
                     >
-                        {pick("Don't have an account?", '¿No tienes una cuenta?', 'Não tem uma conta?')}{' '}
+                        {t('signIn.donTHaveAnAccount')}{' '}
                         <Link
                             component={RouterLink}
                             href="/sign-up"
                             underline="hover"
                             sx={{ fontWeight: 800, color: BRAND_BLUE }}
                         >
-                            {pick('Create one', 'Crear una', 'Criar uma')}
+                            {t('signIn.createOne')}
                         </Link>
                     </Typography>
 
@@ -453,7 +406,7 @@ export function SignInView() {
                             underline="hover"
                             sx={{ fontSize: '0.75rem', fontWeight: 600, color: '#94a3b8' }}
                         >
-                            {pick('Privacy Policy', 'Política de Privacidad', 'Política de Privacidade')}
+                            {t('signIn.privacyPolicy')}
                         </Link>
                         <Typography variant="caption" sx={{ color: '#cbd5e1' }}>
                             ·
@@ -464,7 +417,7 @@ export function SignInView() {
                             underline="hover"
                             sx={{ fontSize: '0.75rem', fontWeight: 600, color: '#94a3b8' }}
                         >
-                            {pick('Terms of Service', 'Términos de Servicio', 'Termos de Serviço')}
+                            {t('signIn.termsOfService')}
                         </Link>
                     </Stack>
                 </Box>

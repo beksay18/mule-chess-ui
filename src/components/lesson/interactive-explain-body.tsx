@@ -16,7 +16,7 @@ import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import type { PieceColor } from 'src/utils/chess-engine';
 import { translateSide } from 'src/utils/chess-i18n';
 import type { ExplainInteractionMode } from 'src/utils/combo-xp';
-import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import { useTranslatedText } from 'src/utils/use-translated-text';
 import type {
     WalkthroughStep,
@@ -40,7 +40,7 @@ export function ComboFlowPill({
     comboStreak,
     inFlowState,
 }: ComboBadgeProps) {
-    const { pick } = useAppLanguage();
+    const { t } = useTranslation();
     if (comboStreak < 2) return null;
 
     return (
@@ -56,16 +56,8 @@ export function ComboFlowPill({
             }
             label={
                 inFlowState
-                    ? pick(
-                          `Flow State · ${comboStreak}`,
-                          `Estado de flujo · ${comboStreak}`,
-                          `Em fluxo · ${comboStreak}`
-                      )
-                    : pick(
-                          `${comboStreak} Streak`,
-                          `Racha de ${comboStreak}`,
-                          `Sequência de ${comboStreak}`
-                      )
+                    ? t('explainBody.flowState', { comboStreak })
+                    : t('explainBody.streak', { comboStreak })
             }
             sx={{
                 height: 24,
@@ -93,7 +85,7 @@ export function InteractiveExplainModeSwitch({
     value,
     onChange,
 }: InteractiveExplainModeSwitchProps) {
-    const { pick } = useAppLanguage();
+    const { t } = useTranslation();
     return (
         <Stack
             direction="row"
@@ -127,7 +119,7 @@ export function InteractiveExplainModeSwitch({
                 }}
             >
                 <TouchAppRoundedIcon sx={{ fontSize: 13 }} />
-                {pick('Play Move', 'Jugar movimiento', 'Jogar lance')}
+                {t('explainBody.playMove')}
             </Box>
             <Box
                 component="button"
@@ -150,7 +142,7 @@ export function InteractiveExplainModeSwitch({
                 }}
             >
                 <AutoStoriesOutlinedIcon sx={{ fontSize: 13 }} />
-                {pick('Read', 'Leer', 'Ler')}
+                {t('explainBody.read')}
             </Box>
         </Stack>
     );
@@ -171,7 +163,7 @@ export function InteractiveExplainPromptCard({
     lastWrongComparison,
     onRevealMove,
 }: InteractiveExplainPromptCardProps) {
-    const { lang, isEs, isPt, pick } = useAppLanguage();
+    const { lang, isEs, isPt, t } = useTranslation();
     const translatedHint = useTranslatedText(step.hint);
     const sideLabel = translateSide(color, lang);
     const moveNotation = `${step.moveNumber}${step.moverColor === 'w' ? '.' : '...'} ${step.san}`;
@@ -198,11 +190,7 @@ export function InteractiveExplainPromptCard({
                             textTransform: 'uppercase',
                         }}
                     >
-                        {pick(
-                            `Guided Move · Move ${step.moveNumber}`,
-                            `Jugada guiada · Jugada ${step.moveNumber}`,
-                            `Lance guiado · Lance ${step.moveNumber}`
-                        )}
+                        {t('explainBody.guidedMoveMove', { moveNumber: step.moveNumber })}
                     </Typography>
                 </Stack>
                 <Typography
@@ -214,11 +202,7 @@ export function InteractiveExplainPromptCard({
                         mb: 0.5,
                     }}
                 >
-                    {pick(
-                        'Play the move indicated by the green arrow',
-                        'Haz la jugada indicada por la flecha verde',
-                        'Faça o lance indicado pela seta verde'
-                    )}
+                    {t('explainBody.playTheMoveIndicatedBy')}
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.5 }}>
                     {isPt ? (
@@ -318,22 +302,10 @@ export function InteractiveExplainPromptCard({
                                     {lastWrongComparison.playedSan}
                                 </Box>{' '}
                                 {lastWrongComparison.quality === 'good'
-                                    ? pick(
-                                          `is playable (${lastWrongComparison.yourEval}), but there is a stronger plan move (${lastWrongComparison.engineEval}).`,
-                                          `es jugable (${lastWrongComparison.yourEval}), pero hay una jugada más fuerte (${lastWrongComparison.engineEval}).`,
-                                          `é jogável (${lastWrongComparison.yourEval}), mas há um lance de plano mais forte (${lastWrongComparison.engineEval}).`
-                                      )
+                                    ? t('explainBody.isPlayableButThereIs', { yourEval: lastWrongComparison.yourEval, engineEval: lastWrongComparison.engineEval })
                                     : lastWrongComparison.quality === 'mistake'
-                                      ? pick(
-                                            `gives up the initiative (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). Try again!`,
-                                            `cede la iniciativa (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). ¡Inténtalo de nuevo!`,
-                                            `cede a iniciativa (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). Tente novamente!`
-                                        )
-                                      : pick(
-                                            `is slightly inaccurate (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). Look for a sharper move.`,
-                                            `es ligeramente imprecisa (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). Busca una jugada más precisa.`,
-                                            `é ligeiramente impreciso (${lastWrongComparison.yourEval} vs ${lastWrongComparison.engineEval}). Procure um lance mais preciso.`
-                                        )}
+                                      ? t('explainBody.givesUpTheInitiativeVs', { yourEval: lastWrongComparison.yourEval, engineEval: lastWrongComparison.engineEval })
+                                      : t('explainBody.isSlightlyInaccurateVsLook', { yourEval: lastWrongComparison.yourEval, engineEval: lastWrongComparison.engineEval })}
                             </Typography>
                             <Typography
                                 variant="caption"
@@ -344,13 +316,9 @@ export function InteractiveExplainPromptCard({
                                     fontWeight: 600,
                                 }}
                             >
-                                {pick('Hint:', 'Pista:', 'Dica:')} {translatedHint}
+                                {t('explainBody.hint')} {translatedHint}
                                 {wrongAttempts >= 2 &&
-                                    pick(
-                                        ` (Look at the piece on ${step.from.toUpperCase()}.)`,
-                                        ` (Mira la pieza en ${step.from.toUpperCase()}.)`,
-                                        ` (Observe a peça em ${step.from.toUpperCase()}.)`
-                                    )}
+                                    t('explainBody.lookAtThePieceOn', { step: step.from.toUpperCase() })}
                             </Typography>
                         </Box>
                     </Stack>
@@ -360,22 +328,10 @@ export function InteractiveExplainPromptCard({
             <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                     {wrongAttempts === 0
-                        ? pick(
-                              'Drag or tap the piece shown by the green arrow',
-                              'Arrastra o toca la pieza que señala la flecha verde',
-                              'Arraste ou toque na peça indicada pela seta verde'
-                          )
+                        ? t('explainBody.dragOrTapThePiece')
                         : wrongAttempts === 1
-                          ? pick(
-                                'Follow the green arrow on the board — try again!',
-                                'Sigue la flecha verde en el tablero — ¡inténtalo de nuevo!',
-                                'Siga a seta verde no tabuleiro — tente novamente!'
-                            )
-                          : pick(
-                                'Piece highlighted — follow the green arrow',
-                                'Pieza resaltada — sigue la flecha verde',
-                                'Peça destacada — siga a seta verde'
-                            )}
+                          ? t('explainBody.followTheGreenArrowOn')
+                          : t('explainBody.pieceHighlightedFollowTheGreen')}
                 </Typography>
                 <Button
                     size="small"
@@ -389,7 +345,7 @@ export function InteractiveExplainPromptCard({
                         '&:hover': { color: ACCENT_ORANGE },
                     }}
                 >
-                    {pick('Play for me', 'Jugar por mí', 'Jogar por mim')}
+                    {t('explainBody.playForMe')}
                 </Button>
             </Stack>
         </Box>
@@ -419,7 +375,7 @@ export function HumanVsEngineSection({
     nextPlayableStep,
     lastSolvedRecap,
 }: HumanVsEngineToggleProps) {
-    const { pick } = useAppLanguage();
+    const { t } = useTranslation();
     const translatedExplanation = useTranslatedText(step.explanation);
     const showSolvedRecapBanner = Boolean(
         (justSolved && step.isPlayerMove) ||
@@ -449,21 +405,17 @@ export function HumanVsEngineSection({
                                 noWrap
                                 sx={{ fontWeight: 800, color: SUCCESS_GREEN }}
                             >
-                                {pick('Spot on!', '¡Excelente!', 'Na mosca!')} {recapStep.moveNumber}
+                                {t('explainBody.spotOn')} {recapStep.moveNumber}
                                 {recapStep.moverColor === 'w' ? '.' : '...'} {recapStep.san}
                                 {isOpponentAutoReplying
-                                    ? pick(
-                                          ' · Opponent replying…',
-                                          ' · Rival respondiendo…',
-                                          ' · Adversário respondendo…'
-                                      )
+                                    ? t('explainBody.opponentReplying')
                                     : ''}
                             </Typography>
                         </Stack>
                         {recapFlow && (
                             <Chip
                                 size="small"
-                                label={pick('Flow State!', '¡En racha!', 'Em fluxo!')}
+                                label={t('explainBody.flowState2')}
                                 sx={{
                                     height: 20,
                                     fontSize: '0.68rem',
@@ -518,7 +470,7 @@ export function HumanVsEngineSection({
                             }}
                         >
                             <LightbulbOutlinedIcon sx={{ fontSize: 14 }} />
-                            {pick('Human Plan', 'Plan humano', 'Plano humano')}
+                            {t('explainBody.humanPlan')}
                         </Box>
                         <Box
                             component="button"
@@ -543,7 +495,7 @@ export function HumanVsEngineSection({
                             }}
                         >
                             <PsychologyOutlinedIcon sx={{ fontSize: 14 }} />
-                            {pick('Engine Truth', 'Análisis del motor', 'Análise do motor')}
+                            {t('explainBody.engineTruth')}
                         </Box>
                     </Stack>
                 </Stack>
@@ -717,11 +669,7 @@ export function HumanVsEngineSection({
                 >
                     <TouchAppRoundedIcon sx={{ fontSize: 16, color: SUCCESS_GREEN, flexShrink: 0 }} />
                     <Typography variant="caption" sx={{ fontWeight: 700, color: '#065f46' }}>
-                        {pick(
-                            `Your turn — play the move indicated by the green arrow (${nextPlayableStep.moveNumber}${nextPlayableStep.moverColor === 'w' ? '.' : '...'} ${nextPlayableStep.san}) to keep going!`,
-                            `Tu turno — haz la jugada indicada por la flecha verde (${nextPlayableStep.moveNumber}${nextPlayableStep.moverColor === 'w' ? '.' : '...'} ${nextPlayableStep.san}) para continuar.`,
-                            `Sua vez — faça o lance indicado pela seta verde (${nextPlayableStep.moveNumber}${nextPlayableStep.moverColor === 'w' ? '.' : '...'} ${nextPlayableStep.san}) para continuar!`
-                        )}
+                        {t('explainBody.yourTurnPlayTheMove', { moveNumber: nextPlayableStep.moveNumber, nextPlayableStep: nextPlayableStep.moverColor === 'w' ? '.' : '...', san: nextPlayableStep.san })}
                     </Typography>
                 </Stack>
             )}

@@ -18,7 +18,7 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import { useAppDarkMode } from 'src/utils/app-theme-mode';
 import { translateLearnModule, translateLearnCategory } from 'src/utils/chess-i18n';
-import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import {
     LEARN_MODULES,
     type LearnTabId,
@@ -45,7 +45,7 @@ export function FoundationsView() {
     const router = useRouter();
     const user = getCurrentUser();
     const { darkMode } = useAppDarkMode();
-    const { lang, pick } = useAppLanguage();
+    const { t, lang } = useTranslation();
     const [searchParams, setSearchParams] = useSearchParams();
 
     const initialTab: LearnTabId = searchParams.get('tab') === 'practice' ? 'practice' : 'basics';
@@ -53,9 +53,9 @@ export function FoundationsView() {
     const [progress, setProgress] = useState<LearnProgressMap>(() => loadLearnProgress(user?.userId));
 
     useEffect(() => {
-        const t = searchParams.get('tab');
-        if (t === 'basics' || t === 'practice') {
-            setActiveTab(t);
+        const tabParam = searchParams.get('tab');
+        if (tabParam === 'basics' || tabParam === 'practice') {
+            setActiveTab(tabParam);
         }
     }, [searchParams]);
 
@@ -186,8 +186,8 @@ export function FoundationsView() {
                                         }}
                                     >
                                         {activeTab === 'basics'
-                                            ? pick('Learn Chess', 'Aprender Ajedrez', 'Aprender Xadrez')
-                                            : pick('Practice Tactics', 'Practicar Táctica', 'Praticar Tática')}
+                                            ? t('foundations.learnChess')
+                                            : t('foundations.practiceTactics')}
                                     </Typography>
                                     <Typography
                                         variant="body2"
@@ -198,16 +198,8 @@ export function FoundationsView() {
                                         }}
                                     >
                                         {activeTab === 'basics'
-                                            ? pick(
-                                                  'Master piece movement, rules, and fundamentals step by step.',
-                                                  'Domina el movimiento de piezas, reglas y fundamentos paso a paso.',
-                                                  'Domine o movimento das peças, as regras e os fundamentos passo a passo.'
-                                              )
-                                            : pick(
-                                                  'Train classic checkmate patterns, tactical motifs, and endgames.',
-                                                  'Entrena patrones clásicos de jaque mate, motivos tácticos y finales.',
-                                                  'Treine padrões clássicos de xeque-mate, temas táticos e finais.'
-                                              )}
+                                            ? t('foundations.masterPieceMovementRulesAnd')
+                                            : t('foundations.trainClassicCheckmatePatternsTactical')}
                                     </Typography>
                                 </Box>
                             </Stack>
@@ -233,12 +225,12 @@ export function FoundationsView() {
                                         [
                                             {
                                                 key: 'basics' as LearnTabId,
-                                                label: pick('Chess Basics', 'Fundamentos', 'Fundamentos'),
+                                                label: t('foundations.chessBasics'),
                                                 icon: <SchoolRoundedIcon sx={{ fontSize: 16 }} />,
                                             },
                                             {
                                                 key: 'practice' as LearnTabId,
-                                                label: pick('Practice', 'Práctica', 'Prática'),
+                                                label: t('foundations.practice'),
                                                 icon: (
                                                     <FitnessCenterRoundedIcon
                                                         sx={{ fontSize: 16 }}
@@ -309,7 +301,7 @@ export function FoundationsView() {
                                     variant="caption"
                                     sx={{ fontWeight: 700, color: 'text.secondary' }}
                                 >
-                                    {pick('Progress', 'Progreso', 'Progresso')} · {tabStats.pct}%
+                                    {t('foundations.progress')} · {tabStats.pct}%
                                 </Typography>
                                 <Stack direction="row" alignItems="center" spacing={0.45}>
                                     <MuleGemIcon size={15} />
@@ -366,16 +358,12 @@ export function FoundationsView() {
                                     }}
                                 >
                                     {tabStats.completedStages > 0
-                                        ? pick(
-                                              `Continue: ${nextUpModule.title}`,
-                                              `Continuar: ${translateLearnModule(nextUpModule, lang).title}`,
-                                              `Continuar: ${translateLearnModule(nextUpModule, lang).title}`
-                                          )
-                                        : pick(
-                                              `Start: ${nextUpModule.title}`,
-                                              `Comenzar: ${translateLearnModule(nextUpModule, lang).title}`,
-                                              `Começar: ${translateLearnModule(nextUpModule, lang).title}`
-                                          )}
+                                        ? t('foundations.continueModule', {
+                                              title: translateLearnModule(nextUpModule, lang).title,
+                                          })
+                                        : t('foundations.startModule', {
+                                              title: translateLearnModule(nextUpModule, lang).title,
+                                          })}
                                 </Button>
                             )}
                         </Box>
@@ -425,7 +413,7 @@ export function FoundationsView() {
                                         }}
                                     >
                                         {masteredInCat}/{group.modules.length}{' '}
-                                        {pick('completed', 'completados', 'concluídos')}
+                                        {t('foundations.completed')}
                                     </Typography>
                                 </Stack>
 
@@ -592,7 +580,7 @@ export function FoundationsView() {
                                                                 >
                                                                     {isInProgress
                                                                         ? `${doneCount}/${totalCount}`
-                                                                        : `${totalCount} ${pick('stages', 'etapas', 'etapas')}`}
+                                                                        : `${totalCount} ${t('foundations.stages')}`}
                                                                 </Typography>
                                                             )}
                                                         </Stack>

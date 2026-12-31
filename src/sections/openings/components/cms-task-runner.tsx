@@ -30,7 +30,7 @@ import {
 } from 'src/utils/chess-engine';
 import { playChessSound } from 'src/utils/chess-sounds';
 import { translateTierMeta, translateOpeningName } from 'src/utils/chess-i18n';
-import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import type { OpeningTierMeta, OpeningLessonItem } from 'src/utils/opening-curriculum';
 import { useTranslatedMap } from 'src/utils/use-translated-text';
 
@@ -64,7 +64,7 @@ export function CmsTaskRunner({
     onBackToCourse,
     onNextLesson,
 }: CmsTaskRunnerProps) {
-    const { lang, pick } = useAppLanguage();
+    const { lang, t } = useTranslation();
     const isQuiz = lesson.cmsTaskType === 'QUIZ' && Boolean(lesson.cmsQuiz);
     const puzzle = lesson.cmsPuzzle;
     const quiz = lesson.cmsQuiz;
@@ -194,7 +194,7 @@ export function CmsTaskRunner({
                                     color: 'text.primary',
                                 }}
                             >
-                                {pick('Course', 'Curso', 'Curso')}
+                                {t('cmsTask.course')}
                             </Button>
                             <Box sx={{ minWidth: 0 }}>
                                 <Stack direction="row" spacing={0.75} alignItems="center">
@@ -209,12 +209,8 @@ export function CmsTaskRunner({
                                         }
                                         label={
                                             isQuiz
-                                                ? pick('Opening Quiz', 'Cuestionario', 'Quiz de abertura')
-                                                : pick(
-                                                      'Tactical Puzzle',
-                                                      'Problema táctico',
-                                                      'Problema tático'
-                                                  )
+                                                ? t('cmsTask.openingQuiz')
+                                                : t('cmsTask.tacticalPuzzle')
                                         }
                                         sx={{
                                             height: 22,
@@ -246,7 +242,7 @@ export function CmsTaskRunner({
                                         sx={{ fontSize: '15px !important', color: `${SUCCESS_GREEN} !important` }}
                                     />
                                 }
-                                label={pick('Completed', 'Completado', 'Concluído')}
+                                label={t('cmsTask.completed')}
                                 sx={{
                                     height: 28,
                                     fontWeight: 800,
@@ -258,7 +254,7 @@ export function CmsTaskRunner({
                             <Chip
                                 size="small"
                                 icon={<MuleGemIcon size={15} />}
-                                label={`+${lesson.xpReward} ${pick('Gems', 'Gemas', 'Gemas')}`}
+                                label={`+${lesson.xpReward} ${t('cmsTask.gems')}`}
                                 sx={{
                                     height: 28,
                                     fontWeight: 800,
@@ -322,11 +318,7 @@ export function CmsTaskRunner({
                                             color: QUIZ_AMBER,
                                         }}
                                     >
-                                        {pick(
-                                            'Knowledge Check',
-                                            'Evaluación de conocimientos',
-                                            'Teste de conhecimento'
-                                        )}
+                                        {t('cmsTask.knowledgeCheck')}
                                     </Typography>
                                     <Typography
                                         variant="h6"
@@ -410,11 +402,7 @@ export function CmsTaskRunner({
 
                                 {quizStatus === 'wrong' && (
                                     <Typography variant="body2" sx={{ color: ERROR_RED, fontWeight: 700 }}>
-                                        {pick(
-                                            'Not quite — look closely at the position and try another answer.',
-                                            'Casi — observa bien la posición e intenta otra respuesta.',
-                                            'Quase lá — observe bem a posição e tente outra resposta.'
-                                        )}
+                                        {t('cmsTask.notQuiteLookCloselyAt')}
                                     </Typography>
                                 )}
 
@@ -430,7 +418,7 @@ export function CmsTaskRunner({
                                         <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
                                             <CheckCircleRoundedIcon sx={{ color: SUCCESS_GREEN, fontSize: 20 }} />
                                             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: SUCCESS_GREEN }}>
-                                                {pick('Correct!', '¡Correcto!', 'Correto!')}
+                                                {t('cmsTask.correct')}
                                             </Typography>
                                         </Stack>
                                         {quiz.explanation && (
@@ -454,16 +442,8 @@ export function CmsTaskRunner({
                                         }}
                                     >
                                         {initialPos.turn === 'w'
-                                            ? pick(
-                                                  'White to Move',
-                                                  'Juegan las Blancas',
-                                                  'Brancas jogam'
-                                              )
-                                            : pick(
-                                                  'Black to Move',
-                                                  'Juegan las Negras',
-                                                  'Pretas jogam'
-                                              )}
+                                            ? t('cmsTask.whiteToMove')
+                                            : t('cmsTask.blackToMove')}
                                     </Typography>
                                     <Typography
                                         variant="h6"
@@ -471,11 +451,7 @@ export function CmsTaskRunner({
                                     >
                                         {puzzle.instruction
                                             ? tCms(puzzle.instruction)
-                                            : pick(
-                                                  'Find the best move in this opening position.',
-                                                  'Encuentra la mejor jugada en esta posición.',
-                                                  'Encontre o melhor lance nesta posição de abertura.'
-                                              )}
+                                            : t('cmsTask.findTheBestMoveIn')}
                                     </Typography>
                                     {lesson.subtitle && (
                                         <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
@@ -494,11 +470,7 @@ export function CmsTaskRunner({
                                         }}
                                     >
                                         <Typography variant="body2" sx={{ color: ERROR_RED, fontWeight: 700 }}>
-                                            {pick(
-                                                "That's not the strongest continuation — try again or use a hint!",
-                                                'Esa no es la continuación más fuerte — ¡inténtalo de nuevo o usa una pista!',
-                                                'Essa não é a continuação mais forte — tente novamente ou use uma dica!'
-                                            )}
+                                            {t('cmsTask.thatSNotTheStrongest')}
                                         </Typography>
                                     </Box>
                                 )}
@@ -513,14 +485,10 @@ export function CmsTaskRunner({
                                         }}
                                     >
                                         <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 600 }}>
-                                            <strong>{pick('Hint:', 'Pista:', 'Dica:')}</strong>{' '}
+                                            <strong>{t('cmsTask.hint')}</strong>{' '}
                                             {puzzle.hint
                                                 ? tCms(puzzle.hint)
-                                                : pick(
-                                                      `Look at the highlighted arrow (${puzzle.solutionSan}).`,
-                                                      `Mira la flecha resaltada (${puzzle.solutionSan}).`,
-                                                      `Observe a seta destacada (${puzzle.solutionSan}).`
-                                                  )}
+                                                : t('cmsTask.lookAtTheHighlightedArrow', { solutionSan: puzzle.solutionSan })}
                                         </Typography>
                                     </Box>
                                 )}
@@ -537,7 +505,7 @@ export function CmsTaskRunner({
                                         <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
                                             <CheckCircleRoundedIcon sx={{ color: SUCCESS_GREEN, fontSize: 20 }} />
                                             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: SUCCESS_GREEN }}>
-                                                {pick('Solved!', '¡Resuelto!', 'Resolvido!')} ({puzzle.solutionSan})
+                                                {t('cmsTask.solved')} ({puzzle.solutionSan})
                                             </Typography>
                                         </Stack>
                                         {puzzle.explanation && (
@@ -564,8 +532,8 @@ export function CmsTaskRunner({
                                             }}
                                         >
                                             {showHint
-                                                ? pick('Hide Hint', 'Ocultar pista', 'Ocultar dica')
-                                                : pick('Show Hint', 'Ver pista', 'Ver dica')}
+                                                ? t('cmsTask.hideHint')
+                                                : t('cmsTask.showHint')}
                                         </Button>
                                     )}
                                     <Button
@@ -581,7 +549,7 @@ export function CmsTaskRunner({
                                             color: 'text.secondary',
                                         }}
                                     >
-                                        {pick('Reset', 'Reiniciar', 'Reiniciar')}
+                                        {t('cmsTask.reset')}
                                     </Button>
                                 </Stack>
                             </Stack>
@@ -605,12 +573,8 @@ export function CmsTaskRunner({
                                     }}
                                 >
                                     {nextLesson
-                                        ? `${pick('Next:', 'Siguiente:', 'Próximo:')} ${tCms(nextLesson.title)}`
-                                        : pick(
-                                              'Next: Memory Review',
-                                              'Siguiente: Repaso de memoria',
-                                              'Próximo: Revisão de memória'
-                                          )}
+                                        ? `${t('cmsTask.next')} ${tCms(nextLesson.title)}`
+                                        : t('cmsTask.nextMemoryReview')}
                                 </Button>
                             </Stack>
                         )}

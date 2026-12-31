@@ -10,7 +10,8 @@ import { getPlayerGemTotals } from 'src/components/gem';
 import { getFoundationsRoadmap } from 'src/api/foundations';
 import { getCurrentUser, updateCurrentUserPerson } from 'src/api';
 import { hydrateAndSyncCourseProgress } from 'src/api/course-progress';
-import { useAppLanguage, resolveEffectiveLanguage } from 'src/utils/i18n';
+import { translateKey, useTranslation } from 'src/assets/languages/useTranslation';
+import { resolveEffectiveLanguage } from 'src/utils/i18n';
 import { useAppDarkMode, isDashboardRoute } from 'src/utils/app-theme-mode';
 import {
   getSubscriptionStatus,
@@ -38,7 +39,7 @@ export default function App({ children }: AppProps) {
   const [paymentSuccess, setPaymentSuccess] = useState<PaymentSuccessModalState | null>(null);
   useStripeCheckoutReturn(setPaymentSuccess);
   const pathname = usePathname();
-  useAppLanguage(pathname);
+  useTranslation(pathname);
   const { darkMode } = useAppDarkMode();
   const effectiveDark = darkMode && isDashboardRoute(pathname);
 
@@ -107,17 +108,9 @@ function useStripeCheckoutReturn(
     };
 
     const effectiveLang = resolveEffectiveLanguage(pathname);
-    const pickToast = (en: string, es: string, pt: string) =>
-      effectiveLang === 'pt' ? pt : effectiveLang === 'es' ? es : en;
     if (checkoutState === 'canceled') {
       cleanStripeQueryParams();
-      toast.info(
-        pickToast(
-          'Checkout canceled — no charge was made.',
-          'Pago cancelado — no se realizó ningún cargo.',
-          'Pagamento cancelado — nenhuma cobrança foi realizada.'
-        )
-      );
+      toast.info(translateKey('app.checkout.canceled', undefined, effectiveLang));
       return;
     }
 
@@ -130,13 +123,7 @@ function useStripeCheckoutReturn(
       .then(async (result) => {
         cleanStripeQueryParams();
         if (!result?.paid) {
-          toast.info(
-            pickToast(
-              'Payment is still processing. Your account will update automatically once confirmed.',
-              'El pago aún se está procesando. Tu cuenta se actualizará automáticamente al confirmarse.',
-              'O pagamento ainda está sendo processado. Sua conta será atualizada automaticamente assim que confirmado.'
-            )
-          );
+          toast.info(translateKey('app.checkout.processing', undefined, effectiveLang));
           return;
         }
 
@@ -177,9 +164,7 @@ function useStripeCheckoutReturn(
             orderNumber: result.orderNumber,
           });
         } else {
-          toast.success(
-            pickToast('Payment confirmed!', '¡Pago confirmado!', 'Pagamento confirmado!')
-          );
+          toast.success(translateKey('app.checkout.confirmed', undefined, effectiveLang));
         }
       })
       .catch((err) => {
@@ -187,11 +172,7 @@ function useStripeCheckoutReturn(
         toast.error(
           extractApiErrorMessage(
             err,
-            pickToast(
-              'Could not verify Stripe payment session. Please refresh.',
-              'No se pudo verificar la sesión de pago de Stripe. Por favor actualiza la página.',
-              'Não foi possível verificar a sessão de pagamento do Stripe. Atualize a página.'
-            )
+            translateKey('app.checkout.verifyError', undefined, effectiveLang)
           )
         );
       });

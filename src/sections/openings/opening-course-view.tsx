@@ -49,7 +49,7 @@ import { useRouter } from 'src/routes/hooks';
 import { useAppDarkMode } from 'src/utils/app-theme-mode';
 import type { PieceColor } from 'src/utils/chess-engine';
 import { translateTierName, translateOpeningName } from 'src/utils/chess-i18n';
-import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import {
     OPENING_TIERS,
     type OpeningLessonItem,
@@ -69,7 +69,7 @@ type OpeningCourseViewProps = {
 
 export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps) {
     const router = useRouter();
-    const { lang, pick } = useAppLanguage();
+    const { t, lang } = useTranslation();
     const [searchParams] = useSearchParams();
     const user = getCurrentUser();
     const { darkMode } = useAppDarkMode();
@@ -77,13 +77,13 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
     const tierParam = searchParams.get('tier');
     const [tierIdx, setTierIdx] = useState(() => {
         if (!tierParam) return 0;
-        const idx = OPENING_TIERS.findIndex((t) => t.id === tierParam);
+        const idx = OPENING_TIERS.findIndex((tierItem) => tierItem.id === tierParam);
         return idx >= 0 ? idx : 0;
     });
 
     useEffect(() => {
         if (!tierParam) return;
-        const idx = OPENING_TIERS.findIndex((t) => t.id === tierParam);
+        const idx = OPENING_TIERS.findIndex((tierItem) => tierItem.id === tierParam);
         if (idx >= 0) setTierIdx(idx);
     }, [tierParam]);
 
@@ -159,7 +159,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
             setClaimedQuests(loadClaimedDailyQuests(user?.userId));
             setCompletedMemoryReviews(loadCompletedMemoryReviews(user?.userId));
             setClaimedLessonIds(loadClaimedLessonIdsForCourse(user?.userId, courseKey));
-            setGemTick((t) => t + 1);
+            setGemTick((prev) => prev + 1);
         };
         window.addEventListener('current-user-updated', syncPro);
         window.addEventListener('mule-gems-updated', syncGems);
@@ -229,15 +229,15 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
 
         let targetIdx = 0;
         if (tierParam) {
-            const idx = course.tiers.findIndex((t) => t.meta.id === tierParam);
+            const idx = course.tiers.findIndex((tierItem) => tierItem.meta.id === tierParam);
             targetIdx = idx >= 0 ? idx : 0;
         } else {
             const courseReviewKey = `${courseKey}:srs-review`.toLowerCase();
-            const firstIncompleteIdx = course.tiers.findIndex((t) => {
-                if (t.lessons.length === 0) return true;
-                const allLessonsDone = t.lessons.every((l) => completedIds.has(l.id));
+            const firstIncompleteIdx = course.tiers.findIndex((tierItem) => {
+                if (tierItem.lessons.length === 0) return true;
+                const allLessonsDone = tierItem.lessons.every((l) => completedIds.has(l.id));
                 if (!allLessonsDone) return true;
-                const reviewNodeKey = `${courseKey}:${t.meta.id}:srs-review`.toLowerCase();
+                const reviewNodeKey = `${courseKey}:${tierItem.meta.id}:srs-review`.toLowerCase();
                 const reviewDone =
                     completedMemoryReviews.has(reviewNodeKey) ||
                     completedMemoryReviews.has(courseReviewKey) ||
@@ -350,7 +350,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
             ? Math.round((discoveredPositions / totalPositionsInTier) * 100)
             : 0;
 
-    const totalLessonsInCourse = course.tiers.reduce((sum, t) => sum + t.lessons.length, 0);
+    const totalLessonsInCourse = course.tiers.reduce((sum, tierItem) => sum + tierItem.lessons.length, 0);
     const completedCountInTier = currentTierEntry.lessons.filter((l) => completedIds.has(l.id)).length;
     const totalGemsInTier = currentTierEntry.lessons.reduce((sum, l) => sum + (l.xpReward || 0), 0);
     const earnedGemsInTier = currentTierEntry.lessons.reduce(
@@ -380,11 +380,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         setClaimedQuests(claimed);
         if (newlyClaimed) {
             toast.success(
-                pick(
-                    `Quest "${title}" completed! +${rewardGems} Mule Gems!`,
-                    `¡Misión "${title}" completada! +${rewardGems} Gemas Mule!`,
-                    `Missão "${title}" concluída! +${rewardGems} Mule Gems!`
-                )
+                t('openingCourse.questCompletedMuleGems', { title, rewardGems })
             );
         }
     };
@@ -422,11 +418,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         setClaimedChests(claimed);
         if (newlyClaimed) {
             toast.success(
-                pick(
-                    `Treasure Chest opened! +${PATH_CHEST_REWARD_GEMS} Mule Gems added!`,
-                    `¡Cofre del tesoro abierto! +${PATH_CHEST_REWARD_GEMS} Gemas Mule añadidas!`,
-                    `Baú do tesouro aberto! +${PATH_CHEST_REWARD_GEMS} Mule Gems adicionadas!`
-                )
+                t('openingCourse.treasureChestOpenedMuleGems', { PATH_CHEST_REWARD_GEMS })
             );
         }
     };
@@ -467,11 +459,10 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         );
         setGemUnlockedTiers(updated);
         toast.success(
-            pick(
-                `Unlocked ${unlock.tierName} with ${unlock.missingGems} Mule Gems!`,
-                `¡Desbloqueaste ${translateTierName(unlock.tierId, lang)} con ${unlock.missingGems} Gemas Mule!`,
-                `Você desbloqueou ${translateTierName(unlock.tierId, lang)} com ${unlock.missingGems} Mule Gems!`
-            )
+            t('openingCourse.unlockedTierWithGems', {
+                tierName: translateTierName(unlock.tierId, lang),
+                gems: unlock.missingGems,
+            })
         );
     };
 
@@ -481,7 +472,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         overrideTierIdx?: number
     ) => {
         const targetIdx =
-            overrideTierIdx ?? OPENING_TIERS.findIndex((t) => t.id === lesson.tierId);
+            overrideTierIdx ?? OPENING_TIERS.findIndex((tierItem) => tierItem.id === lesson.tierId);
         const unlock = getTierUnlockState(
             course.tiers,
             targetIdx >= 0 ? targetIdx : tierIdx,
@@ -496,11 +487,10 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         }
         if (unlock.needsGems) {
             toast.info(
-                pick(
-                    `Unlock ${unlock.tierName} using ${unlock.missingGems} Mule Gems from your balance.`,
-                    `Desbloquea ${translateTierName(unlock.tierId, lang)} usando ${unlock.missingGems} Gemas Mule de tu saldo.`,
-                    `Desbloqueie ${translateTierName(unlock.tierId, lang)} usando ${unlock.missingGems} Mule Gems do seu saldo.`
-                )
+                t('openingCourse.unlockTierUsingGems', {
+                    tierName: translateTierName(unlock.tierId, lang),
+                    gems: unlock.missingGems,
+                })
             );
             return;
         }
@@ -514,11 +504,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                     .some((prev) => !completedIds.has(prev.id));
             if (hasIncompletePrevious && !completedIds.has(lesson.id)) {
                 toast.info(
-                    pick(
-                        'Complete the previous task first to unlock this one.',
-                        'Completa la tarea anterior primero para desbloquear esta.',
-                        'Conclua a tarefa anterior primeiro para desbloquear esta.'
-                    )
+                    t('openingCourse.completeThePreviousTaskFirst')
                 );
                 return;
             }
@@ -602,7 +588,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                     },
                                 }}
                             >
-                                {pick('Openings', 'Aperturas', 'Aberturas')}
+                                {t('openingCourse.openings')}
                             </Button>
 
                             <Box sx={{ minWidth: 0 }}>
@@ -618,8 +604,8 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                         size="small"
                                         label={
                                             color === 'w'
-                                                ? pick('As White', 'Con Blancas', 'De Brancas')
-                                                : pick('As Black', 'Con Negras', 'De Pretas')
+                                                ? t('openingCourse.asWhite')
+                                                : t('openingCourse.asBlack')
                                         }
                                         sx={{
                                             height: 22,
@@ -680,11 +666,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                     variant="body2"
                                     sx={{ fontWeight: 700, color: darkMode ? '#94a3b8' : '#64748b' }}
                                 >
-                                    {pick(
-                                        'Loading course tasks...',
-                                        'Cargando tareas del curso...',
-                                        'Carregando tarefas do curso...'
-                                    )}
+                                    {t('openingCourse.loadingCourseTasks')}
                                 </Typography>
                             </Paper>
                         ) : (

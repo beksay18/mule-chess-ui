@@ -2,7 +2,8 @@ import { useRef, useEffect } from 'react';
 import { SessionStorage } from 'src/api';
 import { useRouter } from 'src/routes/hooks';
 import { loginWithGoogle, getGoogleClientId } from 'src/api/auth';
-import { useAppLanguage, syncStoredLanguageFromUser } from 'src/utils/i18n';
+import { syncStoredLanguageFromUser } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 
 declare global {
     interface Window {
@@ -44,17 +45,13 @@ type SocialLoginButtonProps = {
 
 export function SocialLoginButton({ onError }: SocialLoginButtonProps) {
     const router = useRouter();
-    const { lang, pick } = useAppLanguage();
+    const { lang, t } = useTranslation();
     const callbackRef = useRef<(response: { credential?: string }) => void>(() => undefined);
 
     callbackRef.current = async (response) => {
         if (!response?.credential) {
             onError?.(
-                pick(
-                    'Google did not return a sign-in credential. Please try again.',
-                    'Google no devolvió una credencial de inicio de sesión. Inténtalo de nuevo.',
-                    'O Google não retornou uma credencial de login. Tente novamente.'
-                )
+                t('socialLogin.googleDidNotReturnA')
             );
             return;
         }
@@ -80,11 +77,7 @@ export function SocialLoginButton({ onError }: SocialLoginButtonProps) {
                     : undefined;
             onError?.(
                 message ||
-                    pick(
-                        'Google sign-in failed. Please try again.',
-                        'No se pudo iniciar sesión con Google. Inténtalo de nuevo.',
-                        'Falha ao entrar com o Google. Tente novamente.'
-                    )
+                    t('socialLogin.googleSignInFailedPlease')
             );
         }
     };

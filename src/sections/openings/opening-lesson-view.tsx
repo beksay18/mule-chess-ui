@@ -88,7 +88,8 @@ import {
     translateOpeningName,
     translateBoardThemeLabel,
 } from 'src/utils/chess-i18n';
-import { useAppLanguage, type AppLanguage } from 'src/utils/i18n';
+import { type AppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import { useTranslatedMap } from 'src/utils/use-translated-text';
 import {
     markOpeningStarted,
@@ -155,7 +156,7 @@ type OpeningLessonViewProps = {
 
 export function OpeningLessonView({ color, openingName, lessonId }: OpeningLessonViewProps) {
     const router = useRouter();
-    const { lang, pick } = useAppLanguage();
+    const { t, lang } = useTranslation();
     const localizedOpeningName = translateOpeningName(openingName, lang);
     const localizedSide = translateSide(color, lang);
     const [searchParams] = useSearchParams();
@@ -1122,11 +1123,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                 <Stack alignItems="center" spacing={1.5}>
                     <LinearProgress sx={{ width: 220, borderRadius: 999 }} />
                     <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                        {pick(
-                            'Loading opening task…',
-                            'Cargando tarea de apertura…',
-                            'Carregando tarefa de abertura…'
-                        )}
+                        {t('openingLesson.loadingOpeningTask')}
                     </Typography>
                 </Stack>
             </DashboardContent>
@@ -1146,11 +1143,11 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 router.push(`/openings/${color}/${encodeURIComponent(openingName)}`)
                             }
                         >
-                            {pick('Back to Course', 'Volver al curso', 'Voltar ao curso')}
+                            {t('openingLesson.backToCourse')}
                         </Button>
                     }
                 >
-                    {pick('Lesson not found.', 'Lección no encontrada.', 'Lição não encontrada.')}
+                    {t('openingLesson.lessonNotFound')}
                 </Alert>
             </DashboardContent>
         );
@@ -1220,7 +1217,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                             >
                                 <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
                                     {mode === 'analysis'
-                                        ? pick('Training', 'Entrenamiento', 'Treino')
+                                        ? t('openingLesson.training')
                                         : localizedOpeningName}
                                 </Box>
                             </Button>
@@ -1306,7 +1303,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.3 }}
                                 >
                                     {mode === 'analysis'
-                                        ? `${tLesson(lesson.title)} · ${pick('Analysis', 'Análisis', 'Análise')}`
+                                        ? `${tLesson(lesson.title)} · ${t('openingLesson.analysis')}`
                                         : tLesson(lesson.title)}
                                 </Typography>
                             </Box>
@@ -1352,7 +1349,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     },
                                 }}
                             >
-                                {pick('1. Explanations', '1. Explicaciones', '1. Explicações')}
+                                {t('openingLesson.1Explanations')}
                             </Button>
                             <Button
                                 size="small"
@@ -1386,7 +1383,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     },
                                 }}
                             >
-                                {pick('2. Training', '2. Entrenamiento', '2. Treino')}
+                                {t('openingLesson.2Training')}
                             </Button>
                             <Button
                                 size="small"
@@ -1415,8 +1412,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 }}
                             >
                                 {bossDefeatedIds.has(lesson.id)
-                                    ? pick('3. Boss ✓', '3. Jefe ✓', '3. Chefe ✓')
-                                    : pick('3. Boss Battle', '3. Duelo jefe', '3. Duelo Chefe')}
+                                    ? t('openingLesson.3Boss')
+                                    : t('openingLesson.3BossBattle')}
                             </Button>
                         </Stack>
 
@@ -1442,11 +1439,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     return (
                                         <Tooltip
                                             key={key}
-                                            title={pick(
-                                                `${themeItem.label} board`,
-                                                `Tablero ${translateBoardThemeLabel(themeItem.label, lang)}`,
-                                                `Tabuleiro ${translateBoardThemeLabel(themeItem.label, lang)}`
-                                            )}
+                                            title={t('openingLesson.boardThemeTooltip', { label: translateBoardThemeLabel(themeItem.label, lang) })}
                                             arrow
                                         >
                                             <Box
@@ -1487,7 +1480,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 <Chip
                                     size="small"
                                     icon={<MuleGemIcon size={18} sx={{ ml: 0.6 }} />}
-                                    label={`+${lesson.xpReward} ${pick('Gems', 'Gemas', 'Gemas')}`}
+                                    label={`+${lesson.xpReward} ${t('openingLesson.gems')}`}
                                     sx={{
                                         height: 26,
                                         fontWeight: 800,
@@ -1534,7 +1527,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             : 'none',
                                 }}
                             >
-                                {pick('1. Explain', '1. Explicar', '1. Explicar')}
+                                {t('openingLesson.1Explain')}
                             </Button>
                             <Button
                                 size="small"
@@ -1561,7 +1554,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             : 'none',
                                 }}
                             >
-                                {pick('2. Train', '2. Entrenar', '2. Treinar')}
+                                {t('openingLesson.2Train')}
                             </Button>
                             <Button
                                 size="small"
@@ -1583,8 +1576,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                 }}
                             >
                                 {bossDefeatedIds.has(lesson.id)
-                                    ? pick('3. Boss ✓', '3. Jefe ✓', '3. Chefe ✓')
-                                    : pick('3. Boss', '3. Jefe', '3. Chefe')}
+                                    ? t('openingLesson.3Boss')
+                                    : t('openingLesson.3Boss2')}
                             </Button>
                         </Box>
                     )}
@@ -1607,29 +1600,13 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                     >
                         <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 1 }}>
                             {tierUnlock?.needsPro
-                                ? pick(
-                                      `${tier.name} Tier Requires Mule Chess Pro`,
-                                      `El nivel ${translateTierMeta(tier, lang).name} requiere Mule Chess Pro`,
-                                      `O nível ${translateTierMeta(tier, lang).name} requer o Mule Chess Pro`
-                                  )
-                                : pick(
-                                      `${tier.name} Tier Requires ${tierUnlock?.requiredGems ?? 22} Mule Gems`,
-                                      `El nivel ${translateTierMeta(tier, lang).name} requiere ${tierUnlock?.requiredGems ?? 22} Gemas Mule`,
-                                      `O nível ${translateTierMeta(tier, lang).name} requer ${tierUnlock?.requiredGems ?? 22} Mule Gems`
-                                  )}
+                                ? t('openingLesson.tierRequiresPro', { tierName: translateTierMeta(tier, lang).name })
+                                : t('openingLesson.tierRequiresGems', { tierName: translateTierMeta(tier, lang).name, gems: tierUnlock?.requiredGems ?? 22 })}
                         </Typography>
                         <Typography variant="body2" sx={{ color: '#64748b', mb: 3, lineHeight: 1.6 }}>
                             {tierUnlock?.needsPro
-                                ? pick(
-                                      `Starter lessons are always free. You need Mule Chess Pro plus ${tierUnlock.requiredGems} Mule Gems to unlock ${tier.name}.`,
-                                      `Las lecciones iniciales son siempre gratis. Necesitas Mule Chess Pro más ${tierUnlock.requiredGems} Gemas Mule para desbloquear ${translateTierMeta(tier, lang).name}.`,
-                                      `As lições iniciais são sempre gratuitas. Você precisa do Mule Chess Pro mais ${tierUnlock.requiredGems} Mule Gems para desbloquear ${translateTierMeta(tier, lang).name}.`
-                                  )
-                                : pick(
-                                      `Unlock ${tier.name} by spending ${tierUnlock?.requiredGems ?? 22} Mule Gems on the course page.`,
-                                      `Desbloquea ${translateTierMeta(tier, lang).name} usando ${tierUnlock?.requiredGems ?? 22} Gemas Mule en la página del curso.`,
-                                      `Desbloqueie ${translateTierMeta(tier, lang).name} usando ${tierUnlock?.requiredGems ?? 22} Mule Gems na página do curso.`
-                                  )}
+                                ? t('openingLesson.starterFreeNeedProAndGems', { gems: tierUnlock.requiredGems, tierName: translateTierMeta(tier, lang).name })
+                                : t('openingLesson.unlockTierBySpending', { tierName: translateTierMeta(tier, lang).name, gems: tierUnlock?.requiredGems ?? 22 })}
                         </Typography>
                         <Stack direction="row" spacing={1.5} justifyContent="center">
                             <Button
@@ -1647,7 +1624,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     color: '#334155',
                                 }}
                             >
-                                {pick('Back to Course', 'Volver al curso', 'Voltar ao curso')}
+                                {t('openingLesson.backToCourse')}
                             </Button>
                             {tierUnlock?.needsPro && (
                                 <Button
@@ -1663,7 +1640,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                         '&:hover': { bgcolor: '#c2410c' },
                                     }}
                                 >
-                                    {pick('Unlock All-Access Pro', 'Desbloquear Pro', 'Desbloquear Pro')}
+                                    {t('openingLesson.unlockAllAccessPro')}
                                 </Button>
                             )}
                         </Stack>
@@ -1703,12 +1680,12 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                         sx={{ fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em' }}
                                     >
                                         {mode === 'explain'
-                                            ? pick('Explanations', 'Explicaciones', 'Explicações')
+                                            ? t('openingLesson.explanations')
                                             : mode === 'boss'
-                                                ? pick('Boss Battle', 'Duelo jefe', 'Duelo Chefe')
+                                                ? t('openingLesson.bossBattle')
                                                 : mode === 'analysis'
-                                                    ? pick('Analysis', 'Análisis', 'Análise')
-                                                    : pick('Training', 'Entrenamiento', 'Treino')}
+                                                    ? t('openingLesson.analysis')
+                                                    : t('openingLesson.training')}
                                     </Typography>
                                     <ComboFlowPill
                                         comboStreak={interactiveExplain.comboStreak}
@@ -1725,11 +1702,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
 
                                 {mode === 'training' && (
                                     <Tooltip
-                                        title={pick(
-                                            'Review Explanations',
-                                            'Ver explicaciones',
-                                            'Ver explicações'
-                                        )}
+                                        title={t('openingLesson.reviewExplanations')}
                                         arrow
                                     >
                                         <IconButton
@@ -1767,7 +1740,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             py: 0.3,
                                         }}
                                     >
-                                        {pick('Back to Training', 'Volver al entrenamiento', 'Voltar ao treino')}
+                                        {t('openingLesson.backToTraining')}
                                     </Button>
                                 )}
                             </Stack>
@@ -1827,58 +1800,22 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                             >
                                 <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b' }}>
                                     {mode === 'explain'
-                                        ? pick(
-                                              `Explanations · ${explainIdx + 1} of ${walkthrough.length}`,
-                                              `Explicaciones · ${explainIdx + 1} de ${walkthrough.length}`,
-                                              `Explicações · ${explainIdx + 1} de ${walkthrough.length}`
-                                          )
+                                        ? t('openingLesson.explanationsOf', { explainIdx: explainIdx + 1, walkthroughCount: walkthrough.length })
                                         : mode === 'boss'
                                             ? bossStatus === 'won'
-                                                ? pick(
-                                                      'Boss defeated!',
-                                                      '¡Jefe derrotado!',
-                                                      'Chefe derrotado!'
-                                                  )
+                                                ? t('openingLesson.bossDefeated')
                                                 : bossStatus === 'lost'
-                                                    ? pick(
-                                                          'Shields broken',
-                                                          'Escudos rotos',
-                                                          'Escudos quebrados'
-                                                      )
-                                                    : pick(
-                                                          `Boss Battle · ${bossMovesSurvived} of ${BOSS_TARGET_MOVES} moves`,
-                                                          `Duelo jefe · ${bossMovesSurvived} de ${BOSS_TARGET_MOVES} jugadas`,
-                                                          `Duelo Chefe · ${bossMovesSurvived} de ${BOSS_TARGET_MOVES} lances`
-                                                      )
+                                                    ? t('openingLesson.shieldsBroken')
+                                                    : t('openingLesson.bossBattleOfMoves', { bossMovesSurvived, BOSS_TARGET_MOVES })
                                             : mode === 'analysis'
-                                                ? pick(
-                                                      `Ply ${analysisState?.clamped ?? 0} of ${practiceSteps.length}`,
-                                                      `Media jugada ${analysisState?.clamped ?? 0} de ${practiceSteps.length}`,
-                                                      `Meio-lance ${analysisState?.clamped ?? 0} de ${practiceSteps.length}`
-                                                  )
+                                                ? t('openingLesson.plyOf', { analysisState: analysisState?.clamped ?? 0, practiceStepsCount: practiceSteps.length })
                                                 : lineCompleted
-                                                    ? pick(
-                                                          'Training complete!',
-                                                          '¡Entrenamiento completado!',
-                                                          'Treino concluído!'
-                                                      )
+                                                    ? t('openingLesson.trainingComplete')
                                                     : isPlayerTurnInTraining
-                                                        ? pick(
-                                                              `Your turn (${localizedSide})`,
-                                                              `Tu turno (${localizedSide})`,
-                                                              `Sua vez (${localizedSide})`
-                                                          )
+                                                        ? t('openingLesson.yourTurn', { localizedSide })
                                                         : exploredAlternativeSan
-                                                            ? pick(
-                                                                  `Exploring ${exploredAlternativeSan}`,
-                                                                  `Explorando ${exploredAlternativeSan}`,
-                                                                  `Explorando ${exploredAlternativeSan}`
-                                                              )
-                                                            : pick(
-                                                                  'Opponent replying...',
-                                                                  'El rival está respondiendo...',
-                                                                  'Adversário respondendo...'
-                                                              )}
+                                                            ? t('openingLesson.exploring', { exploredAlternativeSan })
+                                                            : t('openingLesson.opponentReplying')}
                                 </Typography>
                                 <Typography
                                     variant="caption"
@@ -1889,28 +1826,12 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     }}
                                 >
                                     {mode === 'explain'
-                                        ? pick(
-                                              '← Back · → Continue',
-                                              '← Atrás · → Continuar',
-                                              '← Voltar · → Continuar'
-                                          )
+                                        ? t('openingLesson.backContinue')
                                         : mode === 'boss'
-                                            ? pick(
-                                                  'R restart battle',
-                                                  'R reiniciar duelo',
-                                                  'R reiniciar duelo'
-                                              )
+                                            ? t('openingLesson.rRestartBattle')
                                             : mode === 'analysis'
-                                                ? pick(
-                                                      '← / → step · Esc close',
-                                                      '← / → mover · Esc cerrar',
-                                                      '← / → avançar · Esc fechar'
-                                                  )
-                                                : pick(
-                                                      'H hint · R restart',
-                                                      'H pista · R reiniciar',
-                                                      'H dica · R reiniciar'
-                                                  )}
+                                                ? t('openingLesson.stepEscClose')
+                                                : t('openingLesson.hHintRRestart')}
                                 </Typography>
                             </Stack>
                         </Box>
@@ -1981,11 +1902,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                 variant="subtitle2"
                                                 sx={{ fontWeight: 800, color: '#0f172a' }}
                                             >
-                                                {pick(
-                                                    'Mule Engine analysis',
-                                                    'Análisis del Motor Mule',
-                                                    'Análise do Motor Mule'
-                                                )}
+                                                {t('openingLesson.muleEngineAnalysis')}
                                             </Typography>
                                         </Stack>
                                         <Typography
@@ -1997,7 +1914,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     'ui-monospace, SFMono-Regular, Menlo, monospace',
                                             }}
                                         >
-                                            {pick('Top 3 lines', 'Top 3 líneas', 'Top 3 linhas')}
+                                            {t('openingLesson.top3Lines')}
                                         </Typography>
                                     </Stack>
                                 </Box>
@@ -2027,16 +1944,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             }
                                             label={
                                                 mode === 'explain'
-                                                    ? pick(
-                                                          `Explanations · ${explainIdx + 1} / ${walkthrough.length}`,
-                                                          `Explicaciones · ${explainIdx + 1} / ${walkthrough.length}`,
-                                                          `Explicações · ${explainIdx + 1} / ${walkthrough.length}`
-                                                      )
-                                                    : pick(
-                                                          `Training · ${completedPlayerMoves} / ${totalPlayerMoves} moves`,
-                                                          `Entrenamiento · ${completedPlayerMoves} / ${totalPlayerMoves} jugadas`,
-                                                          `Treino · ${completedPlayerMoves} / ${totalPlayerMoves} lances`
-                                                      )
+                                                    ? t('openingLesson.explanations2', { explainIdx: explainIdx + 1, walkthroughCount: walkthrough.length })
+                                                    : t('openingLesson.trainingMoves', { completedPlayerMoves, totalPlayerMoves })
                                             }
                                             sx={{
                                                 fontWeight: 800,
@@ -2070,11 +1979,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     '&:hover': { color: BRAND_BLUE },
                                                 }}
                                             >
-                                                {pick(
-                                                    'Skip to Training',
-                                                    'Ir a Entrenamiento',
-                                                    'Ir para o Treino'
-                                                )}
+                                                {t('openingLesson.skipToTraining')}
                                             </Button>
                                         ) : (
                                             <Button
@@ -2091,7 +1996,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     '&:hover': { color: ACCENT_ORANGE },
                                                 }}
                                             >
-                                                {pick('Explanations', 'Explicaciones', 'Explicações')}
+                                                {t('openingLesson.explanations')}
                                             </Button>
                                         )}
                                     </Stack>
@@ -2144,7 +2049,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     fontSize: '0.84rem',
                                                 }}
                                             >
-                                                {pick('Evaluation:', 'Evaluación:', 'Avaliação:')}{' '}
+                                                {t('openingLesson.evaluation')}{' '}
                                                 <Box
                                                     component="span"
                                                     sx={{
@@ -2194,20 +2099,12 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         }}
                                                     >
                                                         {interactiveExplain.isAwaitingExplainMove
-                                                            ? pick(
-                                                                  'Play on board',
-                                                                  'Jugar en tablero',
-                                                                  'Jogar no tabuleiro'
-                                                              )
+                                                            ? t('openingLesson.playOnBoard')
                                                             : currentExplainStep.isBetterMoveUpgrade
-                                                                ? pick(
-                                                                      `Better play (vs ${currentExplainStep.playedInGameSan})`,
-                                                                      `Mejor jugada (vs ${currentExplainStep.playedInGameSan})`,
-                                                                      `Melhor lance (vs ${currentExplainStep.playedInGameSan})`
-                                                                  )
+                                                                ? t('openingLesson.betterPlayVs', { playedInGameSan: currentExplainStep.playedInGameSan })
                                                                 : currentExplainStep.isPlayerMove
-                                                                    ? pick('Your move', 'Tu jugada', 'Seu lance')
-                                                                    : pick('Reply', 'Respuesta', 'Resposta')}
+                                                                    ? t('openingLesson.yourMove')
+                                                                    : t('openingLesson.reply')}
                                                     </Typography>
                                                 )}
                                             </Stack>
@@ -2301,18 +2198,10 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                 }}
                                             >
                                                 {interactiveExplain.isAwaitingExplainMove
-                                                    ? pick(
-                                                          'Play the Move on the Board',
-                                                          'Haz la jugada en el tablero',
-                                                          'Faça o lance no tabuleiro'
-                                                      )
+                                                    ? t('openingLesson.playTheMoveOnThe')
                                                     : explainIdx + 1 < walkthrough.length
-                                                        ? pick('Continue', 'Continuar', 'Continuar')
-                                                        : pick(
-                                                              'Start Training',
-                                                              'Iniciar entrenamiento',
-                                                              'Iniciar treino'
-                                                          )}
+                                                        ? t('openingLesson.continue')
+                                                        : t('openingLesson.startTraining')}
                                             </Button>
                                         </Stack>
                                     </Box>
@@ -2388,13 +2277,13 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     variant="caption"
                                                     sx={{ color: '#64748b', fontWeight: 700 }}
                                                 >
-                                                    {pick('White', 'Blancas', 'Brancas')}
+                                                    {t('openingLesson.white')}
                                                 </Typography>
                                                 <Typography
                                                     variant="caption"
                                                     sx={{ color: '#64748b', fontWeight: 700 }}
                                                 >
-                                                    {pick('Black', 'Negras', 'Pretas')}
+                                                    {t('openingLesson.black')}
                                                 </Typography>
                                             </Stack>
                                         </Box>
@@ -2404,7 +2293,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             variant="subtitle2"
                                             sx={{ fontWeight: 800, color: '#0f172a', mb: 1.25 }}
                                         >
-                                            {pick('Engine lines', 'Líneas del motor', 'Linhas do motor')}
+                                            {t('openingLesson.engineLines')}
                                         </Typography>
 
                                         <Stack spacing={1.1}>
@@ -2543,7 +2432,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             alignItems="center"
                                             justifyContent="space-between"
                                         >
-                                            <Tooltip title={pick('Flip board', 'Girar tablero', 'Girar tabuleiro')} arrow>
+                                            <Tooltip title={t('openingLesson.flipBoard')} arrow>
                                                 <IconButton
                                                     onClick={() => setAnalysisFlipped((p) => !p)}
                                                     aria-label="Flip board"
@@ -2624,7 +2513,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         fontSize: '0.84rem',
                                                     }}
                                                 >
-                                                    {pick('Engine move:', 'Jugada del motor:', 'Lance do motor:')}{' '}
+                                                    {t('openingLesson.engineMove')}{' '}
                                                     <Box
                                                         component="span"
                                                         sx={{
@@ -2646,7 +2535,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         fontSize: '0.84rem',
                                                     }}
                                                 >
-                                                    {pick('Your move:', 'Tu jugada:', 'Seu lance:')}{' '}
+                                                    {t('openingLesson.yourMove2')}{' '}
                                                     <Box
                                                         component="span"
                                                         sx={{
@@ -2670,7 +2559,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     mb: 2,
                                                 }}
                                             >
-                                                {pick('Evaluation:', 'Evaluación:', 'Avaliação:')}{' '}
+                                                {t('openingLesson.evaluation')}{' '}
                                                 <Box
                                                     component="span"
                                                     sx={{
@@ -2701,11 +2590,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         mb: 1.25,
                                                     }}
                                                 >
-                                                    {pick(
-                                                        'The move shown by the green arrow is the one you learned',
-                                                        'La jugada que señala la flecha verde es la que aprendiste',
-                                                        'O lance indicado pela seta verde é o que você aprendeu'
-                                                    )}
+                                                    {t('openingLesson.theMoveShownByThe')}
                                                 </Typography>
                                                 <Typography
                                                     variant="body2"
@@ -2715,7 +2600,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         lineHeight: 1.6,
                                                     }}
                                                 >
-                                                    {pick('You played ', 'Jugaste ', 'Você jogou ')}
+                                                    {t('openingLesson.youPlayed')}
                                                     <Box
                                                         component="span"
                                                         sx={{
@@ -2728,7 +2613,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         {pendingComparison.playedSan}
                                                     </Box>{' '}
                                                     ({pendingComparison.yourEval}).{' '}
-                                                    {pick('Play ', 'Juega ', 'Jogue ')}
+                                                    {t('openingLesson.play')}
                                                     <Box
                                                         component="span"
                                                         sx={{
@@ -2741,11 +2626,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         {pendingComparison.recommendedSan}
                                                     </Box>{' '}
                                                     ({pendingComparison.engineEval}){' '}
-                                                    {pick(
-                                                        'on the board or choose below.',
-                                                        'en el tablero o elige abajo.',
-                                                        'no tabuleiro ou escolha abaixo.'
-                                                    )}
+                                                    {t('openingLesson.onTheBoardOrChoose')}
                                                 </Typography>
                                             </Box>
                                         ) : exploredAlternativeSan && currentTrainingStep ? (
@@ -2758,26 +2639,18 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     mb: 2.5,
                                                 }}
                                             >
-                                                {pick('You tried ', 'Probaste ', 'Você tentou ')}
+                                                {t('openingLesson.youTried')}
                                                 <Box component="span" sx={{ fontWeight: 800 }}>
                                                     {exploredAlternativeSan}
                                                 </Box>
-                                                {pick(
-                                                    '. Step back or switch to ',
-                                                    '. Retrocede o cambia a ',
-                                                    '. Volte ou mude para '
-                                                )}
+                                                {t('openingLesson.stepBackOrSwitchTo')}
                                                 <Box
                                                     component="span"
                                                     sx={{ color: ACCENT_ORANGE, fontWeight: 800 }}
                                                 >
                                                     {currentTrainingStep.san}
                                                 </Box>{' '}
-                                                {pick(
-                                                    'to continue training the learned line.',
-                                                    'para continuar entrenando la línea aprendida.',
-                                                    'para continuar treinando a linha aprendida.'
-                                                )}
+                                                {t('openingLesson.toContinueTrainingTheLearned')}
                                             </Typography>
                                         ) : lineCompleted ? (
                                             <Box
@@ -2817,11 +2690,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                     color: SUCCESS_GREEN,
                                                                 }}
                                                             >
-                                                                {pick(
-                                                                    'Training Complete!',
-                                                                    '¡Entrenamiento completado!',
-                                                                    'Treino concluído!'
-                                                                )}
+                                                                {t('openingLesson.trainingComplete2')}
                                                             </Typography>
                                                         </Stack>
                                                         <Typography
@@ -2833,32 +2702,16 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                             }}
                                                         >
                                                             {hasClaimedCurrentLessonGems
-                                                                ? pick(
-                                                                      `Great recall! You played all ${totalPlayerMoves} moves of this ${openingName} line.`,
-                                                                      `¡Gran memoria! Jugaste las ${totalPlayerMoves} jugadas de esta línea de ${localizedOpeningName}.`,
-                                                                      `Ótima memória! Você jogou todos os ${totalPlayerMoves} lances desta linha de ${localizedOpeningName}.`
-                                                                  )
-                                                                : pick(
-                                                                      `Great recall! You played all ${totalPlayerMoves} moves and earned +${lesson.xpReward} Mule Gems.`,
-                                                                      `¡Gran memoria! Jugaste las ${totalPlayerMoves} jugadas y ganaste +${lesson.xpReward} Gemas Mule.`,
-                                                                      `Ótima memória! Você jogou todos os ${totalPlayerMoves} lances e ganhou +${lesson.xpReward} Mule Gems.`
-                                                                  )}
+                                                                ? t('openingLesson.greatRecallLine', { totalPlayerMoves, openingName: localizedOpeningName })
+                                                                : t('openingLesson.greatRecallYouPlayedAll', { totalPlayerMoves, xpReward: lesson.xpReward })}
                                                         </Typography>
                                                         <Stack direction="row" spacing={0.75} mt={1} flexWrap="wrap" useFlexGap>
                                                             <Chip
                                                                 size="small"
                                                                 label={
                                                                     missedPlies.size === 0
-                                                                        ? pick(
-                                                                              '100% Clean Recall',
-                                                                              '100% Memoria perfecta',
-                                                                              '100% Memória perfeita'
-                                                                          )
-                                                                        : pick(
-                                                                              `${Math.max(0, Math.round(((totalPlayerMoves - missedPlies.size) / Math.max(1, totalPlayerMoves)) * 100))}% Clean Recall`,
-                                                                              `${Math.max(0, Math.round(((totalPlayerMoves - missedPlies.size) / Math.max(1, totalPlayerMoves)) * 100))}% Precisión`,
-                                                                              `${Math.max(0, Math.round(((totalPlayerMoves - missedPlies.size) / Math.max(1, totalPlayerMoves)) * 100))}% Precisão`
-                                                                          )
+                                                                        ? t('openingLesson.100CleanRecall')
+                                                                        : t('openingLesson.cleanRecall', { Math: Math.max(0, Math.round(((totalPlayerMoves - missedPlies.size) / Math.max(1, totalPlayerMoves)) * 100)) })
                                                                 }
                                                                 sx={{
                                                                     height: 22,
@@ -2887,11 +2740,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                         color: ACCENT_ORANGE,
                                                                     }}
                                                                 >
-                                                                    {pick(
-                                                                        `Drill ${missedPlies.size} Missed ${missedPlies.size === 1 ? 'Move' : 'Moves'}`,
-                                                                        `Repasar ${missedPlies.size} ${missedPlies.size === 1 ? 'jugada fallada' : 'jugadas falladas'}`,
-                                                                        `Praticar ${missedPlies.size} ${missedPlies.size === 1 ? 'lance errado' : 'lances errados'}`
-                                                                    )}
+                                                                    {t(missedPlies.size === 1 ? 'openingLesson.drillMissedSingle' : 'openingLesson.drillMissedPlural', { count: missedPlies.size })}
                                                                 </Button>
                                                             )}
                                                             <Button
@@ -2911,16 +2760,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                 }}
                                                             >
                                                                 {bossDefeatedIds.has(lesson.id)
-                                                                    ? pick(
-                                                                          'Rematch Boss',
-                                                                          'Revancha con el jefe',
-                                                                          'Revanche com o Chefe'
-                                                                      )
-                                                                    : pick(
-                                                                          'Challenge Boss Battle',
-                                                                          'Desafiar duelo jefe',
-                                                                          'Desafiar Duelo Chefe'
-                                                                      )}
+                                                                    ? t('openingLesson.rematchBoss')
+                                                                    : t('openingLesson.challengeBossBattle')}
                                                             </Button>
                                                         </Stack>
                                                     </Box>
@@ -2939,21 +2780,9 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                 >
                                                     {isPlayerTurnInTraining
                                                         ? showHint
-                                                            ? pick(
-                                                                  'Play the move indicated by the green arrow',
-                                                                  'Haz la jugada indicada por la flecha verde',
-                                                                  'Faça o lance indicado pela seta verde'
-                                                              )
-                                                            : pick(
-                                                                  'Play the move you learned',
-                                                                  'Haz la jugada que aprendiste',
-                                                                  'Faça o lance que você aprendeu'
-                                                              )
-                                                        : pick(
-                                                              'Opponent is playing their reply...',
-                                                              'El rival está jugando su respuesta...',
-                                                              'O adversário está jogando a resposta...'
-                                                          )}
+                                                            ? t('openingLesson.playTheMoveIndicatedBy')
+                                                            : t('openingLesson.playTheMoveYouLearned')
+                                                        : t('openingLesson.opponentIsPlayingTheirReply')}
                                                 </Typography>
 
                                                 {showHint && currentTrainingStep && (
@@ -3023,7 +2852,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                     letterSpacing: '0.05em',
                                                                 }}
                                                             >
-                                                                {pick('Exact Move', 'Jugada exacta', 'Lance exato')}{' '}
+                                                                {t('openingLesson.exactMove')}{' '}
                                                                 · {formatMoveLabel(lastCorrectStep, lang)}
                                                             </Typography>
                                                         </Stack>
@@ -3058,11 +2887,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                                 mb: 0.75,
                                                             }}
                                                         >
-                                                            {pick(
-                                                                `Moves Played (${Math.max(0, completedPlayerMoves - Array.from(missedPlies).filter((p) => p < practicePlyIdx).length)} clean · ${Array.from(missedPlies).filter((p) => p < practicePlyIdx).length} missed)`,
-                                                                `Jugadas realizadas (${Math.max(0, completedPlayerMoves - Array.from(missedPlies).filter((p) => p < practicePlyIdx).length)} limpias · ${Array.from(missedPlies).filter((p) => p < practicePlyIdx).length} falladas)`,
-                                                                `Lances jogados (${Math.max(0, completedPlayerMoves - Array.from(missedPlies).filter((p) => p < practicePlyIdx).length)} certos · ${Array.from(missedPlies).filter((p) => p < practicePlyIdx).length} errados)`
-                                                            )}
+                                                            {t('openingLesson.movesPlayedCleanMissed', { Math: Math.max(0, completedPlayerMoves - Array.from(missedPlies).filter((p) => p < practicePlyIdx).length), Array: Array.from(missedPlies).filter((p) => p < practicePlyIdx).length })}
                                                         </Typography>
                                                         <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.5}>
                                                             {practiceSteps.slice(0, practicePlyIdx).map((st, idx) => {
@@ -3118,7 +2943,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     >
                                         {lineCompleted ? (
                                             <Stack direction="row" spacing={1.25}>
-                                                <Tooltip title={pick('Analyze line', 'Analizar línea', 'Analisar linha')} arrow>
+                                                <Tooltip title={t('openingLesson.analyzeLine')} arrow>
                                                     <IconButton
                                                         onClick={openAnalysis}
                                                         aria-label="Open analysis"
@@ -3136,7 +2961,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         <SearchRoundedIcon />
                                                     </IconButton>
                                                 </Tooltip>
-                                                <Tooltip title={pick('Replay training', 'Repetir entrenamiento', 'Repetir treino')} arrow>
+                                                <Tooltip title={t('openingLesson.replayTraining')} arrow>
                                                     <IconButton
                                                         onClick={startTraining}
                                                         aria-label="Replay training"
@@ -3171,18 +2996,14 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     }}
                                                 >
                                                     {nextLesson
-                                                        ? pick('Next Lesson', 'Siguiente lección', 'Próxima lição')
-                                                        : pick(
-                                                              'Next: Memory Review',
-                                                              'Siguiente: Repaso de memoria',
-                                                              'Próximo: Revisão de memória'
-                                                          )}
+                                                        ? t('openingLesson.nextLesson')
+                                                        : t('openingLesson.nextMemoryReview')}
                                                 </Button>
                                             </Stack>
                                         ) : pendingComparison && currentTrainingStep ? (
                                             /* Comparison Footer: [🔍] [Bc4] [Nf3 (orange)] */
                                             <Stack direction="row" spacing={1.25} alignItems="center">
-                                                <Tooltip title={pick('Analyze position', 'Analizar posición', 'Analisar posição')} arrow>
+                                                <Tooltip title={t('openingLesson.analyzePosition')} arrow>
                                                     <IconButton
                                                         onClick={openAnalysis}
                                                         aria-label="Open analysis"
@@ -3246,7 +3067,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                             </Stack>
                                         ) : exploredAlternativeSan && currentTrainingStep ? (
                                             <Stack direction="row" spacing={1.25} alignItems="center">
-                                                <Tooltip title={pick('Analyze position', 'Analizar posición', 'Analisar posição')} arrow>
+                                                <Tooltip title={t('openingLesson.analyzePosition')} arrow>
                                                     <IconButton
                                                         onClick={openAnalysis}
                                                         aria-label="Open analysis"
@@ -3280,7 +3101,7 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         bgcolor: '#ffffff',
                                                     }}
                                                 >
-                                                    {pick('Undo', 'Deshacer', 'Desfazer')}
+                                                    {t('openingLesson.undo')}
                                                 </Button>
 
                                                 <Button
@@ -3299,14 +3120,14 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                         '&:hover': { bgcolor: '#c2410c' },
                                                     }}
                                                 >
-                                                    {pick('Play', 'Jugar', 'Jogar')}{' '}
+                                                    {t('openingLesson.play2')}{' '}
                                                     {currentTrainingStep.san}
                                                 </Button>
                                             </Stack>
                                         ) : (
                                             /* Default Training Footer: [🔍] + Show Hint + Restart */
                                             <Stack direction="row" spacing={1.25} alignItems="center">
-                                                <Tooltip title={pick('Analyze position', 'Analizar posición', 'Analisar posição')} arrow>
+                                                <Tooltip title={t('openingLesson.analyzePosition')} arrow>
                                                     <IconButton
                                                         onClick={openAnalysis}
                                                         aria-label="Open analysis"
@@ -3362,16 +3183,12 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                                     }}
                                                 >
                                                     {showHint
-                                                        ? pick('Hide Hint', 'Ocultar pista', 'Ocultar dica')
-                                                        : pick('Show Hint', 'Ver pista', 'Ver dica')}
+                                                        ? t('openingLesson.hideHint')
+                                                        : t('openingLesson.showHint')}
                                                 </Button>
 
                                                 <Tooltip
-                                                    title={pick(
-                                                        'Restart training',
-                                                        'Reiniciar entrenamiento',
-                                                        'Reiniciar treino'
-                                                    )}
+                                                    title={t('openingLesson.restartTraining')}
                                                     arrow
                                                 >
                                                     <IconButton

@@ -16,7 +16,7 @@ import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import { fetchChessComProfile } from 'src/api/chess-com';
 import { fetchLichessProfile } from 'src/api/lichess';
 import { Iconify } from 'src/components/iconify';
-import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import {
     isValidEmail,
     stripPhoneDigits,
@@ -61,7 +61,7 @@ type Props = {
 type AccountCheckState = 'idle' | 'checking' | 'valid' | 'not_found' | 'error';
 
 export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
-    const { pick } = useAppLanguage();
+    const { t } = useTranslation();
     const [searchParams] = useSearchParams();
     const initialLichess = (searchParams.get('lichess') || '').trim();
     const initialChessCom = (searchParams.get('chesscom') || '').trim();
@@ -103,16 +103,8 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                 setVerifiedUsername('');
                 setHandleErrorText(
                     targetPlatform === 'lichess'
-                        ? pick(
-                              '2–30 letters, numbers, _ or -',
-                              '2–30 letras, números, _ o -',
-                              '2–30 letras, números, _ ou -'
-                          )
-                        : pick(
-                              '3–40 letters, numbers, _ or -',
-                              '3–40 letras, números, _ o -',
-                              '3–40 letras, números, _ ou -'
-                          )
+                        ? t('signUpForm.230LettersNumbersOr')
+                        : t('signUpForm.340LettersNumbersOr')
                 );
                 return null;
             }
@@ -138,28 +130,20 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                     setHandleStatus('not_found');
                     setVerifiedUsername('');
                     setHandleErrorText(
-                        pick(
-                            `"${trimmed}" was not found on ${siteLabel}`,
-                            `No se encontró "${trimmed}" en ${siteLabel}`,
-                            `"${trimmed}" não foi encontrado no ${siteLabel}`
-                        )
+                        t('signUpForm.wasNotFoundOn', { trimmed, siteLabel })
                     );
                 } else {
                     setHandleStatus('error');
                     setVerifiedUsername('');
                     setHandleErrorText(
-                        pick(
-                            `Could not reach ${siteLabel}. Please try again.`,
-                            `No se pudo conectar con ${siteLabel}. Inténtalo de nuevo.`,
-                            `Não foi possível conectar ao ${siteLabel}. Tente novamente.`
-                        )
+                        t('signUpForm.couldNotReachPleaseTry', { siteLabel })
                     );
                 }
                 setErrors((prev) => ({ ...prev, chessHandle: true }));
                 return null;
             }
         },
-        [pick]
+        [t]
     );
 
     // Live debounced Chess.com / Lichess.org lookup as user types
@@ -228,11 +212,7 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
 
         if (!formatValid) {
             setHandleErrorText(
-                pick(
-                    `Enter a valid ${siteLabel} username (${platform === 'lichess' ? '2–30' : '3–40'} chars)`,
-                    `Ingresa un usuario válido de ${siteLabel} (${platform === 'lichess' ? '2–30' : '3–40'} caracteres)`,
-                    `Digite um usuário válido do ${siteLabel} (${platform === 'lichess' ? '2–30' : '3–40'} caracteres)`
-                )
+                t('signUpForm.enterAValidUsernameChars', { siteLabel, platform: platform === 'lichess' ? '2–30' : '3–40' })
             );
         }
 
@@ -280,7 +260,7 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                         variant="caption"
                         sx={{ fontWeight: 700, color: '#334155', display: 'block', mb: 0.6 }}
                     >
-                        {pick('First name', 'Nombre', 'Nome')}
+                        {t('signUpForm.firstName')}
                     </Typography>
                     <TextField
                         id="signup-first"
@@ -290,7 +270,7 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                         value={form.firstName}
                         onChange={(e) => handleChange('firstName', e.target.value)}
                         error={errors.firstName}
-                        helperText={errors.firstName && pick('Required', 'Obligatorio', 'Obrigatório')}
+                        helperText={errors.firstName && t('signUpForm.required')}
                         sx={fieldSx}
                     />
                 </Box>
@@ -302,7 +282,7 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                         variant="caption"
                         sx={{ fontWeight: 700, color: '#334155', display: 'block', mb: 0.6 }}
                     >
-                        {pick('Last name', 'Apellido', 'Sobrenome')}
+                        {t('signUpForm.lastName')}
                     </Typography>
                     <TextField
                         id="signup-last"
@@ -312,7 +292,7 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                         value={form.lastName}
                         onChange={(e) => handleChange('lastName', e.target.value)}
                         error={errors.lastName}
-                        helperText={errors.lastName && pick('Required', 'Obligatorio', 'Obrigatório')}
+                        helperText={errors.lastName && t('signUpForm.required')}
                         sx={fieldSx}
                     />
                 </Box>
@@ -324,7 +304,7 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                     variant="caption"
                     sx={{ fontWeight: 700, color: '#334155', display: 'block', mb: 0.6 }}
                 >
-                    {pick('Chess platform', 'Plataforma de ajedrez', 'Plataforma de xadrez')}
+                    {t('signUpForm.chessPlatform')}
                 </Typography>
                 <Stack
                     direction="row"
@@ -388,24 +368,24 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                         sx={{ fontWeight: 700, color: '#334155', display: 'block', mb: 0.6 }}
                     >
                         {platform === 'lichess'
-                            ? pick('Lichess.org username', 'Usuario de Lichess.org', 'Usuário do Lichess.org')
-                            : pick('Chess.com username', 'Usuario de Chess.com', 'Usuário do Chess.com')}
+                            ? t('signUpForm.lichessOrgUsername')
+                            : t('signUpForm.chessComUsername')}
                     </Typography>
                     <TextField
                         id="signup-chess-handle"
                         fullWidth
                         placeholder={
                             platform === 'lichess'
-                                ? pick('e.g. DrNykterstein', 'ej. DrNykterstein', 'ex.: DrNykterstein')
-                                : pick('e.g. hikaru', 'ej. hikaru', 'ex.: hikaru')
+                                ? t('signUpForm.eGDrnykterstein')
+                                : t('signUpForm.eGHikaru')
                         }
                         autoComplete="off"
                         value={form.chessHandle}
                         onChange={(e) => handleChange('chessHandle', e.target.value)}
                         onBlur={() => {
-                            const t = form.chessHandle.trim();
-                            if (t && handleStatus === 'idle') {
-                                void verifyAccount(t, platform);
+                            const trimmed = form.chessHandle.trim();
+                            if (trimmed && handleStatus === 'idle') {
+                                void verifyAccount(trimmed, platform);
                             }
                         }}
                         error={
@@ -415,37 +395,17 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                         }
                         helperText={
                             handleStatus === 'checking'
-                                ? pick(
-                                      `Checking ${platform === 'lichess' ? 'Lichess.org' : 'Chess.com'} account…`,
-                                      `Verificando cuenta de ${platform === 'lichess' ? 'Lichess.org' : 'Chess.com'}…`,
-                                      `Verificando conta do ${platform === 'lichess' ? 'Lichess.org' : 'Chess.com'}…`
-                                  )
+                                ? t('signUpForm.checkingAccount', { platform: platform === 'lichess' ? 'Lichess.org' : 'Chess.com' })
                                 : handleStatus === 'valid'
-                                  ? pick(
-                                        `Verified: ${verifiedUsername}`,
-                                        `Verificado: ${verifiedUsername}`,
-                                        `Verificado: ${verifiedUsername}`
-                                    )
+                                  ? t('signUpForm.verified', { verifiedUsername })
                                   : errors.chessHandle ||
                                       handleStatus === 'not_found' ||
                                       handleStatus === 'error'
                                     ? handleErrorText ||
                                       (platform === 'lichess'
-                                          ? pick(
-                                                '2–30 letters, numbers, _ or -',
-                                                '2–30 letras, números, _ o -',
-                                                '2–30 letras, números, _ ou -'
-                                            )
-                                          : pick(
-                                                '3–40 letters, numbers, _ or -',
-                                                '3–40 letras, números, _ o -',
-                                                '3–40 letras, números, _ ou -'
-                                            ))
-                                    : pick(
-                                          `Verified live on ${platform === 'lichess' ? 'Lichess.org' : 'Chess.com'}`,
-                                          `Verificado en vivo en ${platform === 'lichess' ? 'Lichess.org' : 'Chess.com'}`,
-                                          `Verificado ao vivo no ${platform === 'lichess' ? 'Lichess.org' : 'Chess.com'}`
-                                      )
+                                          ? t('signUpForm.230LettersNumbersOr')
+                                          : t('signUpForm.340LettersNumbersOr'))
+                                    : t('signUpForm.verifiedLiveOn', { platform: platform === 'lichess' ? 'Lichess.org' : 'Chess.com' })
                         }
                         slotProps={{
                             input: {
@@ -493,7 +453,7 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                         variant="caption"
                         sx={{ fontWeight: 700, color: '#334155', display: 'block', mb: 0.6 }}
                     >
-                        {pick('Phone number', 'Teléfono', 'Telefone')}
+                        {t('signUpForm.phoneNumber')}
                     </Typography>
                     <TextField
                         id="signup-phone"
@@ -509,8 +469,8 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                         helperText={
                             errors.phoneNumber &&
                             (stripPhoneDigits(form.phoneNumber).length === 0
-                                ? pick('Required', 'Obligatorio', 'Obrigatório')
-                                : pick('Enter 10 digits', 'Ingresa 10 dígitos', 'Digite 10 dígitos'))
+                                ? t('signUpForm.required')
+                                : t('signUpForm.enter10Digits'))
                         }
                         slotProps={{
                             htmlInput: { inputMode: 'numeric', maxLength: 14 },
@@ -528,12 +488,12 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                     variant="caption"
                     sx={{ fontWeight: 700, color: '#334155', display: 'block', mb: 0.6 }}
                 >
-                    {pick('Email address', 'Correo electrónico', 'Endereço de e-mail')}
+                    {t('signUpForm.emailAddress')}
                 </Typography>
                 <TextField
                     id="signup-email"
                     fullWidth
-                    placeholder={pick('you@example.com', 'tu@ejemplo.com', 'voce@exemplo.com')}
+                    placeholder={t('signUpForm.youExampleCom')}
                     autoComplete="email"
                     value={form.username}
                     onChange={(e) => handleChange('username', e.target.value)}
@@ -541,16 +501,8 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                     helperText={
                         errors.username &&
                         (form.username.trim() === ''
-                            ? pick(
-                                  'Email is required',
-                                  'El correo electrónico es obligatorio',
-                                  'O e-mail é obrigatório'
-                              )
-                            : pick(
-                                  'Enter a valid email address',
-                                  'Ingresa un correo electrónico válido',
-                                  'Digite um endereço de e-mail válido'
-                              ))
+                            ? t('signUpForm.emailIsRequired')
+                            : t('signUpForm.enterAValidEmailAddress'))
                     }
                     sx={fieldSx}
                 />
@@ -564,12 +516,12 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                     variant="caption"
                     sx={{ fontWeight: 700, color: '#334155', display: 'block', mb: 0.6 }}
                 >
-                    {pick('Password', 'Contraseña', 'Senha')}
+                    {t('signUpForm.password')}
                 </Typography>
                 <TextField
                     id="signup-password"
                     fullWidth
-                    placeholder={pick('Create a password', 'Crea una contraseña', 'Crie uma senha')}
+                    placeholder={t('signUpForm.createAPassword')}
                     autoComplete="new-password"
                     type={showPassword ? 'text' : 'password'}
                     value={form.password}
@@ -577,7 +529,7 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                     error={errors.password}
                     helperText={
                         errors.password &&
-                        pick('Password is required', 'La contraseña es obligatoria', 'A senha é obrigatória')
+                        t('signUpForm.passwordIsRequired')
                     }
                     slotProps={{
                         input: {
@@ -588,8 +540,8 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                                         edge="end"
                                         aria-label={
                                             showPassword
-                                                ? pick('Hide password', 'Ocultar contraseña', 'Ocultar senha')
-                                                : pick('Show password', 'Mostrar contraseña', 'Mostrar senha')
+                                                ? t('signUpForm.hidePassword')
+                                                : t('signUpForm.showPassword')
                                         }
                                         sx={{ color: '#64748b' }}
                                     >
@@ -639,7 +591,7 @@ export function SignUpForm({ onSubmit, isSubmitting = false }: Props) {
                 {isSubmitting ? (
                     <CircularProgress size={20} color="inherit" />
                 ) : (
-                    pick('Create account', 'Crear cuenta', 'Criar conta')
+                    t('signUpForm.createAccount')
                 )}
             </Button>
         </Stack>

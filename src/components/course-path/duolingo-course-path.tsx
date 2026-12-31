@@ -25,7 +25,8 @@ import { MuleGemIcon, TierLockBanner, type TierUnlockState } from 'src/component
 import type { PieceColor } from 'src/utils/chess-engine';
 import { translateTierMeta } from 'src/utils/chess-i18n';
 import { playChessSound } from 'src/utils/chess-sounds';
-import { useAppLanguage, type AppLanguage } from 'src/utils/i18n';
+import { type AppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import { useTranslatedMap } from 'src/utils/use-translated-text';
 import type { OpeningTierMeta, OpeningLessonItem } from 'src/utils/opening-curriculum';
 import {
@@ -242,7 +243,7 @@ export function DuolingoCoursePath({
     onUnlockWithGems,
     onBuyMoreGems,
 }: DuolingoCoursePathProps) {
-    const { lang, pick } = useAppLanguage();
+    const { lang, t } = useTranslation();
     const localizedTier = translateTierMeta(tier, lang);
     const isTierLocked = currentUnlock.isLocked;
     const [popoverAnchorEl, setPopoverAnchorEl] = useState<HTMLElement | null>(null);
@@ -459,16 +460,16 @@ export function DuolingoCoursePath({
     };
 
     const getFloatingCalloutLabel = (node: DuolingoPathNode) => {
-        if (node.type === 'chest') return pick('OPEN CHEST', 'ABRIR COFRE', 'ABRIR BAÚ');
+        if (node.type === 'chest') return t('coursePath.openChest');
         if (node.type === 'boss')
             return supportsBossBattle
-                ? pick('PLAY MATCH', 'JUGAR DUELO', 'JOGAR DUELO')
-                : pick('CHALLENGE', 'DESAFÍO', 'DESAFIO');
-        if (node.type === 'puzzle') return pick('PUZZLE', 'TÁCTICA', 'TÁTICA');
-        if (node.type === 'quiz') return pick('QUIZ', 'TEST', 'QUIZ');
-        if (node.type === 'drill') return pick('DRILL', 'PRÁCTICA', 'TREINO');
-        if (node.type === 'review') return pick('REVIEW', 'REPASO', 'REVISÃO');
-        return pick('START', 'INICIAR', 'COMEÇAR');
+                ? t('coursePath.playMatch')
+                : t('coursePath.challenge');
+        if (node.type === 'puzzle') return t('coursePath.puzzle');
+        if (node.type === 'quiz') return t('coursePath.quiz');
+        if (node.type === 'drill') return t('coursePath.drill');
+        if (node.type === 'review') return t('coursePath.review');
+        return t('coursePath.start');
     };
 
     const selectedPalette = selectedNode ? getNodePalette(selectedNode) : null;
@@ -545,7 +546,7 @@ export function DuolingoCoursePath({
                                         color: alpha('#ffffff', 0.88),
                                     }}
                                 >
-                                    {pick('Unit', 'Unidad', 'Unidade')} {tierIdx + 1} · {localizedTier.name} ·{' '}
+                                    {t('coursePath.unit')} {tierIdx + 1} · {localizedTier.name} ·{' '}
                                     {unitTargetElo} Elo
                                 </Typography>
                                 {isTierLocked ? (
@@ -562,7 +563,7 @@ export function DuolingoCoursePath({
                                         label={
                                             currentUnlock.needsPro
                                                 ? 'PRO'
-                                                : `${currentUnlock.requiredGems} ${pick('GEMS', 'GEMAS', 'GEMAS')}`
+                                                : `${currentUnlock.requiredGems} ${t('coursePath.gems')}`
                                         }
                                         sx={{
                                             height: 20,
@@ -577,8 +578,8 @@ export function DuolingoCoursePath({
                                         size="small"
                                         label={
                                             lessons.length === 0
-                                                ? pick('NO TASKS YET', 'SIN TAREAS AÚN', 'SEM TAREFAS AINDA')
-                                                : `${completedInTier}/${lessons.length} ${pick('DONE', 'LISTAS', 'FEITAS')}`
+                                                ? t('coursePath.noTasksYet')
+                                                : `${completedInTier}/${lessons.length} ${t('coursePath.done')}`
                                         }
                                         sx={{
                                             height: 20,
@@ -693,21 +694,13 @@ export function DuolingoCoursePath({
                                 variant="subtitle1"
                                 sx={{ fontWeight: 800, color: primaryText }}
                             >
-                                {pick(
-                                    'No tasks added to this unit yet',
-                                    'Aún no hay tareas en esta unidad',
-                                    'Nenhuma tarefa adicionada a esta unidade ainda'
-                                )}
+                                {t('coursePath.noTasksAddedToThis')}
                             </Typography>
                             <Typography
                                 variant="body2"
                                 sx={{ color: mutedText, mt: 0.5 }}
                             >
-                                {pick(
-                                    'Tasks configured by your coach or manager will appear here automatically.',
-                                    'Las tareas configuradas por tu entrenador o administrador aparecerán aquí automáticamente.',
-                                    'As tarefas configuradas pelo seu treinador ou administrador aparecerão aqui automaticamente.'
-                                )}
+                                {t('coursePath.tasksConfiguredByYourCoach')}
                             </Typography>
                         </Box>
                     ) : (
@@ -1333,7 +1326,7 @@ export function DuolingoCoursePath({
                             {[
                                 {
                                     icon: <StarRoundedIcon sx={{ fontSize: 15, color: tier.accent }} />,
-                                    label: pick('Theory', 'Teoría', 'Teoria'),
+                                    label: t('coursePath.theory'),
                                 },
                                 {
                                     icon: (
@@ -1341,19 +1334,19 @@ export function DuolingoCoursePath({
                                             sx={{ fontSize: 14, color: tier.accent }}
                                         />
                                     ),
-                                    label: pick('Drill', 'Práctica', 'Treino'),
+                                    label: t('coursePath.drill2'),
                                 },
                                 {
                                     icon: <MuleGemIcon size={15} />,
-                                    label: pick('Chest', 'Cofre', 'Baú'),
+                                    label: t('coursePath.chest'),
                                 },
                                 {
                                     icon: <ChessRookIcon size={14} color={BOSS_PURPLE} />,
-                                    label: pick('Boss', 'Jefe', 'Chefe'),
+                                    label: t('coursePath.boss'),
                                 },
                                 {
                                     icon: <ReplayRoundedIcon sx={{ fontSize: 14, color: '#2563eb' }} />,
-                                    label: pick('Memory', 'Memoria', 'Memória'),
+                                    label: t('coursePath.memory'),
                                 },
                             ].map((item) => (
                                 <Stack key={item.label} direction="row" alignItems="center" spacing={0.5}>
@@ -1465,7 +1458,7 @@ export function DuolingoCoursePath({
                                                 fontSize: '0.67rem',
                                             }}
                                         >
-                                            {selectedNode.moveCount} {pick('moves', 'jugadas', 'lances')}
+                                            {selectedNode.moveCount} {t('coursePath.moves')}
                                         </Typography>
                                     )}
                                 </Stack>
@@ -1574,11 +1567,7 @@ export function DuolingoCoursePath({
                                 selectedNode.lesson &&
                                 selectedNode.launchMode !== 'explain' && (
                                     <Tooltip
-                                        title={pick(
-                                            'Study Theory Walkthrough',
-                                            'Estudiar explicación guiada',
-                                            'Estudar teoria guiada'
-                                        )}
+                                        title={t('coursePath.studyTheoryWalkthrough')}
                                         arrow
                                     >
                                         <IconButton

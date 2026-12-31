@@ -23,7 +23,7 @@ import { MuleGemIcon, getPlayerGemTotals } from 'src/components/gem';
 import { Logo } from 'src/components/logo';
 import { useRouter, usePathname } from 'src/routes/hooks';
 import { useAppDarkMode } from 'src/utils/app-theme-mode';
-import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 
 import { NavMobile, NavDesktop } from './nav';
 import { layoutClasses } from '../core/classes';
@@ -93,7 +93,7 @@ export function DashboardLayout({
         };
     }, []);
 
-    const { lang, pick } = useAppLanguage(pathname);
+    const { lang, t } = useTranslation(pathname);
     const navData = getNavData(userSnapshot.user?.role, lang);
     const roleUpper = (userSnapshot.user?.role || '').toUpperCase();
     const isStaff = roleUpper === 'ROLE_ADMIN' || roleUpper === 'ROLE_MANAGER';
@@ -128,7 +128,7 @@ export function DashboardLayout({
     const displayName =
         `${firstName} ${lastName}`.trim() ||
         userSnapshot.user?.username ||
-        pick('Player', 'Jugador', 'Jogador');
+        t('layout.player');
     const initials = `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() || 'MC';
 
     const isProfileRoute = pathname.startsWith('/account/');
@@ -202,7 +202,7 @@ export function DashboardLayout({
                                 letterSpacing: '-0.01em',
                             }}
                         >
-                            {pick('Mule Gems', 'Gemas Mule', 'Mule Gems')}
+                            {t('layout.muleGems')}
                         </Typography>
                     </Stack>
                     <Typography
@@ -333,7 +333,7 @@ export function DashboardLayout({
                             >
                                 {isStaff
                                     ? 'Profile & Settings'
-                                    : pick('Profile & Settings', 'Perfil y Ajustes', 'Perfil e Configurações')}
+                                    : t('layout.profileSettings')}
                             </Typography>
                             {roleBadgeLabel && (
                                 <Box
@@ -437,7 +437,7 @@ export function DashboardLayout({
                         component="button"
                         type="button"
                         onClick={() => router.push('/account/profile')}
-                        aria-label={pick('Profile', 'Perfil', 'Perfil')}
+                        aria-label={t('layout.profile')}
                         sx={{
                             p: 0,
                             border: 'none',
@@ -507,13 +507,13 @@ export function DashboardLayout({
               {
                   path: '/dashboard',
                   match: (p: string) => p.startsWith('/dashboard'),
-                  label: pick('Home', 'Panel', 'Painel'),
+                  label: t('layout.home'),
                   icon: <DashboardOutlinedIcon sx={{ fontSize: 21 }} />,
               },
               {
                   path: '/foundations',
                   match: (p: string) => p.startsWith('/foundations'),
-                  label: pick('Learn', 'Aprender', 'Aprender'),
+                  label: t('layout.learn'),
                   icon: <SchoolOutlinedIcon sx={{ fontSize: 21 }} />,
               },
               {
@@ -522,19 +522,19 @@ export function DashboardLayout({
                       p.startsWith('/openings') ||
                       p.startsWith('/middlegame') ||
                       p.startsWith('/endgame'),
-                  label: pick('Courses', 'Cursos', 'Cursos'),
+                  label: t('layout.courses'),
                   icon: <MenuBookOutlinedIcon sx={{ fontSize: 21 }} />,
               },
               {
                   path: '/puzzles',
                   match: (p: string) => p.startsWith('/puzzles'),
-                  label: pick('Puzzles', 'Táctica', 'Tática'),
+                  label: t('layout.puzzles'),
                   icon: <ExtensionOutlinedIcon sx={{ fontSize: 21 }} />,
               },
               {
                   path: '/account/profile',
                   match: (p: string) => p.startsWith('/account/'),
-                  label: pick('Profile', 'Perfil', 'Perfil'),
+                  label: t('layout.profile'),
                   icon: <PersonOutlineRoundedIcon sx={{ fontSize: 21 }} />,
               },
           ]
@@ -544,7 +544,7 @@ export function DashboardLayout({
         !isStaff ? (
             <Box
                 component="nav"
-                aria-label={pick('Mobile navigation', 'Navegación móvil', 'Navegação móvel')}
+                aria-label={t('layout.mobileNavigation')}
                 sx={{
                     position: 'fixed',
                     bottom: 0,

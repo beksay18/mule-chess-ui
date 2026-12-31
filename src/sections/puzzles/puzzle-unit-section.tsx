@@ -12,7 +12,7 @@ import StarRoundedIcon from '@mui/icons-material/StarRounded';
 
 import { darkenHex, lightenHex } from 'src/components/course-path';
 import { translateTierName } from 'src/utils/chess-i18n';
-import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import {
     type MatePuzzle,
     getEffectiveMateTierMeta,
@@ -116,7 +116,7 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
     cmsVersion = 0,
     onSelectNode,
 }: PuzzleUnitSectionProps) {
-    const { lang, pick } = useAppLanguage();
+    const { lang, t } = useTranslation();
     const tier = useMemo(
         () => getEffectiveMateTierMeta(tierIdx),
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -153,35 +153,35 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
             {
                 slug: 'step-1',
                 kind: 'lesson',
-                badge: pick(`Mate in ${tier.mateIn}`, `Mate en ${tier.mateIn}`, `Mate em ${tier.mateIn}`),
+                badge: t('puzzleUnit.mateIn', { mateIn: tier.mateIn }),
                 index: 0,
                 isBoss: false,
             },
             {
                 slug: 'step-2',
                 kind: 'drill',
-                badge: pick('Pattern Drill', 'Práctica de patrón', 'Treino de padrão'),
+                badge: t('puzzleUnit.patternDrill'),
                 index: 1,
                 isBoss: false,
             },
             {
                 slug: 'step-3',
                 kind: 'lesson',
-                badge: pick(`Mate in ${tier.mateIn}`, `Mate en ${tier.mateIn}`, `Mate em ${tier.mateIn}`),
+                badge: t('puzzleUnit.mateIn', { mateIn: tier.mateIn }),
                 index: 2,
                 isBoss: false,
             },
             {
                 slug: 'step-4',
                 kind: 'drill',
-                badge: pick('Sharp Drill', 'Práctica aguda', 'Treino afiado'),
+                badge: t('puzzleUnit.sharpDrill'),
                 index: 3,
                 isBoss: false,
             },
             {
                 slug: 'boss',
                 kind: 'boss',
-                badge: pick('Boss Mate', 'Mate Jefe', 'Mate Chefe'),
+                badge: t('puzzleUnit.bossMate'),
                 index: 4,
                 isBoss: true,
             },
@@ -223,17 +223,9 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                 shortLabel: `#${puzzle.number} · ${localizedTitle}`,
                 subtitle:
                     status === 'locked' && prevPuzzle
-                        ? pick(
-                              `Complete #${prevPuzzle.number} (${localizedPrevTitle}) first to unlock.`,
-                              `Completa el #${prevPuzzle.number} (${localizedPrevTitle}) primero para desbloquear.`,
-                              `Conclua o #${prevPuzzle.number} (${localizedPrevTitle}) primeiro para desbloquear.`
-                          )
-                        : pick(
-                              `Forced Mate in ${tier.mateIn} · ${localizedMotif} · +1 Puzzle Pt`,
-                              `Mate forzado en ${tier.mateIn} · ${localizedMotif} · +1 Pt Táctica`,
-                              `Mate forçado em ${tier.mateIn} · ${localizedMotif} · +1 Pt Tática`
-                          ),
-                badge: status === 'locked' ? pick('Locked', 'Bloqueado', 'Bloqueado') : step.badge,
+                        ? t('puzzleUnit.completeFirstToUnlock', { number: prevPuzzle.number, localizedPrevTitle })
+                        : t('puzzleUnit.forcedMateIn1Puzzle', { mateIn: tier.mateIn, localizedMotif }),
+                badge: status === 'locked' ? t('puzzleUnit.locked') : step.badge,
                 puzzles: [puzzle],
                 solvedCount: isDone ? 1 : 0,
                 prevPuzzleNumber: prevPuzzle?.number,
@@ -245,7 +237,7 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
         });
 
         return nodes;
-    }, [tier, unitNumber, unitPuzzles, solvedSet, tierIdx, pick, tPuzzle]);
+    }, [tier, unitNumber, unitPuzzles, solvedSet, tierIdx, t, tPuzzle]);
 
     const nodePoints = useMemo(
         () =>
@@ -390,19 +382,11 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                                 color: alpha('#ffffff', 0.9),
                             }}
                         >
-                            {pick(
-                                `${localizedTierName} · Unit ${unitNumber} of ${totalUnitsInTier} · Mate in ${tier.mateIn}`,
-                                `${localizedTierName} · Unidad ${unitNumber} de ${totalUnitsInTier} · Mate en ${tier.mateIn}`,
-                                `${localizedTierName} · Unidade ${unitNumber} de ${totalUnitsInTier} · Mate em ${tier.mateIn}`
-                            )}
+                            {t('puzzleUnit.unitOfMateIn', { localizedTierName, unitNumber, totalUnitsInTier, mateIn: tier.mateIn })}
                         </Typography>
                         <Chip
                             size="small"
-                            label={pick(
-                                `${unitSolvedCount}/${unitPuzzles.length} DONE`,
-                                `${unitSolvedCount}/${unitPuzzles.length} LISTO`,
-                                `${unitSolvedCount}/${unitPuzzles.length} FEITO`
-                            )}
+                            label={t('puzzleUnit.done', { unitSolvedCount, unitPuzzlesCount: unitPuzzles.length })}
                             sx={{
                                 height: 20,
                                 fontSize: '0.62rem',
@@ -427,16 +411,8 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                         }}
                     >
                         {unitPuzzles.length === 1
-                            ? pick(
-                                  `Puzzle #${unitPuzzles[0]?.number} of ${totalCustomPuzzles.toLocaleString()}`,
-                                  `Problema #${unitPuzzles[0]?.number} de ${totalCustomPuzzles.toLocaleString()}`,
-                                  `Problema #${unitPuzzles[0]?.number} de ${totalCustomPuzzles.toLocaleString()}`
-                              )
-                            : pick(
-                                  `Puzzles #${unitPuzzles[0]?.number}–#${unitPuzzles[unitPuzzles.length - 1]?.number} of ${totalCustomPuzzles.toLocaleString()}`,
-                                  `Problemas #${unitPuzzles[0]?.number}–#${unitPuzzles[unitPuzzles.length - 1]?.number} de ${totalCustomPuzzles.toLocaleString()}`,
-                                  `Problemas #${unitPuzzles[0]?.number}–#${unitPuzzles[unitPuzzles.length - 1]?.number} de ${totalCustomPuzzles.toLocaleString()}`
-                              )}
+                            ? t('puzzleUnit.puzzleOf', { number: unitPuzzles[0]?.number, totalCustomPuzzles: totalCustomPuzzles.toLocaleString() })
+                            : t('puzzleUnit.puzzlesOf', { number: unitPuzzles[0]?.number, number2: unitPuzzles[unitPuzzles.length - 1]?.number, totalCustomPuzzles: totalCustomPuzzles.toLocaleString() })}
                         {' · '}
                         {tPuzzle(tier.description)}
                     </Typography>
@@ -689,10 +665,10 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                                             }}
                                         >
                                             {node.isBoss
-                                                ? pick('BOSS MATE', 'MATE JEFE', 'MATE CHEFE')
+                                                ? t('puzzleUnit.bossMate2')
                                                 : node.kind === 'drill'
-                                                  ? pick('DRILL', 'PRÁCTICA', 'TREINO')
-                                                  : pick('START', 'INICIAR', 'INICIAR')}
+                                                  ? t('puzzleUnit.drill')
+                                                  : t('puzzleUnit.start')}
                                         </Typography>
                                     </Box>
                                 )}

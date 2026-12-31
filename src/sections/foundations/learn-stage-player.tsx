@@ -44,7 +44,7 @@ import {
     translateLearnModule,
     translateBoardThemeLabel,
 } from 'src/utils/chess-i18n';
-import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import { useTranslatedMap } from 'src/utils/use-translated-text';
 import {
     LEARN_MODULES,
@@ -84,7 +84,7 @@ type LearnStagePlayerProps = {
 
 export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
     const router = useRouter();
-    const { lang, isEs, isPt, pick } = useAppLanguage();
+    const { t, lang, isEs, isPt } = useTranslation();
     const user = getCurrentUser();
     const module = useMemo(() => getLearnModuleById(moduleId), [moduleId]);
 
@@ -444,11 +444,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
         return (
             <DashboardContent maxWidth="lg" sx={{ py: 6 }}>
                 <Alert severity="error">
-                    {pick(
-                        'Lesson module not found.',
-                        'Módulo de lección no encontrado.',
-                        'Módulo de lição não encontrado.'
-                    )}
+                    {t('learnStage.lessonModuleNotFound')}
                 </Alert>
             </DashboardContent>
         );
@@ -496,7 +492,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                     },
                                 }}
                             >
-                                {pick('Learn Chess', 'Aprender Ajedrez', 'Aprender Xadrez')}
+                                {t('learnStage.learnChess')}
                             </Button>
 
                             <Box sx={{ minWidth: 0 }}>
@@ -512,8 +508,8 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                     }}
                                 >
                                     {module.tab === 'practice'
-                                        ? pick('Practice', 'Práctica', 'Prática')
-                                        : pick('Chess Basics', 'Fundamentos', 'Fundamentos')}{' '}
+                                        ? t('learnStage.practice')
+                                        : t('learnStage.chessBasics')}{' '}
                                     · {localizedModule.category}
                                 </Typography>
                                 <Typography
@@ -546,11 +542,9 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                 return (
                                     <Tooltip
                                         key={key}
-                                        title={pick(
-                                            `${themeItem.label} board`,
-                                            `Tablero ${translateBoardThemeLabel(themeItem.label, lang)}`,
-                                            `Tabuleiro ${translateBoardThemeLabel(themeItem.label, lang)}`
-                                        )}
+                                        title={t('learnStage.boardThemeTooltip', {
+                                            label: translateBoardThemeLabel(themeItem.label, lang),
+                                        })}
                                         arrow
                                     >
                                         <Box
@@ -639,14 +633,10 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                         >
                             <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                 {currentStage.mode === 'stars'
-                                    ? pick(
-                                          `Gems remaining: ${remainingStars.length}`,
-                                          `Gemas restantes: ${remainingStars.length}`,
-                                          `Gemas restantes: ${remainingStars.length}`
-                                      )
+                                    ? t('learnStage.gemsRemaining', { remainingStarsCount: remainingStars.length })
                                     : currentStage.playerColor === 'w'
-                                      ? pick('White to move', 'Juegan las Blancas', 'Vez das Brancas')
-                                      : pick('Black to move', 'Juegan las Negras', 'Vez das Pretas')}
+                                      ? t('learnStage.whiteToMove')
+                                      : t('learnStage.blackToMove')}
                             </Typography>
                             <Typography
                                 variant="caption"
@@ -656,7 +646,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                     color: 'text.secondary',
                                 }}
                             >
-                                {pick('H hint · R reset', 'H pista · R reiniciar', 'H dica · R reiniciar')}
+                                {t('learnStage.hHintRReset')}
                             </Typography>
                         </Stack>
                     </Box>
@@ -803,11 +793,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                     {currentStage.mode === 'stars' && (
                                         <Chip
                                             size="small"
-                                            label={pick(
-                                                `Moves: ${movesMade} / Par ${currentStage.parMoves || 1}`,
-                                                `Jugadas: ${movesMade} / Par ${currentStage.parMoves || 1}`,
-                                                `Lances: ${movesMade} / Par ${currentStage.parMoves || 1}`
-                                            )}
+                                            label={t('learnStage.movesPar', { movesMade, currentStage: currentStage.parMoves || 1 })}
                                             sx={{
                                                 fontWeight: 800,
                                                 fontSize: '0.72rem',
@@ -879,11 +865,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                                                     letterSpacing: '0.05em',
                                                                 }}
                                                             >
-                                                                {pick(
-                                                                    'Mule Mentor · Stage Complete!',
-                                                                    'Mule Mentor · ¡Etapa completada!',
-                                                                    'Mule Mentor · Etapa concluída!'
-                                                                )}
+                                                                {t('learnStage.muleMentorStageComplete')}
                                                             </Typography>
                                                         </Stack>
                                                         <Stack direction="row" spacing={0.25}>
@@ -921,11 +903,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                                                 letterSpacing: '0.05em',
                                                             }}
                                                         >
-                                                            {pick(
-                                                                'Mule Mentor · Try Again',
-                                                                'Mule Mentor · Inténtalo de nuevo',
-                                                                'Mule Mentor · Tente novamente'
-                                                            )}
+                                                            {t('learnStage.muleMentorTryAgain')}
                                                         </Typography>
                                                     </Stack>
                                                     <Typography
@@ -968,11 +946,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                                                 letterSpacing: '0.05em',
                                                             }}
                                                         >
-                                                            {pick(
-                                                                'Mule Mentor · Hint',
-                                                                'Mule Mentor · Pista',
-                                                                'Mule Mentor · Dica'
-                                                            )}
+                                                            {t('learnStage.muleMentorHint')}
                                                         </Typography>
                                                     </Stack>
                                                     <Typography
@@ -1004,21 +978,9 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                                     >
                                                         {currentStage.mode === 'stars'
                                                             ? getStageMaxGems(currentStage) === 1
-                                                                ? pick(
-                                                                      'Collect the gem on the board to earn 1 Mule Gem!',
-                                                                      '¡Recoge la gema del tablero para ganar 1 Gema Mule!',
-                                                                      'Colete a gema no tabuleiro para ganhar 1 Gema Mule!'
-                                                                  )
-                                                                : pick(
-                                                                      `Collect all ${getStageMaxGems(currentStage)} gems on the board to earn ${getStageMaxGems(currentStage)} Mule Gems! Try to finish within Par (${currentStage.parMoves || getStageMaxGems(currentStage)} moves).`,
-                                                                      `¡Recoge las ${getStageMaxGems(currentStage)} gemas del tablero para ganar ${getStageMaxGems(currentStage)} Gemas Mule! Intenta lograrlo en el par (${currentStage.parMoves || getStageMaxGems(currentStage)} jugadas).`,
-                                                                      `Colete todas as ${getStageMaxGems(currentStage)} gemas no tabuleiro para ganhar ${getStageMaxGems(currentStage)} Gemas Mule! Tente concluir dentro do Par (${currentStage.parMoves || getStageMaxGems(currentStage)} lances).`
-                                                                  )
-                                                            : pick(
-                                                                  'Solve on your first try without a hint to earn all 3 Mule Gems.',
-                                                                  'Resuélvelo en el primer intento sin pista para ganar las 3 Gemas Mule.',
-                                                                  'Resolva na primeira tentativa sem dica para ganhar todas as 3 Gemas Mule.'
-                                                              )}
+                                                                ? t('learnStage.collectTheGemOnThe')
+                                                                : t('learnStage.collectAllGemsOnThe', { getStageMaxGems: getStageMaxGems(currentStage), currentStage: currentStage.parMoves || getStageMaxGems(currentStage) })
+                                                            : t('learnStage.solveOnYourFirstTry')}
                                                     </Typography>
                                                 </Stack>
                                             )}
@@ -1055,8 +1017,8 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                         }}
                                     >
                                         {showHint
-                                            ? pick('Hide Hint', 'Ocultar pista', 'Ocultar dica')
-                                            : pick('Show Hint', 'Ver pista', 'Ver dica')}
+                                            ? t('learnStage.hideHint')
+                                            : t('learnStage.showHint')}
                                     </Button>
 
                                     <Button
@@ -1075,7 +1037,7 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                             flexShrink: 0,
                                         }}
                                     >
-                                        {pick('Reset', 'Reiniciar', 'Reiniciar')}
+                                        {t('learnStage.reset')}
                                     </Button>
                                 </Stack>
 
@@ -1102,33 +1064,13 @@ export function LearnStagePlayer({ moduleId }: LearnStagePlayerProps) {
                                 >
                                     {solvedStars === null
                                         ? currentStage.mode === 'stars'
-                                            ? pick(
-                                                  'Collect all gems to continue',
-                                                  'Recoge todas las gemas para continuar',
-                                                  'Colete todas as gemas para continuar'
-                                              )
-                                            : pick(
-                                                  'Solve the position to continue',
-                                                  'Resuelve la posición para continuar',
-                                                  'Resolva a posição para continuar'
-                                              )
+                                            ? t('learnStage.collectAllGemsToContinue')
+                                            : t('learnStage.solveThePositionToContinue')
                                         : stageIdx + 1 < module.stages.length
-                                          ? pick(
-                                                `Next Stage (${stageIdx + 2}/${module.stages.length})`,
-                                                `Siguiente etapa (${stageIdx + 2}/${module.stages.length})`,
-                                                `Próxima etapa (${stageIdx + 2}/${module.stages.length})`
-                                            )
+                                          ? t('learnStage.nextStage', { stageIdx: stageIdx + 2, stagesCount: module.stages.length })
                                           : localizedNextModule
-                                            ? pick(
-                                                  `Next: ${localizedNextModule.title}`,
-                                                  `Siguiente: ${localizedNextModule.title}`,
-                                                  `Próximo: ${localizedNextModule.title}`
-                                              )
-                                            : pick(
-                                                  'Back to Learn Chess',
-                                                  'Volver a Aprender Ajedrez',
-                                                  'Voltar para Aprender Xadrez'
-                                              )}
+                                            ? t('learnStage.next', { title: localizedNextModule.title })
+                                            : t('learnStage.backToLearnChess')}
                                 </Button>
                             </Stack>
                         </Box>

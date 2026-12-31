@@ -27,7 +27,7 @@ import {
     translateOpeningName,
     translateTerminationLabel,
 } from 'src/utils/chess-i18n';
-import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 
 const BRAND_BLUE = '#175195';
 const SUCCESS_GREEN = '#059669';
@@ -39,7 +39,7 @@ type GameReviewDialogProps = {
 };
 
 export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
-    const { lang, pick } = useAppLanguage();
+    const { lang, t } = useTranslation();
     const replay = useMemo(() => {
         if (!game) return null;
         if (game.sanMoves.length === 0) {
@@ -147,7 +147,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                     <IconButton
                         onClick={onClose}
                         size="small"
-                        aria-label={pick('Close review', 'Cerrar análisis', 'Fechar revisão')}
+                        aria-label={t('gameReview.closeReview')}
                     >
                         <CloseRoundedIcon />
                     </IconButton>
@@ -197,7 +197,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                 size="small"
                                 disabled={ply === 0}
                                 onClick={() => setPly(0)}
-                                aria-label={pick('First move', 'Primera jugada', 'Primeiro lance')}
+                                aria-label={t('gameReview.firstMove')}
                             >
                                 <FirstPageRoundedIcon fontSize="small" />
                             </IconButton>
@@ -205,7 +205,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                 size="small"
                                 disabled={ply === 0}
                                 onClick={() => setPly((p) => Math.max(0, p - 1))}
-                                aria-label={pick('Previous move', 'Jugada anterior', 'Lance anterior')}
+                                aria-label={t('gameReview.previousMove')}
                             >
                                 <ChevronLeftRoundedIcon fontSize="small" />
                             </IconButton>
@@ -219,13 +219,13 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                                 }}
                             >
-                                {pick('Move', 'Jugada', 'Lance')} {Math.ceil(ply / 2)} / {game.moveCount}
+                                {t('gameReview.move')} {Math.ceil(ply / 2)} / {game.moveCount}
                             </Typography>
                             <IconButton
                                 size="small"
                                 disabled={ply >= maxPly}
                                 onClick={() => setPly((p) => Math.min(maxPly, p + 1))}
-                                aria-label={pick('Next move', 'Siguiente jugada', 'Próximo lance')}
+                                aria-label={t('gameReview.nextMove')}
                             >
                                 <ChevronRightRoundedIcon fontSize="small" />
                             </IconButton>
@@ -233,7 +233,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                 size="small"
                                 disabled={ply >= maxPly}
                                 onClick={() => setPly(maxPly)}
-                                aria-label={pick('Final move', 'Última jugada', 'Último lance')}
+                                aria-label={t('gameReview.finalMove')}
                             >
                                 <LastPageRoundedIcon fontSize="small" />
                             </IconButton>
@@ -255,7 +255,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                     }}
                                 >
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                                        {pick('You', 'Tú', 'Você')} ({translateSide(game.playerColor, lang)})
+                                        {t('gameReview.you')} ({translateSide(game.playerColor, lang)})
                                     </Typography>
                                     <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                         {game.playerRating}
@@ -266,7 +266,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                             sx={{ fontWeight: 700, color: BRAND_BLUE }}
                                         >
                                             {game.playerAccuracy.toFixed(1)}%{' '}
-                                            {pick('accuracy', 'precisión', 'precisão')}
+                                            {t('gameReview.accuracy')}
                                         </Typography>
                                     )}
                                 </Box>
@@ -292,7 +292,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                             sx={{ fontWeight: 700, color: 'text.secondary' }}
                                         >
                                             {game.opponentAccuracy.toFixed(1)}%{' '}
-                                            {pick('accuracy', 'precisión', 'precisão')}
+                                            {t('gameReview.accuracy')}
                                         </Typography>
                                     )}
                                 </Box>
@@ -320,20 +320,12 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                         mb: 1,
                                     }}
                                 >
-                                    {pick(
-                                        'Game Moves (Use ← / → keys)',
-                                        'Jugadas de la partida (Usa las teclas ← / →)',
-                                        'Lances da partida (Use as teclas ← / →)'
-                                    )}
+                                    {t('gameReview.gameMovesUseKeys')}
                                 </Typography>
 
                                 {movePairs.length === 0 ? (
                                     <Typography variant="body2" sx={{ color: '#94a3b8' }}>
-                                        {pick(
-                                            'No PGN moves available for this game.',
-                                            'No hay jugadas PGN disponibles para esta partida.',
-                                            'Nenhum lance PGN disponível para esta partida.'
-                                        )}
+                                        {t('gameReview.noPgnMovesAvailableFor')}
                                     </Typography>
                                 ) : (
                                     <Stack spacing={0.5}>
@@ -441,16 +433,8 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                 }}
                             >
                                 {game.source === 'lichess'
-                                    ? pick(
-                                          'Open Full Analysis on Lichess',
-                                          'Abrir análisis completo en Lichess',
-                                          'Abrir análise completa no Lichess'
-                                      )
-                                    : pick(
-                                          'Open Full Analysis on Chess.com',
-                                          'Abrir análisis completo en Chess.com',
-                                          'Abrir análise completa no Chess.com'
-                                      )}
+                                    ? t('gameReview.openFullAnalysisOnLichess')
+                                    : t('gameReview.openFullAnalysisOnChess')}
                             </Button>
                         )}
                     </Stack>

@@ -30,8 +30,8 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import { type OpeningStat, isPlaceholderOpeningName } from 'src/utils/chess-analysis';
 import type { PieceColor } from 'src/utils/chess-engine';
-import { translateTierName, translateOpeningName } from 'src/utils/chess-i18n';
-import { useAppLanguage } from 'src/utils/i18n';
+import { translateSide, translateTierName, translateOpeningName } from 'src/utils/chess-i18n';
+import { useTranslation } from 'src/assets/languages/useTranslation';
 import {
     listStartedOpenings,
     compareOpeningProgressDesc,
@@ -133,7 +133,7 @@ function resolveOpeningAliasSlug(lower: string): string | null {
 
 export function OpeningsView() {
     const router = useRouter();
-    const { lang, pick } = useAppLanguage();
+    const { t, lang } = useTranslation();
     const [searchParams, setSearchParams] = useSearchParams();
     const { chessComUsername, overview, analysis, loading, error, refresh } = useChessComData();
 
@@ -192,7 +192,7 @@ export function OpeningsView() {
     };
 
     useEffect(() => {
-        const onProgressChange = () => setProgressTick((t) => t + 1);
+        const onProgressChange = () => setProgressTick((prev) => prev + 1);
         window.addEventListener('mule-gems-updated', onProgressChange);
         window.addEventListener('focus', onProgressChange);
         return () => {
@@ -462,18 +462,10 @@ export function OpeningsView() {
                     }}
                 >
                     <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
-                        {pick(
-                            'Connect Chess.com or Lichess.org to see your Openings',
-                            'Conecta Chess.com o Lichess.org para ver tus Aperturas',
-                            'Conecte o Chess.com ou Lichess.org para ver suas Aberturas'
-                        )}
+                        {t('openings.connectChessComOrLichess')}
                     </Typography>
                     <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
-                        {pick(
-                            'Enter your Chess.com or Lichess.org username in Profile to view your White and Black openings, win rates, and book-based training for every opening you play.',
-                            'Ingresa tu usuario de Chess.com o Lichess.org en Perfil para ver tus aperturas con Blancas y Negras, tasas de victoria y entrenamiento para cada apertura.',
-                            'Informe seu usuário do Chess.com ou Lichess.org no Perfil para ver suas aberturas de Brancas e Pretas, taxas de vitória e treinos teóricos para cada abertura que você joga.'
-                        )}
+                        {t('openings.enterYourChessComOr')}
                     </Typography>
                     <Button
                         variant="contained"
@@ -487,7 +479,7 @@ export function OpeningsView() {
                             '&:hover': { bgcolor: '#124578' },
                         }}
                     >
-                        {pick('Go to Profile', 'Ir al Perfil', 'Ir para o Perfil')}
+                        {t('openings.goToProfile')}
                     </Button>
                 </Paper>
             </DashboardContent>
@@ -503,26 +495,12 @@ export function OpeningsView() {
                         <CircularProgress sx={{ color: BRAND_BLUE, mb: 2 }} />
                         <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                             {chessComUsername ? (
-                                pick(
-                                    <>
-                                        Building White &amp; Black opening repertoire for{' '}
-                                        <strong>{chessComUsername}</strong>…
-                                    </>,
-                                    <>
-                                        Construyendo repertorio de aperturas con Blancas y Negras
-                                        para <strong>{chessComUsername}</strong>…
-                                    </>,
-                                    <>
-                                        Montando repertório de aberturas de Brancas e Pretas para{' '}
-                                        <strong>{chessComUsername}</strong>…
-                                    </>
-                                )
+                                <>
+                                    {t('openings.buildingRepertoirePrefix')}{' '}
+                                    <strong>{chessComUsername}</strong>…
+                                </>
                             ) : (
-                                pick(
-                                    'Loading published opening courses…',
-                                    'Cargando cursos de aperturas publicados…',
-                                    'Carregando cursos de aberturas publicados…'
-                                )
+                                t('openings.loadingPublishedOpeningCourses')
                             )}
                         </Typography>
                     </Box>
@@ -538,7 +516,7 @@ export function OpeningsView() {
                                 color="inherit"
                                 onClick={() => router.push('/account/profile')}
                             >
-                                {pick('Update Profile', 'Actualizar perfil', 'Atualizar perfil')}
+                                {t('openings.updateProfile')}
                             </Button>
                         }
                     >
@@ -601,21 +579,13 @@ export function OpeningsView() {
                                             [
                                                 {
                                                     color: 'w' as PieceColor,
-                                                    label: pick(
-                                                        'White Openings',
-                                                        'Aperturas con Blancas',
-                                                        'Aberturas de Brancas'
-                                                    ),
+                                                    label: t('openings.whiteOpenings'),
                                                     count: analysis?.whiteStats.games ?? 0,
                                                     winRate: analysis?.whiteStats.winRate ?? 0,
                                                 },
                                                 {
                                                     color: 'b' as PieceColor,
-                                                    label: pick(
-                                                        'Black Openings',
-                                                        'Aperturas con Negras',
-                                                        'Aberturas de Pretas'
-                                                    ),
+                                                    label: t('openings.blackOpenings'),
                                                     count: analysis?.blackStats.games ?? 0,
                                                     winRate: analysis?.blackStats.winRate ?? 0,
                                                 },
@@ -706,11 +676,7 @@ export function OpeningsView() {
                                         <TextField
                                             size="small"
                                             fullWidth
-                                            placeholder={pick(
-                                                'Search openings…',
-                                                'Buscar aperturas…',
-                                                'Buscar aberturas…'
-                                            )}
+                                            placeholder={t('openings.searchOpenings')}
                                             value={query}
                                             onChange={(e) => setQuery(e.target.value)}
                                             slotProps={{
@@ -737,11 +703,7 @@ export function OpeningsView() {
                                             size="small"
                                             onClick={refresh}
                                             disabled={loading}
-                                            aria-label={pick(
-                                                'Refresh openings',
-                                                'Actualizar aperturas',
-                                                'Atualizar aberturas'
-                                            )}
+                                            aria-label={t('openings.refreshOpenings')}
                                             sx={{
                                                 border: '1px solid var(--palette-divider)',
                                                 bgcolor: 'background.neutral',
@@ -769,17 +731,16 @@ export function OpeningsView() {
                                     sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid var(--palette-divider)' }}
                                 >
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                                        {pick(
-                                            `Showing ${currentOpenings.length} ${colorTab === 'w' ? 'White' : 'Black'} openings`,
-                                            `Mostrando ${currentOpenings.length} aperturas con ${colorTab === 'w' ? 'Blancas' : 'Negras'}`,
-                                            `Mostrando ${currentOpenings.length} aberturas de ${colorTab === 'w' ? 'Brancas' : 'Pretas'}`
-                                        )}
+                                        {t('openings.showingColorOpenings', {
+                                                count: currentOpenings.length,
+                                                side: translateSide(colorTab, lang),
+                                            })}
                                         {analysis
                                             ? ` · ${
                                                   colorTab === 'w'
                                                       ? analysis.whiteStats.winRate
                                                       : analysis.blackStats.winRate
-                                              }% ${pick('overall win rate', 'tasa de victoria total', 'taxa de vitória geral')}`
+                                              }% ${t('openings.overallWinRate')}`
                                             : ''}
                                     </Typography>
 
@@ -788,35 +749,19 @@ export function OpeningsView() {
                                             [
                                                 {
                                                     key: 'progress',
-                                                    label: pick(
-                                                        'In Progress',
-                                                        'En progreso',
-                                                        'Em andamento'
-                                                    ),
+                                                    label: t('openings.inProgress'),
                                                 },
                                                 {
                                                     key: 'games',
-                                                    label: pick(
-                                                        'Most Played',
-                                                        'Más jugadas',
-                                                        'Mais jogadas'
-                                                    ),
+                                                    label: t('openings.mostPlayed'),
                                                 },
                                                 {
                                                     key: 'weakest',
-                                                    label: pick(
-                                                        'Weakest First',
-                                                        'Más débiles primero',
-                                                        'Mais fracas primeiro'
-                                                    ),
+                                                    label: t('openings.weakestFirst'),
                                                 },
                                                 {
                                                     key: 'strongest',
-                                                    label: pick(
-                                                        'Strongest First',
-                                                        'Más fuertes primero',
-                                                        'Mais fortes primeiro'
-                                                    ),
+                                                    label: t('openings.strongestFirst'),
                                                 },
                                             ] as Array<{ key: SortKey; label: string }>
                                         ).map((opt) => {
@@ -860,16 +805,10 @@ export function OpeningsView() {
                                 >
                                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                         {query.trim()
-                                            ? pick(
-                                                  `No ${colorTab === 'w' ? 'White' : 'Black'} openings found matching your search.`,
-                                                  `No se encontraron aperturas con ${colorTab === 'w' ? 'Blancas' : 'Negras'} para tu búsqueda.`,
-                                                  `Nenhuma abertura de ${colorTab === 'w' ? 'Brancas' : 'Pretas'} encontrada para sua busca.`
-                                              )
-                                            : pick(
-                                                  'No published opening courses with custom tasks are available yet.',
-                                                  'Aún no hay cursos de aperturas publicados disponibles.',
-                                                  'Ainda não há cursos de aberturas publicados disponíveis.'
-                                              )}
+                                            ? t('openings.noColorOpeningsMatch', {
+                                                      side: translateSide(colorTab, lang),
+                                                  })
+                                            : t('openings.noPublishedOpeningCoursesWith')}
                                     </Typography>
                                 </Paper>
                             ) : (
@@ -958,11 +897,7 @@ export function OpeningsView() {
                                                     {dueForOpening > 0 && (
                                                         <Chip
                                                             size="small"
-                                                            label={pick(
-                                                                `${dueForOpening} due`,
-                                                                `${dueForOpening} pend.`,
-                                                                `${dueForOpening} pend.`
-                                                            )}
+                                                            label={t('openings.due', { dueForOpening })}
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
                                                                 router.push(
@@ -998,22 +933,10 @@ export function OpeningsView() {
                                                         }}
                                                     >
                                                         {hasRecentGames
-                                                            ? pick(
-                                                                  `Win rate: ${opening.winRate}%`,
-                                                                  `Victorias: ${opening.winRate}%`,
-                                                                  `Vitórias: ${opening.winRate}%`
-                                                              )
+                                                            ? t('openings.winRate', { winRate: opening.winRate })
                                                             : trainingProgress
-                                                              ? pick(
-                                                                    'In progress',
-                                                                    'En progreso',
-                                                                    'Em andamento'
-                                                                )
-                                                              : pick(
-                                                                    'Not played yet',
-                                                                    'Aún sin jugar',
-                                                                    'Ainda não jogada'
-                                                                )}
+                                                              ? t('openings.inProgress2')
+                                                              : t('openings.notPlayedYet')}
                                                     </Typography>
                                                     <Typography
                                                         variant="caption"
@@ -1024,8 +947,8 @@ export function OpeningsView() {
                                                         }}
                                                     >
                                                         {hasRecentGames
-                                                            ? `${opening.games} ${opening.games === 1 ? pick('game', 'partida', 'partida') : pick('games', 'partidas', 'partidas')} (${opening.sharePct}%)`
-                                                            : pick('0 games', '0 partidas', '0 partidas')}
+                                                            ? `${opening.games} ${opening.games === 1 ? t('openings.game') : t('openings.games')} (${opening.sharePct}%)`
+                                                            : t('openings.0Games')}
                                                     </Typography>
                                                 </Stack>
 
@@ -1125,7 +1048,7 @@ export function OpeningsView() {
                                                                 }}
                                                             >
                                                                 {trainingProgress.allCompleted
-                                                                    ? pick('Mastered', 'Dominado', 'Dominado')
+                                                                    ? t('openings.mastered')
                                                                     : `${trainingProgress.completedInTier}/${trainingProgress.totalInTier}`}
                                                             </Typography>
                                                         </Stack>
@@ -1171,22 +1094,10 @@ export function OpeningsView() {
                                                         }}
                                                     >
                                                         {hasRecentGames
-                                                            ? pick(
-                                                                  `${opening.wins}W · ${opening.draws}D · ${opening.losses}L`,
-                                                                  `${opening.wins}V · ${opening.draws}T · ${opening.losses}D`,
-                                                                  `${opening.wins}V · ${opening.draws}E · ${opening.losses}D`
-                                                              )
+                                                            ? t('openings.wDL', { wins: opening.wins, draws: opening.draws, losses: opening.losses })
                                                             : trainingProgress
-                                                              ? pick(
-                                                                    'Saved from your training',
-                                                                    'Guardado de tu entrenamiento',
-                                                                    'Salvo do seu treino'
-                                                                )
-                                                              : pick(
-                                                                    'Available to train',
-                                                                    'Disponible para entrenar',
-                                                                    'Disponível para treinar'
-                                                                )}
+                                                              ? t('openings.savedFromYourTraining')
+                                                              : t('openings.availableToTrain')}
                                                     </Typography>
                                                     {opening.ecoCode && (
                                                         <Typography
@@ -1233,10 +1144,10 @@ export function OpeningsView() {
                                             variant="subtitle2"
                                             sx={{ fontWeight: 800, color: 'text.primary' }}
                                         >
-                                            {pick('Needs Work', 'Por mejorar', 'A melhorar')} (
+                                            {t('openings.needsWork')} (
                                             {colorTab === 'w'
-                                                ? pick('White', 'Blancas', 'Brancas')
-                                                : pick('Black', 'Negras', 'Pretas')}
+                                                ? t('openings.white')
+                                                : t('openings.black')}
                                             )
                                         </Typography>
                                     </Stack>
@@ -1298,12 +1209,8 @@ export function OpeningsView() {
                                                             }}
                                                         >
                                                             {op.games}{' '}
-                                                            {pick('games', 'partidas', 'partidas')} ·{' '}
-                                                            {pick(
-                                                                `${op.wins}W–${op.losses}L`,
-                                                                `${op.wins}V–${op.losses}D`,
-                                                                `${op.wins}V–${op.losses}D`
-                                                            )}
+                                                            {t('openings.games')} ·{' '}
+                                                            {t('openings.wL', { wins: op.wins, losses: op.losses })}
                                                         </Typography>
                                                     </Box>
                                                     <Chip
@@ -1344,10 +1251,10 @@ export function OpeningsView() {
                                             variant="subtitle2"
                                             sx={{ fontWeight: 800, color: 'text.primary' }}
                                         >
-                                            {pick('Strongest', 'Más fuertes', 'Mais fortes')} (
+                                            {t('openings.strongest')} (
                                             {colorTab === 'w'
-                                                ? pick('White', 'Blancas', 'Brancas')
-                                                : pick('Black', 'Negras', 'Pretas')}
+                                                ? t('openings.white')
+                                                : t('openings.black')}
                                             )
                                         </Typography>
                                     </Stack>
@@ -1407,12 +1314,8 @@ export function OpeningsView() {
                                                             }}
                                                         >
                                                             {op.games}{' '}
-                                                            {pick('games', 'partidas', 'partidas')} ·{' '}
-                                                            {pick(
-                                                                `${op.wins}W–${op.losses}L`,
-                                                                `${op.wins}V–${op.losses}D`,
-                                                                `${op.wins}V–${op.losses}D`
-                                                            )}
+                                                            {t('openings.games')} ·{' '}
+                                                            {t('openings.wL', { wins: op.wins, losses: op.losses })}
                                                         </Typography>
                                                     </Box>
                                                     <Chip
