@@ -83,6 +83,7 @@ export interface AdminMemberAchievementsResponse {
         id: number;
         fullName: string;
         email: string;
+        provider?: 'GOOGLE' | 'LOCAL' | string;
         phoneNumber: string | null;
         chessComUsername: string | null;
         lichessUsername?: string | null;
@@ -149,6 +150,7 @@ export interface AdminMemberItem {
     lastName: string;
     fullName: string;
     email: string;
+    provider?: 'GOOGLE' | 'LOCAL' | string;
     phoneNumber: string | null;
     chessComUsername: string | null;
     role: string;
@@ -188,6 +190,7 @@ export interface AdminManagerItem {
     lastName: string;
     fullName: string;
     email: string;
+    provider?: 'GOOGLE' | 'LOCAL' | string;
     phoneNumber: string | null;
     active: boolean;
     role: string;

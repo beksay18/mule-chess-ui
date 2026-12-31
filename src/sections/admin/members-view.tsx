@@ -28,8 +28,10 @@ import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined
 import CloseIcon from '@mui/icons-material/Close';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
+import GoogleIcon from '@mui/icons-material/Google';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import LocalFireDepartmentRoundedIcon from '@mui/icons-material/LocalFireDepartmentRounded';
+import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
 import PeopleOutlineOutlinedIcon from '@mui/icons-material/PeopleOutlineOutlined';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import SearchIcon from '@mui/icons-material/Search';
@@ -662,6 +664,7 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
                                     <TableHead>
                                         <TableRow sx={{ bgcolor: 'background.neutral' }}>
                                             <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>User</TableCell>
+                                            <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Sign-up</TableCell>
                                             <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Phone</TableCell>
                                             <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Chess.com</TableCell>
                                             {isPremiumTab ? (
@@ -704,6 +707,7 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
                                     <TableBody>
                                         {members.map((member) => {
                                             const memberIsPremium = member.subscriptionPlan === 'PRO';
+                                            const isGoogleSignup = member.provider?.toUpperCase() === 'GOOGLE';
                                             const isAnnual = member.billingInterval?.toUpperCase() === 'ANNUAL';
                                             const ach = member.achievements;
                                             const busy = updatingId === member.id;
@@ -753,6 +757,44 @@ export function AdminMembersView({ plan: forcedPlan }: { plan?: PlanFilter } = {
                                                                 </Typography>
                                                             </Box>
                                                         </Stack>
+                                                    </TableCell>
+
+                                                    <TableCell>
+                                                        <Chip
+                                                            size="small"
+                                                            icon={
+                                                                isGoogleSignup ? (
+                                                                    <GoogleIcon
+                                                                        sx={{
+                                                                            fontSize: '14px !important',
+                                                                            color: '#1d4ed8 !important',
+                                                                        }}
+                                                                    />
+                                                                ) : (
+                                                                    <MailOutlineRoundedIcon
+                                                                        sx={{
+                                                                            fontSize: '14px !important',
+                                                                            color: '#047857 !important',
+                                                                        }}
+                                                                    />
+                                                                )
+                                                            }
+                                                            label={isGoogleSignup ? 'Google' : 'Local'}
+                                                            sx={{
+                                                                height: 24,
+                                                                fontWeight: 700,
+                                                                fontSize: '0.72rem',
+                                                                bgcolor: isGoogleSignup
+                                                                    ? alpha('#2563eb', 0.12)
+                                                                    : alpha('#059669', 0.12),
+                                                                color: isGoogleSignup ? '#1d4ed8' : '#047857',
+                                                                border: `1px solid ${
+                                                                    isGoogleSignup
+                                                                        ? alpha('#2563eb', 0.25)
+                                                                        : alpha('#059669', 0.25)
+                                                                }`,
+                                                            }}
+                                                        />
                                                     </TableCell>
 
                                                     <TableCell>
