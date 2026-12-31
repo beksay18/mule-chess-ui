@@ -19,17 +19,26 @@ const BRAND_BLUE = '#175195';
 
 const fieldSx = {
     '& .MuiOutlinedInput-root': {
-        borderRadius: 2.25,
+        borderRadius: 2.5,
         bgcolor: '#ffffff',
+        boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+        transition: 'box-shadow 150ms ease, border-color 150ms ease',
+        '& .MuiOutlinedInput-input': {
+            py: 1.5,
+            fontSize: '0.94rem',
+        },
         '& .MuiOutlinedInput-notchedOutline': {
-            borderColor: '#d6dfeb',
+            borderColor: '#dde5ef',
         },
         '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: alpha(BRAND_BLUE, 0.5),
+            borderColor: alpha(BRAND_BLUE, 0.45),
+        },
+        '&.Mui-focused': {
+            boxShadow: `0 0 0 3px ${alpha(BRAND_BLUE, 0.12)}`,
         },
         '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
             borderColor: BRAND_BLUE,
-            borderWidth: 2,
+            borderWidth: 1.5,
         },
     },
 };
@@ -177,19 +186,18 @@ export function SignInForm({
                     isSubmitting ? undefined : <ArrowForwardRoundedIcon sx={{ fontSize: 18 }} />
                 }
                 sx={{
-                    mt: 0.5,
-                    py: 1.4,
+                    mt: 0.75,
+                    py: 1.35,
                     fontWeight: 800,
                     fontSize: '0.95rem',
-                    borderRadius: 2.25,
-                    bgcolor: BRAND_BLUE,
+                    borderRadius: 999,
+                    background: `linear-gradient(135deg, ${BRAND_BLUE} 0%, #1d62b3 100%)`,
                     textTransform: 'none',
                     boxShadow: `0 10px 24px -8px ${alpha(BRAND_BLUE, 0.48)}`,
-                    transition: 'transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease',
+                    transition: 'background 150ms ease, box-shadow 150ms ease',
                     '&:hover': {
-                        bgcolor: '#124578',
-                        transform: 'translateY(-1px)',
-                        boxShadow: `0 14px 28px -8px ${alpha(BRAND_BLUE, 0.54)}`,
+                        background: `linear-gradient(135deg, #13447e 0%, ${BRAND_BLUE} 100%)`,
+                        boxShadow: `0 12px 26px -8px ${alpha(BRAND_BLUE, 0.56)}`,
                     },
                 }}
             >

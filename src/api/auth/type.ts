@@ -50,6 +50,24 @@ export interface SignUpRequest {
     phoneNumber: string;
     chessComUsername?: string;
     lichessUsername?: string;
+    preferredLanguage?: string;
+}
+
+export interface CheckEmailResponse {
+    available: boolean;
+    pendingVerification: boolean;
+    message?: string;
+}
+
+export interface VerificationCheckResponse {
+    verified: boolean;
+    message?: string;
+    accessToken?: string;
+    tokenType?: string;
+    id?: number;
+    username?: string;
+    role?: string;
+    person?: SignInResponse['person'];
 }
 
 export interface MessageResponse {

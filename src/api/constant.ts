@@ -2,6 +2,10 @@ export const ENDPOINTS = {
     AUTH: {
         SIGN_IN: "/mule-chess/api/auth/signin",
         SIGN_UP: "/mule-chess/api/auth/signup",
+        CHECK_EMAIL: "/mule-chess/api/auth/check-email",
+        VERIFY_EMAIL: "/mule-chess/api/auth/verify-email",
+        RESEND_VERIFICATION: "/mule-chess/api/auth/resend-verification",
+        CHECK_VERIFICATION: "/mule-chess/api/auth/check-verification",
         FORGOT_PASSWORD: "/mule-chess/api/auth/forgot-password",
         FORGOT_PASSWORD_CONFIRM: "/mule-chess/api/auth/forgot-password/confirm",
         LOGIN_WITH_GOOGLE: "/mule-chess/api/auth/login-with-google",

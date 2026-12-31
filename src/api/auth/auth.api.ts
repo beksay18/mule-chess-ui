@@ -1,9 +1,19 @@
-import {GoogleClientIdResponse, GoogleSignInRequest, MessageResponse, SignInRequest, SignInResponse, SignUpRequest} from "./type";
+import type {
+    CheckEmailResponse,
+    GoogleClientIdResponse,
+    GoogleSignInRequest,
+    MessageResponse,
+    SignInRequest,
+    SignInResponse,
+    SignUpRequest,
+    VerificationCheckResponse,
+} from "./type";
 import { axios } from "../http";
 import { ENDPOINTS } from "../constant";
 import { logout } from "../session-storage";
 
 const skipAuthHeader = { headers: { 'x-skip-auth': 'true' } };
+const authMailConfig = { headers: { 'x-skip-auth': 'true' }, timeout: 30000 };
 
 export const signIn = (
     payload: SignInRequest
@@ -23,6 +33,50 @@ export const signUp = (
         .postWithRetries<MessageResponse, SignUpRequest>(
             ENDPOINTS.AUTH.SIGN_UP,
             payload,
+            authMailConfig
+        )
+        .then(({ data }) => data);
+
+export const checkEmailAvailability = (
+    username: string
+): Promise<CheckEmailResponse> =>
+    axios
+        .postWithRetries<CheckEmailResponse, { username: string }>(
+            ENDPOINTS.AUTH.CHECK_EMAIL,
+            { username },
+            skipAuthHeader
+        )
+        .then(({ data }) => data);
+
+export const verifyEmailToken = (
+    token: string
+): Promise<MessageResponse> =>
+    axios
+        .postWithRetries<MessageResponse, { token: string }>(
+            ENDPOINTS.AUTH.VERIFY_EMAIL,
+            { token },
+            skipAuthHeader
+        )
+        .then(({ data }) => data);
+
+export const resendVerificationEmail = (
+    username: string
+): Promise<MessageResponse> =>
+    axios
+        .postWithRetries<MessageResponse, { username: string }>(
+            ENDPOINTS.AUTH.RESEND_VERIFICATION,
+            { username },
+            authMailConfig
+        )
+        .then(({ data }) => data);
+
+export const checkEmailVerification = (
+    payload: SignInRequest
+): Promise<VerificationCheckResponse> =>
+    axios
+        .postWithRetries<VerificationCheckResponse, SignInRequest>(
+            ENDPOINTS.AUTH.CHECK_VERIFICATION,
+            payload,
             skipAuthHeader
         )
         .then(({ data }) => data);
@@ -37,8 +91,6 @@ export const loginWithGoogle = (
             skipAuthHeader
         )
         .then(({ data }) => data);
-
-const authMailConfig = { headers: { 'x-skip-auth': 'true' }, timeout: 30000 };
 
 export const requestPasswordReset = (username: string, lastName: string): Promise<MessageResponse> =>
     axios

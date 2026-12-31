@@ -48,6 +48,7 @@ export const AdminManagersPage = lazyWithRetry(() => import('src/pages/admin-man
 export const SignInPage = lazyWithRetry(() => import('src/pages/sign-in'));
 export const ForgotPasswordPage = lazyWithRetry(() => import('src/pages/forgot-password'));
 export const SignUpPage = lazyWithRetry(() => import('src/pages/sign-up'));
+export const VerifyEmailPage = lazyWithRetry(() => import('src/pages/verify-email'));
 export const Page404 = lazyWithRetry(() => import('src/pages/page-not-found'));
 
 const renderFallback = () => (
@@ -375,6 +376,14 @@ export const routesSection: RouteObject[] = [
     {
         path: 'sign-up',
         element: <SignUpPage />,
+    },
+    {
+        path: 'verify-email',
+        element: (
+            <Suspense fallback={renderFallback()}>
+                <VerifyEmailPage />
+            </Suspense>
+        ),
     },
     {
         path: '404',

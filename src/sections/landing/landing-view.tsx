@@ -41,6 +41,7 @@ import {
     applyUciMove,
     type ChessPosition,
 } from 'src/utils/chess-engine';
+import { translateTierMeta } from 'src/utils/chess-i18n';
 import { OPENING_TIERS } from 'src/utils/opening-curriculum';
 
 const BRAND_BLUE = '#175195';
@@ -1567,46 +1568,49 @@ export function LandingView() {
                             gap: 1.5,
                         }}
                     >
-                        {OPENING_TIERS.map((tier, idx) => (
-                            <Paper
-                                key={tier.id}
-                                elevation={0}
-                                sx={{
-                                    p: 1.75,
-                                    borderRadius: 2.75,
-                                    bgcolor: !tier.isPro ? '#fff7ed' : '#f8fafc',
-                                    border: '1px solid',
-                                    borderColor: !tier.isPro ? '#fed7aa' : '#e5e9f0',
-                                }}
-                            >
-                                <Stack direction="row" alignItems="center" justifyContent="space-between" mb={0.5}>
-                                    <Typography
-                                        variant="caption"
-                                        sx={{ fontWeight: 900, color: tier.accent, fontSize: '0.72rem' }}
-                                    >
-                                        {t('landing.tier', { idx: idx + 1 })}
+                        {OPENING_TIERS.map((tier, idx) => {
+                            const localizedTier = translateTierMeta(tier, lang);
+                            return (
+                                <Paper
+                                    key={tier.id}
+                                    elevation={0}
+                                    sx={{
+                                        p: 1.75,
+                                        borderRadius: 2.75,
+                                        bgcolor: !tier.isPro ? '#fff7ed' : '#f8fafc',
+                                        border: '1px solid',
+                                        borderColor: !tier.isPro ? '#fed7aa' : '#e5e9f0',
+                                    }}
+                                >
+                                    <Stack direction="row" alignItems="center" justifyContent="space-between" mb={0.5}>
+                                        <Typography
+                                            variant="caption"
+                                            sx={{ fontWeight: 900, color: tier.accent, fontSize: '0.72rem' }}
+                                        >
+                                            {t('landing.tier', { idx: idx + 1 })}
+                                        </Typography>
+                                        <Chip
+                                            size="small"
+                                            label={tier.isPro ? 'PRO' : t('landing.free')}
+                                            sx={{
+                                                height: 18,
+                                                fontSize: '0.6rem',
+                                                fontWeight: 900,
+                                                bgcolor: tier.isPro ? '#ffffff' : SUCCESS_GREEN,
+                                                color: tier.isPro ? '#64748b' : '#ffffff',
+                                                border: tier.isPro ? '1px solid #e2e8f0' : 'none',
+                                            }}
+                                        />
+                                    </Stack>
+                                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                                        {localizedTier.name}
                                     </Typography>
-                                    <Chip
-                                        size="small"
-                                        label={tier.isPro ? 'PRO' : t('landing.free')}
-                                        sx={{
-                                            height: 18,
-                                            fontSize: '0.6rem',
-                                            fontWeight: 900,
-                                            bgcolor: tier.isPro ? '#ffffff' : SUCCESS_GREEN,
-                                            color: tier.isPro ? '#64748b' : '#ffffff',
-                                            border: tier.isPro ? '1px solid #e2e8f0' : 'none',
-                                        }}
-                                    />
-                                </Stack>
-                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a' }}>
-                                    {tier.name}
-                                </Typography>
-                                <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
-                                    {tier.tagline}
-                                </Typography>
-                            </Paper>
-                        ))}
+                                    <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                                        {localizedTier.tagline}
+                                    </Typography>
+                                </Paper>
+                            );
+                        })}
                     </Box>
                 </Container>
             </Box>
