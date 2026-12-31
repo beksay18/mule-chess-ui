@@ -69,7 +69,6 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import { useAppDarkMode } from 'src/utils/app-theme-mode';
 import { useTranslation } from 'src/assets/languages/useTranslation';
-import { stripPhoneDigits, formatUsPhoneNumber } from 'src/utils/validator';
 
 const BRAND_BLUE = '#175195';
 const SUCCESS_GREEN = '#059669';
@@ -84,13 +83,25 @@ function roleLabel(role?: string) {
     return 'Player';
 }
 
+function splitPlayerName(fullName: string): { firstName: string; lastName: string } {
+    const trimmed = fullName.trim().replace(/\s+/g, ' ');
+    const spaceIdx = trimmed.indexOf(' ');
+    if (spaceIdx === -1) {
+        return { firstName: trimmed, lastName: '' };
+    }
+    return {
+        firstName: trimmed.slice(0, spaceIdx),
+        lastName: trimmed.slice(spaceIdx + 1),
+    };
+}
+
 function readUser() {
     const user = getCurrentUser();
     const rawRole = (user?.role || '').toUpperCase();
+    const first = (user?.person?.firstName || '').trim();
+    const last = (user?.person?.lastName || '').trim();
     return {
-        firstName: user?.person?.firstName || '',
-        lastName: user?.person?.lastName || '',
-        phoneNumber: user?.person?.phoneNumber ? formatUsPhoneNumber(user.person.phoneNumber) : '',
+        playerName: [first, last].filter(Boolean).join(' '),
         chessComUsername: getEffectiveChessComUsername(user),
         lichessUsername: getEffectiveLichessUsername(user),
         email: user?.username || '',
@@ -120,9 +131,7 @@ export function AccountProfileView() {
         setSearchParams(next === 'profile' ? {} : { tab: next }, { replace: true });
     };
 
-    const [firstName, setFirstName] = useState(initial.firstName);
-    const [lastName, setLastName] = useState(initial.lastName);
-    const [phoneNumber, setPhoneNumber] = useState(initial.phoneNumber);
+    const [playerName, setPlayerName] = useState(initial.playerName);
     const [activePlatform, setActivePlatform] = useState<'chess.com' | 'lichess'>(
         initial.lichessUsername && !initial.chessComUsername ? 'lichess' : 'chess.com'
     );
@@ -385,11 +394,12 @@ export function AccountProfileView() {
         setChessComError('');
         setChessComSuccess('');
         try {
-            const digits = stripPhoneDigits(phoneNumber);
+            const { firstName: parsedFirst, lastName: parsedLast } = splitPlayerName(
+                playerName || initial.playerName
+            );
             await updatePersonalInfo(initial.userId, {
-                firstName: firstName.trim() || initial.firstName,
-                lastName: lastName.trim() || initial.lastName,
-                phoneNumber: digits,
+                firstName: parsedFirst,
+                lastName: parsedLast,
                 chessComUsername: canonical,
                 lichessUsername: '',
             }).catch(() => null);
@@ -478,11 +488,12 @@ export function AccountProfileView() {
         setLichessError('');
         setLichessSuccess('');
         try {
-            const digits = stripPhoneDigits(phoneNumber);
+            const { firstName: parsedFirst, lastName: parsedLast } = splitPlayerName(
+                playerName || initial.playerName
+            );
             await updatePersonalInfo(initial.userId, {
-                firstName: firstName.trim() || initial.firstName,
-                lastName: lastName.trim() || initial.lastName,
-                phoneNumber: digits,
+                firstName: parsedFirst,
+                lastName: parsedLast,
                 chessComUsername: '',
                 lichessUsername: canonical,
             }).catch(() => null);
@@ -515,45 +526,32 @@ export function AccountProfileView() {
             );
             return;
         }
-        const trimmedFirst = firstName.trim();
-        const trimmedLast = lastName.trim();
-        const digits = stripPhoneDigits(phoneNumber);
-        if (!trimmedFirst || !trimmedLast) {
-            setProfileError(
-                t('profile.firstAndLastNameAre')
-            );
+        const trimmedName = playerName.trim().replace(/\s+/g, ' ');
+        if (trimmedName.length < 2) {
+            setProfileError(t('signUp.enterYourPlayerName'));
             return;
         }
-        if (digits && digits.length !== 10) {
-            setProfileError(
-                t('profile.enterA10DigitPhone')
-            );
-            return;
-        }
+        const { firstName: parsedFirst, lastName: parsedLast } = splitPlayerName(trimmedName);
 
         setSavingProfile(true);
         setProfileError('');
         setProfileSuccess('');
         try {
             const saved = await updatePersonalInfo(initial.userId, {
-                firstName: trimmedFirst,
-                lastName: trimmedLast,
-                phoneNumber: digits,
+                firstName: parsedFirst,
+                lastName: parsedLast,
                 chessComUsername: savedChessComUsername || chessComUsername.trim() || undefined,
                 lichessUsername: savedLichessUsername || lichessUsername.trim() || undefined,
             });
             updateCurrentUserPerson({
                 firstName: saved.firstName,
                 lastName: saved.lastName,
-                phoneNumber: saved.phoneNumber,
                 chessComUsername:
                     saved.chessComUsername || savedChessComUsername || chessComUsername.trim(),
                 lichessUsername:
                     saved.lichessUsername ?? savedLichessUsername ?? lichessUsername.trim(),
             });
-            setFirstName(saved.firstName || '');
-            setLastName(saved.lastName || '');
-            setPhoneNumber(saved.phoneNumber ? formatUsPhoneNumber(saved.phoneNumber) : '');
+            setPlayerName([saved.firstName, saved.lastName].filter(Boolean).join(' ').trim());
             setProfileSuccess(
                 t('profile.personalInformationSaved')
             );
@@ -570,8 +568,12 @@ export function AccountProfileView() {
         void logoutSession().finally(() => router.push('/sign-in'));
     };
 
-    const fullName = `${firstName} ${lastName}`.trim() || initial.email;
-    const initials = `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() || 'MC';
+    const fullName = playerName.trim() || initial.email;
+    const nameParts = playerName.trim().split(/\s+/).filter(Boolean);
+    const initials =
+        nameParts.length >= 2
+            ? `${nameParts[0][0]}${nameParts[1][0]}`.toUpperCase()
+            : (nameParts[0]?.slice(0, 2) || 'MC').toUpperCase();
     const formattedRenewalDate = renewsAt ? dayjs(renewsAt).format('MMM D, YYYY') : null;
 
     const connectedPlatformLabel = savedChessComUsername
@@ -614,8 +616,8 @@ export function AccountProfileView() {
     ];
 
     const cardSx = {
-        p: { xs: 2.5, sm: 3 },
-        borderRadius: 3,
+        p: { xs: 2, sm: 3 },
+        borderRadius: { xs: 2.5, sm: 3 },
         bgcolor: 'background.paper',
         border: '1px solid var(--palette-divider)',
         boxShadow: '0 4px 20px -10px rgba(15, 23, 42, 0.06)',
@@ -628,8 +630,8 @@ export function AccountProfileView() {
                 <Paper
                     elevation={0}
                     sx={{
-                        mb: 3,
-                        borderRadius: 3.5,
+                        mb: { xs: 2, sm: 3 },
+                        borderRadius: { xs: 3, sm: 3.5 },
                         overflow: 'hidden',
                         bgcolor: 'background.paper',
                         border: '1px solid var(--palette-divider)',
@@ -642,8 +644,8 @@ export function AccountProfileView() {
                             position: 'relative',
                             background: `linear-gradient(135deg, #0f294a 0%, ${BRAND_BLUE} 58%, #1d5fa8 100%)`,
                             color: '#ffffff',
-                            px: { xs: 2.5, sm: 3.5 },
-                            py: { xs: 2.5, sm: 3 },
+                            px: { xs: 2, sm: 3.5 },
+                            py: { xs: 2, sm: 3 },
                         }}
                     >
                         <Box
@@ -666,22 +668,22 @@ export function AccountProfileView() {
 
                         <Stack
                             direction={{ xs: 'column', sm: 'row' }}
-                            alignItems={{ xs: 'flex-start', sm: 'center' }}
+                            alignItems={{ xs: 'stretch', sm: 'center' }}
                             justifyContent="space-between"
-                            spacing={2}
+                            spacing={{ xs: 1.5, sm: 2 }}
                             sx={{ position: 'relative', zIndex: 1 }}
                         >
-                            <Stack direction="row" alignItems="center" spacing={2} sx={{ minWidth: 0 }}>
+                            <Stack direction="row" alignItems="center" spacing={{ xs: 1.5, sm: 2 }} sx={{ minWidth: 0 }}>
                                 <Avatar
                                     src={initial.isStaff ? undefined : chessProfile?.avatar}
                                     sx={{
-                                        width: 62,
-                                        height: 62,
+                                        width: { xs: 48, sm: 62 },
+                                        height: { xs: 48, sm: 62 },
                                         bgcolor: alpha('#ffffff', 0.16),
                                         color: '#ffffff',
                                         fontWeight: 800,
-                                        fontSize: '1.25rem',
-                                        border: `2.5px solid ${alpha('#ffffff', 0.3)}`,
+                                        fontSize: { xs: '1.05rem', sm: '1.25rem' },
+                                        border: `2px solid ${alpha('#ffffff', 0.3)}`,
                                         boxShadow: '0 8px 20px rgba(15, 23, 42, 0.25)',
                                         flexShrink: 0,
                                     }}
@@ -689,11 +691,11 @@ export function AccountProfileView() {
                                     {initials}
                                 </Avatar>
 
-                                <Box sx={{ minWidth: 0 }}>
+                                <Box sx={{ minWidth: 0, flex: 1 }}>
                                     <Stack
                                         direction="row"
                                         alignItems="center"
-                                        spacing={0.85}
+                                        spacing={0.75}
                                         flexWrap="wrap"
                                         useFlexGap
                                     >
@@ -701,6 +703,7 @@ export function AccountProfileView() {
                                             variant="h5"
                                             sx={{
                                                 fontWeight: 800,
+                                                fontSize: { xs: '1.15rem', sm: '1.45rem' },
                                                 color: '#ffffff',
                                                 letterSpacing: '-0.02em',
                                                 lineHeight: 1.2,
@@ -717,8 +720,8 @@ export function AccountProfileView() {
                                             }
                                             sx={{
                                                 fontWeight: 700,
-                                                fontSize: '0.7rem',
-                                                height: 22,
+                                                fontSize: '0.68rem',
+                                                height: 20,
                                                 bgcolor: alpha('#ffffff', 0.16),
                                                 color: '#ffffff',
                                                 border: `1px solid ${alpha('#ffffff', 0.22)}`,
@@ -729,14 +732,14 @@ export function AccountProfileView() {
                                                 size="small"
                                                 icon={
                                                     <AutoAwesomeRoundedIcon
-                                                        sx={{ fontSize: '13px !important', color: '#ffffff !important' }}
+                                                        sx={{ fontSize: '12px !important', color: '#ffffff !important' }}
                                                     />
                                                 }
                                                 label="PRO"
                                                 sx={{
                                                     fontWeight: 800,
-                                                    fontSize: '0.68rem',
-                                                    height: 22,
+                                                    fontSize: '0.66rem',
+                                                    height: 20,
                                                     bgcolor: ACCENT_ORANGE,
                                                     color: '#ffffff',
                                                 }}
@@ -747,7 +750,11 @@ export function AccountProfileView() {
                                     <Typography
                                         variant="body2"
                                         noWrap
-                                        sx={{ color: alpha('#ffffff', 0.78), mt: 0.35 }}
+                                        sx={{
+                                            color: alpha('#ffffff', 0.78),
+                                            mt: 0.3,
+                                            fontSize: { xs: '0.78rem', sm: '0.875rem' },
+                                        }}
                                     >
                                         {initial.email}
                                     </Typography>
@@ -765,9 +772,11 @@ export function AccountProfileView() {
                                         sx={{
                                             display: 'inline-flex',
                                             alignItems: 'center',
+                                            justifyContent: { xs: 'space-between', sm: 'flex-start' },
+                                            width: { xs: '100%', sm: 'auto' },
                                             gap: 1,
-                                            px: 1.6,
-                                            py: 0.75,
+                                            px: { xs: 1.4, sm: 1.6 },
+                                            py: { xs: 0.7, sm: 0.75 },
                                             borderRadius: 2.25,
                                             bgcolor: alpha('#ffffff', 0.12),
                                             border: `1px solid ${alpha('#ffffff', 0.22)}`,
@@ -781,32 +790,35 @@ export function AccountProfileView() {
                                             }),
                                         }}
                                     >
-                                        <CheckCircleRoundedIcon sx={{ fontSize: 17, color: '#34d399' }} />
-                                        <Box>
-                                            <Typography
-                                                variant="caption"
-                                                sx={{
-                                                    display: 'block',
-                                                    fontSize: '0.63rem',
-                                                    fontWeight: 700,
-                                                    textTransform: 'uppercase',
-                                                    letterSpacing: '0.06em',
-                                                    color: alpha('#ffffff', 0.72),
-                                                    lineHeight: 1.1,
-                                                }}
-                                            >
-                                                {connectedPlatformLabel}
-                                            </Typography>
-                                            <Typography
-                                                variant="subtitle2"
-                                                sx={{ fontWeight: 800, color: '#ffffff', lineHeight: 1.2 }}
-                                            >
-                                                {connectedHandle}
-                                            </Typography>
-                                        </Box>
+                                        <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
+                                            <CheckCircleRoundedIcon sx={{ fontSize: 17, color: '#34d399', flexShrink: 0 }} />
+                                            <Box sx={{ minWidth: 0 }}>
+                                                <Typography
+                                                    variant="caption"
+                                                    sx={{
+                                                        display: 'block',
+                                                        fontSize: '0.62rem',
+                                                        fontWeight: 700,
+                                                        textTransform: 'uppercase',
+                                                        letterSpacing: '0.06em',
+                                                        color: alpha('#ffffff', 0.72),
+                                                        lineHeight: 1.1,
+                                                    }}
+                                                >
+                                                    {connectedPlatformLabel}
+                                                </Typography>
+                                                <Typography
+                                                    variant="subtitle2"
+                                                    noWrap
+                                                    sx={{ fontWeight: 800, color: '#ffffff', lineHeight: 1.2 }}
+                                                >
+                                                    {connectedHandle}
+                                                </Typography>
+                                            </Box>
+                                        </Stack>
                                         {connectedUrl && (
                                             <OpenInNewRoundedIcon
-                                                sx={{ fontSize: 14, color: alpha('#ffffff', 0.75), ml: 0.25 }}
+                                                sx={{ fontSize: 14, color: alpha('#ffffff', 0.75), ml: 0.25, flexShrink: 0 }}
                                             />
                                         )}
                                     </Box>
@@ -815,8 +827,9 @@ export function AccountProfileView() {
                                         size="small"
                                         onClick={() => handleTabChange('chess')}
                                         sx={{
+                                            width: { xs: '100%', sm: 'auto' },
                                             px: 1.6,
-                                            py: 0.65,
+                                            py: 0.7,
                                             borderRadius: 2,
                                             textTransform: 'none',
                                             fontWeight: 700,
@@ -833,10 +846,95 @@ export function AccountProfileView() {
                         </Stack>
                     </Box>
 
-                    {/* Clean Horizontal Tab Bar */}
+                    {/* Mobile Equal-Width Icon+Label Tab Bar (all tabs visible at once, zero cut-off) */}
                     <Box
                         sx={{
-                            px: { xs: 1.5, sm: 2.5 },
+                            display: { xs: 'grid', sm: 'none' },
+                            gridTemplateColumns: initial.isStaff ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)',
+                            gap: 0.5,
+                            p: 0.75,
+                            borderTop: '1px solid var(--palette-divider)',
+                            bgcolor: 'background.paper',
+                        }}
+                    >
+                        {(
+                            [
+                                {
+                                    value: 'profile' as ProfileTab,
+                                    label: t('profile.profile'),
+                                    icon: <PersonOutlineRoundedIcon sx={{ fontSize: 19 }} />,
+                                    show: true,
+                                },
+                                {
+                                    value: 'chess' as ProfileTab,
+                                    label: t('profile.chessAccounts'),
+                                    icon: <SportsEsportsRoundedIcon sx={{ fontSize: 19 }} />,
+                                    show: !initial.isStaff,
+                                },
+                                {
+                                    value: 'billing' as ProfileTab,
+                                    label: t('profile.planBilling'),
+                                    icon: <CreditCardRoundedIcon sx={{ fontSize: 19 }} />,
+                                    show: !initial.isStaff,
+                                },
+                                {
+                                    value: 'preferences' as ProfileTab,
+                                    label: t('profile.preferencesSecurity'),
+                                    icon: <TuneRoundedIcon sx={{ fontSize: 19 }} />,
+                                    show: true,
+                                },
+                            ]
+                        )
+                            .filter((tab) => tab.show)
+                            .map((tab) => {
+                                const selected = activeTab === tab.value;
+                                return (
+                                    <Box
+                                        key={tab.value}
+                                        component="button"
+                                        type="button"
+                                        onClick={() => handleTabChange(tab.value)}
+                                        sx={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 0.35,
+                                            py: 0.85,
+                                            px: 0.5,
+                                            minWidth: 0,
+                                            border: 'none',
+                                            borderRadius: 2,
+                                            cursor: 'pointer',
+                                            bgcolor: selected ? alpha(BRAND_BLUE, 0.1) : 'transparent',
+                                            color: selected ? BRAND_BLUE : 'text.secondary',
+                                            transition: 'background-color 140ms ease, color 140ms ease',
+                                        }}
+                                    >
+                                        {tab.icon}
+                                        <Typography
+                                            variant="caption"
+                                            noWrap
+                                            sx={{
+                                                maxWidth: '100%',
+                                                fontSize: '0.66rem',
+                                                fontWeight: selected ? 800 : 600,
+                                                lineHeight: 1.15,
+                                                color: 'inherit',
+                                            }}
+                                        >
+                                            {tab.label}
+                                        </Typography>
+                                    </Box>
+                                );
+                            })}
+                    </Box>
+
+                    {/* Desktop Horizontal Tab Bar */}
+                    <Box
+                        sx={{
+                            display: { xs: 'none', sm: 'block' },
+                            px: 2.5,
                             borderTop: '1px solid var(--palette-divider)',
                             bgcolor: 'background.paper',
                         }}
@@ -951,42 +1049,25 @@ export function AccountProfileView() {
                                     </Alert>
                                 )}
 
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField
-                                        label={t('profile.firstName')}
-                                        value={firstName}
-                                        onChange={(event) => setFirstName(event.target.value)}
-                                        fullWidth
-                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
-                                    />
-                                    <TextField
-                                        label={t('profile.lastName')}
-                                        value={lastName}
-                                        onChange={(event) => setLastName(event.target.value)}
-                                        fullWidth
-                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
-                                    />
-                                </Stack>
+                                <TextField
+                                    label={t('signUp.playerNamePlaceholder')}
+                                    value={playerName}
+                                    onChange={(event) => {
+                                        setPlayerName(event.target.value);
+                                        if (profileError) setProfileError('');
+                                        if (profileSuccess) setProfileSuccess('');
+                                    }}
+                                    fullWidth
+                                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
+                                />
 
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField
-                                        label={t('profile.email')}
-                                        value={initial.email}
-                                        fullWidth
-                                        disabled
-                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
-                                    />
-                                    <TextField
-                                        label={t('profile.phone')}
-                                        value={phoneNumber}
-                                        onChange={(event) =>
-                                            setPhoneNumber(formatUsPhoneNumber(event.target.value))
-                                        }
-                                        fullWidth
-                                        placeholder="(555) 555-5555"
-                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
-                                    />
-                                </Stack>
+                                <TextField
+                                    label={t('profile.email')}
+                                    value={initial.email}
+                                    fullWidth
+                                    disabled
+                                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
+                                />
 
                                 <Box sx={{ pt: 0.5, display: 'flex', justifyContent: 'flex-end' }}>
                                     <Button
@@ -994,8 +1075,9 @@ export function AccountProfileView() {
                                         onClick={handleSaveProfile}
                                         disabled={savingProfile}
                                         sx={{
+                                            width: { xs: '100%', sm: 'auto' },
                                             px: 3.5,
-                                            py: 1.05,
+                                            py: 1.1,
                                             borderRadius: 2.25,
                                             textTransform: 'none',
                                             fontWeight: 700,
@@ -1024,11 +1106,11 @@ export function AccountProfileView() {
 
                                 <Stack spacing={1.75} divider={<Divider />}>
                                     <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-                                        <Box>
+                                        <Box sx={{ minWidth: 0 }}>
                                             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                                                 {t('profile.linkedPlatform')}
                                             </Typography>
-                                            <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                                            <Typography variant="body2" noWrap sx={{ fontWeight: 700, color: 'text.primary' }}>
                                                 {connectedHandle
                                                     ? `${connectedPlatformLabel} · ${connectedHandle}`
                                                     : t('profile.notConnected')}
@@ -1037,18 +1119,18 @@ export function AccountProfileView() {
                                         <Button
                                             size="small"
                                             onClick={() => handleTabChange('chess')}
-                                            sx={{ textTransform: 'none', fontWeight: 700, color: BRAND_BLUE, minWidth: 0 }}
+                                            sx={{ textTransform: 'none', fontWeight: 700, color: BRAND_BLUE, minWidth: 0, flexShrink: 0 }}
                                         >
                                             {t('profile.manage')}
                                         </Button>
                                     </Stack>
 
                                     <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-                                        <Box>
+                                        <Box sx={{ minWidth: 0 }}>
                                             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                                                 {t('profile.currentPlan')}
                                             </Typography>
-                                            <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                                            <Typography variant="body2" noWrap sx={{ fontWeight: 700, color: 'text.primary' }}>
                                                 {isPro
                                                     ? billingInterval === 'ANNUAL'
                                                         ? t('profile.muleChessProAnnual')
@@ -1059,7 +1141,7 @@ export function AccountProfileView() {
                                         <Button
                                             size="small"
                                             onClick={() => handleTabChange('billing')}
-                                            sx={{ textTransform: 'none', fontWeight: 700, color: BRAND_BLUE, minWidth: 0 }}
+                                            sx={{ textTransform: 'none', fontWeight: 700, color: BRAND_BLUE, minWidth: 0, flexShrink: 0 }}
                                         >
                                             {isPro
                                                 ? t('profile.details')
@@ -1068,11 +1150,11 @@ export function AccountProfileView() {
                                     </Stack>
 
                                     <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-                                        <Box>
+                                        <Box sx={{ minWidth: 0 }}>
                                             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                                                 {t('profile.appearanceLanguage')}
                                             </Typography>
-                                            <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                                            <Typography variant="body2" noWrap sx={{ fontWeight: 700, color: 'text.primary' }}>
                                                 {darkMode
                                                     ? t('profile.darkMode')
                                                     : t('profile.lightMode')}
@@ -1081,7 +1163,7 @@ export function AccountProfileView() {
                                         <Button
                                             size="small"
                                             onClick={() => handleTabChange('preferences')}
-                                            sx={{ textTransform: 'none', fontWeight: 700, color: BRAND_BLUE, minWidth: 0 }}
+                                            sx={{ textTransform: 'none', fontWeight: 700, color: BRAND_BLUE, minWidth: 0, flexShrink: 0 }}
                                         >
                                             {t('profile.edit')}
                                         </Button>
@@ -1488,44 +1570,66 @@ export function AccountProfileView() {
                                     : t('profile.liveChessComRatings')}
                             </Typography>
 
-                            <Stack direction="row" spacing={1.25} mb={2.25}>
+                            <Box
+                                sx={{
+                                    display: 'grid',
+                                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                                    gap: { xs: 1, sm: 1.25 },
+                                    mb: 2.25,
+                                }}
+                            >
                                 {ratingCards.map((item) => (
                                     <Box
                                         key={item.label}
                                         sx={{
-                                            flex: 1,
-                                            p: 1.25,
+                                            p: { xs: 1, sm: 1.25 },
                                             borderRadius: 2.25,
                                             bgcolor: 'background.neutral',
                                             border: '1px solid var(--palette-divider)',
+                                            minWidth: 0,
                                         }}
                                     >
-                                        <Stack direction="row" alignItems="center" spacing={0.5}>
+                                        <Stack direction="row" alignItems="center" spacing={0.4} sx={{ minWidth: 0 }}>
                                             {item.icon}
                                             <Typography
                                                 variant="caption"
-                                                sx={{ fontWeight: 700, color: 'text.secondary' }}
+                                                noWrap
+                                                sx={{
+                                                    fontWeight: 700,
+                                                    color: 'text.secondary',
+                                                    fontSize: { xs: '0.68rem', sm: '0.75rem' },
+                                                }}
                                             >
                                                 {item.label}
                                             </Typography>
                                         </Stack>
                                         <Typography
                                             variant="h6"
-                                            sx={{ fontWeight: 800, color: 'text.primary', mt: 0.25 }}
+                                            sx={{
+                                                fontWeight: 800,
+                                                color: 'text.primary',
+                                                mt: 0.25,
+                                                fontSize: { xs: '1.05rem', sm: '1.25rem' },
+                                            }}
                                         >
                                             {item.value ?? '—'}
                                         </Typography>
                                         {item.best && (
                                             <Typography
                                                 variant="caption"
-                                                sx={{ color: 'text.disabled', fontSize: '0.675rem' }}
+                                                noWrap
+                                                sx={{
+                                                    color: 'text.disabled',
+                                                    fontSize: { xs: '0.62rem', sm: '0.675rem' },
+                                                    display: 'block',
+                                                }}
                                             >
                                                 {t('profile.peak')} {item.best}
                                             </Typography>
                                         )}
                                     </Box>
                                 ))}
-                            </Stack>
+                            </Box>
 
                             <Stack spacing={1}>
                                 <Button
@@ -1675,6 +1779,7 @@ export function AccountProfileView() {
                                         disabled={resumingPro}
                                         onClick={handleResumePro}
                                         sx={{
+                                            width: { xs: '100%', sm: 'auto' },
                                             px: 3,
                                             py: 1.05,
                                             borderRadius: 2.25,
@@ -1759,6 +1864,7 @@ export function AccountProfileView() {
                                         variant="contained"
                                         onClick={() => setUpgradeOpen(true)}
                                         sx={{
+                                            width: { xs: '100%', sm: 'auto' },
                                             px: 3,
                                             py: 1.1,
                                             borderRadius: 2.25,
