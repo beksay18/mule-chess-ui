@@ -20,13 +20,21 @@ type LanguageOption = {
     label: string;
 };
 
-const LANGUAGE_OPTIONS: LanguageOption[] = [
+export const LANGUAGE_OPTIONS: LanguageOption[] = [
     { code: 'en', label: 'English' },
     { code: 'es', label: 'Español' },
     { code: 'pt', label: 'Português' },
 ];
 
-function FlagIcon({ code, width = 20, height = 14 }: { code: AppLanguage; width?: number; height?: number }) {
+export function LanguageFlagIcon({
+    code,
+    width = 20,
+    height = 14,
+}: {
+    code: AppLanguage;
+    width?: number;
+    height?: number;
+}) {
     if (code === 'en') {
         // USA Flag
         return (
@@ -139,11 +147,13 @@ function FlagIcon({ code, width = 20, height = 14 }: { code: AppLanguage; width?
 type LanguageSwitcherProps = {
     variant?: 'compact' | 'card';
     onDarkSurface?: boolean;
+    hideLabelOnXs?: boolean;
 };
 
 export function LanguageSwitcher({
     variant = 'compact',
     onDarkSurface = false,
+    hideLabelOnXs = false,
 }: LanguageSwitcherProps) {
     const { lang, setLanguage, pick } = useAppLanguage();
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
@@ -206,7 +216,7 @@ export function LanguageSwitcher({
                         }}
                     >
                         <Stack direction="row" alignItems="center" spacing={1.25}>
-                            <FlagIcon code={opt.code} width={22} height={15} />
+                            <LanguageFlagIcon code={opt.code} width={22} height={15} />
                             <Typography
                                 variant="body2"
                                 sx={{
@@ -289,7 +299,7 @@ export function LanguageSwitcher({
                     }}
                 >
                     <Stack direction="row" alignItems="center" spacing={1.25}>
-                        <FlagIcon code={activeOption.code} width={22} height={15} />
+                        <LanguageFlagIcon code={activeOption.code} width={22} height={15} />
                         <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
                             {activeOption.label}
                         </Typography>
@@ -297,17 +307,6 @@ export function LanguageSwitcher({
                 </Button>
 
                 {renderMenu(true)}
-
-                <Typography
-                    variant="caption"
-                    sx={{ color: 'text.secondary', display: 'block', mt: 1.25, lineHeight: 1.45 }}
-                >
-                    {pick(
-                        'Applies across public pages and your Player View. Your preference is saved to your account.',
-                        'Se aplica en las páginas públicas y en tu Vista de Jugador. Tu preferencia se guarda en tu cuenta.',
-                        'Aplica-se às páginas públicas e à sua Visão do Jogador. Sua preferência é salva na sua conta.'
-                    )}
-                </Typography>
             </Paper>
         );
     }
@@ -324,9 +323,9 @@ export function LanguageSwitcher({
                 sx={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 0.85,
-                    pl: 1.25,
-                    pr: 0.85,
+                    gap: hideLabelOnXs ? { xs: 0.45, sm: 0.85 } : 0.85,
+                    pl: hideLabelOnXs ? { xs: 0.9, sm: 1.25 } : 1.25,
+                    pr: hideLabelOnXs ? { xs: 0.55, sm: 0.85 } : 0.85,
                     py: 0.55,
                     borderRadius: 999,
                     cursor: 'pointer',
@@ -348,10 +347,11 @@ export function LanguageSwitcher({
                     },
                 }}
             >
-                <FlagIcon code={activeOption.code} width={20} height={14} />
+                <LanguageFlagIcon code={activeOption.code} width={20} height={14} />
                 <Typography
                     component="span"
                     sx={{
+                        display: hideLabelOnXs ? { xs: 'none', sm: 'inline' } : 'inline',
                         fontSize: '0.8rem',
                         fontWeight: 700,
                         lineHeight: 1,

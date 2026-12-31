@@ -9,6 +9,11 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { alpha, useTheme } from '@mui/material/styles';
+import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
+import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
+import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
+import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 
 import { getCurrentUser, isUserProSubscribed, getEffectiveChessComUsername } from 'src/api';
 import { hydrateAndSyncCourseProgress } from 'src/api/course-progress';
@@ -375,18 +380,18 @@ export function DashboardLayout({
 
         const headerSlots: HeaderSectionProps['slots'] = {
             leftArea: (
-                <Stack direction="row" alignItems="center" spacing={1.25} sx={{ minWidth: 0 }}>
+                <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
                     <MenuButton onClick={onOpen} sx={{ ml: -0.5 }} />
                     <Logo
                         href="/dashboard"
                         showProBadge={!isStaff && userSnapshot.isPro}
                         sx={{
                             '& img': {
-                                height: 32,
+                                height: 30,
                                 filter: darkMode ? 'brightness(0) invert(1)' : 'none',
                             },
                             '& .mule-logo-title': {
-                                fontSize: '1.05rem',
+                                fontSize: '1rem',
                                 ...(darkMode ? { color: '#f8fafc' } : {}),
                             },
                         }}
@@ -401,6 +406,73 @@ export function DashboardLayout({
                     />
                 </Stack>
             ),
+            rightArea: !isStaff ? (
+                <Stack direction="row" alignItems="center" spacing={1}>
+                    <Box
+                        component="button"
+                        type="button"
+                        onClick={() => router.push('/gems')}
+                        aria-label="Mule Gems"
+                        sx={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 0.6,
+                            px: 1.15,
+                            py: 0.55,
+                            borderRadius: 999,
+                            cursor: 'pointer',
+                            border: darkMode ? '1px solid #2b3f4b' : '1px solid #bae6fd',
+                            bgcolor: darkMode ? '#1a2b34' : '#f0f9ff',
+                            color: darkMode ? '#38bdf8' : '#0369a1',
+                            fontWeight: 800,
+                            fontSize: '0.78rem',
+                            lineHeight: 1,
+                        }}
+                    >
+                        <MuleGemIcon size={16} />
+                        <span>{totalGems}</span>
+                    </Box>
+
+                    <Box
+                        component="button"
+                        type="button"
+                        onClick={() => router.push('/account/profile')}
+                        aria-label={pick('Profile', 'Perfil', 'Perfil')}
+                        sx={{
+                            p: 0,
+                            border: 'none',
+                            bgcolor: 'transparent',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            borderRadius: '50%',
+                        }}
+                    >
+                        <Avatar
+                            sx={{
+                                width: 32,
+                                height: 32,
+                                fontSize: '0.74rem',
+                                fontWeight: 800,
+                                bgcolor: isProfileRoute
+                                    ? BRAND_BLUE
+                                    : darkMode
+                                      ? '#243642'
+                                      : alpha(BRAND_BLUE, 0.14),
+                                color: isProfileRoute
+                                    ? '#ffffff'
+                                    : darkMode
+                                      ? '#f8fafc'
+                                      : BRAND_BLUE,
+                                border: isProfileRoute
+                                    ? `2px solid ${alpha(BRAND_BLUE, 0.35)}`
+                                    : 'none',
+                            }}
+                        >
+                            {initials}
+                        </Avatar>
+                    </Box>
+                </Stack>
+            ) : undefined,
         };
 
         return (
@@ -430,15 +502,128 @@ export function DashboardLayout({
         );
     };
 
-    const renderFooter = () => null;
+    const mobileNavItems = !isStaff
+        ? [
+              {
+                  path: '/dashboard',
+                  match: (p: string) => p.startsWith('/dashboard'),
+                  label: pick('Home', 'Panel', 'Painel'),
+                  icon: <DashboardOutlinedIcon sx={{ fontSize: 21 }} />,
+              },
+              {
+                  path: '/foundations',
+                  match: (p: string) => p.startsWith('/foundations'),
+                  label: pick('Learn', 'Aprender', 'Aprender'),
+                  icon: <SchoolOutlinedIcon sx={{ fontSize: 21 }} />,
+              },
+              {
+                  path: '/openings',
+                  match: (p: string) =>
+                      p.startsWith('/openings') ||
+                      p.startsWith('/middlegame') ||
+                      p.startsWith('/endgame'),
+                  label: pick('Courses', 'Cursos', 'Cursos'),
+                  icon: <MenuBookOutlinedIcon sx={{ fontSize: 21 }} />,
+              },
+              {
+                  path: '/puzzles',
+                  match: (p: string) => p.startsWith('/puzzles'),
+                  label: pick('Puzzles', 'Táctica', 'Tática'),
+                  icon: <ExtensionOutlinedIcon sx={{ fontSize: 21 }} />,
+              },
+              {
+                  path: '/account/profile',
+                  match: (p: string) => p.startsWith('/account/'),
+                  label: pick('Profile', 'Perfil', 'Perfil'),
+                  icon: <PersonOutlineRoundedIcon sx={{ fontSize: 21 }} />,
+              },
+          ]
+        : [];
+
+    const renderFooter = () =>
+        !isStaff ? (
+            <Box
+                component="nav"
+                aria-label={pick('Mobile navigation', 'Navegación móvil', 'Navegação móvel')}
+                sx={{
+                    position: 'fixed',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    zIndex: theme.zIndex.appBar,
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(5, 1fr)',
+                    bgcolor: darkMode ? alpha('#131f24', 0.96) : alpha('#ffffff', 0.96),
+                    backdropFilter: 'blur(14px)',
+                    borderTop: darkMode ? '1px solid #243642' : '1px solid #e5e9f0',
+                    boxShadow: darkMode
+                        ? '0 -6px 20px rgba(0, 0, 0, 0.35)'
+                        : '0 -4px 18px rgba(15, 23, 42, 0.06)',
+                    pb: 'env(safe-area-inset-bottom, 0px)',
+                    [theme.breakpoints.up(layoutQuery)]: {
+                        display: 'none',
+                    },
+                }}
+            >
+                {mobileNavItems.map((item) => {
+                    const active = item.match(pathname);
+                    return (
+                        <Box
+                            key={item.path}
+                            component="button"
+                            type="button"
+                            onClick={() => router.push(item.path)}
+                            sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 0.3,
+                                py: 0.9,
+                                px: 0.5,
+                                border: 'none',
+                                bgcolor: 'transparent',
+                                cursor: 'pointer',
+                                color: active
+                                    ? darkMode
+                                        ? '#38bdf8'
+                                        : BRAND_BLUE
+                                    : darkMode
+                                      ? '#94a3b8'
+                                      : '#64748b',
+                                transition: 'color 140ms ease',
+                            }}
+                        >
+                            {item.icon}
+                            <Typography
+                                component="span"
+                                noWrap
+                                sx={{
+                                    fontSize: '0.66rem',
+                                    fontWeight: active ? 800 : 600,
+                                    lineHeight: 1.1,
+                                    maxWidth: '100%',
+                                }}
+                            >
+                                {item.label}
+                            </Typography>
+                        </Box>
+                    );
+                })}
+            </Box>
+        ) : null;
 
     const renderMain = () => (
         <MainSection
             {...slotProps?.main}
             sx={[
                 {
+                    ...(!isStaff && {
+                        pb: 'calc(68px + env(safe-area-inset-bottom, 0px))',
+                    }),
                     [theme.breakpoints.up(layoutQuery)]: {
                         pt: 3,
+                        pb: 0,
                     },
                 },
                 ...(Array.isArray(slotProps?.main?.sx)

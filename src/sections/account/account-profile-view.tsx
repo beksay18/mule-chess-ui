@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Alert from '@mui/material/Alert';
 import Avatar from '@mui/material/Avatar';
@@ -10,6 +11,8 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
@@ -17,14 +20,17 @@ import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import CreditCardRoundedIcon from '@mui/icons-material/CreditCardRounded';
 import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded';
 import KeyRoundedIcon from '@mui/icons-material/KeyRounded';
 import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
+import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import SportsEsportsRoundedIcon from '@mui/icons-material/SportsEsportsRounded';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
+import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 
 import {
     logoutSession,
@@ -70,6 +76,8 @@ const SUCCESS_GREEN = '#059669';
 const ACCENT_ORANGE = '#ea580c';
 const AMBER_XP = '#d97706';
 
+type ProfileTab = 'profile' | 'chess' | 'billing' | 'preferences';
+
 function roleLabel(role?: string) {
     if (role === 'ROLE_ADMIN') return 'Admin';
     if (role === 'ROLE_MANAGER') return 'Manager';
@@ -94,9 +102,23 @@ function readUser() {
 
 export function AccountProfileView() {
     const router = useRouter();
+    const [searchParams, setSearchParams] = useSearchParams();
     const { darkMode, setDarkMode } = useAppDarkMode();
     const { pick } = useAppLanguage();
     const initial = readUser();
+
+    const allowedTabs: ProfileTab[] = initial.isStaff
+        ? ['profile', 'preferences']
+        : ['profile', 'chess', 'billing', 'preferences'];
+    const rawTab = searchParams.get('tab') as ProfileTab | null;
+    const [activeTab, setActiveTab] = useState<ProfileTab>(
+        rawTab && allowedTabs.includes(rawTab) ? rawTab : 'profile'
+    );
+
+    const handleTabChange = (next: ProfileTab) => {
+        setActiveTab(next);
+        setSearchParams(next === 'profile' ? {} : { tab: next }, { replace: true });
+    };
 
     const [firstName, setFirstName] = useState(initial.firstName);
     const [lastName, setLastName] = useState(initial.lastName);
@@ -656,7 +678,21 @@ export function AccountProfileView() {
     const initials = `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() || 'MC';
     const formattedRenewalDate = renewsAt ? dayjs(renewsAt).format('MMM D, YYYY') : null;
 
-    const ratingSourceStats = activePlatform === 'lichess' ? lichessStats ?? chessStats : chessStats ?? lichessStats;
+    const connectedPlatformLabel = savedChessComUsername
+        ? 'Chess.com'
+        : savedLichessUsername
+          ? 'Lichess.org'
+          : null;
+    const connectedHandle = savedChessComUsername || savedLichessUsername || null;
+    const connectedUrl = savedChessComUsername
+        ? chessProfile?.url
+        : savedLichessUsername
+          ? lichessProfile?.url || `https://lichess.org/@/${encodeURIComponent(savedLichessUsername)}`
+          : undefined;
+
+    const ratingSourceIsLichess =
+        activePlatform === 'lichess' ? Boolean(lichessStats) : !chessStats && Boolean(lichessStats);
+    const ratingSourceStats = ratingSourceIsLichess ? lichessStats : chessStats;
     const ratingCards = [
         {
             label: 'Blitz',
@@ -674,75 +710,83 @@ export function AccountProfileView() {
         },
         {
             label: 'Bullet',
-            value: chessStats?.chess_bullet?.last?.rating,
-            best: chessStats?.chess_bullet?.best?.rating,
+            value: ratingSourceStats?.chess_bullet?.last?.rating,
+            best: ratingSourceStats?.chess_bullet?.best?.rating,
             color: ACCENT_ORANGE,
             icon: <BoltRoundedIcon sx={{ fontSize: 16, color: ACCENT_ORANGE }} />,
         },
     ];
 
+    const cardSx = {
+        p: { xs: 2.5, sm: 3 },
+        borderRadius: 3,
+        bgcolor: 'background.paper',
+        border: '1px solid var(--palette-divider)',
+        boxShadow: '0 4px 20px -10px rgba(15, 23, 42, 0.06)',
+    } as const;
+
     return (
         <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
-            <Box sx={{ maxWidth: 1000, mx: 'auto', width: '100%' }}>
-                {/* Profile Hero Card */}
+            <Box sx={{ maxWidth: 960, mx: 'auto', width: '100%' }}>
+                {/* Unified Header + Navigation Shell */}
                 <Paper
                     elevation={0}
                     sx={{
-                        mb: 3.5,
-                        position: 'relative',
+                        mb: 3,
                         borderRadius: 3.5,
                         overflow: 'hidden',
-                        background: `linear-gradient(135deg, #0f294a 0%, ${BRAND_BLUE} 60%, #1d5fa8 100%)`,
-                        color: '#ffffff',
-                        boxShadow: `0 14px 32px -12px ${alpha(BRAND_BLUE, 0.38)}`,
+                        bgcolor: 'background.paper',
+                        border: '1px solid var(--palette-divider)',
+                        boxShadow: '0 8px 28px -12px rgba(15, 23, 42, 0.1)',
                     }}
                 >
-                    {/* Subtle Faded Checkerboard Corner Accent */}
-                    <Box
-                        aria-hidden="true"
-                        sx={{
-                            position: 'absolute',
-                            inset: 0,
-                            opacity: 0.1,
-                            backgroundImage:
-                                'linear-gradient(45deg, #ffffff 25%, transparent 25%), linear-gradient(-45deg, #ffffff 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ffffff 75%), linear-gradient(-45deg, transparent 75%, #ffffff 75%)',
-                            backgroundSize: '28px 28px',
-                            backgroundPosition: '0 0, 0 14px, 14px -14px, -14px 0',
-                            maskImage:
-                                'radial-gradient(circle at 92% 35%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 48%)',
-                            WebkitMaskImage:
-                                'radial-gradient(circle at 92% 35%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 48%)',
-                            pointerEvents: 'none',
-                        }}
-                    />
-
+                    {/* Compact Brand Banner */}
                     <Box
                         sx={{
                             position: 'relative',
-                            zIndex: 1,
+                            background: `linear-gradient(135deg, #0f294a 0%, ${BRAND_BLUE} 58%, #1d5fa8 100%)`,
+                            color: '#ffffff',
                             px: { xs: 2.5, sm: 3.5 },
-                            py: { xs: 2.75, sm: 3.25 },
+                            py: { xs: 2.5, sm: 3 },
                         }}
                     >
+                        <Box
+                            aria-hidden="true"
+                            sx={{
+                                position: 'absolute',
+                                inset: 0,
+                                opacity: 0.09,
+                                backgroundImage:
+                                    'linear-gradient(45deg, #ffffff 25%, transparent 25%), linear-gradient(-45deg, #ffffff 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ffffff 75%), linear-gradient(-45deg, transparent 75%, #ffffff 75%)',
+                                backgroundSize: '26px 26px',
+                                backgroundPosition: '0 0, 0 13px, 13px -13px, -13px 0',
+                                maskImage:
+                                    'radial-gradient(circle at 92% 35%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 50%)',
+                                WebkitMaskImage:
+                                    'radial-gradient(circle at 92% 35%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 50%)',
+                                pointerEvents: 'none',
+                            }}
+                        />
+
                         <Stack
                             direction={{ xs: 'column', sm: 'row' }}
                             alignItems={{ xs: 'flex-start', sm: 'center' }}
                             justifyContent="space-between"
-                            spacing={2.25}
+                            spacing={2}
+                            sx={{ position: 'relative', zIndex: 1 }}
                         >
-                            <Stack direction="row" alignItems="center" spacing={2.25} sx={{ minWidth: 0 }}>
+                            <Stack direction="row" alignItems="center" spacing={2} sx={{ minWidth: 0 }}>
                                 <Avatar
                                     src={initial.isStaff ? undefined : chessProfile?.avatar}
                                     sx={{
-                                        width: 68,
-                                        height: 68,
+                                        width: 62,
+                                        height: 62,
                                         bgcolor: alpha('#ffffff', 0.16),
                                         color: '#ffffff',
                                         fontWeight: 800,
-                                        fontSize: '1.35rem',
-                                        letterSpacing: '0.02em',
-                                        border: `3px solid ${alpha('#ffffff', 0.28)}`,
-                                        boxShadow: '0 10px 24px rgba(15, 23, 42, 0.24)',
+                                        fontSize: '1.25rem',
+                                        border: `2.5px solid ${alpha('#ffffff', 0.3)}`,
+                                        boxShadow: '0 8px 20px rgba(15, 23, 42, 0.25)',
                                         flexShrink: 0,
                                     }}
                                 >
@@ -753,7 +797,7 @@ export function AccountProfileView() {
                                     <Stack
                                         direction="row"
                                         alignItems="center"
-                                        spacing={1}
+                                        spacing={0.85}
                                         flexWrap="wrap"
                                         useFlexGap
                                     >
@@ -781,35 +825,54 @@ export function AccountProfileView() {
                                                 height: 22,
                                                 bgcolor: alpha('#ffffff', 0.16),
                                                 color: '#ffffff',
-                                                border: `1px solid ${alpha('#ffffff', 0.2)}`,
+                                                border: `1px solid ${alpha('#ffffff', 0.22)}`,
                                             }}
                                         />
+                                        {!initial.isStaff && isPro && (
+                                            <Chip
+                                                size="small"
+                                                icon={
+                                                    <AutoAwesomeRoundedIcon
+                                                        sx={{ fontSize: '13px !important', color: '#ffffff !important' }}
+                                                    />
+                                                }
+                                                label="PRO"
+                                                sx={{
+                                                    fontWeight: 800,
+                                                    fontSize: '0.68rem',
+                                                    height: 22,
+                                                    bgcolor: ACCENT_ORANGE,
+                                                    color: '#ffffff',
+                                                }}
+                                            />
+                                        )}
                                     </Stack>
 
                                     <Typography
                                         variant="body2"
                                         noWrap
-                                        sx={{ color: alpha('#ffffff', 0.78), mt: 0.45 }}
+                                        sx={{ color: alpha('#ffffff', 0.78), mt: 0.35 }}
                                     >
                                         {initial.email}
                                     </Typography>
                                 </Box>
                             </Stack>
 
+                            {/* Connected Platform Status Pill */}
                             {!initial.isStaff &&
-                                (savedChessComUsername ? (
+                                (connectedHandle && connectedPlatformLabel ? (
                                     <Box
-                                        component={chessProfile?.url ? 'a' : 'div'}
-                                        href={chessProfile?.url}
-                                        target={chessProfile?.url ? '_blank' : undefined}
-                                        rel={chessProfile?.url ? 'noopener noreferrer' : undefined}
+                                        component={connectedUrl ? 'a' : 'div'}
+                                        href={connectedUrl}
+                                        target={connectedUrl ? '_blank' : undefined}
+                                        rel={connectedUrl ? 'noopener noreferrer' : undefined}
                                         sx={{
                                             display: 'inline-flex',
                                             alignItems: 'center',
                                             gap: 1,
-                                            px: 1.75,
-                                            py: 0.9,
-                                            borderRadius: 2.5,
+                                            px: 1.6,
+                                            py: 0.75,
+                                            borderRadius: 2.25,
                                             bgcolor: alpha('#ffffff', 0.12),
                                             border: `1px solid ${alpha('#ffffff', 0.22)}`,
                                             backdropFilter: 'blur(8px)',
@@ -817,91 +880,349 @@ export function AccountProfileView() {
                                             color: '#ffffff',
                                             flexShrink: 0,
                                             transition: 'background-color 150ms ease',
-                                            ...(chessProfile?.url && {
+                                            ...(connectedUrl && {
                                                 '&:hover': { bgcolor: alpha('#ffffff', 0.2) },
                                             }),
                                         }}
                                     >
-                                        <CheckCircleRoundedIcon sx={{ fontSize: 18, color: '#34d399' }} />
+                                        <CheckCircleRoundedIcon sx={{ fontSize: 17, color: '#34d399' }} />
                                         <Box>
                                             <Typography
                                                 variant="caption"
                                                 sx={{
                                                     display: 'block',
-                                                    fontSize: '0.65rem',
+                                                    fontSize: '0.63rem',
                                                     fontWeight: 700,
                                                     textTransform: 'uppercase',
                                                     letterSpacing: '0.06em',
-                                                    color: alpha('#ffffff', 0.7),
+                                                    color: alpha('#ffffff', 0.72),
                                                     lineHeight: 1.1,
                                                 }}
                                             >
-                                                {pick(
-                                                    'Chess.com Connected',
-                                                    'Chess.com conectado',
-                                                    'Chess.com conectado'
-                                                )}
+                                                {connectedPlatformLabel}
                                             </Typography>
                                             <Typography
                                                 variant="subtitle2"
-                                                sx={{ fontWeight: 800, color: '#ffffff', lineHeight: 1.25 }}
+                                                sx={{ fontWeight: 800, color: '#ffffff', lineHeight: 1.2 }}
                                             >
-                                                {savedChessComUsername}
+                                                {connectedHandle}
                                             </Typography>
                                         </Box>
-                                        {chessProfile?.url && (
+                                        {connectedUrl && (
                                             <OpenInNewRoundedIcon
                                                 sx={{ fontSize: 14, color: alpha('#ffffff', 0.75), ml: 0.25 }}
                                             />
                                         )}
                                     </Box>
                                 ) : (
-                                    <Chip
-                                        label={pick(
-                                            'Chess.com not linked',
-                                            'Chess.com sin vincular',
-                                            'Chess.com não vinculado'
-                                        )}
+                                    <Button
+                                        size="small"
+                                        onClick={() => handleTabChange('chess')}
                                         sx={{
+                                            px: 1.6,
+                                            py: 0.65,
+                                            borderRadius: 2,
+                                            textTransform: 'none',
                                             fontWeight: 700,
                                             fontSize: '0.78rem',
                                             bgcolor: alpha('#f59e0b', 0.22),
                                             color: '#fef3c7',
-                                            border: `1px solid ${alpha('#fbbf24', 0.4)}`,
+                                            border: `1px solid ${alpha('#fbbf24', 0.45)}`,
+                                            '&:hover': { bgcolor: alpha('#f59e0b', 0.32) },
                                         }}
-                                    />
+                                    >
+                                        {pick(
+                                            'Link Chess Account',
+                                            'Vincular cuenta de ajedrez',
+                                            'Vincular conta de xadrez'
+                                        )}
+                                    </Button>
                                 ))}
                         </Stack>
                     </Box>
-                </Paper>
 
-                {/* Two-Column Profile Content */}
-                <Box
-                    sx={{
-                        display: 'grid',
-                        gridTemplateColumns: {
-                            xs: '1fr',
-                            md: 'minmax(0, 1fr) 290px',
-                            xl: 'minmax(0, 1fr) 320px',
-                        },
-                        gap: 3,
-                        alignItems: 'start',
-                    }}
-                >
-                    {/* LEFT COLUMN: Chess.com Connection (players only) + Personal Information */}
-                    <Stack spacing={3} sx={{ minWidth: 0 }}>
-                        {/* Chess.com Account Card (players only) */}
-                        {!initial.isStaff && (
-                        <Paper
-                            elevation={0}
+                    {/* Clean Horizontal Tab Bar */}
+                    <Box
+                        sx={{
+                            px: { xs: 1.5, sm: 2.5 },
+                            borderTop: '1px solid var(--palette-divider)',
+                            bgcolor: 'background.paper',
+                        }}
+                    >
+                        <Tabs
+                            value={activeTab}
+                            onChange={(_, val: ProfileTab) => handleTabChange(val)}
+                            variant="scrollable"
+                            scrollButtons="auto"
                             sx={{
-                                p: { xs: 2.5, sm: 3.25 },
-                                borderRadius: 3.5,
-                                bgcolor: 'background.paper',
-                                border: '1px solid var(--palette-divider)',
-                                boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
+                                minHeight: 50,
+                                '& .MuiTabs-indicator': {
+                                    height: 3,
+                                    borderRadius: '3px 3px 0 0',
+                                    bgcolor: BRAND_BLUE,
+                                },
+                                '& .MuiTab-root': {
+                                    minHeight: 50,
+                                    textTransform: 'none',
+                                    fontWeight: 700,
+                                    fontSize: '0.86rem',
+                                    color: 'text.secondary',
+                                    gap: 0.85,
+                                    px: { xs: 1.5, sm: 2.25 },
+                                    '&.Mui-selected': {
+                                        color: BRAND_BLUE,
+                                        fontWeight: 800,
+                                    },
+                                },
                             }}
                         >
+                            <Tab
+                                value="profile"
+                                icon={<PersonOutlineRoundedIcon sx={{ fontSize: 18 }} />}
+                                iconPosition="start"
+                                label={pick('Profile', 'Perfil', 'Perfil')}
+                            />
+                            {!initial.isStaff && (
+                                <Tab
+                                    value="chess"
+                                    icon={<SportsEsportsRoundedIcon sx={{ fontSize: 18 }} />}
+                                    iconPosition="start"
+                                    label={pick('Chess Accounts', 'Cuentas de ajedrez', 'Contas de xadrez')}
+                                />
+                            )}
+                            {!initial.isStaff && (
+                                <Tab
+                                    value="billing"
+                                    icon={<CreditCardRoundedIcon sx={{ fontSize: 18 }} />}
+                                    iconPosition="start"
+                                    label={pick('Plan & Billing', 'Plan y facturación', 'Plano e cobrança')}
+                                />
+                            )}
+                            <Tab
+                                value="preferences"
+                                icon={<TuneRoundedIcon sx={{ fontSize: 18 }} />}
+                                iconPosition="start"
+                                label={pick(
+                                    'Preferences & Security',
+                                    'Preferencias y seguridad',
+                                    'Preferências e segurança'
+                                )}
+                            />
+                        </Tabs>
+                    </Box>
+                </Paper>
+
+                {/* TAB 1: PROFILE */}
+                {activeTab === 'profile' && (
+                    <Box
+                        sx={{
+                            display: 'grid',
+                            gridTemplateColumns: {
+                                xs: '1fr',
+                                md: initial.isStaff ? '1fr' : 'minmax(0, 1.5fr) minmax(260px, 0.85fr)',
+                            },
+                            gap: 2.5,
+                            alignItems: 'start',
+                        }}
+                    >
+                        <Paper elevation={0} sx={cardSx}>
+                            <Stack direction="row" alignItems="center" spacing={1.5} mb={2.5}>
+                                <Box
+                                    sx={{
+                                        width: 38,
+                                        height: 38,
+                                        borderRadius: 2,
+                                        bgcolor: alpha(BRAND_BLUE, 0.1),
+                                        color: BRAND_BLUE,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                    }}
+                                >
+                                    <PersonOutlineRoundedIcon sx={{ fontSize: 20 }} />
+                                </Box>
+                                <Box>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                                        {pick(
+                                            'Personal Information',
+                                            'Información personal',
+                                            'Informações pessoais'
+                                        )}
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                        {pick(
+                                            'Manage your Mule Chess contact details and identity.',
+                                            'Administra tus datos de contacto e identidad en Mule Chess.',
+                                            'Gerencie seus dados de contato e perfil no Mule Chess.'
+                                        )}
+                                    </Typography>
+                                </Box>
+                            </Stack>
+
+                            <Stack spacing={2.25}>
+                                {profileError && (
+                                    <Alert severity="error" sx={{ borderRadius: 2 }}>
+                                        {profileError}
+                                    </Alert>
+                                )}
+                                {profileSuccess && (
+                                    <Alert severity="success" sx={{ borderRadius: 2 }}>
+                                        {profileSuccess}
+                                    </Alert>
+                                )}
+
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                                    <TextField
+                                        label={pick('First name', 'Nombre', 'Nome')}
+                                        value={firstName}
+                                        onChange={(event) => setFirstName(event.target.value)}
+                                        fullWidth
+                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
+                                    />
+                                    <TextField
+                                        label={pick('Last name', 'Apellido', 'Sobrenome')}
+                                        value={lastName}
+                                        onChange={(event) => setLastName(event.target.value)}
+                                        fullWidth
+                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
+                                    />
+                                </Stack>
+
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                                    <TextField
+                                        label={pick('Email', 'Correo electrónico', 'E-mail')}
+                                        value={initial.email}
+                                        fullWidth
+                                        disabled
+                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
+                                    />
+                                    <TextField
+                                        label={pick('Phone', 'Teléfono', 'Telefone')}
+                                        value={phoneNumber}
+                                        onChange={(event) =>
+                                            setPhoneNumber(formatUsPhoneNumber(event.target.value))
+                                        }
+                                        fullWidth
+                                        placeholder="(555) 555-5555"
+                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
+                                    />
+                                </Stack>
+
+                                <Box sx={{ pt: 0.5, display: 'flex', justifyContent: 'flex-end' }}>
+                                    <Button
+                                        variant="contained"
+                                        onClick={handleSaveProfile}
+                                        disabled={savingProfile}
+                                        sx={{
+                                            px: 3.5,
+                                            py: 1.05,
+                                            borderRadius: 2.25,
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            bgcolor: BRAND_BLUE,
+                                            boxShadow: `0 6px 16px ${alpha(BRAND_BLUE, 0.22)}`,
+                                            '&:hover': { bgcolor: '#124578' },
+                                        }}
+                                    >
+                                        {savingProfile
+                                            ? pick('Saving…', 'Guardando…', 'Salvando…')
+                                            : pick('Save Changes', 'Guardar cambios', 'Salvar alterações')}
+                                    </Button>
+                                </Box>
+                            </Stack>
+                        </Paper>
+
+                        {/* Quick Account Overview Sidebar (Players only) */}
+                        {!initial.isStaff && (
+                            <Paper elevation={0} sx={cardSx}>
+                                <Typography
+                                    variant="subtitle2"
+                                    sx={{ fontWeight: 800, color: 'text.primary', mb: 2 }}
+                                >
+                                    {pick('Account Overview', 'Resumen de cuenta', 'Resumo da conta')}
+                                </Typography>
+
+                                <Stack spacing={1.75} divider={<Divider />}>
+                                    <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                                        <Box>
+                                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                                                {pick('Linked Platform', 'Plataforma vinculada', 'Plataforma vinculada')}
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                                                {connectedHandle
+                                                    ? `${connectedPlatformLabel} · ${connectedHandle}`
+                                                    : pick('Not connected', 'Sin conectar', 'Não conectado')}
+                                            </Typography>
+                                        </Box>
+                                        <Button
+                                            size="small"
+                                            onClick={() => handleTabChange('chess')}
+                                            sx={{ textTransform: 'none', fontWeight: 700, color: BRAND_BLUE, minWidth: 0 }}
+                                        >
+                                            {pick('Manage', 'Gestionar', 'Gerenciar')}
+                                        </Button>
+                                    </Stack>
+
+                                    <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                                        <Box>
+                                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                                                {pick('Current Plan', 'Plan actual', 'Plano atual')}
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                                                {isPro
+                                                    ? billingInterval === 'ANNUAL'
+                                                        ? pick('Mule Chess Pro (Annual)', 'Mule Chess Pro (Anual)', 'Mule Chess Pro (Anual)')
+                                                        : pick('Mule Chess Pro (Monthly)', 'Mule Chess Pro (Mensual)', 'Mule Chess Pro (Mensal)')
+                                                    : pick('Free Starter', 'Inicial gratis', 'Inicial gratuito')}
+                                            </Typography>
+                                        </Box>
+                                        <Button
+                                            size="small"
+                                            onClick={() => handleTabChange('billing')}
+                                            sx={{ textTransform: 'none', fontWeight: 700, color: BRAND_BLUE, minWidth: 0 }}
+                                        >
+                                            {isPro
+                                                ? pick('Details', 'Detalles', 'Detalhes')
+                                                : pick('Upgrade', 'Mejorar', 'Assinar')}
+                                        </Button>
+                                    </Stack>
+
+                                    <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                                        <Box>
+                                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                                                {pick('Appearance & Language', 'Apariencia e idioma', 'Aparência e idioma')}
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                                                {darkMode
+                                                    ? pick('Dark Mode', 'Modo oscuro', 'Modo escuro')
+                                                    : pick('Light Mode', 'Modo claro', 'Modo claro')}
+                                            </Typography>
+                                        </Box>
+                                        <Button
+                                            size="small"
+                                            onClick={() => handleTabChange('preferences')}
+                                            sx={{ textTransform: 'none', fontWeight: 700, color: BRAND_BLUE, minWidth: 0 }}
+                                        >
+                                            {pick('Edit', 'Editar', 'Editar')}
+                                        </Button>
+                                    </Stack>
+                                </Stack>
+                            </Paper>
+                        )}
+                    </Box>
+                )}
+
+                {/* TAB 2: CHESS ACCOUNTS & LIVE RATINGS (Players only) */}
+                {activeTab === 'chess' && !initial.isStaff && (
+                    <Box
+                        sx={{
+                            display: 'grid',
+                            gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.35fr) minmax(280px, 0.9fr)' },
+                            gap: 2.5,
+                            alignItems: 'start',
+                        }}
+                    >
+                        <Paper elevation={0} sx={cardSx}>
                             <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
                                 <Box
                                     sx={{
@@ -1022,130 +1343,289 @@ export function AccountProfileView() {
                             </Stack>
 
                             {activePlatform === 'chess.com' ? (
-                            <Stack spacing={2}>
-                                {chessComError && (
-                                    <Alert severity="error" sx={{ borderRadius: 2 }}>
-                                        {chessComError}
-                                    </Alert>
-                                )}
-                                {chessComSuccess && (
-                                    <Alert severity="success" sx={{ borderRadius: 2 }}>
-                                        {chessComSuccess}
-                                    </Alert>
-                                )}
+                                <Stack spacing={2}>
+                                    {chessComError && (
+                                        <Alert severity="error" sx={{ borderRadius: 2 }}>
+                                            {chessComError}
+                                        </Alert>
+                                    )}
+                                    {chessComSuccess && (
+                                        <Alert severity="success" sx={{ borderRadius: 2 }}>
+                                            {chessComSuccess}
+                                        </Alert>
+                                    )}
 
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-                                    <TextField
-                                        fullWidth
-                                        label={pick(
-                                            'Chess.com username',
-                                            'Usuario de Chess.com',
-                                            'Usuário do Chess.com'
-                                        )}
-                                        placeholder={pick('e.g. hikaru', 'ej. hikaru', 'ex.: hikaru')}
-                                        value={chessComUsername}
-                                        onChange={(e) => {
-                                            setChessComUsername(e.target.value);
-                                            setChessComError('');
-                                            setChessComSuccess('');
-                                        }}
-                                        sx={{
-                                            '& .MuiOutlinedInput-root': { borderRadius: 2.25 },
-                                        }}
-                                    />
+                                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                                        <TextField
+                                            fullWidth
+                                            label={pick(
+                                                'Chess.com username',
+                                                'Usuario de Chess.com',
+                                                'Usuário do Chess.com'
+                                            )}
+                                            placeholder={pick('e.g. hikaru', 'ej. hikaru', 'ex.: hikaru')}
+                                            value={chessComUsername}
+                                            onChange={(e) => {
+                                                setChessComUsername(e.target.value);
+                                                setChessComError('');
+                                                setChessComSuccess('');
+                                            }}
+                                            sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
+                                        />
 
-                                    <Button
-                                        variant="contained"
-                                        disabled={verifying || savingChessCom || !chessComUsername.trim()}
-                                        onClick={handleSaveChessCom}
-                                        sx={{
-                                            px: 3,
-                                            minWidth: 155,
-                                            borderRadius: 2.25,
-                                            textTransform: 'none',
-                                            fontWeight: 700,
-                                            flexShrink: 0,
-                                            bgcolor: SUCCESS_GREEN,
-                                            boxShadow: `0 6px 16px ${alpha(SUCCESS_GREEN, 0.24)}`,
-                                            '&:hover': { bgcolor: '#047857' },
-                                        }}
-                                    >
-                                        {verifying || savingChessCom ? (
-                                            <CircularProgress size={18} color="inherit" />
-                                        ) : savedChessComUsername ? (
-                                            pick(
-                                                'Verify & Update',
-                                                'Verificar y actualizar',
-                                                'Verificar e atualizar'
-                                            )
-                                        ) : (
-                                            pick('Connect Account', 'Conectar cuenta', 'Conectar conta')
-                                        )}
-                                    </Button>
-                                </Stack>
+                                        <Button
+                                            variant="contained"
+                                            disabled={verifying || savingChessCom || !chessComUsername.trim()}
+                                            onClick={handleSaveChessCom}
+                                            sx={{
+                                                px: 3,
+                                                minWidth: 155,
+                                                borderRadius: 2.25,
+                                                textTransform: 'none',
+                                                fontWeight: 700,
+                                                flexShrink: 0,
+                                                bgcolor: SUCCESS_GREEN,
+                                                boxShadow: `0 6px 16px ${alpha(SUCCESS_GREEN, 0.24)}`,
+                                                '&:hover': { bgcolor: '#047857' },
+                                            }}
+                                        >
+                                            {verifying || savingChessCom ? (
+                                                <CircularProgress size={18} color="inherit" />
+                                            ) : savedChessComUsername ? (
+                                                pick(
+                                                    'Verify & Update',
+                                                    'Verificar y actualizar',
+                                                    'Verificar e atualizar'
+                                                )
+                                            ) : (
+                                                pick('Connect Account', 'Conectar cuenta', 'Conectar conta')
+                                            )}
+                                        </Button>
+                                    </Stack>
 
-                                {chessProfile && (
-                                    <Box
-                                        sx={{
-                                            p: 2,
-                                            borderRadius: 2.5,
-                                            bgcolor: 'background.neutral',
-                                            border: '1px solid var(--palette-divider)',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            gap: 2,
-                                            flexWrap: 'wrap',
-                                        }}
-                                    >
-                                        <Stack direction="row" alignItems="center" spacing={1.5}>
-                                            <Avatar
-                                                src={chessProfile.avatar}
-                                                sx={{ width: 42, height: 42, bgcolor: BRAND_BLUE }}
-                                            >
-                                                {chessProfile.username.slice(0, 2).toUpperCase()}
-                                            </Avatar>
-                                            <Box>
-                                                <Stack direction="row" alignItems="center" spacing={0.75}>
-                                                    <Typography
-                                                        variant="subtitle2"
-                                                        sx={{ fontWeight: 800, color: 'text.primary' }}
-                                                    >
-                                                        {chessProfile.username}
-                                                    </Typography>
-                                                    {chessProfile.title && (
-                                                        <Chip
-                                                            size="small"
-                                                            label={chessProfile.title}
-                                                            sx={{
-                                                                height: 18,
-                                                                fontSize: '0.65rem',
-                                                                fontWeight: 800,
-                                                                bgcolor: alpha('#ef4444', 0.16),
-                                                                color: '#f87171',
-                                                            }}
-                                                        />
-                                                    )}
-                                                </Stack>
-                                                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                                                    {chessProfile.name ||
-                                                        pick(
-                                                            'Chess.com Member',
-                                                            'Miembro de Chess.com',
-                                                            'Membro do Chess.com'
+                                    {chessProfile && (
+                                        <Box
+                                            sx={{
+                                                p: 2,
+                                                borderRadius: 2.5,
+                                                bgcolor: 'background.neutral',
+                                                border: '1px solid var(--palette-divider)',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'space-between',
+                                                gap: 2,
+                                                flexWrap: 'wrap',
+                                            }}
+                                        >
+                                            <Stack direction="row" alignItems="center" spacing={1.5}>
+                                                <Avatar
+                                                    src={chessProfile.avatar}
+                                                    sx={{ width: 42, height: 42, bgcolor: BRAND_BLUE }}
+                                                >
+                                                    {chessProfile.username.slice(0, 2).toUpperCase()}
+                                                </Avatar>
+                                                <Box>
+                                                    <Stack direction="row" alignItems="center" spacing={0.75}>
+                                                        <Typography
+                                                            variant="subtitle2"
+                                                            sx={{ fontWeight: 800, color: 'text.primary' }}
+                                                        >
+                                                            {chessProfile.username}
+                                                        </Typography>
+                                                        {chessProfile.title && (
+                                                            <Chip
+                                                                size="small"
+                                                                label={chessProfile.title}
+                                                                sx={{
+                                                                    height: 18,
+                                                                    fontSize: '0.65rem',
+                                                                    fontWeight: 800,
+                                                                    bgcolor: alpha('#ef4444', 0.16),
+                                                                    color: '#f87171',
+                                                                }}
+                                                            />
                                                         )}
-                                                    {chessProfile.league
-                                                        ? ` · ${chessProfile.league} League`
-                                                        : ''}
-                                                </Typography>
-                                            </Box>
-                                        </Stack>
+                                                    </Stack>
+                                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                                        {chessProfile.name ||
+                                                            pick(
+                                                                'Chess.com Member',
+                                                                'Miembro de Chess.com',
+                                                                'Membro do Chess.com'
+                                                            )}
+                                                        {chessProfile.league
+                                                            ? ` · ${chessProfile.league} League`
+                                                            : ''}
+                                                    </Typography>
+                                                </Box>
+                                            </Stack>
 
-                                        {chessProfile.url && (
+                                            {chessProfile.url && (
+                                                <Button
+                                                    size="small"
+                                                    component="a"
+                                                    href={chessProfile.url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    endIcon={<OpenInNewRoundedIcon sx={{ fontSize: 14 }} />}
+                                                    sx={{
+                                                        textTransform: 'none',
+                                                        fontWeight: 700,
+                                                        color: BRAND_BLUE,
+                                                        borderRadius: 2,
+                                                    }}
+                                                >
+                                                    {pick(
+                                                        'View on Chess.com',
+                                                        'Ver en Chess.com',
+                                                        'Ver no Chess.com'
+                                                    )}
+                                                </Button>
+                                            )}
+                                        </Box>
+                                    )}
+                                </Stack>
+                            ) : (
+                                <Stack spacing={2}>
+                                    {lichessError && (
+                                        <Alert severity="error" sx={{ borderRadius: 2 }}>
+                                            {lichessError}
+                                        </Alert>
+                                    )}
+                                    {lichessSuccess && (
+                                        <Alert severity="success" sx={{ borderRadius: 2 }}>
+                                            {lichessSuccess}
+                                        </Alert>
+                                    )}
+
+                                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                                        <TextField
+                                            fullWidth
+                                            label={pick(
+                                                'Lichess.org username',
+                                                'Usuario de Lichess.org',
+                                                'Usuário do Lichess.org'
+                                            )}
+                                            placeholder={pick(
+                                                'e.g. DrNykterstein',
+                                                'ej. DrNykterstein',
+                                                'ex.: DrNykterstein'
+                                            )}
+                                            value={lichessUsername}
+                                            onChange={(e) => {
+                                                setLichessUsername(e.target.value);
+                                                setLichessError('');
+                                                setLichessSuccess('');
+                                            }}
+                                            sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
+                                        />
+
+                                        <Button
+                                            variant="contained"
+                                            disabled={
+                                                verifyingLichess ||
+                                                savingLichess ||
+                                                !lichessUsername.trim()
+                                            }
+                                            onClick={handleSaveLichess}
+                                            sx={{
+                                                px: 3,
+                                                minWidth: 155,
+                                                borderRadius: 2.25,
+                                                textTransform: 'none',
+                                                fontWeight: 700,
+                                                flexShrink: 0,
+                                                bgcolor: '#0f172a',
+                                                boxShadow: '0 6px 16px rgba(15, 23, 42, 0.2)',
+                                                '&:hover': { bgcolor: '#1e293b' },
+                                            }}
+                                        >
+                                            {verifyingLichess || savingLichess ? (
+                                                <CircularProgress size={18} color="inherit" />
+                                            ) : savedLichessUsername ? (
+                                                pick(
+                                                    'Verify & Update',
+                                                    'Verificar y actualizar',
+                                                    'Verificar e atualizar'
+                                                )
+                                            ) : (
+                                                pick('Connect Account', 'Conectar cuenta', 'Conectar conta')
+                                            )}
+                                        </Button>
+                                    </Stack>
+
+                                    {lichessProfile && (
+                                        <Box
+                                            sx={{
+                                                p: 2,
+                                                borderRadius: 2.5,
+                                                bgcolor: 'background.neutral',
+                                                border: '1px solid var(--palette-divider)',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'space-between',
+                                                gap: 2,
+                                                flexWrap: 'wrap',
+                                            }}
+                                        >
+                                            <Stack direction="row" alignItems="center" spacing={1.5}>
+                                                <Avatar
+                                                    sx={{
+                                                        width: 42,
+                                                        height: 42,
+                                                        bgcolor: '#0f172a',
+                                                        color: '#ffffff',
+                                                        fontWeight: 800,
+                                                    }}
+                                                >
+                                                    {lichessProfile.username.slice(0, 2).toUpperCase()}
+                                                </Avatar>
+                                                <Box>
+                                                    <Stack direction="row" alignItems="center" spacing={0.75}>
+                                                        <Typography
+                                                            variant="subtitle2"
+                                                            sx={{ fontWeight: 800, color: 'text.primary' }}
+                                                        >
+                                                            {lichessProfile.username}
+                                                        </Typography>
+                                                        {lichessProfile.title && (
+                                                            <Chip
+                                                                size="small"
+                                                                label={lichessProfile.title}
+                                                                sx={{
+                                                                    height: 18,
+                                                                    fontSize: '0.65rem',
+                                                                    fontWeight: 800,
+                                                                    bgcolor: alpha('#f59e0b', 0.16),
+                                                                    color: '#f59e0b',
+                                                                }}
+                                                            />
+                                                        )}
+                                                    </Stack>
+                                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                                        {lichessProfile.profile?.realName ||
+                                                            pick(
+                                                                'Lichess.org Player',
+                                                                'Jugador de Lichess.org',
+                                                                'Jogador do Lichess.org'
+                                                            )}
+                                                        {lichessStats?.chess_blitz?.last?.rating
+                                                            ? ` · Blitz ${lichessStats.chess_blitz.last.rating}`
+                                                            : ''}
+                                                        {lichessStats?.chess_rapid?.last?.rating
+                                                            ? ` · ${pick('Rapid', 'Rápida', 'Rápidas')} ${lichessStats.chess_rapid.last.rating}`
+                                                            : ''}
+                                                    </Typography>
+                                                </Box>
+                                            </Stack>
+
                                             <Button
                                                 size="small"
                                                 component="a"
-                                                href={chessProfile.url}
+                                                href={
+                                                    lichessProfile.url ||
+                                                    `https://lichess.org/@/${encodeURIComponent(lichessProfile.username)}`
+                                                }
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 endIcon={<OpenInNewRoundedIcon sx={{ fontSize: 14 }} />}
@@ -1157,320 +1637,31 @@ export function AccountProfileView() {
                                                 }}
                                             >
                                                 {pick(
-                                                    'View on Chess.com',
-                                                    'Ver en Chess.com',
-                                                    'Ver no Chess.com'
+                                                    'View on Lichess.org',
+                                                    'Ver en Lichess.org',
+                                                    'Ver no Lichess.org'
                                                 )}
                                             </Button>
-                                        )}
-                                    </Box>
-                                )}
-                            </Stack>
-                            ) : (
-                            <Stack spacing={2}>
-                                {lichessError && (
-                                    <Alert severity="error" sx={{ borderRadius: 2 }}>
-                                        {lichessError}
-                                    </Alert>
-                                )}
-                                {lichessSuccess && (
-                                    <Alert severity="success" sx={{ borderRadius: 2 }}>
-                                        {lichessSuccess}
-                                    </Alert>
-                                )}
-
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-                                    <TextField
-                                        fullWidth
-                                        label={pick(
-                                            'Lichess.org username',
-                                            'Usuario de Lichess.org',
-                                            'Usuário do Lichess.org'
-                                        )}
-                                        placeholder={pick(
-                                            'e.g. DrNykterstein',
-                                            'ej. DrNykterstein',
-                                            'ex.: DrNykterstein'
-                                        )}
-                                        value={lichessUsername}
-                                        onChange={(e) => {
-                                            setLichessUsername(e.target.value);
-                                            setLichessError('');
-                                            setLichessSuccess('');
-                                        }}
-                                        sx={{
-                                            '& .MuiOutlinedInput-root': { borderRadius: 2.25 },
-                                        }}
-                                    />
-
-                                    <Button
-                                        variant="contained"
-                                        disabled={
-                                            verifyingLichess ||
-                                            savingLichess ||
-                                            !lichessUsername.trim()
-                                        }
-                                        onClick={handleSaveLichess}
-                                        sx={{
-                                            px: 3,
-                                            minWidth: 155,
-                                            borderRadius: 2.25,
-                                            textTransform: 'none',
-                                            fontWeight: 700,
-                                            flexShrink: 0,
-                                            bgcolor: '#0f172a',
-                                            boxShadow: '0 6px 16px rgba(15, 23, 42, 0.2)',
-                                            '&:hover': { bgcolor: '#1e293b' },
-                                        }}
-                                    >
-                                        {verifyingLichess || savingLichess ? (
-                                            <CircularProgress size={18} color="inherit" />
-                                        ) : savedLichessUsername ? (
-                                            pick(
-                                                'Verify & Update',
-                                                'Verificar y actualizar',
-                                                'Verificar e atualizar'
-                                            )
-                                        ) : (
-                                            pick('Connect Account', 'Conectar cuenta', 'Conectar conta')
-                                        )}
-                                    </Button>
+                                        </Box>
+                                    )}
                                 </Stack>
-
-                                {lichessProfile && (
-                                    <Box
-                                        sx={{
-                                            p: 2,
-                                            borderRadius: 2.5,
-                                            bgcolor: 'background.neutral',
-                                            border: '1px solid var(--palette-divider)',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            gap: 2,
-                                            flexWrap: 'wrap',
-                                        }}
-                                    >
-                                        <Stack direction="row" alignItems="center" spacing={1.5}>
-                                            <Avatar
-                                                sx={{
-                                                    width: 42,
-                                                    height: 42,
-                                                    bgcolor: '#0f172a',
-                                                    color: '#ffffff',
-                                                    fontWeight: 800,
-                                                }}
-                                            >
-                                                {lichessProfile.username.slice(0, 2).toUpperCase()}
-                                            </Avatar>
-                                            <Box>
-                                                <Stack direction="row" alignItems="center" spacing={0.75}>
-                                                    <Typography
-                                                        variant="subtitle2"
-                                                        sx={{ fontWeight: 800, color: 'text.primary' }}
-                                                    >
-                                                        {lichessProfile.username}
-                                                    </Typography>
-                                                    {lichessProfile.title && (
-                                                        <Chip
-                                                            size="small"
-                                                            label={lichessProfile.title}
-                                                            sx={{
-                                                                height: 18,
-                                                                fontSize: '0.65rem',
-                                                                fontWeight: 800,
-                                                                bgcolor: alpha('#f59e0b', 0.16),
-                                                                color: '#f59e0b',
-                                                            }}
-                                                        />
-                                                    )}
-                                                </Stack>
-                                                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                                                    {lichessProfile.profile?.realName ||
-                                                        pick(
-                                                            'Lichess.org Player',
-                                                            'Jugador de Lichess.org',
-                                                            'Jogador do Lichess.org'
-                                                        )}
-                                                    {lichessStats?.chess_blitz?.last?.rating
-                                                        ? ` · Blitz ${lichessStats.chess_blitz.last.rating}`
-                                                        : ''}
-                                                    {lichessStats?.chess_rapid?.last?.rating
-                                                        ? ` · Rapid ${lichessStats.chess_rapid.last.rating}`
-                                                        : ''}
-                                                </Typography>
-                                            </Box>
-                                        </Stack>
-
-                                        <Button
-                                            size="small"
-                                            component="a"
-                                            href={
-                                                lichessProfile.url ||
-                                                `https://lichess.org/@/${encodeURIComponent(lichessProfile.username)}`
-                                            }
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            endIcon={<OpenInNewRoundedIcon sx={{ fontSize: 14 }} />}
-                                            sx={{
-                                                textTransform: 'none',
-                                                fontWeight: 700,
-                                                color: BRAND_BLUE,
-                                                borderRadius: 2,
-                                            }}
-                                        >
-                                            {pick(
-                                                'View on Lichess.org',
-                                                'Ver en Lichess.org',
-                                                'Ver no Lichess.org'
-                                            )}
-                                        </Button>
-                                    </Box>
-                                )}
-                            </Stack>
                             )}
                         </Paper>
-                        )}
 
-                        {/* Personal Information Card */}
-                        <Paper
-                            elevation={0}
-                            sx={{
-                                p: { xs: 2.5, sm: 3.25 },
-                                borderRadius: 3.5,
-                                bgcolor: 'background.paper',
-                                border: '1px solid var(--palette-divider)',
-                                boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
-                            }}
-                        >
-                            <Stack direction="row" alignItems="center" spacing={1.5} mb={2.5}>
-                                <Box
-                                    sx={{
-                                        width: 38,
-                                        height: 38,
-                                        borderRadius: 2,
-                                        bgcolor: alpha(BRAND_BLUE, 0.1),
-                                        color: BRAND_BLUE,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                    }}
-                                >
-                                    <PersonOutlineRoundedIcon sx={{ fontSize: 20 }} />
-                                </Box>
-                                <Box>
-                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                                        {pick(
-                                            'Personal Information',
-                                            'Información personal',
-                                            'Informações pessoais'
-                                        )}
-                                    </Typography>
-                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                                        {pick(
-                                            'Manage your Mule Chess contact details and identity.',
-                                            'Administra tus datos de contacto e identidad en Mule Chess.',
-                                            'Gerencie seus dados de contato e perfil no Mule Chess.'
-                                        )}
-                                    </Typography>
-                                </Box>
-                            </Stack>
-
-                            <Stack spacing={2.25}>
-                                {profileError && (
-                                    <Alert severity="error" sx={{ borderRadius: 2 }}>
-                                        {profileError}
-                                    </Alert>
-                                )}
-                                {profileSuccess && (
-                                    <Alert severity="success" sx={{ borderRadius: 2 }}>
-                                        {profileSuccess}
-                                    </Alert>
-                                )}
-
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField
-                                        label={pick('First name', 'Nombre', 'Nome')}
-                                        value={firstName}
-                                        onChange={(event) => setFirstName(event.target.value)}
-                                        fullWidth
-                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
-                                    />
-                                    <TextField
-                                        label={pick('Last name', 'Apellido', 'Sobrenome')}
-                                        value={lastName}
-                                        onChange={(event) => setLastName(event.target.value)}
-                                        fullWidth
-                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
-                                    />
-                                </Stack>
-
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField
-                                        label={pick('Email', 'Correo electrónico', 'E-mail')}
-                                        value={initial.email}
-                                        fullWidth
-                                        disabled
-                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
-                                    />
-                                    <TextField
-                                        label={pick('Phone', 'Teléfono', 'Telefone')}
-                                        value={phoneNumber}
-                                        onChange={(event) =>
-                                            setPhoneNumber(formatUsPhoneNumber(event.target.value))
-                                        }
-                                        fullWidth
-                                        placeholder="(555) 555-5555"
-                                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.25 } }}
-                                    />
-                                </Stack>
-
-                                <Box sx={{ pt: 0.5, display: 'flex', justifyContent: 'flex-end' }}>
-                                    <Button
-                                        variant="contained"
-                                        onClick={handleSaveProfile}
-                                        disabled={savingProfile}
-                                        sx={{
-                                            px: 3.5,
-                                            py: 1.05,
-                                            borderRadius: 2.25,
-                                            textTransform: 'none',
-                                            fontWeight: 700,
-                                            bgcolor: BRAND_BLUE,
-                                            boxShadow: `0 6px 16px ${alpha(BRAND_BLUE, 0.22)}`,
-                                            '&:hover': { bgcolor: '#124578' },
-                                        }}
-                                    >
-                                        {savingProfile
-                                            ? pick('Saving…', 'Guardando…', 'Salvando…')
-                                            : pick('Save Changes', 'Guardar cambios', 'Salvar alterações')}
-                                    </Button>
-                                </Box>
-                            </Stack>
-                        </Paper>
-                    </Stack>
-
-                    {/* RIGHT COLUMN: Live Chess.com Snapshot & Subscription (players only) + Security & Session */}
-                    <Stack spacing={2.5} sx={{ position: { md: 'sticky' }, top: { md: 80, lg: 24 }, minWidth: 0 }}>
-                        {!initial.isStaff && (
-                        <>
-                        {/* Chess.com Ratings Snapshot */}
-                        <Paper
-                            elevation={0}
-                            sx={{
-                                p: 2.5,
-                                borderRadius: 3.5,
-                                bgcolor: 'background.paper',
-                                border: '1px solid var(--palette-divider)',
-                                boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
-                            }}
-                        >
+                        {/* Live Ratings Card */}
+                        <Paper elevation={0} sx={cardSx}>
                             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', mb: 1.75 }}>
-                                {pick(
-                                    'Live Chess.com Ratings',
-                                    'Rating de Chess.com en vivo',
-                                    'Ratings do Chess.com ao vivo'
-                                )}
+                                {ratingSourceIsLichess
+                                    ? pick(
+                                          'Live Lichess.org Ratings',
+                                          'Rating de Lichess.org en vivo',
+                                          'Ratings do Lichess.org ao vivo'
+                                      )
+                                    : pick(
+                                          'Live Chess.com Ratings',
+                                          'Rating de Chess.com en vivo',
+                                          'Ratings do Chess.com ao vivo'
+                                      )}
                             </Typography>
 
                             <Stack direction="row" spacing={1.25} mb={2.25}>
@@ -1555,150 +1746,138 @@ export function AccountProfileView() {
                                 </Button>
                             </Stack>
                         </Paper>
+                    </Box>
+                )}
 
-                        {/* Subscription Plan Card */}
-                        <Paper
-                            elevation={0}
-                            sx={{
-                                p: 2.5,
-                                borderRadius: 3.5,
-                                bgcolor: isPro ? alpha(ACCENT_ORANGE, 0.06) : 'background.paper',
-                                border: '1px solid',
-                                borderColor: isPro ? alpha(ACCENT_ORANGE, 0.4) : 'divider',
-                                boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
-                            }}
+                {/* TAB 3: PLAN & BILLING (Players only) */}
+                {activeTab === 'billing' && !initial.isStaff && (
+                    <Paper
+                        elevation={0}
+                        sx={{
+                            ...cardSx,
+                            bgcolor: isPro ? alpha(ACCENT_ORANGE, 0.04) : 'background.paper',
+                            borderColor: isPro ? alpha(ACCENT_ORANGE, 0.35) : 'var(--palette-divider)',
+                        }}
+                    >
+                        <Stack
+                            direction={{ xs: 'column', sm: 'row' }}
+                            alignItems={{ xs: 'flex-start', sm: 'center' }}
+                            justifyContent="space-between"
+                            spacing={1.5}
+                            mb={2}
                         >
-                            <Stack
-                                direction="row"
-                                alignItems="center"
-                                justifyContent="space-between"
-                                mb={1.25}
-                            >
-                                <Stack direction="row" alignItems="center" spacing={0.75}>
-                                    <AutoAwesomeRoundedIcon
-                                        sx={{
-                                            fontSize: 18,
-                                            color: isPro ? ACCENT_ORANGE : BRAND_BLUE,
-                                        }}
-                                    />
-                                    <Typography
-                                        variant="subtitle2"
-                                        sx={{ fontWeight: 800, color: 'text.primary' }}
-                                    >
+                            <Stack direction="row" alignItems="center" spacing={1.5}>
+                                <Box
+                                    sx={{
+                                        width: 40,
+                                        height: 40,
+                                        borderRadius: 2,
+                                        bgcolor: isPro
+                                            ? alpha(ACCENT_ORANGE, 0.14)
+                                            : alpha(BRAND_BLUE, 0.1),
+                                        color: isPro ? ACCENT_ORANGE : BRAND_BLUE,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                    }}
+                                >
+                                    <AutoAwesomeRoundedIcon sx={{ fontSize: 21 }} />
+                                </Box>
+                                <Box>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                                        {pick('Subscription Plan', 'Plan de suscripción', 'Plano de assinatura')}
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                         {pick(
-                                            'Subscription Plan',
-                                            'Plan de suscripción',
-                                            'Plano de assinatura'
+                                            'Manage your Mule Chess membership, billing cycle, and invoices.',
+                                            'Administra tu membresía de Mule Chess, ciclo de facturación y facturas.',
+                                            'Gerencie sua assinatura Mule Chess, ciclo de cobrança e faturas.'
                                         )}
                                     </Typography>
-                                </Stack>
-                                <Chip
-                                    size="small"
-                                    label={
-                                        isPro
-                                            ? cancelAtPeriodEnd
-                                                ? pick(
-                                                      'PRO · EXPIRING',
-                                                      'PRO · POR VENCER',
-                                                      'PRO · A VENCER'
-                                                  )
-                                                : billingInterval === 'ANNUAL'
-                                                  ? pick(
-                                                        'PRO · $53.88/yr',
-                                                        'PRO · $53.88/año',
-                                                        'PRO · $53.88/ano'
-                                                    )
-                                                  : pick(
-                                                        'PRO · $5.99/mo',
-                                                        'PRO · $5.99/mes',
-                                                        'PRO · $5.99/mês'
-                                                    )
-                                            : pick('FREE', 'GRATIS', 'GRÁTIS')
-                                    }
-                                    sx={{
-                                        height: 22,
-                                        fontWeight: 800,
-                                        fontSize: '0.68rem',
-                                        bgcolor: isPro
-                                            ? cancelAtPeriodEnd
-                                                ? alpha('#f59e0b', 0.16)
-                                                : ACCENT_ORANGE
-                                            : 'background.neutral',
-                                        color: isPro
-                                            ? cancelAtPeriodEnd
-                                                ? '#f59e0b'
-                                                : '#ffffff'
-                                            : 'text.secondary',
-                                        border:
-                                            isPro && cancelAtPeriodEnd
-                                                ? `1px solid ${alpha('#f59e0b', 0.4)}`
-                                                : 'none',
-                                    }}
-                                />
+                                </Box>
                             </Stack>
 
-                            {isPro && cancelAtPeriodEnd ? (
-                                <>
-                                    <Typography
-                                        variant="caption"
-                                        sx={{
-                                            color: 'text.secondary',
-                                            display: 'block',
-                                            mb: 1.5,
-                                            lineHeight: 1.5,
-                                        }}
-                                    >
-                                        {pick(
-                                            'Your Pro subscription is canceled, but you still have full Pro access until the end of your current billing period.',
-                                            'Tu suscripción Pro está cancelada, pero mantendrás acceso completo hasta el final de tu período actual.',
-                                            'Sua assinatura Pro foi cancelada, mas você ainda tem acesso completo até o fim do período atual.'
-                                        )}
+                            <Chip
+                                size="small"
+                                label={
+                                    isPro
+                                        ? cancelAtPeriodEnd
+                                            ? pick('PRO · EXPIRING', 'PRO · POR VENCER', 'PRO · A VENCER')
+                                            : billingInterval === 'ANNUAL'
+                                              ? pick('PRO · $53.88/yr', 'PRO · $53.88/año', 'PRO · $53.88/ano')
+                                              : pick('PRO · $5.99/mo', 'PRO · $5.99/mes', 'PRO · $5.99/mês')
+                                        : pick('FREE', 'GRATIS', 'GRÁTIS')
+                                }
+                                sx={{
+                                    height: 26,
+                                    px: 0.75,
+                                    fontWeight: 800,
+                                    fontSize: '0.72rem',
+                                    bgcolor: isPro
+                                        ? cancelAtPeriodEnd
+                                            ? alpha('#f59e0b', 0.16)
+                                            : ACCENT_ORANGE
+                                        : 'background.neutral',
+                                    color: isPro
+                                        ? cancelAtPeriodEnd
+                                            ? '#f59e0b'
+                                            : '#ffffff'
+                                        : 'text.secondary',
+                                    border:
+                                        isPro && cancelAtPeriodEnd
+                                            ? `1px solid ${alpha('#f59e0b', 0.4)}`
+                                            : 'none',
+                                }}
+                            />
+                        </Stack>
+
+                        <Divider sx={{ mb: 2.5 }} />
+
+                        {isPro && cancelAtPeriodEnd ? (
+                            <Stack spacing={2}>
+                                <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
+                                    {pick(
+                                        'Your Pro subscription is canceled, but you still have full Pro access until the end of your current billing period.',
+                                        'Tu suscripción Pro está cancelada, pero mantendrás acceso completo hasta el final de tu período actual.',
+                                        'Sua assinatura Pro foi cancelada, mas você ainda tem acesso completo até o fim do período atual.'
+                                    )}
+                                </Typography>
+                                <Box
+                                    sx={{
+                                        px: 1.75,
+                                        py: 1.25,
+                                        borderRadius: 2,
+                                        bgcolor: alpha('#f59e0b', 0.14),
+                                        border: `1px solid ${alpha('#f59e0b', 0.35)}`,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 1,
+                                    }}
+                                >
+                                    <TimerOutlinedIcon sx={{ fontSize: 18, color: '#f59e0b', flexShrink: 0 }} />
+                                    <Typography variant="body2" sx={{ color: '#d97706', fontWeight: 700 }}>
+                                        {formattedRenewalDate
+                                            ? pick(
+                                                  `Pro access expires on ${formattedRenewalDate}`,
+                                                  `El acceso Pro vence el ${formattedRenewalDate}`,
+                                                  `O acesso Pro expira em ${formattedRenewalDate}`
+                                              )
+                                            : pick(
+                                                  'Pro access ends after your current period',
+                                                  'El acceso Pro finaliza al terminar tu período actual',
+                                                  'O acesso Pro termina após o período atual'
+                                              )}
                                     </Typography>
-                                    <Box
-                                        sx={{
-                                            mb: 2,
-                                            px: 1.5,
-                                            py: 1.1,
-                                            borderRadius: 2,
-                                            bgcolor: alpha('#f59e0b', 0.14),
-                                            border: `1px solid ${alpha('#f59e0b', 0.35)}`,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: 1,
-                                        }}
-                                    >
-                                        <TimerOutlinedIcon
-                                            sx={{ fontSize: 16, color: '#f59e0b', flexShrink: 0 }}
-                                        />
-                                        <Typography
-                                            variant="caption"
-                                            sx={{
-                                                color: '#d97706',
-                                                fontWeight: 700,
-                                                lineHeight: 1.4,
-                                            }}
-                                        >
-                                            {formattedRenewalDate
-                                                ? pick(
-                                                      `Pro access expires on ${formattedRenewalDate}`,
-                                                      `El acceso Pro vence el ${formattedRenewalDate}`,
-                                                      `O acesso Pro expira em ${formattedRenewalDate}`
-                                                  )
-                                                : pick(
-                                                      'Pro access ends after your current period',
-                                                      'El acceso Pro finaliza al terminar tu período actual',
-                                                      'O acesso Pro termina após o período atual'
-                                                  )}
-                                        </Typography>
-                                    </Box>
+                                </Box>
+                                <Box>
                                     <Button
-                                        fullWidth
                                         variant="contained"
                                         disabled={resumingPro}
                                         onClick={handleResumePro}
                                         sx={{
-                                            py: 1,
-                                            borderRadius: 2,
+                                            px: 3,
+                                            py: 1.05,
+                                            borderRadius: 2.25,
                                             textTransform: 'none',
                                             fontWeight: 800,
                                             bgcolor: ACCENT_ORANGE,
@@ -1714,130 +1893,101 @@ export function AccountProfileView() {
                                                   'Reativar assinatura'
                                               )}
                                     </Button>
-                                </>
-                            ) : isPro ? (
-                                <>
-                                    <Typography
-                                        variant="caption"
-                                        sx={{
-                                            color: 'text.secondary',
-                                            display: 'block',
-                                            mb: formattedRenewalDate ? 1 : 2,
-                                            lineHeight: 1.5,
-                                        }}
-                                    >
+                                </Box>
+                            </Stack>
+                        ) : isPro ? (
+                            <Stack spacing={2.25}>
+                                <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
+                                    {pick(
+                                        `Mule Chess Pro (${billingInterval === 'ANNUAL' ? 'Annual — 25% off' : 'Monthly'}) is active — full Pro features are unlocked, and you can advance through all 10 tiers with Mule Chess Gems.`,
+                                        `Mule Chess Pro (${billingInterval === 'ANNUAL' ? 'Anual — 25% dto.' : 'Mensual'}) está activo: todas las funciones Pro están desbloqueadas y puedes avanzar por los 10 niveles con Gemas Mule.`,
+                                        `Mule Chess Pro (${billingInterval === 'ANNUAL' ? 'Anual — 25% off' : 'Mensal'}) está ativo — todos os recursos Pro estão liberados e você pode avançar pelos 10 níveis com Mule Gems.`
+                                    )}
+                                </Typography>
+                                {formattedRenewalDate && (
+                                    <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 700 }}>
                                         {pick(
-                                            `Mule Chess Pro (${billingInterval === 'ANNUAL' ? 'Annual — 25% off' : 'Monthly'}) is active — full Pro features are unlocked, and you can advance through all 10 tiers with Mule Chess Gems.`,
-                                            `Mule Chess Pro (${billingInterval === 'ANNUAL' ? 'Anual — 25% dto.' : 'Mensual'}) está activo: todas las funciones Pro están desbloqueadas y puedes avanzar por los 10 niveles con Gemas Mule.`,
-                                            `Mule Chess Pro (${billingInterval === 'ANNUAL' ? 'Anual — 25% off' : 'Mensal'}) está ativo — todos os recursos Pro estão liberados e você pode avançar pelos 10 níveis com Mule Gems.`
+                                            `Renews on ${formattedRenewalDate}`,
+                                            `Se renueva el ${formattedRenewalDate}`,
+                                            `Renova em ${formattedRenewalDate}`
                                         )}
                                     </Typography>
-                                    {formattedRenewalDate && (
-                                        <Typography
-                                            variant="caption"
-                                            sx={{
-                                                color: 'text.secondary',
-                                                fontWeight: 600,
-                                                display: 'block',
-                                                mb: 2,
-                                            }}
-                                        >
-                                            {pick(
-                                                `Renews on ${formattedRenewalDate}`,
-                                                `Se renueva el ${formattedRenewalDate}`,
-                                                `Renova em ${formattedRenewalDate}`
-                                            )}
-                                        </Typography>
-                                    )}
-                                    <Stack spacing={1}>
-                                        {hasStripeSubscription && (
-                                            <Button
-                                                fullWidth
-                                                size="small"
-                                                variant="outlined"
-                                                disabled={openingPortal}
-                                                onClick={handleOpenBillingPortal}
-                                                sx={{
-                                                    py: 0.85,
-                                                    borderRadius: 2,
-                                                    textTransform: 'none',
-                                                    fontWeight: 700,
-                                                    borderColor: 'divider',
-                                                    color: 'text.primary',
-                                                    '&:hover': {
-                                                        borderColor: BRAND_BLUE,
-                                                        color: BRAND_BLUE,
-                                                        bgcolor: alpha(BRAND_BLUE, 0.08),
-                                                    },
-                                                }}
-                                            >
-                                                {openingPortal
-                                                    ? pick(
-                                                          'Opening Billing Portal…',
-                                                          'Abriendo portal de facturación…',
-                                                          'Abrindo portal de cobrança…'
-                                                      )
-                                                    : pick(
-                                                          'Manage Billing & Invoices',
-                                                          'Gestionar facturación y facturas',
-                                                          'Gerenciar cobrança e faturas'
-                                                      )}
-                                            </Button>
-                                        )}
+                                )}
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25}>
+                                    {hasStripeSubscription && (
                                         <Button
-                                            fullWidth
-                                            size="small"
-                                            variant="outlined"
-                                            disabled={cancelingPro}
-                                            onClick={() => setCancelDialogOpen(true)}
+                                            variant="contained"
+                                            disabled={openingPortal}
+                                            onClick={handleOpenBillingPortal}
                                             sx={{
-                                                py: 0.85,
-                                                borderRadius: 2,
+                                                px: 2.75,
+                                                py: 1,
+                                                borderRadius: 2.25,
                                                 textTransform: 'none',
                                                 fontWeight: 700,
-                                                borderColor: 'divider',
-                                                color: 'text.secondary',
-                                                '&:hover': {
-                                                    borderColor: '#ef4444',
-                                                    color: '#f87171',
-                                                    bgcolor: alpha('#ef4444', 0.12),
-                                                },
+                                                bgcolor: BRAND_BLUE,
+                                                '&:hover': { bgcolor: '#124578' },
                                             }}
                                         >
-                                            {cancelingPro
-                                                ? pick('Canceling…', 'Cancelando…', 'Cancelando…')
+                                            {openingPortal
+                                                ? pick(
+                                                      'Opening Billing Portal…',
+                                                      'Abriendo portal de facturación…',
+                                                      'Abrindo portal de cobrança…'
+                                                  )
                                                 : pick(
-                                                      'Cancel Pro Subscription',
-                                                      'Cancelar suscripción Pro',
-                                                      'Cancelar assinatura Pro'
+                                                      'Manage Billing & Invoices',
+                                                      'Gestionar facturación y facturas',
+                                                      'Gerenciar cobrança e faturas'
                                                   )}
                                         </Button>
-                                    </Stack>
-                                </>
-                            ) : (
-                                <>
-                                    <Typography
-                                        variant="caption"
+                                    )}
+                                    <Button
+                                        variant="outlined"
+                                        disabled={cancelingPro}
+                                        onClick={() => setCancelDialogOpen(true)}
                                         sx={{
+                                            px: 2.5,
+                                            py: 1,
+                                            borderRadius: 2.25,
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            borderColor: 'divider',
                                             color: 'text.secondary',
-                                            display: 'block',
-                                            mb: 2,
-                                            lineHeight: 1.5,
+                                            '&:hover': {
+                                                borderColor: '#ef4444',
+                                                color: '#ef4444',
+                                                bgcolor: alpha('#ef4444', 0.08),
+                                            },
                                         }}
                                     >
-                                        {pick(
-                                            'Starter lessons are free. Upgrade to Pro ($5.99/mo or $53.88/yr — save 25%) for Pro features and higher-tier progression with Mule Chess Gems.',
-                                            'Las lecciones iniciales son gratis. Pasa a Pro ($5.99/mes o $53.88/año — ahorra 25%) para funciones Pro y progreso en niveles avanzados con Gemas Mule.',
-                                            'As lições iniciais são gratuitas. Faça upgrade para o Pro ($5.99/mês ou $53.88/ano — economize 25%) para recursos Pro e progressão nos níveis avançados com Mule Gems.'
-                                        )}
-                                    </Typography>
+                                        {cancelingPro
+                                            ? pick('Canceling…', 'Cancelando…', 'Cancelando…')
+                                            : pick(
+                                                  'Cancel Pro Subscription',
+                                                  'Cancelar suscripción Pro',
+                                                  'Cancelar assinatura Pro'
+                                              )}
+                                    </Button>
+                                </Stack>
+                            </Stack>
+                        ) : (
+                            <Stack spacing={2.25}>
+                                <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
+                                    {pick(
+                                        'Starter lessons are free. Upgrade to Pro ($5.99/mo or $53.88/yr — save 25%) for Pro features and higher-tier progression with Mule Chess Gems.',
+                                        'Las lecciones iniciales son gratis. Pasa a Pro ($5.99/mes o $53.88/año — ahorra 25%) para funciones Pro y progreso en niveles avanzados con Gemas Mule.',
+                                        'As lições iniciais são gratuitas. Faça upgrade para o Pro ($5.99/mês ou $53.88/ano — economize 25%) para recursos Pro e progressão nos níveis avançados com Mule Gems.'
+                                    )}
+                                </Typography>
+                                <Box>
                                     <Button
-                                        fullWidth
                                         variant="contained"
                                         onClick={() => setUpgradeOpen(true)}
                                         sx={{
-                                            py: 1,
-                                            borderRadius: 2,
+                                            px: 3,
+                                            py: 1.1,
+                                            borderRadius: 2.25,
                                             textTransform: 'none',
                                             fontWeight: 800,
                                             bgcolor: ACCENT_ORANGE,
@@ -1851,128 +2001,147 @@ export function AccountProfileView() {
                                             'Assinar Pro — $5.99/mês'
                                         )}
                                     </Button>
-                                </>
-                            )}
-                        </Paper>
-                        </>
+                                </Box>
+                            </Stack>
                         )}
+                    </Paper>
+                )}
 
-                        {/* Appearance (Light / Dark Mode) Card */}
-                        <Paper
-                            elevation={0}
-                            sx={{
-                                p: 2.5,
-                                borderRadius: 3.5,
-                                bgcolor: 'background.paper',
-                                border: '1px solid var(--palette-divider)',
-                                boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
-                            }}
-                        >
-                            <Stack
-                                direction="row"
-                                alignItems="center"
-                                justifyContent="space-between"
-                                mb={1.5}
-                            >
-                                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                                    {pick('Appearance', 'Apariencia', 'Aparência')}
-                                </Typography>
-                                <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                                    {darkMode
-                                        ? pick('Dark Mode', 'Modo oscuro', 'Modo escuro')
-                                        : pick('Light Mode', 'Modo claro', 'Modo claro')}
-                                </Typography>
-                            </Stack>
+                {/* TAB 4: PREFERENCES & SECURITY */}
+                {activeTab === 'preferences' && (
+                    <Box
+                        sx={{
+                            display: 'grid',
+                            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+                            gap: 2.5,
+                            alignItems: 'start',
+                        }}
+                    >
+                        <Stack spacing={2.5}>
+                            {/* Appearance Card */}
+                            <Paper elevation={0} sx={cardSx}>
+                                <Stack
+                                    direction="row"
+                                    alignItems="center"
+                                    justifyContent="space-between"
+                                    mb={1.5}
+                                >
+                                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                                        {pick('Appearance', 'Apariencia', 'Aparência')}
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                                        {darkMode
+                                            ? pick('Dark Mode', 'Modo oscuro', 'Modo escuro')
+                                            : pick('Light Mode', 'Modo claro', 'Modo claro')}
+                                    </Typography>
+                                </Stack>
 
-                            <Stack
-                                direction="row"
-                                spacing={0.75}
-                                sx={{
-                                    p: 0.5,
-                                    borderRadius: 2.25,
-                                    bgcolor: 'background.neutral',
-                                    border: '1px solid var(--palette-divider)',
-                                }}
-                            >
-                                <Button
-                                    fullWidth
-                                    size="small"
-                                    startIcon={<LightModeRoundedIcon sx={{ fontSize: 17 }} />}
-                                    onClick={() => setDarkMode(false)}
+                                <Stack
+                                    direction="row"
+                                    spacing={0.75}
                                     sx={{
-                                        py: 0.85,
-                                        borderRadius: 1.75,
-                                        textTransform: 'none',
-                                        fontWeight: 700,
-                                        fontSize: '0.82rem',
-                                        bgcolor: !darkMode ? 'background.paper' : 'transparent',
-                                        color: !darkMode ? 'text.primary' : 'text.secondary',
-                                        boxShadow: !darkMode
-                                            ? '0 2px 8px rgba(15, 23, 42, 0.08)'
-                                            : 'none',
-                                        '&:hover': {
-                                            bgcolor: !darkMode
-                                                ? 'background.paper'
-                                                : alpha(BRAND_BLUE, 0.06),
-                                        },
+                                        p: 0.5,
+                                        borderRadius: 2.25,
+                                        bgcolor: 'background.neutral',
+                                        border: '1px solid var(--palette-divider)',
                                     }}
                                 >
-                                    {pick('Light', 'Claro', 'Claro')}
-                                </Button>
-                                <Button
-                                    fullWidth
-                                    size="small"
-                                    startIcon={
-                                        <DarkModeRoundedIcon
-                                            sx={{
-                                                fontSize: 17,
-                                                color: darkMode ? '#fbbf24' : 'inherit',
-                                            }}
-                                        />
-                                    }
-                                    onClick={() => setDarkMode(true)}
-                                    sx={{
-                                        py: 0.85,
-                                        borderRadius: 1.75,
-                                        textTransform: 'none',
-                                        fontWeight: 700,
-                                        fontSize: '0.82rem',
-                                        bgcolor: darkMode ? 'background.paper' : 'transparent',
-                                        color: darkMode ? 'text.primary' : 'text.secondary',
-                                        boxShadow: darkMode
-                                            ? '0 2px 10px rgba(0, 0, 0, 0.35)'
-                                            : 'none',
-                                        '&:hover': {
-                                            bgcolor: darkMode
-                                                ? 'background.paper'
-                                                : alpha(BRAND_BLUE, 0.06),
-                                        },
-                                    }}
-                                >
-                                    {pick('Dark', 'Oscuro', 'Escuro')}
-                                </Button>
-                            </Stack>
-                        </Paper>
+                                    <Button
+                                        fullWidth
+                                        size="small"
+                                        startIcon={<LightModeRoundedIcon sx={{ fontSize: 17 }} />}
+                                        onClick={() => setDarkMode(false)}
+                                        sx={{
+                                            py: 0.85,
+                                            borderRadius: 1.75,
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            fontSize: '0.82rem',
+                                            bgcolor: !darkMode ? 'background.paper' : 'transparent',
+                                            color: !darkMode ? 'text.primary' : 'text.secondary',
+                                            boxShadow: !darkMode
+                                                ? '0 2px 8px rgba(15, 23, 42, 0.08)'
+                                                : 'none',
+                                            '&:hover': {
+                                                bgcolor: !darkMode
+                                                    ? 'background.paper'
+                                                    : alpha(BRAND_BLUE, 0.06),
+                                            },
+                                        }}
+                                    >
+                                        {pick('Light', 'Claro', 'Claro')}
+                                    </Button>
+                                    <Button
+                                        fullWidth
+                                        size="small"
+                                        startIcon={
+                                            <DarkModeRoundedIcon
+                                                sx={{
+                                                    fontSize: 17,
+                                                    color: darkMode ? '#fbbf24' : 'inherit',
+                                                }}
+                                            />
+                                        }
+                                        onClick={() => setDarkMode(true)}
+                                        sx={{
+                                            py: 0.85,
+                                            borderRadius: 1.75,
+                                            textTransform: 'none',
+                                            fontWeight: 700,
+                                            fontSize: '0.82rem',
+                                            bgcolor: darkMode ? 'background.paper' : 'transparent',
+                                            color: darkMode ? 'text.primary' : 'text.secondary',
+                                            boxShadow: darkMode
+                                                ? '0 2px 10px rgba(0, 0, 0, 0.35)'
+                                                : 'none',
+                                            '&:hover': {
+                                                bgcolor: darkMode
+                                                    ? 'background.paper'
+                                                    : alpha(BRAND_BLUE, 0.06),
+                                            },
+                                        }}
+                                    >
+                                        {pick('Dark', 'Oscuro', 'Escuro')}
+                                    </Button>
+                                </Stack>
+                            </Paper>
 
-                        {/* Language Preference Card (players only — Manager View stays English-only) */}
-                        {!initial.isStaff && <LanguageSwitcher variant="card" />}
+                            {/* Language Preference Card (players only — Manager View stays English-only) */}
+                            {!initial.isStaff && <LanguageSwitcher variant="card" />}
+                        </Stack>
 
                         {/* Security & Session Card */}
-                        <Paper
-                            elevation={0}
-                            sx={{
-                                p: 2.5,
-                                borderRadius: 3.5,
-                                bgcolor: 'background.paper',
-                                border: '1px solid var(--palette-divider)',
-                                boxShadow: '0 6px 24px -8px rgba(15, 23, 42, 0.05)',
-                            }}
-                        >
-                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', mb: 1.75 }}>
-                                {pick('Security & Session', 'Seguridad y sesión', 'Segurança e sessão')}
-                            </Typography>
+                        <Paper elevation={0} sx={cardSx}>
+                            <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
+                                <Box
+                                    sx={{
+                                        width: 38,
+                                        height: 38,
+                                        borderRadius: 2,
+                                        bgcolor: alpha(BRAND_BLUE, 0.1),
+                                        color: BRAND_BLUE,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                    }}
+                                >
+                                    <ShieldOutlinedIcon sx={{ fontSize: 20 }} />
+                                </Box>
+                                <Box>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                                        {pick('Security & Session', 'Seguridad y sesión', 'Segurança e sessão')}
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                        {pick(
+                                            'Update your password or sign out of your current session.',
+                                            'Actualiza tu contraseña o cierra tu sesión actual.',
+                                            'Atualize sua senha ou encerre sua sessão atual.'
+                                        )}
+                                    </Typography>
+                                </Box>
+                            </Stack>
 
-                            <Stack spacing={1.25}>
+                            <Stack spacing={1.5}>
                                 <Button
                                     fullWidth
                                     variant="outlined"
@@ -1980,9 +2149,9 @@ export function AccountProfileView() {
                                     onClick={() => router.push('/account/settings')}
                                     sx={{
                                         justifyContent: 'flex-start',
-                                        py: 1,
+                                        py: 1.15,
                                         px: 2,
-                                        borderRadius: 2,
+                                        borderRadius: 2.25,
                                         textTransform: 'none',
                                         fontWeight: 700,
                                         color: 'text.primary',
@@ -2006,9 +2175,9 @@ export function AccountProfileView() {
                                     onClick={handleLogout}
                                     sx={{
                                         justifyContent: 'flex-start',
-                                        py: 1,
+                                        py: 1.15,
                                         px: 2,
-                                        borderRadius: 2,
+                                        borderRadius: 2.25,
                                         textTransform: 'none',
                                         fontWeight: 700,
                                     }}
@@ -2017,8 +2186,8 @@ export function AccountProfileView() {
                                 </Button>
                             </Stack>
                         </Paper>
-                    </Stack>
-                </Box>
+                    </Box>
+                )}
             </Box>
 
             {!initial.isStaff && (

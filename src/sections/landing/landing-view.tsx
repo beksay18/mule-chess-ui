@@ -26,7 +26,11 @@ import TrackChangesOutlinedIcon from '@mui/icons-material/TrackChangesOutlined';
 import { SessionStorage } from 'src/api';
 import { fetchChessComProfile } from 'src/api/chess-com';
 import { ChessBoard, MiniChessBoard } from 'src/components/chess-board';
-import { LanguageSwitcher } from 'src/components/language/language-switcher';
+import {
+    LanguageSwitcher,
+    LANGUAGE_OPTIONS,
+    LanguageFlagIcon,
+} from 'src/components/language/language-switcher';
 import { Logo } from 'src/components/logo';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import { RouterLink } from 'src/routes/components';
@@ -629,7 +633,7 @@ function checkLoggedIn(): boolean {
 
 export function LandingView() {
     const router = useRouter();
-    const { pick } = useAppLanguage();
+    const { lang, setLanguage, pick } = useAppLanguage();
     const isLoggedIn = useMemo(() => checkLoggedIn(), []);
     const demoPuzzles = pick(HERO_DEMO_PUZZLES, HERO_DEMO_PUZZLES_ES, HERO_DEMO_PUZZLES_PT);
     const mentorInsights = pick(
@@ -782,14 +786,21 @@ export function LandingView() {
                     borderBottom: '1px solid #e5e9f0',
                 }}
             >
-                <Container maxWidth="lg">
+                <Container maxWidth="lg" sx={{ px: { xs: 1.75, sm: 3 } }}>
                     <Stack
                         direction="row"
                         alignItems="center"
                         justifyContent="space-between"
-                        sx={{ height: 70 }}
+                        spacing={1}
+                        sx={{ height: { xs: 62, sm: 70 } }}
                     >
-                        <Logo href="/" />
+                        <Logo
+                            href="/"
+                            sx={{
+                                '& img': { height: { xs: 30, sm: 38 } },
+                                '& .mule-logo-title': { fontSize: { xs: '0.98rem', sm: '1.1rem' } },
+                            }}
+                        />
 
                         <Stack
                             direction="row"
@@ -823,60 +834,64 @@ export function LandingView() {
                             ))}
                         </Stack>
 
-                        <Stack direction="row" spacing={1.25} alignItems="center">
-                            <LanguageSwitcher variant="compact" />
-                            {isLoggedIn ? (
-                                <Button
-                                    variant="contained"
-                                    endIcon={<ArrowForwardRoundedIcon />}
-                                    onClick={() => router.push('/dashboard')}
-                                    sx={{
-                                        px: 2.5,
-                                        py: 0.95,
-                                        borderRadius: 2.25,
-                                        textTransform: 'none',
-                                        fontWeight: 800,
-                                        bgcolor: BRAND_BLUE,
-                                        '&:hover': { bgcolor: '#124578' },
-                                    }}
-                                >
-                                    {pick('Open Dashboard', 'Abrir Panel', 'Abrir Painel')}
-                                </Button>
-                            ) : (
-                                <>
-                                    <Button
-                                        variant="text"
-                                        onClick={() => router.push('/sign-in')}
-                                        sx={{
-                                            px: 1.75,
-                                            borderRadius: 2,
-                                            textTransform: 'none',
-                                            fontWeight: 700,
-                                            color: '#334155',
-                                            '&:hover': { bgcolor: alpha(BRAND_BLUE, 0.06) },
-                                        }}
-                                    >
-                                        {pick('Sign in', 'Iniciar sesión', 'Entrar')}
-                                    </Button>
-                                    <Button
-                                        variant="contained"
-                                        endIcon={<ArrowForwardRoundedIcon />}
-                                        onClick={() => router.push('/sign-up')}
-                                        sx={{
-                                            px: 2.25,
-                                            py: 0.9,
-                                            borderRadius: 2.25,
-                                            textTransform: 'none',
-                                            fontWeight: 800,
-                                            bgcolor: BRAND_BLUE,
-                                            boxShadow: `0 6px 18px -6px ${alpha(BRAND_BLUE, 0.55)}`,
-                                            '&:hover': { bgcolor: '#124578' },
-                                        }}
-                                    >
-                                        {pick('Start Free', 'Empieza Gratis', 'Começar Grátis')}
-                                    </Button>
-                                </>
-                            )}
+                        <Stack direction="row" spacing={{ xs: 1, sm: 1.5 }} alignItems="center">
+                            <LanguageSwitcher variant="compact" hideLabelOnXs />
+                            <Button
+                                variant="contained"
+                                onClick={() => router.push(isLoggedIn ? '/dashboard' : '/sign-in')}
+                                sx={{
+                                    position: 'relative',
+                                    overflow: 'hidden',
+                                    px: { xs: 2.5, sm: 3.25 },
+                                    py: { xs: 0.78, sm: 0.88 },
+                                    borderRadius: 3,
+                                    textTransform: 'none',
+                                    fontWeight: 900,
+                                    fontSize: { xs: '0.88rem', sm: '0.96rem' },
+                                    letterSpacing: '0.01em',
+                                    whiteSpace: 'nowrap',
+                                    color: '#ffffff',
+                                    background:
+                                        'linear-gradient(135deg, #fb923c 0%, #f97316 45%, #ea580c 100%)',
+                                    border: '1.5px solid #fdba74',
+                                    boxShadow:
+                                        '0 4px 0 #b45309, 0 10px 22px -6px rgba(234, 88, 12, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.35)',
+                                    transition: 'background-color 150ms ease, filter 150ms ease',
+                                    // Subtle mini-chessboard texture on right edge
+                                    '&::before': {
+                                        content: '""',
+                                        position: 'absolute',
+                                        top: 0,
+                                        right: 0,
+                                        bottom: 0,
+                                        width: 44,
+                                        opacity: 0.16,
+                                        backgroundImage:
+                                            'linear-gradient(45deg, #ffffff 25%, transparent 25%), linear-gradient(-45deg, #ffffff 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ffffff 75%), linear-gradient(-45deg, transparent 75%, #ffffff 75%)',
+                                        backgroundSize: '12px 12px',
+                                        backgroundPosition: '0 0, 0 6px, 6px -6px, -6px 0',
+                                        maskImage:
+                                            'linear-gradient(to left, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)',
+                                        WebkitMaskImage:
+                                            'linear-gradient(to left, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)',
+                                        pointerEvents: 'none',
+                                    },
+                                    '&:hover': {
+                                        filter: 'brightness(0.95)',
+                                        boxShadow:
+                                            '0 4px 0 #b45309, 0 10px 22px -6px rgba(234, 88, 12, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.35)',
+                                    },
+                                    '&:active': {
+                                        transform: 'translateY(2px)',
+                                        boxShadow:
+                                            '0 2px 0 #b45309, 0 4px 10px -2px rgba(234, 88, 12, 0.45)',
+                                    },
+                                }}
+                            >
+                                <Box component="span" sx={{ position: 'relative', zIndex: 1 }}>
+                                    {pick('Learn', 'Aprender', 'Aprender')}
+                                </Box>
+                            </Button>
                         </Stack>
                     </Stack>
                 </Container>
@@ -891,8 +906,8 @@ export function LandingView() {
                     overflow: 'hidden',
                     background: `linear-gradient(135deg, ${DEEP_NAVY} 0%, ${MID_NAVY} 52%, ${BRAND_BLUE} 100%)`,
                     color: '#ffffff',
-                    pt: { xs: 6, md: 9 },
-                    pb: { xs: 7, md: 10 },
+                    pt: { xs: 4.5, md: 9 },
+                    pb: { xs: 5.5, md: 10 },
                 }}
             >
                 {/* Signature Subtle Checkerboard Watermark */}
@@ -950,7 +965,7 @@ export function LandingView() {
                             <Typography
                                 variant="h1"
                                 sx={{
-                                    fontSize: { xs: '2.35rem', sm: '3.15rem', md: '3.55rem' },
+                                    fontSize: { xs: '2rem', sm: '3.15rem', md: '3.55rem' },
                                     fontWeight: 900,
                                     lineHeight: 1.08,
                                     letterSpacing: '-0.03em',
@@ -994,13 +1009,14 @@ export function LandingView() {
                                 onSubmit={handleStartWithUsername}
                                 elevation={0}
                                 sx={{
-                                    p: 0.75,
-                                    pl: 2,
+                                    p: { xs: 1.15, sm: 0.75 },
+                                    pl: { xs: 1.5, sm: 2 },
                                     borderRadius: 2.75,
                                     bgcolor: '#ffffff',
                                     maxWidth: 500,
                                     display: 'flex',
-                                    alignItems: 'center',
+                                    flexDirection: { xs: 'column', sm: 'row' },
+                                    alignItems: { xs: 'stretch', sm: 'center' },
                                     gap: 1,
                                     boxShadow: '0 20px 44px -16px rgba(0, 0, 0, 0.45)',
                                     mb: 2.5,
@@ -1022,6 +1038,7 @@ export function LandingView() {
                                         fontSize: '0.95rem',
                                         fontWeight: 600,
                                         color: '#0f172a',
+                                        minHeight: { xs: 42, sm: 'auto' },
                                     }}
                                 />
                                 <Button
@@ -1033,7 +1050,7 @@ export function LandingView() {
                                     }
                                     sx={{
                                         px: 2.5,
-                                        py: 1.25,
+                                        py: 1.2,
                                         borderRadius: 2.25,
                                         textTransform: 'none',
                                         fontWeight: 800,
@@ -1087,11 +1104,6 @@ export function LandingView() {
                                         'Sin tarjeta de crédito',
                                         'Sem cartão de crédito'
                                     ),
-                                    pick(
-                                        'All-Access Pro from $4.49/mo',
-                                        'Pro completo desde $4.49/mes',
-                                        'Acesso total Pro a partir de $4.49/mês'
-                                    ),
                                 ].map((item) => (
                                     <Stack key={item} direction="row" spacing={0.75} alignItems="center">
                                         <CheckRoundedIcon sx={{ fontSize: 16, color: '#34d399' }} />
@@ -1100,6 +1112,70 @@ export function LandingView() {
                                         </Typography>
                                     </Stack>
                                 ))}
+                            </Stack>
+
+                            {/* Multi-Language Availability Strip */}
+                            <Stack
+                                direction="row"
+                                alignItems="center"
+                                spacing={1}
+                                flexWrap="wrap"
+                                useFlexGap
+                                sx={{
+                                    mt: 2.5,
+                                    pt: 2,
+                                    borderTop: `1px solid ${alpha('#ffffff', 0.14)}`,
+                                }}
+                            >
+                                <Typography
+                                    variant="caption"
+                                    sx={{
+                                        fontWeight: 700,
+                                        fontSize: '0.76rem',
+                                        color: alpha('#ffffff', 0.72),
+                                        mr: 0.5,
+                                    }}
+                                >
+                                    {pick('Available in:', 'Disponible en:', 'Disponível em:')}
+                                </Typography>
+                                {LANGUAGE_OPTIONS.map((opt) => {
+                                    const active = lang === opt.code;
+                                    return (
+                                        <Box
+                                            key={opt.code}
+                                            component="button"
+                                            type="button"
+                                            onClick={() => setLanguage(opt.code)}
+                                            sx={{
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: 0.75,
+                                                px: 1.25,
+                                                py: 0.5,
+                                                borderRadius: 999,
+                                                cursor: 'pointer',
+                                                border: '1px solid',
+                                                borderColor: active
+                                                    ? alpha('#fbbf24', 0.75)
+                                                    : alpha('#ffffff', 0.2),
+                                                bgcolor: active
+                                                    ? alpha('#ffffff', 0.18)
+                                                    : alpha('#ffffff', 0.07),
+                                                color: '#ffffff',
+                                                fontSize: '0.76rem',
+                                                fontWeight: active ? 800 : 600,
+                                                transition: 'all 140ms ease',
+                                                '&:hover': {
+                                                    bgcolor: alpha('#ffffff', 0.2),
+                                                    borderColor: alpha('#ffffff', 0.45),
+                                                },
+                                            }}
+                                        >
+                                            <LanguageFlagIcon code={opt.code} width={18} height={13} />
+                                            <span>{opt.label}</span>
+                                        </Box>
+                                    );
+                                })}
                             </Stack>
                         </Box>
 

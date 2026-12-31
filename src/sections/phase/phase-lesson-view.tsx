@@ -904,17 +904,22 @@ export function PhaseLessonView({
                 <Paper
                     elevation={0}
                     sx={{
-                        mb: 3,
-                        px: { xs: 2, sm: 2.5 },
-                        py: 1.4,
+                        mb: { xs: 2, md: 3 },
+                        px: { xs: 1.5, sm: 2.5 },
+                        py: { xs: 1.15, sm: 1.4 },
                         borderRadius: 3,
                         bgcolor: 'background.paper',
                         border: '1px solid var(--palette-divider)',
                         boxShadow: '0 2px 12px rgba(15, 23, 42, 0.04)',
                     }}
                 >
-                    <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2}>
-                        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ minWidth: 0 }}>
+                    <Stack
+                        direction="row"
+                        alignItems="center"
+                        justifyContent="space-between"
+                        spacing={{ xs: 1, sm: 2 }}
+                    >
+                        <Stack direction="row" alignItems="center" spacing={{ xs: 1, sm: 1.5 }} sx={{ minWidth: 0 }}>
                             <Button
                                 size="small"
                                 startIcon={<ArrowBackRoundedIcon sx={{ fontSize: 17 }} />}
@@ -926,7 +931,8 @@ export function PhaseLessonView({
                                         )
                                 }
                                 sx={{
-                                    px: 1.5,
+                                    minWidth: { xs: 36, sm: 'auto' },
+                                    px: { xs: 1, sm: 1.5 },
                                     py: 0.6,
                                     borderRadius: 2,
                                     textTransform: 'none',
@@ -935,15 +941,21 @@ export function PhaseLessonView({
                                     border: '1px solid var(--palette-divider)',
                                     color: 'text.secondary',
                                     flexShrink: 0,
+                                    '& .MuiButton-startIcon': {
+                                        mr: { xs: 0, sm: 0.75 },
+                                        ml: 0,
+                                    },
                                     '&:hover': {
                                         bgcolor: alpha(BRAND_BLUE, 0.06),
                                         color: BRAND_BLUE,
                                     },
                                 }}
                             >
-                                {mode === 'analysis'
-                                    ? pick('Training', 'Entrenamiento', 'Treino')
-                                    : topicName}
+                                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                                    {mode === 'analysis'
+                                        ? pick('Training', 'Entrenamiento', 'Treino')
+                                        : topicName}
+                                </Box>
                             </Button>
 
                             <Box sx={{ minWidth: 0 }}>
@@ -1119,9 +1131,9 @@ export function PhaseLessonView({
                                     icon={<MuleGemIcon size={20} sx={{ ml: 0.75 }} />}
                                     label={`+${lesson.xpReward} ${pick('Gems', 'Gemas', 'Gemas')}`}
                                     sx={{
-                                        height: 28,
+                                        height: 26,
                                         fontWeight: 800,
-                                        fontSize: '0.75rem',
+                                        fontSize: '0.72rem',
                                         bgcolor: '#e0f2fe',
                                         color: '#0369a1',
                                         border: '1px solid #bae6fd',
@@ -1130,6 +1142,71 @@ export function PhaseLessonView({
                             )}
                         </Stack>
                     </Stack>
+
+                    {/* Mobile Phase Switcher Row */}
+                    {!isLocked && (
+                        <Box
+                            sx={{
+                                display: { xs: 'grid', md: 'none' },
+                                gridTemplateColumns: 'repeat(2, 1fr)',
+                                gap: 0.5,
+                                mt: 1.25,
+                                p: 0.4,
+                                borderRadius: 2.25,
+                                bgcolor: 'background.neutral',
+                                border: '1px solid var(--palette-divider)',
+                            }}
+                        >
+                            <Button
+                                size="small"
+                                onClick={() => openExplanations(explainIdx)}
+                                sx={{
+                                    minWidth: 0,
+                                    px: 1,
+                                    py: 0.6,
+                                    borderRadius: 1.75,
+                                    textTransform: 'none',
+                                    fontWeight: 800,
+                                    fontSize: '0.74rem',
+                                    bgcolor: mode === 'explain' ? 'background.paper' : 'transparent',
+                                    color: mode === 'explain' ? ACCENT_ORANGE : 'text.secondary',
+                                    boxShadow:
+                                        mode === 'explain'
+                                            ? '0 1px 4px rgba(15, 23, 42, 0.1)'
+                                            : 'none',
+                                }}
+                            >
+                                {pick('1. Explanations', '1. Explicaciones', '1. Explicações')}
+                            </Button>
+                            <Button
+                                size="small"
+                                onClick={startTraining}
+                                sx={{
+                                    minWidth: 0,
+                                    px: 1,
+                                    py: 0.6,
+                                    borderRadius: 1.75,
+                                    textTransform: 'none',
+                                    fontWeight: 800,
+                                    fontSize: '0.74rem',
+                                    bgcolor:
+                                        mode === 'training' || mode === 'analysis'
+                                            ? 'background.paper'
+                                            : 'transparent',
+                                    color:
+                                        mode === 'training' || mode === 'analysis'
+                                            ? BRAND_BLUE
+                                            : 'text.secondary',
+                                    boxShadow:
+                                        mode === 'training' || mode === 'analysis'
+                                            ? '0 1px 4px rgba(15, 23, 42, 0.1)'
+                                            : 'none',
+                                }}
+                            >
+                                {pick('2. Training', '2. Entrenamiento', '2. Treino')}
+                            </Button>
+                        </Box>
+                    )}
                 </Paper>
 
                 {/* Locked Gate */}

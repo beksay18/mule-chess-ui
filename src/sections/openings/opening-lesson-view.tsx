@@ -1171,17 +1171,22 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                 <Paper
                     elevation={0}
                     sx={{
-                        mb: 3,
-                        px: { xs: 2, sm: 2.5 },
-                        py: 1.4,
+                        mb: { xs: 2, md: 3 },
+                        px: { xs: 1.5, sm: 2.5 },
+                        py: { xs: 1.15, sm: 1.4 },
                         borderRadius: 3,
                         bgcolor: '#ffffff',
                         border: '1px solid #e5e9f0',
                         boxShadow: '0 2px 12px rgba(15, 23, 42, 0.04)',
                     }}
                 >
-                    <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2}>
-                        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ minWidth: 0 }}>
+                    <Stack
+                        direction="row"
+                        alignItems="center"
+                        justifyContent="space-between"
+                        spacing={{ xs: 1, sm: 2 }}
+                    >
+                        <Stack direction="row" alignItems="center" spacing={{ xs: 1, sm: 1.5 }} sx={{ minWidth: 0 }}>
                             <Button
                                 size="small"
                                 startIcon={<ArrowBackRoundedIcon sx={{ fontSize: 17 }} />}
@@ -1193,7 +1198,8 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                         )
                                 }
                                 sx={{
-                                    px: 1.5,
+                                    minWidth: { xs: 36, sm: 'auto' },
+                                    px: { xs: 1, sm: 1.5 },
                                     py: 0.6,
                                     borderRadius: 2,
                                     textTransform: 'none',
@@ -1202,15 +1208,21 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                                     border: '1px solid #e2e8f0',
                                     color: '#334155',
                                     flexShrink: 0,
+                                    '& .MuiButton-startIcon': {
+                                        mr: { xs: 0, sm: 0.75 },
+                                        ml: 0,
+                                    },
                                     '&:hover': {
                                         bgcolor: alpha(BRAND_BLUE, 0.06),
                                         color: BRAND_BLUE,
                                     },
                                 }}
                             >
-                                {mode === 'analysis'
-                                    ? pick('Training', 'Entrenamiento', 'Treino')
-                                    : localizedOpeningName}
+                                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                                    {mode === 'analysis'
+                                        ? pick('Training', 'Entrenamiento', 'Treino')
+                                        : localizedOpeningName}
+                                </Box>
                             </Button>
 
                             <Box sx={{ minWidth: 0 }}>
@@ -1474,12 +1486,12 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                             {!hasClaimedCurrentLessonGems && (
                                 <Chip
                                     size="small"
-                                    icon={<MuleGemIcon size={20} sx={{ ml: 0.75 }} />}
+                                    icon={<MuleGemIcon size={18} sx={{ ml: 0.6 }} />}
                                     label={`+${lesson.xpReward} ${pick('Gems', 'Gemas', 'Gemas')}`}
                                     sx={{
-                                        height: 28,
+                                        height: 26,
                                         fontWeight: 800,
-                                        fontSize: '0.75rem',
+                                        fontSize: '0.72rem',
                                         bgcolor: '#e0f2fe',
                                         color: '#0369a1',
                                         border: '1px solid #bae6fd',
@@ -1488,6 +1500,94 @@ export function OpeningLessonView({ color, openingName, lessonId }: OpeningLesso
                             )}
                         </Stack>
                     </Stack>
+
+                    {/* Mobile Phase Switcher Row */}
+                    {!isLocked && (
+                        <Box
+                            sx={{
+                                display: { xs: 'grid', md: 'none' },
+                                gridTemplateColumns: 'repeat(3, 1fr)',
+                                gap: 0.5,
+                                mt: 1.25,
+                                p: 0.4,
+                                borderRadius: 2.25,
+                                bgcolor: '#f1f5f9',
+                                border: '1px solid #e2e8f0',
+                            }}
+                        >
+                            <Button
+                                size="small"
+                                onClick={() => openExplanations(explainIdx)}
+                                sx={{
+                                    minWidth: 0,
+                                    px: 0.75,
+                                    py: 0.6,
+                                    borderRadius: 1.75,
+                                    textTransform: 'none',
+                                    fontWeight: 800,
+                                    fontSize: '0.72rem',
+                                    bgcolor: mode === 'explain' ? '#ffffff' : 'transparent',
+                                    color: mode === 'explain' ? ACCENT_ORANGE : '#64748b',
+                                    boxShadow:
+                                        mode === 'explain'
+                                            ? '0 1px 4px rgba(15, 23, 42, 0.1)'
+                                            : 'none',
+                                }}
+                            >
+                                {pick('1. Explain', '1. Explicar', '1. Explicar')}
+                            </Button>
+                            <Button
+                                size="small"
+                                onClick={startTraining}
+                                sx={{
+                                    minWidth: 0,
+                                    px: 0.75,
+                                    py: 0.6,
+                                    borderRadius: 1.75,
+                                    textTransform: 'none',
+                                    fontWeight: 800,
+                                    fontSize: '0.72rem',
+                                    bgcolor:
+                                        mode === 'training' || mode === 'analysis'
+                                            ? '#ffffff'
+                                            : 'transparent',
+                                    color:
+                                        mode === 'training' || mode === 'analysis'
+                                            ? BRAND_BLUE
+                                            : '#64748b',
+                                    boxShadow:
+                                        mode === 'training' || mode === 'analysis'
+                                            ? '0 1px 4px rgba(15, 23, 42, 0.1)'
+                                            : 'none',
+                                }}
+                            >
+                                {pick('2. Train', '2. Entrenar', '2. Treinar')}
+                            </Button>
+                            <Button
+                                size="small"
+                                onClick={startBossBattle}
+                                sx={{
+                                    minWidth: 0,
+                                    px: 0.75,
+                                    py: 0.6,
+                                    borderRadius: 1.75,
+                                    textTransform: 'none',
+                                    fontWeight: 800,
+                                    fontSize: '0.72rem',
+                                    bgcolor: mode === 'boss' ? '#ffffff' : 'transparent',
+                                    color: mode === 'boss' ? BOSS_PURPLE : '#64748b',
+                                    boxShadow:
+                                        mode === 'boss'
+                                            ? '0 1px 4px rgba(15, 23, 42, 0.1)'
+                                            : 'none',
+                                }}
+                            >
+                                {bossDefeatedIds.has(lesson.id)
+                                    ? pick('3. Boss ✓', '3. Jefe ✓', '3. Chefe ✓')
+                                    : pick('3. Boss', '3. Jefe', '3. Chefe')}
+                            </Button>
+                        </Box>
+                    )}
                 </Paper>
 
                 {/* Locked Pro / Gems Gate */}

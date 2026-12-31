@@ -200,20 +200,6 @@ export function SignInView() {
                         >
                             Mule Chess
                         </Typography>
-                        <Box
-                            component="span"
-                            sx={{
-                                mt: 0.25,
-                                color: 'rgba(255, 255, 255, 0.72)',
-                                fontSize: '0.55rem',
-                                fontWeight: 700,
-                                letterSpacing: '0.14em',
-                                lineHeight: 1,
-                                textTransform: 'uppercase',
-                            }}
-                        >
-                            Beta
-                        </Box>
                     </Box>
                 </Stack>
 
@@ -366,21 +352,28 @@ export function SignInView() {
                     position: 'relative',
                     display: 'flex',
                     flexDirection: 'column',
-                    justifyContent: 'center',
+                    justifyContent: { xs: 'flex-start', lg: 'center' },
                     alignItems: 'center',
                     px: { xs: 2.5, sm: 4, md: 6 },
-                    py: { xs: 5, sm: 6 },
+                    py: { xs: 3, sm: 5, lg: 6 },
                     bgcolor: '#ffffff',
                 }}
             >
-                <Box sx={{ position: 'absolute', top: 20, right: 24 }}>
+                <Box sx={{ display: { xs: 'none', lg: 'block' }, position: 'absolute', top: 20, right: 24 }}>
                     <LanguageSwitcher variant="compact" />
                 </Box>
                 <Box sx={{ width: '100%', maxWidth: 400 }}>
-                    {/* Mobile Brand Header */}
-                    <Box sx={{ display: { xs: 'flex', lg: 'none' }, justifyContent: 'center', mb: 4 }}>
+                    {/* Mobile Brand Header + Language Switcher */}
+                    <Stack
+                        direction="row"
+                        alignItems="center"
+                        justifyContent="space-between"
+                        spacing={1}
+                        sx={{ display: { xs: 'flex', lg: 'none' }, mb: 4 }}
+                    >
                         <Logo />
-                    </Box>
+                        <LanguageSwitcher variant="compact" />
+                    </Stack>
 
                     {/* Heading */}
                     <Box sx={{ mb: 3.5 }}>

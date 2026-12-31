@@ -389,7 +389,7 @@ export function ChessBoard({
             sx={{
                 width: '100%',
                 maxWidth,
-                p: { xs: 0.6, sm: 0.85 },
+                p: { xs: 0.45, sm: 0.85 },
                 borderRadius: 1,
                 bgcolor: palette.frame,
                 boxShadow: frameRing,
@@ -404,6 +404,7 @@ export function ChessBoard({
                     borderRadius: 0,
                     overflow: 'hidden',
                     userSelect: 'none',
+                    touchAction: 'manipulation',
                 }}
             >
                 <Box

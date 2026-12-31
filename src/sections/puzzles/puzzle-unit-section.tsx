@@ -855,7 +855,7 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                                         top: 88,
                                         px: 1.15,
                                         py: 0.25,
-                                        maxWidth: { xs: 175, sm: 220 },
+                                        maxWidth: { xs: 136, sm: 210 },
                                         borderRadius: 999,
                                         bgcolor: darkMode
                                             ? alpha('#131f24', 0.88)

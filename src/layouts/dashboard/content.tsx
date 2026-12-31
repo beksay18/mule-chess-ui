@@ -35,7 +35,7 @@ export function DashboardContent({
           flexDirection: 'column',
           pt: 'var(--layout-dashboard-content-pt)',
           pb: 'var(--layout-dashboard-content-pb)',
-          px: { xs: 2, sm: 3 },
+          px: { xs: 1.5, sm: 3 },
           [theme.breakpoints.up(layoutQuery)]: {
             px: 'var(--layout-dashboard-content-px)',
           },

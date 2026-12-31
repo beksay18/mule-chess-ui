@@ -82,34 +82,15 @@ export function Logo({
                 >
                     Mule Chess
                 </Box>
-                <Box
-                    component="span"
-                    sx={{
-                        mt: '3px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                    }}
-                >
+                {showProBadge && (
                     <Box
-                        component="small"
-                        className="mule-logo-beta"
+                        component="span"
                         sx={{
-                            color: '#64748b',
-                            fontSize: '7.5px',
-                            fontWeight: 700,
-                            letterSpacing: '0.14em',
-                            lineHeight: 1,
-                            textTransform: 'uppercase',
-                            whiteSpace: 'nowrap',
-                            '[data-color-scheme="dark"] &': {
-                                color: '#94a3b8',
-                            },
+                            mt: '4px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
                         }}
                     >
-                        Beta
-                    </Box>
-                    {showProBadge && (
                         <Box
                             component="span"
                             className="mule-logo-pro"
@@ -139,8 +120,8 @@ export function Logo({
                         >
                             PREMIUM
                         </Box>
-                    )}
-                </Box>
+                    </Box>
+                )}
             </Box>
         </LogoRoot>
     );
