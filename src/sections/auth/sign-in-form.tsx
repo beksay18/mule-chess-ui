@@ -12,6 +12,7 @@ import { alpha } from '@mui/material/styles';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 
 import { Iconify } from 'src/components/iconify';
+import { useAppLanguage } from 'src/utils/i18n';
 import { isValidEmail } from '../../utils/validator';
 
 const BRAND_BLUE = '#175195';
@@ -42,6 +43,7 @@ export function SignInForm({
     isSubmitting?: boolean;
     onClearError?: () => void;
 }) {
+    const { pick } = useAppLanguage();
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -71,12 +73,12 @@ export function SignInForm({
                     variant="caption"
                     sx={{ fontWeight: 700, color: '#334155', display: 'block', mb: 0.75 }}
                 >
-                    Email address
+                    {pick('Email address', 'Correo electrónico')}
                 </Typography>
                 <TextField
                     id="signin-email"
                     fullWidth
-                    placeholder="you@example.com"
+                    placeholder={pick('you@example.com', 'tu@ejemplo.com')}
                     autoComplete="email"
                     value={username}
                     onChange={(e) => {
@@ -87,7 +89,9 @@ export function SignInForm({
                     error={errors.username}
                     helperText={
                         errors.username &&
-                        (username.trim() === '' ? 'Email is required' : 'Enter a valid email address')
+                        (username.trim() === ''
+                            ? pick('Email is required', 'El correo electrónico es obligatorio')
+                            : pick('Enter a valid email address', 'Ingresa un correo electrónico válido'))
                     }
                     sx={fieldSx}
                 />
@@ -106,20 +110,20 @@ export function SignInForm({
                         variant="caption"
                         sx={{ fontWeight: 700, color: '#334155' }}
                     >
-                        Password
+                        {pick('Password', 'Contraseña')}
                     </Typography>
                     <Link
                         href="/forgot-password"
                         underline="hover"
                         sx={{ color: BRAND_BLUE, fontWeight: 700, fontSize: '0.78rem' }}
                     >
-                        Forgot password?
+                        {pick('Forgot password?', '¿Olvidaste tu contraseña?')}
                     </Link>
                 </Stack>
                 <TextField
                     id="signin-password"
                     fullWidth
-                    placeholder="Enter your password"
+                    placeholder={pick('Enter your password', 'Ingresa tu contraseña')}
                     autoComplete="current-password"
                     type={showPassword ? 'text' : 'password'}
                     value={password}
@@ -129,7 +133,10 @@ export function SignInForm({
                         if (errors.password) setErrors((prev) => ({ ...prev, password: false }));
                     }}
                     error={errors.password}
-                    helperText={errors.password && 'Password is required'}
+                    helperText={
+                        errors.password &&
+                        pick('Password is required', 'La contraseña es obligatoria')
+                    }
                     slotProps={{
                         input: {
                             endAdornment: (
@@ -137,7 +144,11 @@ export function SignInForm({
                                     <IconButton
                                         onClick={() => setShowPassword(!showPassword)}
                                         edge="end"
-                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                        aria-label={
+                                            showPassword
+                                                ? pick('Hide password', 'Ocultar contraseña')
+                                                : pick('Show password', 'Mostrar contraseña')
+                                        }
                                         sx={{ color: '#64748b' }}
                                     >
                                         <Iconify
@@ -185,7 +196,7 @@ export function SignInForm({
                 {isSubmitting ? (
                     <CircularProgress size={20} color="inherit" />
                 ) : (
-                    'Sign in'
+                    pick('Sign in', 'Iniciar sesión')
                 )}
             </Button>
         </Stack>

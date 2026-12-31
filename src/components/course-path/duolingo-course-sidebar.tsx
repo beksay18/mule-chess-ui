@@ -22,6 +22,12 @@ import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 
 import type { FoundationRoadmapResponse } from 'src/api/foundations';
 import { MuleGemIcon, type TierUnlockState } from 'src/components/gem';
+import {
+    translateTierMeta,
+    translateTierName,
+    translateOpeningName,
+} from 'src/utils/chess-i18n';
+import { useAppLanguage } from 'src/utils/i18n';
 import type { OpeningTierMeta, OpeningLessonItem } from 'src/utils/opening-curriculum';
 import { darkenHex } from './duolingo-path-utils';
 
@@ -89,6 +95,10 @@ export function DuolingoCourseSidebar({
     onUnlockWithGems,
     onResetProgress,
 }: DuolingoCourseSidebarProps) {
+    const { lang, isEs, pick } = useAppLanguage();
+    const localizedTier = translateTierMeta(currentTier, lang);
+    const localizedNextTier = nextTier ? translateTierMeta(nextTier, lang) : null;
+    const localizedTopicName = translateOpeningName(topicName, lang);
     const [resetDialogOpen, setResetDialogOpen] = useState(false);
     const weekDays = roadmap?.weekDays ?? [];
     const isTierLocked = currentUnlock.isLocked;
@@ -175,7 +185,7 @@ export function DuolingoCourseSidebar({
                                 noWrap
                                 sx={{ fontWeight: 900, color: textPrimary, lineHeight: 1.25 }}
                             >
-                                Unit {tierIdx + 1} · {currentTier.name}
+                                {pick('Unit', 'Unidad')} {tierIdx + 1} · {localizedTier.name}
                             </Typography>
                             <Typography
                                 variant="caption"
@@ -191,14 +201,17 @@ export function DuolingoCourseSidebar({
                                 }}
                             >
                                 {isUnitComplete
-                                    ? 'Unit Completed'
+                                    ? pick('Unit Completed', 'Unidad completada')
                                     : isTierLocked
                                       ? currentUnlock.needsPro
-                                          ? 'Requires Pro'
-                                          : `Locked · ${currentUnlock.requiredGems} Gems`
+                                          ? pick('Requires Pro', 'Requiere Pro')
+                                          : pick(
+                                                `Locked · ${currentUnlock.requiredGems} Gems`,
+                                                `Bloqueado · ${currentUnlock.requiredGems} Gemas`
+                                            )
                                       : totalLessonsInTier === 0
-                                        ? 'Coming soon'
-                                        : 'In Progress'}
+                                        ? pick('Coming soon', 'Próximamente')
+                                        : pick('In Progress', 'En progreso')}
                             </Typography>
                         </Box>
                     </Stack>
@@ -273,7 +286,7 @@ export function DuolingoCourseSidebar({
                                 variant="caption"
                                 sx={{ fontWeight: 800, color: textPrimary }}
                             >
-                                Unit Tasks
+                                {pick('Unit Tasks', 'Tareas de la unidad')}
                             </Typography>
                             <Typography
                                 variant="caption"
@@ -288,7 +301,7 @@ export function DuolingoCourseSidebar({
                                 }}
                             >
                                 {totalLessonsInTier === 0
-                                    ? 'Coming soon'
+                                    ? pick('Coming soon', 'Próximamente')
                                     : `${isTierLocked ? 0 : completedCountInTier} / ${totalLessonsInTier}`}
                             </Typography>
                         </Stack>
@@ -337,7 +350,9 @@ export function DuolingoCourseSidebar({
                                         variant="caption"
                                         sx={{ fontWeight: 800, color: textPrimary }}
                                     >
-                                        {showUnlockGemGoal ? 'Unlock Unit' : 'Unit Mule Gems'}
+                                        {showUnlockGemGoal
+                                            ? pick('Unlock Unit', 'Desbloquear unidad')
+                                            : pick('Unit Mule Gems', 'Gemas Mule de la unidad')}
                                     </Typography>
                                 </Stack>
                                 <Typography
@@ -354,7 +369,7 @@ export function DuolingoCourseSidebar({
                                 >
                                     {showUnlockGemGoal
                                         ? canAffordUnlock
-                                            ? `${currentUnlock.requiredGems} / ${currentUnlock.requiredGems} · Ready`
+                                            ? `${currentUnlock.requiredGems} / ${currentUnlock.requiredGems} · ${pick('Ready', 'Listo')}`
                                             : `${walletGems} / ${currentUnlock.requiredGems}`
                                         : `${earnedGemsInTier} / ${totalGemsInTier}`}
                                 </Typography>
@@ -404,7 +419,8 @@ export function DuolingoCourseSidebar({
                         }}
                     >
                         <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.72rem' }}>
-                            Next: Unit {tierIdx + 2} · {nextTier.name}
+                            {pick('Next:', 'Siguiente:')} {pick('Unit', 'Unidad')} {tierIdx + 2} ·{' '}
+                            {localizedNextTier?.name}
                         </Typography>
                         <ChevronRightRoundedIcon sx={{ fontSize: 16 }} />
                     </Box>
@@ -505,14 +521,16 @@ export function DuolingoCourseSidebar({
                             variant="subtitle2"
                             sx={{ fontWeight: 900, color: textPrimary, mb: 0.4 }}
                         >
-                            Unlock all 10 Mastery Units
+                            {pick('Unlock all 10 Mastery Units', 'Desbloquea las 10 unidades')}
                         </Typography>
                         <Typography
                             variant="caption"
                             sx={{ color: textSecondary, display: 'block', mb: 1.75, lineHeight: 1.5 }}
                         >
-                            Unlimited shields, full Beginner-to-Legend paths, and adaptive Boss
-                            Matches.
+                            {pick(
+                                'Unlimited shields, full Beginner-to-Legend paths, and adaptive Boss Matches.',
+                                'Escudos ilimitados, rutas completas de Principiante a Leyenda y duelos jefe adaptativos.'
+                            )}
                         </Typography>
                         <Button
                             fullWidth
@@ -536,7 +554,7 @@ export function DuolingoCourseSidebar({
                                 },
                             }}
                         >
-                            Unlock Pro · $5.99/mo
+                            {pick('Unlock Pro · $5.99/mo', 'Desbloquear Pro · $5.99/mes')}
                         </Button>
                     </Paper>
                 ) : currentUnlock.needsGems ? (
@@ -567,8 +585,14 @@ export function DuolingoCourseSidebar({
                         }}
                     >
                         {walletGems >= currentUnlock.missingGems
-                            ? `Unlock (${currentUnlock.missingGems} Gems)`
-                            : `Earn Gems in ${currentUnlock.previousTierName}`}
+                            ? pick(
+                                  `Unlock (${currentUnlock.missingGems} Gems)`,
+                                  `Desbloquear (${currentUnlock.missingGems} Gemas)`
+                              )
+                            : pick(
+                                  `Earn Gems in ${currentUnlock.previousTierName}`,
+                                  `Gana gemas en ${translateTierName(currentUnlock.previousTierName, lang)}`
+                              )}
                     </Button>
                 ) : (
                     <Button
@@ -597,10 +621,10 @@ export function DuolingoCourseSidebar({
                         }}
                     >
                         {totalLessonsInTier === 0
-                            ? 'No Tasks Yet'
+                            ? pick('No Tasks Yet', 'Sin tareas aún')
                             : completedCountInTier >= totalLessonsInTier
-                              ? 'Review Unit'
-                              : 'Continue Path →'}
+                              ? pick('Review Unit', 'Repasar unidad')
+                              : pick('Continue Path →', 'Continuar ruta →')}
                     </Button>
                 )}
 
@@ -616,7 +640,7 @@ export function DuolingoCourseSidebar({
                             '&:hover': { color: LOSS_RED },
                         }}
                     >
-                        Reset Progress
+                        {pick('Reset Progress', 'Reiniciar progreso')}
                     </Button>
                 )}
             </Stack>
@@ -635,18 +659,31 @@ export function DuolingoCourseSidebar({
                 }}
             >
                 <DialogTitle sx={{ fontWeight: 900, fontSize: '1.05rem', color: textPrimary, pb: 1 }}>
-                    Reset Course Progress?
+                    {pick('Reset Course Progress?', '¿Reiniciar progreso del curso?')}
                 </DialogTitle>
                 <DialogContent>
                     <Typography
                         variant="body2"
                         sx={{ color: textSecondary, lineHeight: 1.6, mb: 1.75 }}
                     >
-                        This will clear your completed checkmarks and Memory Review progress for{' '}
-                        <Box component="span" sx={{ fontWeight: 800, color: textPrimary }}>
-                            {topicName}
-                        </Box>{' '}
-                        so you can practice the course again from Unit 1.
+                        {isEs ? (
+                            <>
+                                Esto borrará tus marcas de completado y el repaso de memoria de{' '}
+                                <Box component="span" sx={{ fontWeight: 800, color: textPrimary }}>
+                                    {localizedTopicName}
+                                </Box>{' '}
+                                para que puedas volver a practicar el curso desde la Unidad 1.
+                            </>
+                        ) : (
+                            <>
+                                This will clear your completed checkmarks and Memory Review progress
+                                for{' '}
+                                <Box component="span" sx={{ fontWeight: 800, color: textPrimary }}>
+                                    {topicName}
+                                </Box>{' '}
+                                so you can practice the course again from Unit 1.
+                            </>
+                        )}
                     </Typography>
 
                     <Stack
@@ -665,9 +702,19 @@ export function DuolingoCourseSidebar({
                             variant="caption"
                             sx={{ color: textPrimary, lineHeight: 1.55, fontWeight: 600 }}
                         >
-                            <strong>Mule Gems are one-time rewards.</strong> You will keep the
-                            Mule Gems you already earned, and replaying tasks you already
-                            completed will not award new gems.
+                            {isEs ? (
+                                <>
+                                    <strong>Las Gemas Mule son recompensas únicas.</strong>{' '}
+                                    Conservarás las Gemas Mule que ya ganaste, y repetir tareas ya
+                                    completadas no otorgará gemas nuevas.
+                                </>
+                            ) : (
+                                <>
+                                    <strong>Mule Gems are one-time rewards.</strong> You will keep
+                                    the Mule Gems you already earned, and replaying tasks you
+                                    already completed will not award new gems.
+                                </>
+                            )}
                         </Typography>
                     </Stack>
                 </DialogContent>
@@ -684,7 +731,7 @@ export function DuolingoCourseSidebar({
                             color: textSecondary,
                         }}
                     >
-                        Cancel
+                        {pick('Cancel', 'Cancelar')}
                     </Button>
                     <Button
                         size="small"
@@ -702,7 +749,7 @@ export function DuolingoCourseSidebar({
                             '&:hover': { bgcolor: '#dc2626' },
                         }}
                     >
-                        Reset Progress
+                        {pick('Reset Progress', 'Reiniciar progreso')}
                     </Button>
                 </DialogActions>
             </Dialog>

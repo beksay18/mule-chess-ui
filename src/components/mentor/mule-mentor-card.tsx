@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -15,6 +15,8 @@ import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { getCurrentUser } from 'src/api';
 import { useRouter } from 'src/routes/hooks';
 import type { WeaknessInsight, PlayerAnalysisSummary } from 'src/utils/chess-analysis';
+import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslatedMap } from 'src/utils/use-translated-text';
 
 import { MuleMentorMascot } from './mule-mentor-mascot';
 
@@ -33,7 +35,10 @@ const fadeSlide = keyframes`
 // Auto-rotate weaker sides every 10 seconds
 const WEAKNESS_ROTATE_MS = 10000;
 
-function buildActionPlan(insight: WeaknessInsight): {
+function buildActionPlan(
+    insight: WeaknessInsight,
+    isEs: boolean
+): {
     steps: string[];
     ctaLabel: string;
     ctaPath: string;
@@ -42,14 +47,22 @@ function buildActionPlan(insight: WeaknessInsight): {
     if (insight.id.startsWith('weak-white-') || insight.id.startsWith('weak-black-')) {
         const color = insight.id.startsWith('weak-white-') ? 'w' : 'b';
         const openingName = insight.id.replace(/^weak-(white|black)-/, '');
-        const colorWord = color === 'w' ? 'White' : 'Black';
+        const colorWord = color === 'w' ? (isEs ? 'Blancas' : 'White') : isEs ? 'Negras' : 'Black';
         return {
-            steps: [
-                `Open your ${openingName} (${colorWord}) course and run the Starter lessons built from your recent games.`,
-                `Review the Weak Lines tab to spot the exact move where you lost the initiative.`,
-                `Play 2 focused games applying the corrected first 6 moves.`,
-            ],
-            ctaLabel: `Train ${openingName} (${colorWord})`,
+            steps: isEs
+                ? [
+                      `Abre tu curso de ${openingName} (${colorWord}) y completa las lecciones iniciales basadas en tus partidas recientes.`,
+                      `Revisa la pestaña de líneas débiles para detectar la jugada exacta donde perdiste la iniciativa.`,
+                      `Juega 2 partidas enfocadas aplicando las primeras 6 jugadas corregidas.`,
+                  ]
+                : [
+                      `Open your ${openingName} (${colorWord}) course and run the Starter lessons built from your recent games.`,
+                      `Review the Weak Lines tab to spot the exact move where you lost the initiative.`,
+                      `Play 2 focused games applying the corrected first 6 moves.`,
+                  ],
+            ctaLabel: isEs
+                ? `Entrenar ${openingName} (${colorWord})`
+                : `Train ${openingName} (${colorWord})`,
             ctaPath: `/openings/${color}/${encodeURIComponent(openingName)}`,
         };
     }
@@ -57,70 +70,114 @@ function buildActionPlan(insight: WeaknessInsight): {
     if (insight.category === 'phase') {
         if (insight.id.includes('Short')) {
             return {
-                steps: [
-                    'Slow down on moves 5–15 and scan for hanging pieces, forks, and pins before every move.',
-                    'Castle early to avoid quick king-safety disasters.',
-                    'Complete The Fork & The Pin drills in Learn Chess Practice.',
-                ],
-                ctaLabel: 'Practice Tactics Now',
+                steps: isEs
+                    ? [
+                          'Baja el ritmo en las jugadas 5–15 y revisa piezas colgadas, tenedores y clavadas antes de mover.',
+                          'Enroca temprano para evitar ataques rápidos contra tu rey.',
+                          'Completa los ejercicios de Tenedor y Clavada en Aprender Ajedrez.',
+                      ]
+                    : [
+                          'Slow down on moves 5–15 and scan for hanging pieces, forks, and pins before every move.',
+                          'Castle early to avoid quick king-safety disasters.',
+                          'Complete The Fork & The Pin drills in Learn Chess Practice.',
+                      ],
+                ctaLabel: isEs ? 'Practicar táctica ahora' : 'Practice Tactics Now',
                 ctaPath: '/foundations?tab=practice',
             };
         }
         if (insight.id.includes('Endgame')) {
             return {
-                steps: [
-                    'Activate your king immediately once queens leave the board.',
-                    'Push passed pawns with king support instead of trading blindly.',
-                    'Drill Rook & Pawn Endgames in the Endgame section.',
-                ],
-                ctaLabel: 'Train Endgames',
+                steps: isEs
+                    ? [
+                          'Activa tu rey de inmediato cuando salgan las damas del tablero.',
+                          'Empuja peones pasados con apoyo del rey en lugar de cambiar piezas sin plan.',
+                          'Entrena finales de torres y peones en la sección de Finales.',
+                      ]
+                    : [
+                          'Activate your king immediately once queens leave the board.',
+                          'Push passed pawns with king support instead of trading blindly.',
+                          'Drill Rook & Pawn Endgames in the Endgame section.',
+                      ],
+                ctaLabel: isEs ? 'Entrenar finales' : 'Train Endgames',
                 ctaPath: '/endgame',
             };
         }
         return {
-            steps: [
-                'Before every middlegame move, check all Checks, Captures, and Threats (CCT).',
-                'Improve your least-active piece toward the center.',
-                'Drill your weakest Middlegame themes in the Middlegame section.',
-            ],
-            ctaLabel: 'Train Middlegame',
+            steps: isEs
+                ? [
+                      'Antes de cada jugada en el medio juego, revisa Jaques, Capturas y Amenazas.',
+                      'Mejora tu pieza menos activa hacia el centro.',
+                      'Practica tus temas más débiles en la sección de Medio Juego.',
+                  ]
+                : [
+                      'Before every middlegame move, check all Checks, Captures, and Threats (CCT).',
+                      'Improve your least-active piece toward the center.',
+                      'Drill your weakest Middlegame themes in the Middlegame section.',
+                  ],
+            ctaLabel: isEs ? 'Entrenar medio juego' : 'Train Middlegame',
             ctaPath: '/middlegame',
         };
     }
 
     if (insight.category === 'clock') {
         return {
-            steps: [
-                'Switch to a time control with increment (like 10+5 or 5+3) to avoid flagging winning positions.',
-                'Memorize the first 6 moves of your top openings so you save clock time early.',
-                'Review your last timeout loss to see which move drained your clock.',
-            ],
-            ctaLabel: 'Sharpen Top Openings',
+            steps: isEs
+                ? [
+                      'Cambia a un ritmo con incremento (como 10+5 o 5+3) para evitar perder por tiempo posiciones ganadas.',
+                      'Memoriza las primeras 6 jugadas de tus aperturas principales para ahorrar reloj.',
+                      'Revisa tu última derrota por tiempo para ver qué jugada consumió más reloj.',
+                  ]
+                : [
+                      'Switch to a time control with increment (like 10+5 or 5+3) to avoid flagging winning positions.',
+                      'Memorize the first 6 moves of your top openings so you save clock time early.',
+                      'Review your last timeout loss to see which move drained your clock.',
+                  ],
+            ctaLabel: isEs ? 'Afinar aperturas principales' : 'Sharpen Top Openings',
             ctaPath: '/openings?color=w',
         };
     }
 
     if (insight.category === 'color') {
         const targetColor = insight.actionTab === 'openings-b' ? 'b' : 'w';
-        const colorWord = targetColor === 'w' ? 'White' : 'Black';
+        const colorWord =
+            targetColor === 'w' ? (isEs ? 'Blancas' : 'White') : isEs ? 'Negras' : 'Black';
         return {
-            steps: [
-                `Inspect your ${colorWord} Openings sorted by "Weakest First" to find the biggest rating leak.`,
-                `Pick one reliable ${colorWord} response and drill its Starter & Beginner positions.`,
-                `Track your ${colorWord} win rate over your next 10 Chess.com games.`,
-            ],
-            ctaLabel: `Fix ${colorWord} Openings`,
+            steps: isEs
+                ? [
+                      `Revisa tus aperturas con ${colorWord} ordenadas por "Más débiles primero" para encontrar tu mayor fuga de Elo.`,
+                      `Elige una respuesta sólida con ${colorWord} y entrena sus posiciones Inicial y Principiante.`,
+                      `Sigue tu porcentaje de victoria con ${colorWord} durante tus próximas 10 partidas.`,
+                  ]
+                : [
+                      `Inspect your ${colorWord} Openings sorted by "Weakest First" to find the biggest rating leak.`,
+                      `Pick one reliable ${colorWord} response and drill its Starter & Beginner positions.`,
+                      `Track your ${colorWord} win rate over your next 10 Chess.com games.`,
+                  ],
+            ctaLabel: isEs ? `Mejorar aperturas (${colorWord})` : `Fix ${colorWord} Openings`,
             ctaPath: `/openings?color=${targetColor}`,
         };
     }
 
     return {
-        steps: [
-            'Review your weakest opening line and tighten your first 6 moves.',
-            'Warm up with 3 tactical drills in Practice before rated games.',
-            'Review your most recent loss to spot one repeatable takeaway.',
-        ],
-        ctaLabel: insight.actionTab === 'foundations' ? 'Go to Learn Chess' : 'Explore Openings',
+        steps: isEs
+            ? [
+                  'Revisa tu línea de apertura más débil y ajusta tus primeras 6 jugadas.',
+                  'Calienta con 3 ejercicios tácticos antes de jugar partidas puntuadas.',
+                  'Revisa tu derrota más reciente para sacar un aprendizaje repetible.',
+              ]
+            : [
+                  'Review your weakest opening line and tighten your first 6 moves.',
+                  'Warm up with 3 tactical drills in Practice before rated games.',
+                  'Review your most recent loss to spot one repeatable takeaway.',
+              ],
+        ctaLabel:
+            insight.actionTab === 'foundations'
+                ? isEs
+                    ? 'Ir a Aprender Ajedrez'
+                    : 'Go to Learn Chess'
+                : isEs
+                  ? 'Explorar aperturas'
+                  : 'Explore Openings',
         ctaPath: insight.actionTab === 'foundations' ? '/foundations?tab=practice' : '/openings',
     };
 }
@@ -131,8 +188,9 @@ type MuleMentorCardProps = {
 
 export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
     const router = useRouter();
+    const { isEs, pick } = useAppLanguage();
     const user = getCurrentUser();
-    const firstName = user?.person?.firstName?.trim() || 'Player';
+    const firstName = user?.person?.firstName?.trim() || pick('Player', 'Jugador');
 
     const [selectedIdx, setSelectedIdx] = useState(0);
     const [timerNonce, setTimerNonce] = useState(0);
@@ -141,6 +199,15 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
     const totalWeaknesses = weaknesses.length;
     const safeSelectedIdx = Math.min(selectedIdx, Math.max(0, totalWeaknesses - 1));
     const activeInsight = weaknesses[safeSelectedIdx];
+
+    const insightTexts = useMemo(() => {
+        const list: string[] = [];
+        for (const w of weaknesses) {
+            list.push(w.title, w.summary, w.recommendation, w.metricLabel);
+        }
+        return list;
+    }, [weaknesses]);
+    const tInsight = useTranslatedMap(insightTexts);
 
     // Automatically switch to the next weaker side every 10 seconds
     useEffect(() => {
@@ -158,7 +225,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
 
     if (!activeInsight) return null;
 
-    const actionPlan = buildActionPlan(activeInsight);
+    const actionPlan = buildActionPlan(activeInsight, isEs);
     const isHigh = activeInsight.severity === 'high';
     const isMedium = activeInsight.severity === 'medium';
     const severityColor = isHigh ? LOSS_RED : isMedium ? ACCENT_ORANGE : BRAND_BLUE;
@@ -281,8 +348,10 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                 variant="caption"
                                 sx={{ fontWeight: 800, color: BRAND_BLUE }}
                             >
-                                Hey {firstName}, here&apos;s what I spotted in your last{' '}
-                                {analysis.totalGames} games:
+                                {pick(
+                                    `Hey ${firstName}, here's what I spotted in your last ${analysis.totalGames} games:`,
+                                    `Hola ${firstName}, esto es lo que detecté en tus últimas ${analysis.totalGames} partidas:`
+                                )}
                             </Typography>
 
                             <Chip
@@ -304,7 +373,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                         />
                                     )
                                 }
-                                label={activeInsight.metricLabel}
+                                label={tInsight(activeInsight.metricLabel)}
                                 sx={{
                                     height: 22,
                                     fontWeight: 800,
@@ -325,14 +394,15 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                 mb: 0.6,
                             }}
                         >
-                            {activeInsight.title}
+                            {tInsight(activeInsight.title)}
                         </Typography>
 
                         <Typography
                             variant="body2"
                             sx={{ color: 'text.secondary', lineHeight: 1.55, mb: 1.75 }}
                         >
-                            &ldquo;{activeInsight.summary} {activeInsight.recommendation}&rdquo;
+                            &ldquo;{tInsight(activeInsight.summary)}{' '}
+                            {tInsight(activeInsight.recommendation)}&rdquo;
                         </Typography>
 
                         {/* Actionable Step-by-Step Mentor Advice (all steps visible immediately) */}
@@ -356,7 +426,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                     mb: 0.85,
                                 }}
                             >
-                                What You Should Do
+                                {pick('What You Should Do', 'Qué deberías hacer')}
                             </Typography>
                             <Stack spacing={0.7}>
                                 {actionPlan.steps.map((step, i) => (
@@ -412,7 +482,10 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
 
                             {weaknesses.length > 1 && (
                                 <Typography variant="caption" sx={{ color: '#94a3b8', fontWeight: 600 }}>
-                                    Focus {safeSelectedIdx + 1} of {weaknesses.length}
+                                    {pick(
+                                        `Focus ${safeSelectedIdx + 1} of ${weaknesses.length}`,
+                                        `Enfoque ${safeSelectedIdx + 1} de ${weaknesses.length}`
+                                    )}
                                 </Typography>
                             )}
                         </Stack>
@@ -477,7 +550,7 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                                     >
                                         {idx + 1}
                                     </Box>
-                                    <span>{item.title}</span>
+                                    <span>{tInsight(item.title)}</span>
                                 </Box>
                             );
                         })}
@@ -497,32 +570,37 @@ export function MuleMentorCard({ analysis }: MuleMentorCardProps) {
                 >
                     {[
                         {
-                            label: 'Win Rate',
+                            label: pick('Win Rate', 'Victorias'),
                             val: `${analysis.winRate}%`,
-                            sub: `${analysis.wins}W · ${analysis.draws}D · ${analysis.losses}L`,
+                            sub: isEs
+                                ? `${analysis.wins}V · ${analysis.draws}T · ${analysis.losses}D`
+                                : `${analysis.wins}W · ${analysis.draws}D · ${analysis.losses}L`,
                         },
                         {
-                            label: 'As White',
+                            label: pick('As White', 'Con Blancas'),
                             val: `${analysis.whiteStats.winRate}%`,
-                            sub: `${analysis.whiteStats.games} games`,
+                            sub: `${analysis.whiteStats.games} ${pick('games', 'partidas')}`,
                         },
                         {
-                            label: 'As Black',
+                            label: pick('As Black', 'Con Negras'),
                             val: `${analysis.blackStats.winRate}%`,
-                            sub: `${analysis.blackStats.games} games`,
+                            sub: `${analysis.blackStats.games} ${pick('games', 'partidas')}`,
                         },
                         {
-                            label: 'Timeouts',
+                            label: pick('Timeouts', 'Por tiempo'),
                             val: `${analysis.timeoutLossRate}%`,
-                            sub: `${analysis.timeoutLosses} flagged`,
+                            sub: `${analysis.timeoutLosses} ${pick('flagged', 'por reloj')}`,
                         },
                         {
-                            label: 'Avg Accuracy',
+                            label: pick('Avg Accuracy', 'Precisión prom.'),
                             val:
                                 analysis.avgAccuracy !== null
                                     ? `${analysis.avgAccuracy}%`
                                     : 'N/A',
-                            sub: analysis.avgAccuracy !== null ? 'reviewed' : 'no reviews',
+                            sub:
+                                analysis.avgAccuracy !== null
+                                    ? pick('reviewed', 'analizadas')
+                                    : pick('no reviews', 'sin análisis'),
                         },
                     ].map((stat) => (
                         <Box

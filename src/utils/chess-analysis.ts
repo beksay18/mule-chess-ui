@@ -333,17 +333,21 @@ export function formatTimeControlLabel(timeControl: string): string {
     return incStr ? `${mins}+${incStr}` : `${mins} min`;
 }
 
-export function formatRelativeTime(unixSeconds: number): string {
+export function formatRelativeTime(unixSeconds: number, lang: 'en' | 'es' = 'en'): string {
     const diffSec = Math.max(0, Math.floor(Date.now() / 1000) - unixSeconds);
-    if (diffSec < 60) return 'just now';
+    const isEs = lang === 'es';
+    if (diffSec < 60) return isEs ? 'hace un momento' : 'just now';
     const mins = Math.floor(diffSec / 60);
-    if (mins < 60) return `${mins} min ago`;
+    if (mins < 60) return isEs ? `hace ${mins} min` : `${mins} min ago`;
     const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours} hr ago`;
+    if (hours < 24) return isEs ? `hace ${hours} h` : `${hours} hr ago`;
     const days = Math.floor(hours / 24);
-    if (days === 1) return 'yesterday';
-    if (days < 30) return `${days} days ago`;
+    if (days === 1) return isEs ? 'ayer' : 'yesterday';
+    if (days < 30) return isEs ? `hace ${days} días` : `${days} days ago`;
     const months = Math.floor(days / 30);
+    if (isEs) {
+        return months === 1 ? 'hace 1 mes' : `hace ${months} meses`;
+    }
     return months === 1 ? '1 month ago' : `${months} months ago`;
 }
 

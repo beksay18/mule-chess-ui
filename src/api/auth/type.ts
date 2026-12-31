@@ -18,6 +18,7 @@ export interface SignInResponse {
         billingInterval?: 'MONTHLY' | 'ANNUAL' | string | null;
         subscriptionRenewsAt?: number | string | null;
         subscriptionCancelAtPeriodEnd?: boolean | null;
+        preferredLanguage?: 'en' | 'es' | string | null;
     };
     accessToken: string;
     tokenType: string;
@@ -37,6 +38,7 @@ export interface CurrentUser {
         billingInterval?: 'MONTHLY' | 'ANNUAL' | string | null;
         subscriptionRenewsAt?: number | string | null;
         subscriptionCancelAtPeriodEnd?: boolean | null;
+        preferredLanguage?: 'en' | 'es' | string | null;
     };
 }
 

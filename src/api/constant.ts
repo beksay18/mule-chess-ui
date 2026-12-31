@@ -18,6 +18,9 @@ export const ENDPOINTS = {
         CHANGE_PASSWORD: (userId: number | string) => `/mule-chess/api/profile/change-password/${userId}`,
         UPDATE_PERSONAL_INFO: (userId: number | string) => `/mule-chess/api/profile/edit-personal-info/${userId}`,
     },
+    TRANSLATE: {
+        BATCH: "/mule-chess/api/translate/batch",
+    },
     FOUNDATIONS: {
         ROADMAP: "/mule-chess/api/foundations/roadmap",
         LESSON_DETAIL: (lessonId: number | string) => `/mule-chess/api/foundations/lessons/${lessonId}`,

@@ -17,6 +17,9 @@ import {
     type SrsSummaryResponse,
 } from 'src/api/srs';
 import { useRouter } from 'src/routes/hooks';
+import { translateOpeningName } from 'src/utils/chess-i18n';
+import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslatedMap } from 'src/utils/use-translated-text';
 
 const ACCENT_ORANGE = '#ea580c';
 const SUCCESS_GREEN = '#059669';
@@ -29,7 +32,15 @@ export interface SrsDueBannerProps {
 
 export function SrsDueBanner({ compact = false, onSummaryLoaded }: SrsDueBannerProps) {
     const router = useRouter();
+    const { lang, pick } = useAppLanguage();
     const [summary, setSummary] = useState<SrsSummaryResponse | null>(null);
+
+    const dynamicTopicNames =
+        summary?.byOpening
+            .filter((o) => o.dueCount > 0)
+            .slice(0, 3)
+            .map((o) => translateOpeningName(o.topicName, lang)) ?? [];
+    const tTopic = useTranslatedMap(dynamicTopicNames);
 
     const loadSummary = useCallback(() => {
         fetchSrsSummary()
@@ -111,7 +122,9 @@ export function SrsDueBanner({ compact = false, onSummaryLoaded }: SrsDueBannerP
                                 variant="subtitle1"
                                 sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.25 }}
                             >
-                                {hasDue ? 'Spaced Repetition Review' : 'Opening Memory Fresh'}
+                                {hasDue
+                                    ? pick('Spaced Repetition Review', 'Repaso por repetición espaciada')
+                                    : pick('Opening Memory Fresh', 'Memoria de aperturas al día')}
                             </Typography>
                             <Chip
                                 size="small"
@@ -124,8 +137,14 @@ export function SrsDueBanner({ compact = false, onSummaryLoaded }: SrsDueBannerP
                                 }
                                 label={
                                     hasDue
-                                        ? `Due for Review (${summary.dueCount})`
-                                        : `0 Due · ${summary.masteredCount}/${summary.totalCards} Mastered`
+                                        ? pick(
+                                              `Due for Review (${summary.dueCount})`,
+                                              `Pendientes de repaso (${summary.dueCount})`
+                                          )
+                                        : pick(
+                                              `0 Due · ${summary.masteredCount}/${summary.totalCards} Mastered`,
+                                              `0 pendientes · ${summary.masteredCount}/${summary.totalCards} dominadas`
+                                          )
                                 }
                                 sx={{
                                     height: 22,
@@ -143,11 +162,25 @@ export function SrsDueBanner({ compact = false, onSummaryLoaded }: SrsDueBannerP
                         >
                             {hasDue
                                 ? topDueOpenings.length > 0
-                                    ? `Resurfacing weak & key positions from ${topDueOpenings
-                                          .map((o) => `${o.topicName} (${o.dueCount})`)
-                                          .join(', ')}.`
-                                    : 'Drill your missed and due opening positions to lock them into long-term memory.'
-                                : `All ${summary.totalCards} tracked positions are scheduled for future intervals.`}
+                                    ? pick(
+                                          `Resurfacing weak & key positions from ${topDueOpenings
+                                              .map((o) => `${o.topicName} (${o.dueCount})`)
+                                              .join(', ')}.`,
+                                          `Repasando posiciones débiles y clave de ${topDueOpenings
+                                              .map(
+                                                  (o) =>
+                                                      `${tTopic(translateOpeningName(o.topicName, lang))} (${o.dueCount})`
+                                              )
+                                              .join(', ')}.`
+                                      )
+                                    : pick(
+                                          'Drill your missed and due opening positions to lock them into long-term memory.',
+                                          'Entrena tus posiciones falladas y pendientes para fijarlas en tu memoria a largo plazo.'
+                                      )
+                                : pick(
+                                      `All ${summary.totalCards} tracked positions are scheduled for future intervals.`,
+                                      `Las ${summary.totalCards} posiciones guardadas están programadas para intervalos futuros.`
+                                  )}
                         </Typography>
                     </Box>
                 </Stack>
@@ -174,7 +207,9 @@ export function SrsDueBanner({ compact = false, onSummaryLoaded }: SrsDueBannerP
                         },
                     }}
                 >
-                    {hasDue ? `Review Now (${summary.dueCount})` : 'Open Review Deck'}
+                    {hasDue
+                        ? pick(`Review Now (${summary.dueCount})`, `Repasar ahora (${summary.dueCount})`)
+                        : pick('Open Review Deck', 'Abrir mazo de repaso')}
                 </Button>
             </Stack>
         </Paper>

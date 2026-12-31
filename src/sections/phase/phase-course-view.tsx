@@ -48,6 +48,8 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import { useAppDarkMode } from 'src/utils/app-theme-mode';
 import type { PieceColor } from 'src/utils/chess-engine';
+import { translateTierName } from 'src/utils/chess-i18n';
+import { useAppLanguage } from 'src/utils/i18n';
 import type { OpeningLessonItem } from 'src/utils/opening-curriculum';
 import {
     getPhaseTiers,
@@ -57,6 +59,7 @@ import {
     saveCompletedPhaseLessons,
     applyCmsConfigToPhaseCourse,
 } from 'src/utils/phase-curriculum';
+import { useTranslatedText } from 'src/utils/use-translated-text';
 
 const BRAND_BLUE = '#175195';
 
@@ -68,11 +71,15 @@ type PhaseCourseViewProps = {
 
 export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProps) {
     const router = useRouter();
+    const { lang, pick } = useAppLanguage();
     const [searchParams] = useSearchParams();
     const user = getCurrentUser();
     const { darkMode } = useAppDarkMode();
 
-    const phaseLabel = phase === 'middlegame' ? 'Middlegame' : 'Endgame';
+    const phaseLabel =
+        phase === 'middlegame'
+            ? pick('Middlegame', 'Medio Juego')
+            : pick('Endgame', 'Finales');
     const phaseBase = `/${phase}`;
     const phaseTiers = getPhaseTiers(phase);
 
@@ -217,6 +224,9 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
         const base = buildPhaseCoursePlan(phase, topicName, color, []);
         return applyCmsConfigToPhaseCourse(base, cmsPlan, color);
     }, [phase, topicName, color, cmsPlan]);
+
+    const localizedTopicName = useTranslatedText(course.topicName);
+    const localizedCourseTag = useTranslatedText(course.tag);
 
     // Auto-select & scroll straight to the active unit (first incomplete unit, or requested ?tier=)
     useEffect(() => {
@@ -451,7 +461,12 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
             unlock.missingGems
         );
         setGemUnlockedTiers(updated);
-        toast.success(`Unlocked ${unlock.tierName} with ${unlock.missingGems} Mule Gems!`);
+        toast.success(
+            pick(
+                `Unlocked ${unlock.tierName} with ${unlock.missingGems} Mule Gems!`,
+                `¡Desbloqueaste ${translateTierName(unlock.tierId, lang)} con ${unlock.missingGems} Gemas Mule!`
+            )
+        );
     };
 
     const handleLessonClick = (
@@ -475,7 +490,10 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
         }
         if (unlock.needsGems) {
             toast.info(
-                `Unlock ${unlock.tierName} using ${unlock.missingGems} Mule Gems from your balance.`
+                pick(
+                    `Unlock ${unlock.tierName} using ${unlock.missingGems} Mule Gems from your balance.`,
+                    `Desbloquea ${translateTierName(unlock.tierId, lang)} usando ${unlock.missingGems} Gemas Mule de tu saldo.`
+                )
             );
             return;
         }
@@ -488,7 +506,12 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                     .slice(0, lessonIdx)
                     .some((prev) => !completedIds.has(prev.id));
             if (hasIncompletePrevious && !completedIds.has(lesson.id)) {
-                toast.info('Complete the previous task first to unlock this one.');
+                toast.info(
+                    pick(
+                        'Complete the previous task first to unlock this one.',
+                        'Completa la tarea anterior primero para desbloquear esta.'
+                    )
+                );
                 return;
             }
         }
@@ -586,11 +609,15 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                             letterSpacing: '-0.02em',
                                         }}
                                     >
-                                        {course.topicName}
+                                        {localizedTopicName}
                                     </Typography>
                                     <Chip
                                         size="small"
-                                        label={color === 'w' ? 'As White' : 'As Black'}
+                                        label={
+                                            color === 'w'
+                                                ? pick('As White', 'Con Blancas')
+                                                : pick('As Black', 'Con Negras')
+                                        }
                                         sx={{
                                             height: 22,
                                             fontSize: '0.7rem',
@@ -611,7 +638,7 @@ export function PhaseCourseView({ phase, color, topicName }: PhaseCourseViewProp
                                     />
                                     <Chip
                                         size="small"
-                                        label={course.tag}
+                                        label={localizedCourseTag}
                                         sx={{
                                             height: 22,
                                             fontSize: '0.7rem',

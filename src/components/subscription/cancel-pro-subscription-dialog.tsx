@@ -16,16 +16,18 @@ import { alpha } from '@mui/material/styles';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
 
+import { useAppLanguage } from 'src/utils/i18n';
+
 const BRAND_BLUE = '#175195';
 
-const CANCEL_REASONS = [
-    'Too expensive for me right now',
-    'Not playing or training enough',
-    'Found another chess training platform',
-    'Missing openings or features I need',
-    'Technical issues or bugs',
-    'Taking a temporary break',
-    'Other',
+const CANCEL_REASONS: Array<{ value: string; en: string; es: string }> = [
+    { value: 'Too expensive for me right now', en: 'Too expensive for me right now', es: 'Demasiado caro para mí en este momento' },
+    { value: 'Not playing or training enough', en: 'Not playing or training enough', es: 'No estoy jugando ni entrenando lo suficiente' },
+    { value: 'Found another chess training platform', en: 'Found another chess training platform', es: 'Encontré otra plataforma de entrenamiento' },
+    { value: 'Missing openings or features I need', en: 'Missing openings or features I need', es: 'Faltan aperturas o funciones que necesito' },
+    { value: 'Technical issues or bugs', en: 'Technical issues or bugs', es: 'Problemas técnicos o errores' },
+    { value: 'Taking a temporary break', en: 'Taking a temporary break', es: 'Tomando un descanso temporal' },
+    { value: 'Other', en: 'Other', es: 'Otro' },
 ];
 
 type CancelProSubscriptionDialogProps = {
@@ -43,6 +45,7 @@ export function CancelProSubscriptionDialog({
     onClose,
     onConfirmCancel,
 }: CancelProSubscriptionDialogProps) {
+    const { isEs, pick } = useAppLanguage();
     const [selectedReason, setSelectedReason] = useState<string>('');
     const [otherNote, setOtherNote] = useState<string>('');
 
@@ -84,10 +87,13 @@ export function CancelProSubscriptionDialog({
                 <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={2}>
                     <Box>
                         <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                            Cancel Pro Subscription
+                            {pick('Cancel Pro Subscription', 'Cancelar Suscripción Pro')}
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
-                            Before you go, let us know if there is anything we could improve.
+                            {pick(
+                                'Before you go, let us know if there is anything we could improve.',
+                                'Antes de irte, cuéntanos si hay algo que podamos mejorar.'
+                            )}
                         </Typography>
                     </Box>
                     <IconButton
@@ -127,14 +133,23 @@ export function CancelProSubscriptionDialog({
                                 sx={{ fontWeight: 700, color: '#92400e', lineHeight: 1.45 }}
                             >
                                 {expiresAtLabel
-                                    ? `Even if you cancel your subscription, you will still have Pro access until ${expiresAtLabel}.`
-                                    : 'Even if you cancel your subscription, you will still have Pro access until the end of your current billing period.'}
+                                    ? pick(
+                                          `Even if you cancel your subscription, you will still have Pro access until ${expiresAtLabel}.`,
+                                          `Aunque canceles tu suscripción, mantendrás el acceso Pro hasta el ${expiresAtLabel}.`
+                                      )
+                                    : pick(
+                                          'Even if you cancel your subscription, you will still have Pro access until the end of your current billing period.',
+                                          'Aunque canceles tu suscripción, mantendrás el acceso Pro hasta el final de tu período actual.'
+                                      )}
                             </Typography>
                             <Typography
                                 variant="caption"
                                 sx={{ color: '#b45309', display: 'block', mt: 0.35 }}
                             >
-                                You will not be charged again, and you can resume your subscription anytime before it expires.
+                                {pick(
+                                    'You will not be charged again, and you can resume your subscription anytime before it expires.',
+                                    'No se te volverá a cobrar y podrás reanudar tu suscripción en cualquier momento antes de que expire.'
+                                )}
                             </Typography>
                         </Box>
                     </Box>
@@ -143,22 +158,22 @@ export function CancelProSubscriptionDialog({
                     <Box>
                         <Stack direction="row" alignItems="center" spacing={0.75} mb={1.25}>
                             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                                Why are you canceling?
+                                {pick('Why are you canceling?', '¿Por qué deseas cancelar?')}
                             </Typography>
                             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                                (Optional)
+                                {pick('(Optional)', '(Opcional)')}
                             </Typography>
                         </Stack>
 
                         <Stack spacing={1}>
                             {CANCEL_REASONS.map((reason) => {
-                                const selected = selectedReason === reason;
+                                const selected = selectedReason === reason.value;
                                 return (
                                     <Box
-                                        key={reason}
+                                        key={reason.value}
                                         component="button"
                                         type="button"
-                                        onClick={() => handleToggleReason(reason)}
+                                        onClick={() => handleToggleReason(reason.value)}
                                         sx={{
                                             width: '100%',
                                             textAlign: 'left',
@@ -197,7 +212,7 @@ export function CancelProSubscriptionDialog({
                                                 color: selected ? 'text.primary' : 'text.secondary',
                                             }}
                                         >
-                                            {reason}
+                                            {isEs ? reason.es : reason.en}
                                         </Typography>
                                     </Box>
                                 );
@@ -212,7 +227,7 @@ export function CancelProSubscriptionDialog({
                                 size="small"
                                 value={otherNote}
                                 onChange={(e) => setOtherNote(e.target.value)}
-                                placeholder="Tell us more (optional)…"
+                                placeholder={pick('Tell us more (optional)…', 'Cuéntanos más (opcional)…')}
                                 sx={{ mt: 1.25 }}
                             />
                         )}
@@ -237,7 +252,7 @@ export function CancelProSubscriptionDialog({
                         '&:hover': { borderColor: '#94a3b8', bgcolor: 'background.neutral' },
                     }}
                 >
-                    Keep Pro
+                    {pick('Keep Pro', 'Mantener Pro')}
                 </Button>
                 <Button
                     variant="contained"
@@ -256,10 +271,10 @@ export function CancelProSubscriptionDialog({
                     {canceling ? (
                         <Stack direction="row" alignItems="center" spacing={1}>
                             <CircularProgress size={16} color="inherit" />
-                            <span>Canceling…</span>
+                            <span>{pick('Canceling…', 'Cancelando…')}</span>
                         </Stack>
                     ) : (
-                        'Cancel Subscription'
+                        pick('Cancel Subscription', 'Cancelar Suscripción')
                     )}
                 </Button>
             </DialogActions>

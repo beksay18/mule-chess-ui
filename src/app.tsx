@@ -10,6 +10,7 @@ import { getPlayerGemTotals } from 'src/components/gem';
 import { getFoundationsRoadmap } from 'src/api/foundations';
 import { getCurrentUser, updateCurrentUserPerson } from 'src/api';
 import { hydrateAndSyncCourseProgress } from 'src/api/course-progress';
+import { useAppLanguage, resolveEffectiveLanguage } from 'src/utils/i18n';
 import { useAppDarkMode, isDashboardRoute } from 'src/utils/app-theme-mode';
 import {
   getSubscriptionStatus,
@@ -37,6 +38,7 @@ export default function App({ children }: AppProps) {
   const [paymentSuccess, setPaymentSuccess] = useState<PaymentSuccessModalState | null>(null);
   useStripeCheckoutReturn(setPaymentSuccess);
   const pathname = usePathname();
+  useAppLanguage(pathname);
   const { darkMode } = useAppDarkMode();
   const effectiveDark = darkMode && isDashboardRoute(pathname);
 
@@ -104,9 +106,14 @@ function useStripeCheckoutReturn(
       window.history.replaceState({}, '', nextUrl);
     };
 
+    const isEs = resolveEffectiveLanguage(pathname) === 'es';
     if (checkoutState === 'canceled') {
       cleanStripeQueryParams();
-      toast.info('Checkout canceled — no charge was made.');
+      toast.info(
+        isEs
+          ? 'Pago cancelado — no se realizó ningún cargo.'
+          : 'Checkout canceled — no charge was made.'
+      );
       return;
     }
 
@@ -119,7 +126,11 @@ function useStripeCheckoutReturn(
       .then(async (result) => {
         cleanStripeQueryParams();
         if (!result?.paid) {
-          toast.info('Payment is still processing. Your account will update automatically once confirmed.');
+          toast.info(
+            isEs
+              ? 'El pago aún se está procesando. Tu cuenta se actualizará automáticamente al confirmarse.'
+              : 'Payment is still processing. Your account will update automatically once confirmed.'
+          );
           return;
         }
 
@@ -160,13 +171,18 @@ function useStripeCheckoutReturn(
             orderNumber: result.orderNumber,
           });
         } else {
-          toast.success('Payment confirmed!');
+          toast.success(isEs ? '¡Pago confirmado!' : 'Payment confirmed!');
         }
       })
       .catch((err) => {
         cleanStripeQueryParams();
         toast.error(
-          extractApiErrorMessage(err, 'Could not verify Stripe payment session. Please refresh.')
+          extractApiErrorMessage(
+            err,
+            isEs
+              ? 'No se pudo verificar la sesión de pago de Stripe. Por favor actualiza la página.'
+              : 'Could not verify Stripe payment session. Please refresh.'
+          )
         );
       });
   }, [pathname, onSuccess]);

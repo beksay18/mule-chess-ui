@@ -48,6 +48,8 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import { useAppDarkMode } from 'src/utils/app-theme-mode';
 import type { PieceColor } from 'src/utils/chess-engine';
+import { translateTierName, translateOpeningName } from 'src/utils/chess-i18n';
+import { useAppLanguage } from 'src/utils/i18n';
 import {
     OPENING_TIERS,
     type OpeningLessonItem,
@@ -67,6 +69,7 @@ type OpeningCourseViewProps = {
 
 export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps) {
     const router = useRouter();
+    const { lang, pick } = useAppLanguage();
     const [searchParams] = useSearchParams();
     const user = getCurrentUser();
     const { darkMode } = useAppDarkMode();
@@ -451,7 +454,12 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
             unlock.missingGems
         );
         setGemUnlockedTiers(updated);
-        toast.success(`Unlocked ${unlock.tierName} with ${unlock.missingGems} Mule Gems!`);
+        toast.success(
+            pick(
+                `Unlocked ${unlock.tierName} with ${unlock.missingGems} Mule Gems!`,
+                `¡Desbloqueaste ${translateTierName(unlock.tierId, lang)} con ${unlock.missingGems} Gemas Mule!`
+            )
+        );
     };
 
     const handleLessonClick = (
@@ -475,7 +483,10 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
         }
         if (unlock.needsGems) {
             toast.info(
-                `Unlock ${unlock.tierName} using ${unlock.missingGems} Mule Gems from your balance.`
+                pick(
+                    `Unlock ${unlock.tierName} using ${unlock.missingGems} Mule Gems from your balance.`,
+                    `Desbloquea ${translateTierName(unlock.tierId, lang)} usando ${unlock.missingGems} Gemas Mule de tu saldo.`
+                )
             );
             return;
         }
@@ -488,7 +499,12 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                     .slice(0, lessonIdx)
                     .some((prev) => !completedIds.has(prev.id));
             if (hasIncompletePrevious && !completedIds.has(lesson.id)) {
-                toast.info('Complete the previous task first to unlock this one.');
+                toast.info(
+                    pick(
+                        'Complete the previous task first to unlock this one.',
+                        'Completa la tarea anterior primero para desbloquear esta.'
+                    )
+                );
                 return;
             }
         }
@@ -571,7 +587,7 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                     },
                                 }}
                             >
-                                Openings
+                                {pick('Openings', 'Aperturas')}
                             </Button>
 
                             <Box sx={{ minWidth: 0 }}>
@@ -581,11 +597,15 @@ export function OpeningCourseView({ color, openingName }: OpeningCourseViewProps
                                         noWrap
                                         sx={{ fontWeight: 800, color: textPrimary, lineHeight: 1.2 }}
                                     >
-                                        {course.openingName}
+                                        {translateOpeningName(course.openingName, lang)}
                                     </Typography>
                                     <Chip
                                         size="small"
-                                        label={color === 'w' ? 'As White' : 'As Black'}
+                                        label={
+                                            color === 'w'
+                                                ? pick('As White', 'Con Blancas')
+                                                : pick('As Black', 'Con Negras')
+                                        }
                                         sx={{
                                             height: 22,
                                             fontWeight: 700,

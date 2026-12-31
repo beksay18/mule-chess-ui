@@ -48,6 +48,8 @@ import {
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useAppDarkMode } from 'src/utils/app-theme-mode';
+import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslatedMap } from 'src/utils/use-translated-text';
 import {
     parseFen,
     isCheckmate,
@@ -115,6 +117,7 @@ interface ActiveSession {
 export function PuzzlesView() {
     const user = getCurrentUser();
     const { darkMode } = useAppDarkMode();
+    const { isEs, pick } = useAppLanguage();
 
     const [profile, setProfile] = useState<PuzzleProfileState>(() => loadPuzzleState(user?.userId));
     const [boardTheme, setBoardTheme] = useState<BoardThemeKey>(loadBoardTheme);
@@ -331,6 +334,23 @@ export function PuzzlesView() {
 
     const activePuzzle = session ? (session.puzzles[session.index] ?? null) : null;
 
+    const puzzleTexts = useMemo(() => {
+        const list: string[] = [];
+        if (activePuzzle) {
+            list.push(
+                activePuzzle.title,
+                activePuzzle.motif,
+                activePuzzle.hint,
+                activePuzzle.explanation
+            );
+        }
+        if (selectedNode) {
+            list.push(selectedNode.title, selectedNode.subtitle, selectedNode.badge);
+        }
+        return list;
+    }, [activePuzzle, selectedNode]);
+    const tPuzzle = useTranslatedMap(puzzleTexts);
+
     const recordAttempt = useCallback(
         (puzzle: MatePuzzle, solved: boolean, solvedCleanly: boolean, isDaily: boolean) => {
             const delta = computeEloDelta(profile.rating, puzzle.rating, solvedCleanly);
@@ -495,7 +515,10 @@ export function PuzzlesView() {
         const currentGems = getPlayerGemTotals(user?.userId).totalGems;
         if (currentGems < activeHintCostGems) {
             toast.info(
-                `You need ${activeHintCostGems} Mule Gems for a hint. Complete lessons or top up to earn Gems!`
+                pick(
+                    `You need ${activeHintCostGems} Mule Gems for a hint. Complete lessons or top up to earn Gems!`,
+                    `Necesitas ${activeHintCostGems} Gemas Mule para una pista. ¡Completa lecciones o recarga gemas!`
+                )
             );
             setBuyGemsOpen(true);
             return;
@@ -508,10 +531,13 @@ export function PuzzlesView() {
         setUsedHint(true);
         toast.info(
             activeHintCostGems > 0
-                ? `Hint unlocked (-${activeHintCostGems} Mule Gems)`
-                : 'Hint unlocked!'
+                ? pick(
+                      `Hint unlocked (-${activeHintCostGems} Mule Gems)`,
+                      `Pista desbloqueada (-${activeHintCostGems} Gemas Mule)`
+                  )
+                : pick('Hint unlocked!', '¡Pista desbloqueada!')
         );
-    }, [activePuzzle, puzzleStatus, showHint, user?.userId, activeHintCostGems]);
+    }, [activePuzzle, puzzleStatus, showHint, user?.userId, activeHintCostGems, pick]);
 
     const handleRetryPuzzle = useCallback(() => {
         if (!activePuzzle) return;
@@ -613,7 +639,7 @@ export function PuzzlesView() {
                                     flexShrink: 0,
                                 }}
                             >
-                                Path
+                                {pick('Path', 'Ruta')}
                             </Button>
 
                             {/* Green Duolingo Progress Bar */}
@@ -637,7 +663,10 @@ export function PuzzlesView() {
 
                             <Chip
                                 size="small"
-                                label={`MATE IN ${activePuzzle.mateIn}`}
+                                label={pick(
+                                    `MATE IN ${activePuzzle.mateIn}`,
+                                    `MATE EN ${activePuzzle.mateIn}`
+                                )}
                                 sx={{
                                     height: 26,
                                     fontWeight: 900,
@@ -730,8 +759,11 @@ export function PuzzlesView() {
                                 size="small"
                                 label={
                                     session.sessionFailed
-                                        ? 'SHIELDS BROKEN'
-                                        : `MATE IN ${activePuzzle.mateIn} CONQUERED!`
+                                        ? pick('SHIELDS BROKEN', 'ESCUDOS ROTOS')
+                                        : pick(
+                                              `MATE IN ${activePuzzle.mateIn} CONQUERED!`,
+                                              `¡MATE EN ${activePuzzle.mateIn} SUPERADO!`
+                                          )
                                 }
                                 sx={{
                                     mb: 1.25,
@@ -748,13 +780,22 @@ export function PuzzlesView() {
                                 sx={{ fontWeight: 900, color: textPrimary, mb: 0.75 }}
                             >
                                 {session.sessionFailed
-                                    ? 'So close! Run it back?'
-                                    : `${session.title} Complete!`}
+                                    ? pick('So close! Run it back?', '¡Muy cerca! ¿Intentar de nuevo?')
+                                    : pick(
+                                          `${session.title} Complete!`,
+                                          `¡${session.title} completado!`
+                                      )}
                             </Typography>
                             <Typography variant="body2" sx={{ color: textSecondary, mb: 3 }}>
                                 {session.sessionFailed
-                                    ? 'Every missed mate sharpens your pattern vision. Reset your shields and crush it!'
-                                    : `You solved ${session.cleanSolves}/${session.puzzles.length} cleanly. Total mastery: ${totalPuzzlePoints.toLocaleString()} / ${totalCustomPuzzles.toLocaleString()} puzzles!`}
+                                    ? pick(
+                                          'Every missed mate sharpens your pattern vision. Reset your shields and crush it!',
+                                          'Cada mate fallado afina tu visión táctica. ¡Reinicia tus escudos y supéralo!'
+                                      )
+                                    : pick(
+                                          `You solved ${session.cleanSolves}/${session.puzzles.length} cleanly. Total mastery: ${totalPuzzlePoints.toLocaleString()} / ${totalCustomPuzzles.toLocaleString()} puzzles!`,
+                                          `Resolviste ${session.cleanSolves}/${session.puzzles.length} sin errores. Dominio total: ${totalPuzzlePoints.toLocaleString()} / ${totalCustomPuzzles.toLocaleString()} problemas.`
+                                      )}
                             </Typography>
 
                             <Stack direction="row" justifyContent="center" spacing={1.5} mb={3}>
@@ -769,7 +810,7 @@ export function PuzzlesView() {
                                     }}
                                 >
                                     <Typography variant="caption" sx={{ color: textSecondary, fontWeight: 800 }}>
-                                        PUZZLE POINTS
+                                        {pick('PUZZLE POINTS', 'PUNTOS TÁCTICOS')}
                                     </Typography>
                                     <Typography variant="h6" sx={{ fontWeight: 900, color: textPrimary }}>
                                         {totalPuzzlePoints.toLocaleString()}
@@ -786,7 +827,7 @@ export function PuzzlesView() {
                                     }}
                                 >
                                     <Typography variant="caption" sx={{ color: textSecondary, fontWeight: 800 }}>
-                                        STREAK
+                                        {pick('STREAK', 'RACHA')}
                                     </Typography>
                                     <Typography variant="h6" sx={{ fontWeight: 900, color: '#f97316' }}>
                                         🔥 {profile.currentStreak}
@@ -818,7 +859,7 @@ export function PuzzlesView() {
                                             boxShadow: `0 4px 0 ${BOSS_PURPLE_DARK}`,
                                         }}
                                     >
-                                        Retry Boss Sprint
+                                        {pick('Retry Boss Sprint', 'Reintentar desafío jefe')}
                                     </Button>
                                 )}
                                 <Button
@@ -835,7 +876,7 @@ export function PuzzlesView() {
                                         color: textPrimary,
                                     }}
                                 >
-                                    Back to Path
+                                    {pick('Back to Path', 'Volver a la ruta')}
                                 </Button>
                                 {!session.sessionFailed &&
                                     !session.isDaily &&
@@ -868,7 +909,10 @@ export function PuzzlesView() {
                                                 '&:hover': { bgcolor: '#61d800' },
                                             }}
                                         >
-                                            Next Puzzle (#{activePuzzle.number + 1}) →
+                                            {pick(
+                                                `Next Puzzle (#${activePuzzle.number + 1}) →`,
+                                                `Siguiente problema (#${activePuzzle.number + 1}) →`
+                                            )}
                                         </Button>
                                     )}
                             </Stack>
@@ -920,8 +964,13 @@ export function PuzzlesView() {
                                             variant="caption"
                                             sx={{ fontWeight: 800, color: textPrimary }}
                                         >
-                                            {activePuzzle.playerColor === 'w' ? '⬜ White' : '⬛ Black'}{' '}
-                                            to mate in {movesRemaining}
+                                            {activePuzzle.playerColor === 'w'
+                                                ? pick('⬜ White', '⬜ Blancas')
+                                                : pick('⬛ Black', '⬛ Negras')}{' '}
+                                            {pick(
+                                                `to mate in ${movesRemaining}`,
+                                                `dan mate en ${movesRemaining}`
+                                            )}
                                         </Typography>
                                     </Stack>
                                     <Typography
@@ -933,7 +982,10 @@ export function PuzzlesView() {
                                             color: textSecondary,
                                         }}
                                     >
-                                        H hint · R retry · Enter next
+                                        {pick(
+                                            'H hint · R retry · Enter next',
+                                            'H pista · R reintentar · Enter siguiente'
+                                        )}
                                     </Typography>
                                 </Stack>
                             </Box>
@@ -1017,13 +1069,13 @@ export function PuzzlesView() {
                                     variant="h6"
                                     sx={{ fontWeight: 900, color: textPrimary, mb: 0.5 }}
                                 >
-                                    {activePuzzle.title}
+                                    {tPuzzle(activePuzzle.title)}
                                 </Typography>
 
                                 <Stack direction="row" spacing={0.75} mb={2.25} flexWrap="wrap" useFlexGap>
                                     <Chip
                                         size="small"
-                                        label={activePuzzle.motif}
+                                        label={tPuzzle(activePuzzle.motif)}
                                         sx={{
                                             height: 22,
                                             fontWeight: 800,
@@ -1035,7 +1087,10 @@ export function PuzzlesView() {
                                     />
                                     <Chip
                                         size="small"
-                                        label={`Puzzle ${session.index + 1} of ${session.puzzles.length}`}
+                                        label={pick(
+                                            `Puzzle ${session.index + 1} of ${session.puzzles.length}`,
+                                            `Problema ${session.index + 1} de ${session.puzzles.length}`
+                                        )}
                                         sx={{
                                             height: 22,
                                             fontWeight: 800,
@@ -1102,14 +1157,23 @@ export function PuzzlesView() {
                                                 >
                                                     {puzzleStatus === 'solved'
                                                         ? lastDelta && lastDelta > 0
-                                                            ? 'Checkmate! (+1 Puzzle Point)'
-                                                            : 'Checkmate! (Point Already Earned)'
+                                                            ? pick(
+                                                                  'Checkmate! (+1 Puzzle Point)',
+                                                                  '¡Jaque mate! (+1 punto táctico)'
+                                                              )
+                                                            : pick(
+                                                                  'Checkmate! (Point Already Earned)',
+                                                                  '¡Jaque mate! (Punto ya obtenido)'
+                                                              )
                                                         : puzzleStatus === 'revealed'
-                                                          ? 'Solution Shown'
+                                                          ? pick('Solution Shown', 'Solución mostrada')
                                                           : feedback === 'wrong'
-                                                            ? 'Not quite — try another forcing check!'
+                                                            ? pick(
+                                                                  'Not quite — try another forcing check!',
+                                                                  'Casi — ¡prueba otro jaque forzado!'
+                                                              )
                                                             : showHint
-                                                              ? 'Mentor Hint'
+                                                              ? pick('Mentor Hint', 'Pista del Mentor')
                                                               : 'Mule Mentor'}
                                                 </Typography>
                                             </Stack>
@@ -1123,10 +1187,12 @@ export function PuzzlesView() {
                                                 }}
                                             >
                                                 {puzzleStatus === 'solved' || puzzleStatus === 'revealed'
-                                                    ? activePuzzle.explanation
+                                                    ? tPuzzle(activePuzzle.explanation)
                                                     : showHint
-                                                      ? activePuzzle.hint
-                                                      : `Find the forced checkmate in ${activePuzzle.mateIn} for ${activePuzzle.playerColor === 'w' ? 'White' : 'Black'}!`}
+                                                      ? tPuzzle(activePuzzle.hint)
+                                                      : isEs
+                                                        ? `¡Encuentra el jaque mate forzado en ${activePuzzle.mateIn} con ${activePuzzle.playerColor === 'w' ? 'Blancas' : 'Negras'}!`
+                                                        : `Find the forced checkmate in ${activePuzzle.mateIn} for ${activePuzzle.playerColor === 'w' ? 'White' : 'Black'}!`}
                                             </Typography>
                                         </Box>
                                     </Stack>
@@ -1158,8 +1224,8 @@ export function PuzzlesView() {
                                             }}
                                         >
                                             {session.index + 1 >= session.puzzles.length
-                                                ? 'Continue'
-                                                : 'Next Checkmate'}
+                                                ? pick('Continue', 'Continuar')
+                                                : pick('Next Checkmate', 'Siguiente jaque mate')}
                                         </Button>
                                     ) : (
                                         <>
@@ -1189,14 +1255,17 @@ export function PuzzlesView() {
                                                     }}
                                                 >
                                                     {showHint ? (
-                                                        'Hint Active'
+                                                        pick('Hint Active', 'Pista activa')
                                                     ) : (
                                                         <Stack
                                                             direction="row"
                                                             alignItems="center"
                                                             spacing={0.6}
                                                         >
-                                                            <span>Hint · {activeHintCostGems}</span>
+                                                            <span>
+                                                                {pick('Hint', 'Pista')} ·{' '}
+                                                                {activeHintCostGems}
+                                                            </span>
                                                             <MuleGemIcon size={16} />
                                                         </Stack>
                                                     )}
@@ -1204,7 +1273,10 @@ export function PuzzlesView() {
                                                 <Button
                                                     variant="outlined"
                                                     onClick={handleRetryPuzzle}
-                                                    aria-label="Retry puzzle"
+                                                    aria-label={pick(
+                                                        'Retry puzzle',
+                                                        'Reintentar problema'
+                                                    )}
                                                     sx={{
                                                         minWidth: 44,
                                                         px: 1.25,
@@ -1226,8 +1298,10 @@ export function PuzzlesView() {
                                                     fontSize: '0.72rem',
                                                 }}
                                             >
-                                                Stuck? Get a hint for {activeHintCostGems} Mule Gems
-                                                {' · '}You have {walletGems.toLocaleString()} Gems
+                                                {pick(
+                                                    `Stuck? Get a hint for ${activeHintCostGems} Mule Gems · You have ${walletGems.toLocaleString()} Gems`,
+                                                    `¿Atascado? Obtén una pista por ${activeHintCostGems} Gemas Mule · Tienes ${walletGems.toLocaleString()} Gemas`
+                                                )}
                                             </Typography>
                                         </>
                                     )}
@@ -1296,7 +1370,7 @@ export function PuzzlesView() {
                             >
                                 <CircularProgress size={28} sx={{ color: DUO_GREEN }} />
                                 <Typography variant="body2" sx={{ color: textSecondary, fontWeight: 600 }}>
-                                    Loading puzzles…
+                                    {pick('Loading puzzles…', 'Cargando problemas…')}
                                 </Typography>
                             </Paper>
                         ) : visibleUnits.length === 0 ? (
@@ -1315,7 +1389,10 @@ export function PuzzlesView() {
                                     variant="subtitle1"
                                     sx={{ fontWeight: 800, color: textPrimary }}
                                 >
-                                    No custom puzzles added yet
+                                    {pick(
+                                        'No custom puzzles added yet',
+                                        'Aún no se han añadido problemas'
+                                    )}
                                 </Typography>
                                 <Typography
                                     variant="body2"
@@ -1477,12 +1554,15 @@ export function PuzzlesView() {
                                                 variant="subtitle2"
                                                 sx={{ fontWeight: 900, color: textPrimary }}
                                             >
-                                                Top 10 Solvers
+                                                {pick('Top 10 Solvers', 'Top 10 Jugadores')}
                                             </Typography>
                                         </Stack>
                                         <Chip
                                             size="small"
-                                            label={`Your Rank #${myRank.rank}`}
+                                            label={pick(
+                                                `Your Rank #${myRank.rank}`,
+                                                `Tu puesto #${myRank.rank}`
+                                            )}
                                             sx={{
                                                 height: 22,
                                                 fontSize: '0.66rem',
@@ -1591,7 +1671,7 @@ export function PuzzlesView() {
                                                                             flexShrink: 0,
                                                                         }}
                                                                     >
-                                                                        You
+                                                                        {pick('You', 'Tú')}
                                                                     </Box>
                                                                 )}
                                                             </Stack>
@@ -1608,8 +1688,14 @@ export function PuzzlesView() {
                                                             >
                                                                 {(entry.puzzlePoints ?? entry.solvedCount).toLocaleString()}{' '}
                                                                 {(entry.puzzlePoints ?? entry.solvedCount) === 1
-                                                                    ? 'Puzzle Point'
-                                                                    : 'Puzzle Points'}
+                                                                    ? pick(
+                                                                          'Puzzle Point',
+                                                                          'Punto táctico'
+                                                                      )
+                                                                    : pick(
+                                                                          'Puzzle Points',
+                                                                          'Puntos tácticos'
+                                                                      )}
                                                             </Typography>
                                                         </Box>
 
@@ -1666,7 +1752,7 @@ export function PuzzlesView() {
                                                         color: darkMode ? '#86efac' : DUO_GREEN_DARK,
                                                     }}
                                                 >
-                                                    Your Position
+                                                    {pick('Your Position', 'Tu posición')}
                                                 </Typography>
                                                 <Typography
                                                     variant="caption"
@@ -1678,8 +1764,11 @@ export function PuzzlesView() {
                                                         color: textPrimary,
                                                     }}
                                                 >
-                                                    #{myRank.rank} of {totalRanked.toLocaleString()}{' '}
-                                                    {totalRanked === 1 ? 'solver' : 'solvers'}
+                                                    #{myRank.rank} {pick('of', 'de')}{' '}
+                                                    {totalRanked.toLocaleString()}{' '}
+                                                    {totalRanked === 1
+                                                        ? pick('solver', 'jugador')
+                                                        : pick('solvers', 'jugadores')}
                                                     {!isInTopTen ? ` · ${myRank.displayName}` : ''}
                                                 </Typography>
                                             </Box>
@@ -1710,8 +1799,14 @@ export function PuzzlesView() {
                                                 >
                                                     {myRank.solvedCount.toLocaleString()}{' '}
                                                     {myRank.solvedCount === 1
-                                                        ? 'puzzle solved'
-                                                        : 'puzzles solved'}
+                                                        ? pick(
+                                                              'puzzle solved',
+                                                              'problema resuelto'
+                                                          )
+                                                        : pick(
+                                                              'puzzles solved',
+                                                              'problemas resueltos'
+                                                          )}
                                                 </Typography>
                                             </Box>
                                         </Stack>
@@ -1772,7 +1867,7 @@ export function PuzzlesView() {
                                 <Stack direction="row" spacing={0.65} mb={0.4} alignItems="center">
                                     <Chip
                                         size="small"
-                                        label={selectedNode.badge}
+                                        label={tPuzzle(selectedNode.badge)}
                                         sx={{
                                             height: 20,
                                             fontSize: '0.62rem',
@@ -1787,17 +1882,17 @@ export function PuzzlesView() {
                                         sx={{ fontWeight: 800, color: textSecondary }}
                                     >
                                         {selectedNode.status === 'locked'
-                                            ? 'Locked'
+                                            ? pick('Locked', 'Bloqueado')
                                             : selectedNode.solvedCount >= 1
-                                              ? 'Completed'
-                                              : 'Ready'}
+                                              ? pick('Completed', 'Completado')
+                                              : pick('Ready', 'Listo')}
                                     </Typography>
                                 </Stack>
                                 <Typography
                                     variant="subtitle2"
                                     sx={{ fontWeight: 900, color: textPrimary, lineHeight: 1.25 }}
                                 >
-                                    {selectedNode.title}
+                                    {tPuzzle(selectedNode.title)}
                                 </Typography>
                                 <Typography
                                     variant="caption"
@@ -1809,7 +1904,7 @@ export function PuzzlesView() {
                                         fontWeight: 600,
                                     }}
                                 >
-                                    {selectedNode.subtitle}
+                                    {tPuzzle(selectedNode.subtitle)}
                                 </Typography>
                             </Box>
                         </Stack>
@@ -1855,12 +1950,15 @@ export function PuzzlesView() {
                             }}
                         >
                             {selectedNode.status === 'locked'
-                                ? `Complete #${selectedNode.prevPuzzleNumber ?? 1} First`
+                                ? pick(
+                                      `Complete #${selectedNode.prevPuzzleNumber ?? 1} First`,
+                                      `Completa #${selectedNode.prevPuzzleNumber ?? 1} primero`
+                                  )
                                 : selectedNode.status === 'completed'
-                                  ? 'Practice Again'
+                                  ? pick('Practice Again', 'Practicar de nuevo')
                                   : selectedNode.isBoss
-                                    ? 'Play Boss Mate'
-                                    : 'Start Puzzle'}
+                                    ? pick('Play Boss Mate', 'Jugar mate jefe')
+                                    : pick('Start Puzzle', 'Iniciar problema')}
                         </Button>
                     </>
                 )}

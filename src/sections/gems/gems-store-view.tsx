@@ -21,6 +21,7 @@ import {
 import { MuleGemIcon, getPlayerGemTotals } from 'src/components/gem';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
+import { useAppLanguage } from 'src/utils/i18n';
 
 const BRAND_BLUE = '#175195';
 
@@ -65,11 +66,43 @@ const GEM_PACKS: GemPack[] = [
 
 export function GemsStoreView() {
     const router = useRouter();
+    const { isEs, pick } = useAppLanguage();
     const currentUser = getCurrentUser();
     const [selectedId, setSelectedId] = useState<string>('popular');
     const [purchased, setPurchased] = useState(false);
     const [roadmapXp, setRoadmapXp] = useState(0);
     const [gemTick, setGemTick] = useState(0);
+
+    const packs: GemPack[] = isEs
+        ? [
+              {
+                  id: 'starter',
+                  name: 'Bolsa Inicial',
+                  gems: 44,
+                  priceUsd: 1.99,
+                  subtitle: 'Desbloquea 2 unidades completas',
+                  perks: ['44 Gemas Mule Chess (2 unidades)', 'Se añaden a tu saldo de inmediato'],
+              },
+              {
+                  id: 'popular',
+                  name: 'Bolsa del Caballo',
+                  gems: 220,
+                  priceUsd: 6.99,
+                  badge: 'MÁS POPULAR',
+                  subtitle: 'Ahorra 30% frente a la Inicial',
+                  perks: ['220 Gemas Mule Chess (10 unidades)', '30% de valor extra', 'Se añaden a tu saldo de inmediato'],
+              },
+              {
+                  id: 'chest',
+                  name: 'Cofre Gran Maestro',
+                  gems: 528,
+                  priceUsd: 12.99,
+                  badge: 'MEJOR VALOR',
+                  subtitle: 'Ahorra 45% — paquete más grande',
+                  perks: ['528 Gemas Mule Chess (24 unidades)', '45% de valor extra', 'Se añaden a tu saldo de inmediato'],
+              },
+          ]
+        : GEM_PACKS;
 
     useEffect(() => {
         let active = true;
@@ -95,7 +128,7 @@ export function GemsStoreView() {
         [currentUser?.userId, roadmapXp, gemTick]
     );
 
-    const selectedPack = GEM_PACKS.find((p) => p.id === selectedId) ?? GEM_PACKS[1];
+    const selectedPack = packs.find((p) => p.id === selectedId) ?? packs[1];
 
     const handlePurchase = async () => {
         if (purchased) return;
@@ -109,11 +142,22 @@ export function GemsStoreView() {
                 window.location.assign(res.checkoutUrl);
                 return;
             }
-            toast.error('Unable to start Stripe checkout. Please try again.');
+            toast.error(
+                pick(
+                    'Unable to start Stripe checkout. Please try again.',
+                    'No se pudo iniciar el pago con Stripe. Inténtalo de nuevo.'
+                )
+            );
             setPurchased(false);
         } catch (err) {
             toast.error(
-                extractApiErrorMessage(err, 'Unable to start Stripe checkout. Please try again.')
+                extractApiErrorMessage(
+                    err,
+                    pick(
+                        'Unable to start Stripe checkout. Please try again.',
+                        'No se pudo iniciar el pago con Stripe. Inténtalo de nuevo.'
+                    )
+                )
             );
             setPurchased(false);
         }
@@ -143,7 +187,7 @@ export function GemsStoreView() {
                             },
                         }}
                     >
-                        Back to Dashboard
+                        {pick('Back to Dashboard', 'Volver al Panel')}
                     </Button>
                 </Box>
 
@@ -186,10 +230,13 @@ export function GemsStoreView() {
                                     variant="h4"
                                     sx={{ fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em' }}
                                 >
-                                    Buy Mule Chess Gems
+                                    {pick('Buy Mule Chess Gems', 'Comprar Gemas Mule Chess')}
                                 </Typography>
                                 <Typography variant="body2" sx={{ color: alpha('#ffffff', 0.82), mt: 0.4 }}>
-                                    Select one gem bundle below to complete your purchase.
+                                    {pick(
+                                        'Select one gem bundle below to complete your purchase.',
+                                        'Selecciona un paquete de gemas abajo para completar tu compra.'
+                                    )}
                                 </Typography>
                             </Box>
                         </Stack>
@@ -214,13 +261,13 @@ export function GemsStoreView() {
                                     lineHeight: 1.2,
                                 }}
                             >
-                                Your Gems
+                                {pick('Your Gems', 'Tus Gemas')}
                             </Typography>
                             <Stack direction="row" alignItems="center" spacing={0.85} mt={0.3}>
                                 <MuleGemIcon size={22} />
                                 <Typography variant="h5" sx={{ fontWeight: 800, color: '#ffffff' }}>
                                     {totalGems.toLocaleString()}{' '}
-                                    {totalGems === 1 ? 'Gem' : 'Gems'}
+                                    {totalGems === 1 ? pick('Gem', 'Gema') : pick('Gems', 'Gemas')}
                                 </Typography>
                             </Stack>
                         </Box>
@@ -238,7 +285,7 @@ export function GemsStoreView() {
                         gap: 2.5,
                     }}
                 >
-                    {GEM_PACKS.map((pack) => {
+                    {packs.map((pack) => {
                         const selected = pack.id === selectedPack.id;
                         return (
                             <Card
@@ -319,7 +366,7 @@ export function GemsStoreView() {
                                                 {pack.gems.toLocaleString()}
                                             </Typography>
                                             <Typography variant="caption" sx={{ fontWeight: 700, color: '#0369a1' }}>
-                                                Mule Gems
+                                                {pick('Mule Gems', 'Gemas Mule')}
                                             </Typography>
                                         </Box>
                                     </Stack>
@@ -372,8 +419,10 @@ export function GemsStoreView() {
                             '&:hover': { bgcolor: '#124578' },
                         }}
                     >
-                        Purchase {selectedPack.gems.toLocaleString()} Gems — $
-                        {selectedPack.priceUsd.toFixed(2)}
+                        {pick(
+                            `Purchase ${selectedPack.gems.toLocaleString()} Gems — $${selectedPack.priceUsd.toFixed(2)}`,
+                            `Comprar ${selectedPack.gems.toLocaleString()} Gemas — $${selectedPack.priceUsd.toFixed(2)}`
+                        )}
                     </Button>
                 </Box>
             </Box>

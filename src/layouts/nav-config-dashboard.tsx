@@ -8,6 +8,8 @@ import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import TrackChangesOutlinedIcon from '@mui/icons-material/TrackChangesOutlined';
 
+import type { AppLanguage } from 'src/utils/i18n';
+
 export type NavItem = {
     title: string;
     path: string;
@@ -16,11 +18,12 @@ export type NavItem = {
     group?: string;
 };
 
-export const getNavData = (role?: string | null): NavItem[] => {
+export const getNavData = (role?: string | null, lang: AppLanguage = 'en'): NavItem[] => {
     const normalizedRole = (role || '').toUpperCase();
     const isAdmin = normalizedRole === 'ROLE_ADMIN';
     const isManager = normalizedRole === 'ROLE_MANAGER';
 
+    // Manager / Admin view remains English-only
     if (isAdmin || isManager) {
         const items: NavItem[] = [
             {
@@ -80,34 +83,35 @@ export const getNavData = (role?: string | null): NavItem[] => {
         return items;
     }
 
+    const isEs = lang === 'es';
     return [
         {
-            title: 'Dashboard',
+            title: isEs ? 'Panel' : 'Dashboard',
             path: '/dashboard',
             icon: <DashboardOutlinedIcon />,
         },
         {
-            title: 'Learn Chess',
+            title: isEs ? 'Aprender Ajedrez' : 'Learn Chess',
             path: '/foundations',
             icon: <SchoolOutlinedIcon />,
         },
         {
-            title: 'Openings',
+            title: isEs ? 'Aperturas' : 'Openings',
             path: '/openings',
             icon: <MenuBookOutlinedIcon />,
         },
         {
-            title: 'Middlegame',
+            title: isEs ? 'Medio Juego' : 'Middlegame',
             path: '/middlegame',
             icon: <TrackChangesOutlinedIcon />,
         },
         {
-            title: 'Endgame',
+            title: isEs ? 'Finales' : 'Endgame',
             path: '/endgame',
             icon: <EmojiEventsOutlinedIcon />,
         },
         {
-            title: 'Puzzles',
+            title: isEs ? 'Táctica' : 'Puzzles',
             path: '/puzzles',
             icon: <ExtensionOutlinedIcon />,
         },

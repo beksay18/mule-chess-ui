@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -17,7 +18,14 @@ import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import { MiniChessBoard } from 'src/components/chess-board';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import type { PieceColor } from 'src/utils/chess-engine';
+import {
+    translateSide,
+    translateTierMeta,
+    translateOpeningName,
+} from 'src/utils/chess-i18n';
+import { useAppLanguage } from 'src/utils/i18n';
 import type { OpeningTierMeta, OpeningLessonItem } from 'src/utils/opening-curriculum';
+import { useTranslatedMap } from 'src/utils/use-translated-text';
 import { darkenHex } from './duolingo-path-utils';
 
 const DEFAULT_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -47,7 +55,26 @@ export function UnitGuidebookDialog({
     isTierLocked,
     onStartLesson,
 }: UnitGuidebookDialogProps) {
+    const { lang, pick } = useAppLanguage();
     const darkAccent = darkenHex(tier.accent, 0.25);
+    const localizedTier = translateTierMeta(tier, lang);
+    const staticTopicName = translateOpeningName(topicName, lang);
+
+    const translatableTexts = useMemo(() => {
+        const list: Array<string | null | undefined> = [
+            staticTopicName,
+            localizedTier.tagline,
+            localizedTier.focusDescription,
+        ];
+        for (const l of lessons) {
+            list.push(l.title);
+            const cleanedSub = l.subtitle.replace(/\s*·\s*Moves?\s*[\d–-]+$/i, '').trim();
+            list.push(l.keyIdea || cleanedSub);
+        }
+        return list;
+    }, [staticTopicName, localizedTier.tagline, localizedTier.focusDescription, lessons]);
+    const tText = useTranslatedMap(translatableTexts);
+    const localizedTopicName = tText(staticTopicName);
 
     return (
         <Dialog
@@ -104,20 +131,23 @@ export function UnitGuidebookDialog({
                                     display: 'block',
                                 }}
                             >
-                                Unit {unitNumber} Guidebook · {tier.name}
+                                {pick(
+                                    `Unit ${unitNumber} Guidebook · ${localizedTier.name}`,
+                                    `Guía de Unidad ${unitNumber} · ${localizedTier.name}`
+                                )}
                             </Typography>
                             <Typography
                                 variant="h5"
                                 sx={{ fontWeight: 900, color: '#ffffff', letterSpacing: '-0.02em' }}
                             >
-                                {topicName}: {tier.tagline}
+                                {localizedTopicName}: {tText(localizedTier.tagline)}
                             </Typography>
                         </Box>
                     </Stack>
 
                     <IconButton
                         onClick={onClose}
-                        aria-label="Close guidebook"
+                        aria-label={pick('Close guidebook', 'Cerrar guía')}
                         sx={{
                             color: '#ffffff',
                             bgcolor: alpha('#ffffff', 0.16),
@@ -156,12 +186,15 @@ export function UnitGuidebookDialog({
                                     color: tier.accent,
                                 }}
                             >
-                                Unit Key Objective
+                                {pick('Unit Key Objective', 'Objetivo clave de la unidad')}
                             </Typography>
                         </Stack>
                         <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                            {tier.focusDescription} Master these {lessons.length} signature lines as{' '}
-                            {color === 'w' ? 'White' : 'Black'} before facing the Unit Boss Match.
+                            {tText(localizedTier.focusDescription)}{' '}
+                            {pick(
+                                `Master these ${lessons.length} signature lines as ${translateSide(color, lang)} before facing the Unit Boss Match.`,
+                                `Domina estas ${lessons.length} líneas clave con ${translateSide(color, lang)} antes de enfrentar el Duelo Jefe de la unidad.`
+                            )}
                         </Typography>
                     </Box>
                 </Stack>
@@ -227,7 +260,7 @@ export function UnitGuidebookDialog({
                                     >
                                         <Chip
                                             size="small"
-                                            label={`Key Line ${idx + 1}`}
+                                            label={pick(`Key Line ${idx + 1}`, `Línea clave ${idx + 1}`)}
                                             sx={{
                                                 height: 20,
                                                 fontSize: '0.66rem',
@@ -273,7 +306,7 @@ export function UnitGuidebookDialog({
                                         {isDone && (
                                             <Chip
                                                 size="small"
-                                                label="Mastered"
+                                                label={pick('Mastered', 'Dominada')}
                                                 sx={{
                                                     height: 20,
                                                     fontSize: '0.66rem',
@@ -289,17 +322,19 @@ export function UnitGuidebookDialog({
                                         variant="subtitle1"
                                         sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.3 }}
                                     >
-                                        {lesson.title}
+                                        {tText(lesson.title)}
                                     </Typography>
 
                                     <Typography
                                         variant="body2"
                                         sx={{ color: 'text.secondary', mt: 0.35, lineHeight: 1.5 }}
                                     >
-                                        {lesson.keyIdea ||
-                                            lesson.subtitle
-                                                .replace(/\s*·\s*Moves?\s*[\d–-]+$/i, '')
-                                                .trim()}
+                                        {tText(
+                                            lesson.keyIdea ||
+                                                lesson.subtitle
+                                                    .replace(/\s*·\s*Moves?\s*[\d–-]+$/i, '')
+                                                    .trim()
+                                        )}
                                     </Typography>
 
                                     {movePreview && (
@@ -351,7 +386,7 @@ export function UnitGuidebookDialog({
                                             },
                                         }}
                                     >
-                                        {isDone ? 'Review' : 'Practice'}
+                                        {isDone ? pick('Review', 'Repasar') : pick('Practice', 'Practicar')}
                                     </Button>
                                 )}
                             </Box>

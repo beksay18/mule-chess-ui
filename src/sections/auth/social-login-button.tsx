@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
-import { getGoogleClientId, loginWithGoogle } from 'src/api/auth';
+import { useRef, useEffect } from 'react';
 import { SessionStorage } from 'src/api';
 import { useRouter } from 'src/routes/hooks';
+import { loginWithGoogle, getGoogleClientId } from 'src/api/auth';
+import { useAppLanguage, syncStoredLanguageFromUser } from 'src/utils/i18n';
 
 declare global {
     interface Window {
@@ -43,11 +44,17 @@ type SocialLoginButtonProps = {
 
 export function SocialLoginButton({ onError }: SocialLoginButtonProps) {
     const router = useRouter();
+    const { lang, pick } = useAppLanguage();
     const callbackRef = useRef<(response: { credential?: string }) => void>(() => undefined);
 
     callbackRef.current = async (response) => {
         if (!response?.credential) {
-            onError?.('Google did not return a sign-in credential. Please try again.');
+            onError?.(
+                pick(
+                    'Google did not return a sign-in credential. Please try again.',
+                    'Google no devolvió una credencial de inicio de sesión. Inténtalo de nuevo.'
+                )
+            );
             return;
         }
 
@@ -61,6 +68,7 @@ export function SocialLoginButton({ onError }: SocialLoginButtonProps) {
                 role: res.role,
                 person: res.person,
             });
+            syncStoredLanguageFromUser();
 
             router.push('/dashboard');
         } catch (error: unknown) {
@@ -69,7 +77,13 @@ export function SocialLoginButton({ onError }: SocialLoginButtonProps) {
                     ? (error as { response?: { data?: { message?: string } } }).response?.data
                           ?.message
                     : undefined;
-            onError?.(message || 'Google sign-in failed. Please try again.');
+            onError?.(
+                message ||
+                    pick(
+                        'Google sign-in failed. Please try again.',
+                        'No se pudo iniciar sesión con Google. Inténtalo de nuevo.'
+                    )
+            );
         }
     };
 
@@ -100,6 +114,7 @@ export function SocialLoginButton({ onError }: SocialLoginButtonProps) {
                     width,
                     text: 'signin_with',
                     shape: 'rectangular',
+                    locale: lang,
                 });
             })
             .catch((error: Error) => {
@@ -109,7 +124,7 @@ export function SocialLoginButton({ onError }: SocialLoginButtonProps) {
         return () => {
             cancelled = true;
         };
-    }, [onError]);
+    }, [onError, lang]);
 
     return <div ref={buttonRef} style={{ width: '100%', minHeight: 44 }} />;
 }

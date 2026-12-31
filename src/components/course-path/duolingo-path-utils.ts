@@ -1,5 +1,7 @@
-import type { OpeningTierMeta, OpeningLessonItem } from 'src/utils/opening-curriculum';
 import { PATH_CHEST_REWARD_GEMS } from 'src/components/gem';
+import { translateTierMeta } from 'src/utils/chess-i18n';
+import type { AppLanguage } from 'src/utils/i18n';
+import type { OpeningTierMeta, OpeningLessonItem } from 'src/utils/opening-curriculum';
 
 export type DuolingoNodeType = 'theory' | 'drill' | 'puzzle' | 'quiz' | 'chest' | 'boss' | 'review';
 
@@ -117,6 +119,7 @@ export function buildDuolingoUnitNodes(params: {
     srsTotalCount?: number;
     completedMemoryReviews?: Set<string>;
     claimedLessonIds?: Set<string>;
+    lang?: AppLanguage;
 }): DuolingoPathNode[] {
     const {
         courseKey,
@@ -131,7 +134,10 @@ export function buildDuolingoUnitNodes(params: {
         srsTotalCount = 0,
         completedMemoryReviews,
         claimedLessonIds,
+        lang = 'en',
     } = params;
+    const isEs = lang === 'es';
+    const localizedTierName = translateTierMeta(tier, lang).name;
 
     const getPreviewFen = (lesson: OpeningLessonItem): string => {
         const nonPlan = (lesson.walkthrough ?? []).filter((w) => !w.isPlanStep);
@@ -187,37 +193,61 @@ export function buildDuolingoUnitNodes(params: {
         const bossDefeated = bossDefeatedIds.has(lesson.id);
         const badgeLabel = isBoss
             ? supportsBossBattle
-                ? 'Practice Game'
-                : 'Unit Challenge'
+                ? isEs
+                    ? 'Partida práctica'
+                    : 'Practice Game'
+                : isEs
+                  ? 'Desafío de unidad'
+                  : 'Unit Challenge'
             : isPuzzle
-              ? 'Tactical Puzzle'
+              ? isEs
+                  ? 'Problema táctico'
+                  : 'Tactical Puzzle'
               : isQuiz
-                ? 'Knowledge Quiz'
+                ? isEs
+                    ? 'Cuestionario'
+                    : 'Knowledge Quiz'
                 : isDrill
                   ? lesson.cmsTaskType === 'REVIEW'
-                      ? 'Memory Review'
-                      : 'Move Recognition'
-                  : 'Guided Theory';
+                      ? isEs
+                          ? 'Repaso de memoria'
+                          : 'Memory Review'
+                      : isEs
+                        ? 'Reconocimiento'
+                        : 'Move Recognition'
+                  : isEs
+                    ? 'Teoría guiada'
+                    : 'Guided Theory';
 
         const rewardAlreadyClaimed = Boolean(claimedLessonIds?.has(lesson.id));
-        const gemSuffix = rewardAlreadyClaimed ? '' : ` · +${lesson.xpReward} Gems`;
+        const gemSuffix = rewardAlreadyClaimed
+            ? ''
+            : ` · +${lesson.xpReward} ${isEs ? 'Gemas' : 'Gems'}`;
         const ctaLabel = isTierLocked
-            ? 'Unlock Unit to Play'
+            ? isEs
+                ? 'Desbloquea la unidad para jugar'
+                : 'Unlock Unit to Play'
             : status === 'locked'
-              ? 'Complete Previous Task'
+              ? isEs
+                  ? 'Completa la tarea anterior'
+                  : 'Complete Previous Task'
               : isDone
                 ? isBoss && supportsBossBattle
-                    ? 'Rematch Boss'
-                    : 'Practice Again'
+                    ? isEs
+                        ? 'Revancha con el jefe'
+                        : 'Rematch Boss'
+                    : isEs
+                      ? 'Practicar de nuevo'
+                      : 'Practice Again'
                 : isBoss && supportsBossBattle
-                  ? `Play Practice Game${gemSuffix}`
+                  ? `${isEs ? 'Jugar partida práctica' : 'Play Practice Game'}${gemSuffix}`
                   : isPuzzle
-                    ? `Solve Puzzle${gemSuffix}`
+                    ? `${isEs ? 'Resolver problema' : 'Solve Puzzle'}${gemSuffix}`
                     : isQuiz
-                      ? `Take Quiz${gemSuffix}`
+                      ? `${isEs ? 'Hacer cuestionario' : 'Take Quiz'}${gemSuffix}`
                       : isDrill
-                        ? `Start Drill${gemSuffix}`
-                        : `Start Lesson${gemSuffix}`;
+                        ? `${isEs ? 'Iniciar práctica' : 'Start Drill'}${gemSuffix}`
+                        : `${isEs ? 'Iniciar lección' : 'Start Lesson'}${gemSuffix}`;
 
         nodes.push({
             id: lesson.id,
@@ -269,34 +299,70 @@ export function buildDuolingoUnitNodes(params: {
         status: reviewStatus,
         title:
             reviewStatus === 'locked'
-                ? `${tier.name} Memory Review`
+                ? isEs
+                    ? `Repaso de memoria · ${localizedTierName}`
+                    : `${tier.name} Memory Review`
                 : isReviewCompleted
-                  ? `${tier.name} Memory Review`
+                  ? isEs
+                      ? `Repaso de memoria · ${localizedTierName}`
+                      : `${tier.name} Memory Review`
                   : srsDueCount > 0
-                    ? `Memory Review (${srsDueCount} Due)`
-                    : `${tier.name} Mastery Review`,
+                    ? isEs
+                        ? `Repaso de memoria (${srsDueCount} pend.)`
+                        : `Memory Review (${srsDueCount} Due)`
+                    : isEs
+                      ? `Repaso de dominio · ${localizedTierName}`
+                      : `${tier.name} Mastery Review`,
         subtitle:
             reviewStatus === 'locked'
-                ? 'Finish the previous tasks to unlock Memory Review.'
+                ? isEs
+                    ? 'Completa las tareas anteriores para desbloquear el repaso de memoria.'
+                    : 'Finish the previous tasks to unlock Memory Review.'
                 : isReviewCompleted
                   ? srsDueCount > 0
-                      ? `Completed! You have ${srsDueCount} new ${srsDueCount === 1 ? 'position' : 'positions'} ready to practice anytime.`
-                      : 'Completed! Your moves are locked into memory. Review again anytime.'
+                      ? isEs
+                          ? `¡Completado! Tienes ${srsDueCount} ${srsDueCount === 1 ? 'posición nueva' : 'posiciones nuevas'} listas para practicar cuando quieras.`
+                          : `Completed! You have ${srsDueCount} new ${srsDueCount === 1 ? 'position' : 'positions'} ready to practice anytime.`
+                      : isEs
+                        ? '¡Completado! Tus jugadas están fijadas en memoria. Repasa cuando quieras.'
+                        : 'Completed! Your moves are locked into memory. Review again anytime.'
                   : srsDueCount > 0
-                    ? 'Practice your missed and key moves to lock them into memory.'
-                    : 'Unit mastered! Run a quick spaced-repetition drill to keep every move sharp.',
-        badgeLabel: isReviewCompleted ? 'Review Complete' : 'Spaced Repetition',
+                    ? isEs
+                        ? 'Practica tus jugadas falladas y clave para fijarlas en tu memoria.'
+                        : 'Practice your missed and key moves to lock them into memory.'
+                    : isEs
+                        ? '¡Unidad dominada! Haz un repaso rápido para mantener tus jugadas afiladas.'
+                        : 'Unit mastered! Run a quick spaced-repetition drill to keep every move sharp.',
+        badgeLabel: isReviewCompleted
+            ? isEs
+                ? 'Repaso completado'
+                : 'Review Complete'
+            : isEs
+              ? 'Repetición espaciada'
+              : 'Spaced Repetition',
         ctaLabel: isTierLocked
-            ? 'Unlock Unit to Play'
+            ? isEs
+                ? 'Desbloquea la unidad para jugar'
+                : 'Unlock Unit to Play'
             : reviewStatus === 'locked'
-              ? 'Complete Previous Tasks'
+              ? isEs
+                  ? 'Completa las tareas anteriores'
+                  : 'Complete Previous Tasks'
               : isReviewCompleted
                 ? srsDueCount > 0
-                    ? `Practice Again (${srsDueCount} Due)`
-                    : 'Practice Again'
+                    ? isEs
+                        ? `Practicar de nuevo (${srsDueCount} pend.)`
+                        : `Practice Again (${srsDueCount} Due)`
+                    : isEs
+                      ? 'Practicar de nuevo'
+                      : 'Practice Again'
                 : srsDueCount > 0
-                  ? `Review ${srsDueCount} Positions`
-                  : 'Open Memory Deck',
+                  ? isEs
+                      ? `Repasar ${srsDueCount} posiciones`
+                      : `Review ${srsDueCount} Positions`
+                  : isEs
+                    ? 'Abrir mazo de memoria'
+                    : 'Open Memory Deck',
         gemReward: 15,
         offsetX: getSCurveOffset(nodes.length, tierIdx),
         ringProgress:

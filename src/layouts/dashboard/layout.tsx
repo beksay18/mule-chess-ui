@@ -18,6 +18,7 @@ import { MuleGemIcon, getPlayerGemTotals } from 'src/components/gem';
 import { Logo } from 'src/components/logo';
 import { useRouter, usePathname } from 'src/routes/hooks';
 import { useAppDarkMode } from 'src/utils/app-theme-mode';
+import { useAppLanguage } from 'src/utils/i18n';
 
 import { NavMobile, NavDesktop } from './nav';
 import { layoutClasses } from '../core/classes';
@@ -87,7 +88,8 @@ export function DashboardLayout({
         };
     }, []);
 
-    const navData = getNavData(userSnapshot.user?.role);
+    const { lang, pick } = useAppLanguage(pathname);
+    const navData = getNavData(userSnapshot.user?.role, lang);
     const roleUpper = (userSnapshot.user?.role || '').toUpperCase();
     const isStaff = roleUpper === 'ROLE_ADMIN' || roleUpper === 'ROLE_MANAGER';
     const roleBadgeLabel =
@@ -192,7 +194,7 @@ export function DashboardLayout({
                                 letterSpacing: '-0.01em',
                             }}
                         >
-                            Mule Gems
+                            {pick('Mule Gems', 'Gemas Mule')}
                         </Typography>
                     </Stack>
                     <Typography
@@ -321,7 +323,7 @@ export function DashboardLayout({
                                     minWidth: 0,
                                 }}
                             >
-                                Profile &amp; Settings
+                                {isStaff ? 'Profile & Settings' : pick('Profile & Settings', 'Perfil y Ajustes')}
                             </Typography>
                             {roleBadgeLabel && (
                                 <Box

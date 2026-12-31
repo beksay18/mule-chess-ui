@@ -3,13 +3,15 @@ import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 
-import { RouterLink } from 'src/routes/components';
-
 import { Logo } from 'src/components/logo';
+import { useAppLanguage } from 'src/utils/i18n';
+import { RouterLink } from 'src/routes/components';
 
 // ----------------------------------------------------------------------
 
 export function NotFoundView() {
+  const { pick } = useAppLanguage();
+
   return (
     <>
       <Logo sx={{ position: 'fixed', top: 20, left: 20 }} />
@@ -25,12 +27,14 @@ export function NotFoundView() {
         }}
       >
         <Typography variant="h3" sx={{ mb: 2 }}>
-          Sorry, page not found!
+          {pick('Sorry, page not found!', '¡Lo sentimos, página no encontrada!')}
         </Typography>
 
         <Typography sx={{ color: 'text.secondary', maxWidth: 480, textAlign: 'center' }}>
-          Sorry, we couldn’t find the page you’re looking for. Perhaps you’ve mistyped the URL? Be
-          sure to check your spelling.
+          {pick(
+            'Sorry, we couldn’t find the page you’re looking for. Perhaps you’ve mistyped the URL? Be sure to check your spelling.',
+            'No pudimos encontrar la página que buscas. Quizás escribiste mal la URL. Verifica la dirección e inténtalo de nuevo.'
+          )}
         </Typography>
 
         <Box
@@ -44,7 +48,7 @@ export function NotFoundView() {
         />
 
         <Button component={RouterLink} href="/" size="large" variant="contained" color="inherit">
-          Go to home
+          {pick('Go to home', 'Ir al inicio')}
         </Button>
       </Container>
     </>

@@ -11,11 +11,14 @@ import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 
 import { darkenHex, lightenHex } from 'src/components/course-path';
+import { translateTierName } from 'src/utils/chess-i18n';
+import { useAppLanguage } from 'src/utils/i18n';
 import {
     type MatePuzzle,
     getEffectiveMateTierMeta,
     getCustomPuzzleByGlobalIndex,
 } from 'src/utils/puzzles-data';
+import { useTranslatedMap } from 'src/utils/use-translated-text';
 
 const SUCCESS_GREEN = '#10b981';
 const GOLD_CHEST = '#f59e0b';
@@ -113,11 +116,26 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
     cmsVersion = 0,
     onSelectNode,
 }: PuzzleUnitSectionProps) {
+    const { lang, pick } = useAppLanguage();
     const tier = useMemo(
         () => getEffectiveMateTierMeta(tierIdx),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [tierIdx, cmsVersion]
     );
+
+    const translatableTexts = useMemo(() => {
+        const list: Array<string | null | undefined> = [tier.tagline, tier.description];
+        for (const p of unitPuzzles) {
+            list.push(p.title, p.motif);
+            if (p.globalIndex > 0) {
+                const prev = getCustomPuzzleByGlobalIndex(p.globalIndex - 1);
+                if (prev) list.push(prev.title);
+            }
+        }
+        return list;
+    }, [tier.tagline, tier.description, unitPuzzles]);
+    const tPuzzle = useTranslatedMap(translatableTexts);
+    const localizedTierName = translateTierName(tier.name, lang);
 
     const unitSolvedCount = useMemo(
         () => unitPuzzles.filter((p) => solvedSet.has(p.id)).length,
@@ -135,35 +153,35 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
             {
                 slug: 'step-1',
                 kind: 'lesson',
-                badge: `Mate in ${tier.mateIn}`,
+                badge: pick(`Mate in ${tier.mateIn}`, `Mate en ${tier.mateIn}`),
                 index: 0,
                 isBoss: false,
             },
             {
                 slug: 'step-2',
                 kind: 'drill',
-                badge: 'Pattern Drill',
+                badge: pick('Pattern Drill', 'Práctica de patrón'),
                 index: 1,
                 isBoss: false,
             },
             {
                 slug: 'step-3',
                 kind: 'lesson',
-                badge: `Mate in ${tier.mateIn}`,
+                badge: pick(`Mate in ${tier.mateIn}`, `Mate en ${tier.mateIn}`),
                 index: 2,
                 isBoss: false,
             },
             {
                 slug: 'step-4',
                 kind: 'drill',
-                badge: 'Sharp Drill',
+                badge: pick('Sharp Drill', 'Práctica aguda'),
                 index: 3,
                 isBoss: false,
             },
             {
                 slug: 'boss',
                 kind: 'boss',
-                badge: 'Boss Mate',
+                badge: pick('Boss Mate', 'Mate Jefe'),
                 index: 4,
                 isBoss: true,
             },
@@ -193,18 +211,27 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
 
             const offsetIdx = nodes.length;
             const rawOffset = S_CURVE_OFFSETS[offsetIdx % S_CURVE_OFFSETS.length];
+            const localizedTitle = tPuzzle(puzzle.title);
+            const localizedMotif = tPuzzle(puzzle.motif);
+            const localizedPrevTitle = prevPuzzle ? tPuzzle(prevPuzzle.title) : '';
 
             nodes.push({
                 id: `puzzles:${tier.id}:u${unitNumber}:${step.slug}`,
                 kind: step.kind,
                 status,
-                title: `#${puzzle.number} ${puzzle.title}`,
-                shortLabel: `#${puzzle.number} · ${puzzle.title}`,
+                title: `#${puzzle.number} ${localizedTitle}`,
+                shortLabel: `#${puzzle.number} · ${localizedTitle}`,
                 subtitle:
                     status === 'locked' && prevPuzzle
-                        ? `Complete #${prevPuzzle.number} (${prevPuzzle.title}) first to unlock.`
-                        : `Forced Mate in ${tier.mateIn} · ${puzzle.motif} · +1 Puzzle Pt`,
-                badge: status === 'locked' ? 'Locked' : step.badge,
+                        ? pick(
+                              `Complete #${prevPuzzle.number} (${localizedPrevTitle}) first to unlock.`,
+                              `Completa el #${prevPuzzle.number} (${localizedPrevTitle}) primero para desbloquear.`
+                          )
+                        : pick(
+                              `Forced Mate in ${tier.mateIn} · ${localizedMotif} · +1 Puzzle Pt`,
+                              `Mate forzado en ${tier.mateIn} · ${localizedMotif} · +1 Pt Táctica`
+                          ),
+                badge: status === 'locked' ? pick('Locked', 'Bloqueado') : step.badge,
                 puzzles: [puzzle],
                 solvedCount: isDone ? 1 : 0,
                 prevPuzzleNumber: prevPuzzle?.number,
@@ -216,7 +243,7 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
         });
 
         return nodes;
-    }, [tier, unitNumber, unitPuzzles, solvedSet, tierIdx]);
+    }, [tier, unitNumber, unitPuzzles, solvedSet, tierIdx, pick, tPuzzle]);
 
     const nodePoints = useMemo(
         () =>
@@ -361,11 +388,17 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                                 color: alpha('#ffffff', 0.9),
                             }}
                         >
-                            {tier.name} · Unit {unitNumber} of {totalUnitsInTier} · Mate in {tier.mateIn}
+                            {pick(
+                                `${localizedTierName} · Unit ${unitNumber} of ${totalUnitsInTier} · Mate in ${tier.mateIn}`,
+                                `${localizedTierName} · Unidad ${unitNumber} de ${totalUnitsInTier} · Mate en ${tier.mateIn}`
+                            )}
                         </Typography>
                         <Chip
                             size="small"
-                            label={`${unitSolvedCount}/${unitPuzzles.length} DONE`}
+                            label={pick(
+                                `${unitSolvedCount}/${unitPuzzles.length} DONE`,
+                                `${unitSolvedCount}/${unitPuzzles.length} LISTO`
+                            )}
                             sx={{
                                 height: 20,
                                 fontSize: '0.62rem',
@@ -377,7 +410,7 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                     </Stack>
 
                     <Typography variant="h5" sx={{ fontWeight: 900, color: '#ffffff', mt: 0.35 }}>
-                        {tier.tagline}
+                        {tPuzzle(tier.tagline)}
                     </Typography>
 
                     <Typography
@@ -390,10 +423,16 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                         }}
                     >
                         {unitPuzzles.length === 1
-                            ? `Puzzle #${unitPuzzles[0]?.number} of ${totalCustomPuzzles.toLocaleString()}`
-                            : `Puzzles #${unitPuzzles[0]?.number}–#${unitPuzzles[unitPuzzles.length - 1]?.number} of ${totalCustomPuzzles.toLocaleString()}`}
+                            ? pick(
+                                  `Puzzle #${unitPuzzles[0]?.number} of ${totalCustomPuzzles.toLocaleString()}`,
+                                  `Problema #${unitPuzzles[0]?.number} de ${totalCustomPuzzles.toLocaleString()}`
+                              )
+                            : pick(
+                                  `Puzzles #${unitPuzzles[0]?.number}–#${unitPuzzles[unitPuzzles.length - 1]?.number} of ${totalCustomPuzzles.toLocaleString()}`,
+                                  `Problemas #${unitPuzzles[0]?.number}–#${unitPuzzles[unitPuzzles.length - 1]?.number} de ${totalCustomPuzzles.toLocaleString()}`
+                              )}
                         {' · '}
-                        {tier.description}
+                        {tPuzzle(tier.description)}
                     </Typography>
                 </Box>
             </Box>
@@ -644,10 +683,10 @@ export const PuzzleUnitSection = memo(function PuzzleUnitSection({
                                             }}
                                         >
                                             {node.isBoss
-                                                ? 'BOSS MATE'
+                                                ? pick('BOSS MATE', 'MATE JEFE')
                                                 : node.kind === 'drill'
-                                                  ? 'DRILL'
-                                                  : 'START'}
+                                                  ? pick('DRILL', 'PRÁCTICA')
+                                                  : pick('START', 'INICIAR')}
                                         </Typography>
                                     </Box>
                                 )}

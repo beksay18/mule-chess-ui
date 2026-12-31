@@ -12,9 +12,11 @@ import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 
 import { MiniChessBoard } from 'src/components/chess-board';
+import { LanguageSwitcher } from 'src/components/language/language-switcher';
 import { Logo } from 'src/components/logo';
 import { RouterLink } from 'src/routes/components';
 import { useRouter } from 'src/routes/hooks';
+import { useAppLanguage, syncStoredLanguageFromUser } from 'src/utils/i18n';
 import { SessionStorage } from '../../../api';
 import { signIn } from '../../../api/auth';
 import { SignInForm } from '../sign-in-form';
@@ -24,28 +26,38 @@ const BRAND_BLUE = '#175195';
 const DEEP_NAVY = '#0b1e38';
 const SAMPLE_OPENING_FEN = 'r1bqkb1r/pp2pppp/2np1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 1 6';
 
-const HIGHLIGHTS = [
-    {
-        icon: <AutoGraphRoundedIcon sx={{ fontSize: 18, color: '#38bdf8' }} />,
-        title: 'Weaker Sides Diagnostics',
-        desc: 'Your Mule Chess Mentor pinpoints the openings, middlegame leaks, and endgame slips costing you rating.',
-    },
-    {
-        icon: <MenuBookOutlinedIcon sx={{ fontSize: 18, color: '#fbbf24' }} />,
-        title: 'Openings, Middlegame & Endgame',
-        desc: 'Sync your Chess.com games for White & Black win rates and personalized 10-tier mastery courses.',
-    },
-    {
-        icon: <SchoolOutlinedIcon sx={{ fontSize: 18, color: '#34d399' }} />,
-        title: 'Learn Chess & Rated Puzzles',
-        desc: 'Master 85 interactive stages, climb your live Puzzle Elo, and build a daily streak.',
-    },
-];
-
 export function SignInView() {
     const router = useRouter();
+    const { pick } = useAppLanguage();
     const [errorMessage, setErrorMessage] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const highlights = [
+        {
+            icon: <AutoGraphRoundedIcon sx={{ fontSize: 18, color: '#38bdf8' }} />,
+            title: pick('Weaker Sides Diagnostics', 'Diagnóstico de Puntos Débiles'),
+            desc: pick(
+                'Your Mule Chess Mentor pinpoints the openings, middlegame leaks, and endgame slips costing you rating.',
+                'Tu Mule Chess Mentor detecta las aperturas, errores en el medio juego y fallos en finales que te cuestan puntos de Elo.'
+            ),
+        },
+        {
+            icon: <MenuBookOutlinedIcon sx={{ fontSize: 18, color: '#fbbf24' }} />,
+            title: pick('Openings, Middlegame & Endgame', 'Aperturas, Medio Juego y Finales'),
+            desc: pick(
+                'Sync your Chess.com games for White & Black win rates and personalized 10-tier mastery courses.',
+                'Sincroniza tus partidas de Chess.com para ver tus porcentajes con Blancas y Negras y cursos personalizados en 10 niveles.'
+            ),
+        },
+        {
+            icon: <SchoolOutlinedIcon sx={{ fontSize: 18, color: '#34d399' }} />,
+            title: pick('Learn Chess & Rated Puzzles', 'Aprende Ajedrez y Táctica con Elo'),
+            desc: pick(
+                'Master 85 interactive stages, climb your live Puzzle Elo, and build a daily streak.',
+                'Domina 85 etapas interactivas, sube tu Elo de táctica en vivo y mantén tu racha diaria.'
+            ),
+        },
+    ];
 
     const handleSignIn = useCallback(
         async (username: string, password: string) => {
@@ -61,6 +73,7 @@ export function SignInView() {
                     role: res.role,
                     person: res.person,
                 });
+                syncStoredLanguageFromUser();
 
                 router.push('/dashboard');
             } catch (error: unknown) {
@@ -69,17 +82,21 @@ export function SignInView() {
                         ? (error as { response?: { data?: { message?: string } } }).response?.data
                               ?.message
                         : undefined;
+                const invalidCredsMsg = pick(
+                    'Incorrect email or password. Please try again.',
+                    'Correo o contraseña incorrectos. Inténtalo de nuevo.'
+                );
                 const message =
                     apiMessage === 'Bad credentials' || apiMessage === 'User not found'
-                        ? 'Incorrect email or password. Please try again.'
-                        : apiMessage || 'Incorrect email or password. Please try again.';
+                        ? invalidCredsMsg
+                        : apiMessage || invalidCredsMsg;
                 setErrorMessage(message);
                 console.error('Sign-in failed:', error);
             } finally {
                 setIsSubmitting(false);
             }
         },
-        [router]
+        [router, pick]
     );
 
     return (
@@ -189,7 +206,7 @@ export function SignInView() {
                     <Box>
                         <Chip
                             size="small"
-                            label="Chess.com Analytics & Training"
+                            label={pick('Chess.com Analytics & Training', 'Análisis de Chess.com y Entrenamiento')}
                             sx={{
                                 mb: 2,
                                 fontWeight: 700,
@@ -209,7 +226,10 @@ export function SignInView() {
                                 fontSize: { lg: '2.15rem', xl: '2.45rem' },
                             }}
                         >
-                            Turn your games into a sharper repertoire.
+                            {pick(
+                                'Turn your games into a sharper repertoire.',
+                                'Convierte tus partidas en un repertorio más preciso.'
+                            )}
                         </Typography>
                     </Box>
 
@@ -239,11 +259,11 @@ export function SignInView() {
                                     variant="subtitle2"
                                     sx={{ fontWeight: 800, color: '#ffffff' }}
                                 >
-                                    Sicilian Defense
+                                    {pick('Sicilian Defense', 'Defensa Siciliana')}
                                 </Typography>
                                 <Chip
                                     size="small"
-                                    label="59% win"
+                                    label={pick('59% win', '59% victorias')}
                                     sx={{
                                         height: 20,
                                         fontSize: '0.68rem',
@@ -257,15 +277,17 @@ export function SignInView() {
                                 variant="caption"
                                 sx={{ color: alpha('#ffffff', 0.78), display: 'block', lineHeight: 1.5 }}
                             >
-                                Automatically maps every opening you play as White &amp; Black and
-                                flags your weaker lines in seconds.
+                                {pick(
+                                    'Automatically maps every opening you play as White & Black and flags your weaker lines in seconds.',
+                                    'Mapea automáticamente cada apertura que juegas con Blancas y Negras y detecta tus líneas más débiles en segundos.'
+                                )}
                             </Typography>
                         </Box>
                     </Box>
 
                     {/* Feature Highlights */}
                     <Stack spacing={2}>
-                        {HIGHLIGHTS.map((item) => (
+                        {highlights.map((item) => (
                             <Stack key={item.title} direction="row" spacing={1.75} alignItems="flex-start">
                                 <Box
                                     sx={{
@@ -307,13 +329,15 @@ export function SignInView() {
                     variant="caption"
                     sx={{ position: 'relative', zIndex: 1, color: alpha('#ffffff', 0.55) }}
                 >
-                    © {new Date().getFullYear()} Mule Chess · Built for ambitious players
+                    © {new Date().getFullYear()} Mule Chess ·{' '}
+                    {pick('Built for ambitious players', 'Creado para jugadores ambiciosos')}
                 </Typography>
             </Box>
 
             {/* RIGHT SIGN-IN FORM COLUMN */}
             <Box
                 sx={{
+                    position: 'relative',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'center',
@@ -323,6 +347,9 @@ export function SignInView() {
                     bgcolor: '#ffffff',
                 }}
             >
+                <Box sx={{ position: 'absolute', top: 20, right: 24 }}>
+                    <LanguageSwitcher variant="compact" />
+                </Box>
                 <Box sx={{ width: '100%', maxWidth: 400 }}>
                     {/* Mobile Brand Header */}
                     <Box sx={{ display: { xs: 'flex', lg: 'none' }, justifyContent: 'center', mb: 4 }}>
@@ -340,11 +367,13 @@ export function SignInView() {
                                 mb: 0.75,
                             }}
                         >
-                            Welcome back
+                            {pick('Welcome back', 'Bienvenido de nuevo')}
                         </Typography>
                         <Typography variant="body2" sx={{ color: '#64748b', lineHeight: 1.6 }}>
-                            Sign in to continue training openings, middlegame, endgame, puzzles,
-                            and interactive lessons.
+                            {pick(
+                                'Sign in to continue training openings, middlegame, endgame, puzzles, and interactive lessons.',
+                                'Inicia sesión para seguir entrenando aperturas, medio juego, finales, táctica y lecciones interactivas.'
+                            )}
                         </Typography>
                     </Box>
 
@@ -370,7 +399,7 @@ export function SignInView() {
                                 textTransform: 'uppercase',
                             }}
                         >
-                            or continue with
+                            {pick('or continue with', 'o continúa con')}
                         </Typography>
                     </Divider>
 
@@ -380,14 +409,14 @@ export function SignInView() {
                         variant="body2"
                         sx={{ color: '#64748b', textAlign: 'center', mt: 3.5 }}
                     >
-                        Don&apos;t have an account?{' '}
+                        {pick("Don't have an account?", '¿No tienes una cuenta?')}{' '}
                         <Link
                             component={RouterLink}
                             href="/sign-up"
                             underline="hover"
                             sx={{ fontWeight: 800, color: BRAND_BLUE }}
                         >
-                            Create one
+                            {pick('Create one', 'Crear una')}
                         </Link>
                     </Typography>
 
@@ -404,7 +433,7 @@ export function SignInView() {
                             underline="hover"
                             sx={{ fontSize: '0.75rem', fontWeight: 600, color: '#94a3b8' }}
                         >
-                            Privacy Policy
+                            {pick('Privacy Policy', 'Política de Privacidad')}
                         </Link>
                         <Typography variant="caption" sx={{ color: '#cbd5e1' }}>
                             ·
@@ -415,7 +444,7 @@ export function SignInView() {
                             underline="hover"
                             sx={{ fontSize: '0.75rem', fontWeight: 600, color: '#94a3b8' }}
                         >
-                            Terms of Service
+                            {pick('Terms of Service', 'Términos de Servicio')}
                         </Link>
                     </Stack>
                 </Box>

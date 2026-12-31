@@ -28,6 +28,8 @@ import { useChessComData } from 'src/hooks/use-chess-com-data';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import { INITIAL_FEN, type PieceColor } from 'src/utils/chess-engine';
+import { translateTierName } from 'src/utils/chess-i18n';
+import { useAppLanguage } from 'src/utils/i18n';
 import {
     compareOpeningProgressDesc,
     type OpeningTrainingProgress,
@@ -38,6 +40,7 @@ import {
     type PhaseTopicStat,
     listStartedPhaseTopics,
 } from 'src/utils/phase-curriculum';
+import { useTranslatedMap } from 'src/utils/use-translated-text';
 
 const BRAND_BLUE = '#175195';
 const AMBER_XP = '#d97706';
@@ -59,6 +62,7 @@ type PhaseHubViewProps = {
 
 export function PhaseHubView({ phase }: PhaseHubViewProps) {
     const router = useRouter();
+    const { lang, isEs, pick } = useAppLanguage();
     const [searchParams, setSearchParams] = useSearchParams();
     const { chessComUsername, overview, analysis, loading, error, refresh } = useChessComData();
 
@@ -95,8 +99,14 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
         };
     }, [cmsSection]);
 
-    const phaseLabel = phase === 'middlegame' ? 'Middlegame' : 'Endgame';
-    const phasePlural = phase === 'middlegame' ? 'middlegame themes' : 'endgame types';
+    const phaseLabel =
+        phase === 'middlegame'
+            ? pick('Middlegame', 'Medio Juego')
+            : pick('Endgame', 'Finales');
+    const phasePlural =
+        phase === 'middlegame'
+            ? pick('middlegame themes', 'temas de medio juego')
+            : pick('endgame types', 'tipos de finales');
     const basePath = `/${phase}`;
 
     const openCourse = (topic: PhaseTopicStat) => {
@@ -259,6 +269,21 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
         [activeSummary]
     );
 
+    const translatableTopicTexts = useMemo(() => {
+        const list: Array<string | null | undefined> = [];
+        for (const t of mergedTopics) {
+            list.push(t.name, t.tag);
+        }
+        for (const t of weakerTopics) {
+            list.push(t.name);
+        }
+        for (const t of strongerTopics) {
+            list.push(t.name);
+        }
+        return list;
+    }, [mergedTopics, weakerTopics, strongerTopics]);
+    const tTopic = useTranslatedMap(translatableTopicTexts);
+
     if (!chessComUsername && cmsLoaded && cmsCatalog.length === 0) {
         return (
             <DashboardContent maxWidth="lg" sx={{ pb: 8 }}>
@@ -275,11 +300,16 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                     }}
                 >
                     <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
-                        Connect Chess.com or Lichess.org to see your {phaseLabel}
+                        {pick(
+                            `Connect Chess.com or Lichess.org to see your ${phaseLabel}`,
+                            `Conecta Chess.com o Lichess.org para ver tus cursos de ${phaseLabel}`
+                        )}
                     </Typography>
                     <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
-                        Enter your Chess.com or Lichess.org username in Profile to analyze your White and Black{' '}
-                        {phasePlural}, win rates, and personalized 10-tier lessons.
+                        {pick(
+                            `Enter your Chess.com or Lichess.org username in Profile to analyze your White and Black ${phasePlural}, win rates, and personalized 10-tier lessons.`,
+                            `Ingresa tu usuario de Chess.com o Lichess.org en Perfil para analizar tus ${phasePlural} con Blancas y Negras, tasas de victoria y lecciones en 10 niveles.`
+                        )}
                     </Typography>
                     <Button
                         variant="contained"
@@ -293,7 +323,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                             '&:hover': { bgcolor: '#124578' },
                         }}
                     >
-                        Go to Profile
+                        {pick('Go to Profile', 'Ir al Perfil')}
                     </Button>
                 </Paper>
             </DashboardContent>
@@ -307,8 +337,17 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                     <Box sx={{ py: 14, textAlign: 'center' }}>
                         <CircularProgress sx={{ color: BRAND_BLUE, mb: 2 }} />
                         <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                            Analyzing {phaseLabel.toLowerCase()} positions for{' '}
-                            <strong>{chessComUsername}</strong>…
+                            {isEs ? (
+                                <>
+                                    Analizando posiciones de {phaseLabel.toLowerCase()} para{' '}
+                                    <strong>{chessComUsername}</strong>…
+                                </>
+                            ) : (
+                                <>
+                                    Analyzing {phaseLabel.toLowerCase()} positions for{' '}
+                                    <strong>{chessComUsername}</strong>…
+                                </>
+                            )}
                         </Typography>
                     </Box>
                 )}
@@ -323,7 +362,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                 color="inherit"
                                 onClick={() => router.push('/account/profile')}
                             >
-                                Update Profile
+                                {pick('Update Profile', 'Actualizar perfil')}
                             </Button>
                         }
                     >
@@ -383,12 +422,16 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                             [
                                                 {
                                                     color: 'w' as PieceColor,
-                                                    label: `White ${phaseLabel}`,
+                                                    label: isEs
+                                                        ? `${phaseLabel} (Blancas)`
+                                                        : `White ${phaseLabel}`,
                                                     count: whiteSummary.totalPhaseGames,
                                                 },
                                                 {
                                                     color: 'b' as PieceColor,
-                                                    label: `Black ${phaseLabel}`,
+                                                    label: isEs
+                                                        ? `${phaseLabel} (Negras)`
+                                                        : `Black ${phaseLabel}`,
                                                     count: blackSummary.totalPhaseGames,
                                                 },
                                             ]
@@ -478,7 +521,10 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                         <TextField
                                             size="small"
                                             fullWidth
-                                            placeholder={`Search ${phaseLabel.toLowerCase()}…`}
+                                            placeholder={pick(
+                                                `Search ${phaseLabel.toLowerCase()}…`,
+                                                `Buscar en ${phaseLabel.toLowerCase()}…`
+                                            )}
                                             value={query}
                                             onChange={(e) => setQuery(e.target.value)}
                                             slotProps={{
@@ -506,7 +552,10 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                             size="small"
                                             onClick={refresh}
                                             disabled={loading}
-                                            aria-label={`Refresh ${phaseLabel.toLowerCase()}`}
+                                            aria-label={pick(
+                                                `Refresh ${phaseLabel.toLowerCase()}`,
+                                                `Actualizar ${phaseLabel.toLowerCase()}`
+                                            )}
                                             sx={{
                                                 border: '1px solid var(--palette-divider)',
                                                 bgcolor: 'background.neutral',
@@ -534,20 +583,45 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                     sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid var(--palette-divider)' }}
                                 >
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                                        Showing {currentTopics.length}{' '}
-                                        {colorTab === 'w' ? 'White' : 'Black'} {phasePlural} ·{' '}
+                                        {isEs
+                                            ? `Mostrando ${currentTopics.length} ${phasePlural} (${colorTab === 'w' ? 'Blancas' : 'Negras'}) · `
+                                            : `Showing ${currentTopics.length} ${colorTab === 'w' ? 'White' : 'Black'} ${phasePlural} · `}
                                         {activeSummary.totalPhaseGames > 0
-                                            ? `${activeSummary.overallWinRate}% win rate across ${activeSummary.totalPhaseGames} games`
-                                            : 'Starter lessons ready to train'}
+                                            ? pick(
+                                                  `${activeSummary.overallWinRate}% win rate across ${activeSummary.totalPhaseGames} games`,
+                                                  `${activeSummary.overallWinRate}% de victorias en ${activeSummary.totalPhaseGames} partidas`
+                                              )
+                                            : pick(
+                                                  'Starter lessons ready to train',
+                                                  'Lecciones iniciales listas para entrenar'
+                                              )}
                                     </Typography>
 
                                     <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
                                         {(
                                             [
-                                                { key: 'progress', label: 'In Progress' },
-                                                { key: 'games', label: 'Most Played' },
-                                                { key: 'weakest', label: 'Weakest First' },
-                                                { key: 'strongest', label: 'Strongest First' },
+                                                {
+                                                    key: 'progress',
+                                                    label: pick('In Progress', 'En progreso'),
+                                                },
+                                                {
+                                                    key: 'games',
+                                                    label: pick('Most Played', 'Más jugados'),
+                                                },
+                                                {
+                                                    key: 'weakest',
+                                                    label: pick(
+                                                        'Weakest First',
+                                                        'Más débiles primero'
+                                                    ),
+                                                },
+                                                {
+                                                    key: 'strongest',
+                                                    label: pick(
+                                                        'Strongest First',
+                                                        'Más fuertes primero'
+                                                    ),
+                                                },
                                             ] as Array<{ key: SortKey; label: string }>
                                         ).map((opt) => {
                                             const active = sortBy === opt.key;
@@ -590,8 +664,14 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                 >
                                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                         {query.trim()
-                                            ? `No ${phasePlural} found matching your search.`
-                                            : `No published ${phasePlural} with custom tasks are available yet.`}
+                                            ? pick(
+                                                  `No ${phasePlural} found matching your search.`,
+                                                  `No se encontraron ${phasePlural} para tu búsqueda.`
+                                              )
+                                            : pick(
+                                                  `No published ${phasePlural} with custom tasks are available yet.`,
+                                                  `Aún no hay ${phasePlural} publicados disponibles.`
+                                              )}
                                     </Typography>
                                 </Paper>
                             ) : (
@@ -653,7 +733,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                 <Typography
                                                     variant="subtitle2"
                                                     noWrap
-                                                    title={topic.name}
+                                                    title={tTopic(topic.name)}
                                                     sx={{
                                                         fontWeight: 800,
                                                         fontSize: '0.95rem',
@@ -661,7 +741,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                         textAlign: 'center',
                                                     }}
                                                 >
-                                                    {topic.name}
+                                                    {tTopic(topic.name)}
                                                 </Typography>
 
                                                 {/* Win Rate + Total Games Row */}
@@ -680,8 +760,14 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                         }}
                                                     >
                                                         {topic.games > 0
-                                                            ? `Win rate: ${topic.winRate}%`
-                                                            : 'Starter ready'}
+                                                            ? pick(
+                                                                  `Win rate: ${topic.winRate}%`,
+                                                                  `Victorias: ${topic.winRate}%`
+                                                              )
+                                                            : pick(
+                                                                  'Starter ready',
+                                                                  'Inicial listo'
+                                                              )}
                                                     </Typography>
                                                     <Typography
                                                         variant="caption"
@@ -692,7 +778,9 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                         }}
                                                     >
                                                         {topic.games}{' '}
-                                                        {topic.games === 1 ? 'game' : 'games'}
+                                                        {topic.games === 1
+                                                            ? pick('game', 'partida')
+                                                            : pick('games', 'partidas')}
                                                         {topic.games > 0 ? ` (${topic.sharePct}%)` : ''}
                                                     </Typography>
                                                 </Stack>
@@ -776,7 +864,10 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                                         fontSize: '0.72rem',
                                                                     }}
                                                                 >
-                                                                    {trainingProgress.currentTier.name}
+                                                                    {translateTierName(
+                                                                        trainingProgress.currentTier.name,
+                                                                        lang
+                                                                    )}
                                                                 </Typography>
                                                             </Stack>
                                                             <Typography
@@ -789,7 +880,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                                 }}
                                                             >
                                                                 {trainingProgress.allCompleted
-                                                                    ? 'Mastered'
+                                                                    ? pick('Mastered', 'Dominado')
                                                                     : `${trainingProgress.completedInTier}/${trainingProgress.totalInTier}`}
                                                             </Typography>
                                                         </Stack>
@@ -837,12 +928,17 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                         }}
                                                     >
                                                         {topic.games > 0
-                                                            ? `${topic.wins}W · ${topic.draws}D · ${topic.losses}L`
-                                                            : '10-tier course'}
+                                                            ? isEs
+                                                                ? `${topic.wins}V · ${topic.draws}T · ${topic.losses}D`
+                                                                : `${topic.wins}W · ${topic.draws}D · ${topic.losses}L`
+                                                            : pick(
+                                                                  '10-tier course',
+                                                                  'Curso de 10 niveles'
+                                                              )}
                                                     </Typography>
                                                     <Chip
                                                         size="small"
-                                                        label={topic.tag}
+                                                        label={tTopic(topic.tag)}
                                                         sx={{
                                                             height: 20,
                                                             fontSize: '0.66rem',
@@ -878,14 +974,19 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                         variant="subtitle2"
                                         sx={{ fontWeight: 800, color: 'text.primary' }}
                                     >
-                                        Weakest {phaseLabel} ({colorTab === 'w' ? 'White' : 'Black'})
+                                        {pick(
+                                            `Weakest ${phaseLabel} (${colorTab === 'w' ? 'White' : 'Black'})`,
+                                            `${phaseLabel} más débil (${colorTab === 'w' ? 'Blancas' : 'Negras'})`
+                                        )}
                                     </Typography>
                                 </Stack>
 
                                 {weakerTopics.length === 0 ? (
                                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                                        Play more games reaching the {phaseLabel.toLowerCase()} to spot
-                                        your weakest themes here.
+                                        {pick(
+                                            `Play more games reaching the ${phaseLabel.toLowerCase()} to spot your weakest themes here.`,
+                                            `Juega más partidas que lleguen a ${phaseLabel.toLowerCase()} para detectar aquí tus temas más débiles.`
+                                        )}
                                     </Typography>
                                 ) : (
                                     <Stack spacing={1.25}>
@@ -929,7 +1030,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                                 color: 'text.primary',
                                                             }}
                                                         >
-                                                            {item.name}
+                                                            {tTopic(item.name)}
                                                         </Typography>
                                                         <Typography
                                                             variant="caption"
@@ -950,8 +1051,13 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                         }}
                                                     >
                                                         {item.games}{' '}
-                                                        {item.games === 1 ? 'game' : 'games'} ·{' '}
-                                                        {item.wins}W {item.draws}D {item.losses}L
+                                                        {item.games === 1
+                                                            ? pick('game', 'partida')
+                                                            : pick('games', 'partidas')}{' '}
+                                                        ·{' '}
+                                                        {isEs
+                                                            ? `${item.wins}V ${item.draws}T ${item.losses}D`
+                                                            : `${item.wins}W ${item.draws}D ${item.losses}L`}
                                                     </Typography>
                                                 </Box>
                                             );
@@ -977,13 +1083,19 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                         variant="subtitle2"
                                         sx={{ fontWeight: 800, color: 'text.primary' }}
                                     >
-                                        Strongest {phaseLabel} ({colorTab === 'w' ? 'White' : 'Black'})
+                                        {pick(
+                                            `Strongest ${phaseLabel} (${colorTab === 'w' ? 'White' : 'Black'})`,
+                                            `${phaseLabel} más fuerte (${colorTab === 'w' ? 'Blancas' : 'Negras'})`
+                                        )}
                                     </Typography>
                                 </Stack>
 
                                 {strongerTopics.length === 0 ? (
                                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                                        Complete games in this phase to unlock your top themes.
+                                        {pick(
+                                            'Complete games in this phase to unlock your top themes.',
+                                            'Completa partidas en esta fase para desbloquear tus mejores temas.'
+                                        )}
                                     </Typography>
                                 ) : (
                                     <Stack spacing={1.25}>
@@ -1027,7 +1139,7 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                                 color: 'text.primary',
                                                             }}
                                                         >
-                                                            {item.name}
+                                                            {tTopic(item.name)}
                                                         </Typography>
                                                         <Typography
                                                             variant="caption"
@@ -1048,8 +1160,13 @@ export function PhaseHubView({ phase }: PhaseHubViewProps) {
                                                         }}
                                                     >
                                                         {item.games}{' '}
-                                                        {item.games === 1 ? 'game' : 'games'} ·{' '}
-                                                        {item.wins}W {item.draws}D {item.losses}L
+                                                        {item.games === 1
+                                                            ? pick('game', 'partida')
+                                                            : pick('games', 'partidas')}{' '}
+                                                        ·{' '}
+                                                        {isEs
+                                                            ? `${item.wins}V ${item.draws}T ${item.losses}D`
+                                                            : `${item.wins}W ${item.draws}D ${item.losses}L`}
                                                     </Typography>
                                                 </Box>
                                             );

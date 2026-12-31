@@ -17,6 +17,9 @@ import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { getMentorBossQuip } from 'src/components/course-path';
 import { MuleMentorMascot } from 'src/components/mentor/mule-mentor-mascot';
 import type { BossMoveSource, BossPlayerMoveEval } from 'src/utils/boss-bot';
+import { translateOpeningName } from 'src/utils/chess-i18n';
+import { useAppLanguage } from 'src/utils/i18n';
+import { useTranslatedText } from 'src/utils/use-translated-text';
 
 const BRAND_BLUE = '#175195';
 const ACCENT_ORANGE = '#ea580c';
@@ -51,18 +54,37 @@ export interface BossBattlePanelProps {
     onBackToTraining: () => void;
 }
 
-function sourceBadgeMeta(source: BossMoveSource | null): { label: string; color: string; bg: string } | null {
+function sourceBadgeMeta(
+    source: BossMoveSource | null,
+    isEs: boolean
+): { label: string; color: string; bg: string } | null {
     if (!source) return null;
     if (source === 'lesson') {
-        return { label: 'Main Line', color: BRAND_BLUE, bg: alpha(BRAND_BLUE, 0.1) };
+        return {
+            label: isEs ? 'Línea principal' : 'Main Line',
+            color: BRAND_BLUE,
+            bg: alpha(BRAND_BLUE, 0.1),
+        };
     }
     if (source === 'book') {
-        return { label: 'Book Sideline', color: BOSS_PURPLE, bg: alpha(BOSS_PURPLE, 0.1) };
+        return {
+            label: isEs ? 'Variante teórica' : 'Book Sideline',
+            color: BOSS_PURPLE,
+            bg: alpha(BOSS_PURPLE, 0.1),
+        };
     }
     if (source === 'chesscom') {
-        return { label: 'Your Chess.com Opponent', color: ACCENT_ORANGE, bg: alpha(ACCENT_ORANGE, 0.1) };
+        return {
+            label: isEs ? 'Tu rival de Chess.com' : 'Your Chess.com Opponent',
+            color: ACCENT_ORANGE,
+            bg: alpha(ACCENT_ORANGE, 0.1),
+        };
     }
-    return { label: 'Tactical Engine', color: 'text.secondary', bg: 'background.neutral' };
+    return {
+        label: isEs ? 'Motor táctico' : 'Tactical Engine',
+        color: 'text.secondary',
+        bg: 'background.neutral',
+    };
 }
 
 export function BossBattlePanel({
@@ -83,15 +105,20 @@ export function BossBattlePanel({
     onNextOrCourse,
     onBackToTraining,
 }: BossBattlePanelProps) {
+    const { lang, isEs, pick } = useAppLanguage();
+    const localizedOpeningName = translateOpeningName(openingName, lang);
+    const localizedLessonTitle = useTranslatedText(lessonTitle);
     const progressPct = Math.min(100, Math.round((playerMovesSurvived / Math.max(1, targetMoves)) * 100));
-    const sourceBadge = sourceBadgeMeta(lastBotSource);
-    const mentorQuip = getMentorBossQuip({
+    const sourceBadge = sourceBadgeMeta(lastBotSource, isEs);
+    const rawMentorQuip = getMentorBossQuip({
         status,
         verdict: lastEvaluation?.verdict,
         movesSurvived: playerMovesSurvived,
         shieldsLeft,
         openingName,
     });
+    const mentorQuip = useTranslatedText(rawMentorQuip);
+    const evalMessage = useTranslatedText(lastEvaluation?.message);
 
     return (
         <>
@@ -109,7 +136,10 @@ export function BossBattlePanel({
                     <Chip
                         size="small"
                         icon={<ShieldRoundedIcon sx={{ fontSize: '15px !important' }} />}
-                        label={`Boss Battle · ${playerMovesSurvived} / ${targetMoves} moves`}
+                        label={pick(
+                            `Boss Battle · ${playerMovesSurvived} / ${targetMoves} moves`,
+                            `Duelo jefe · ${playerMovesSurvived} / ${targetMoves} jugadas`
+                        )}
                         sx={{
                             fontWeight: 800,
                             fontSize: '0.74rem',
@@ -192,16 +222,25 @@ export function BossBattlePanel({
                                             color: SUCCESS_GREEN,
                                         }}
                                     >
-                                        Line Defeated!
+                                        {pick('Line Defeated!', '¡Línea superada!')}
                                     </Typography>
                                 </Stack>
                                 <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', mb: 0.4 }}>
-                                    {lessonTitle} conquered!
+                                    {pick(
+                                        `${lessonTitle} conquered!`,
+                                        `¡${localizedLessonTitle} conquistado!`
+                                    )}
                                 </Typography>
                                 <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.55 }}>
                                     {alreadyDefeated
-                                        ? `Blunder-proof mastery! You survived all ${targetMoves} moves against the ${openingName} Boss with ${shieldsLeft}/${maxShields} shields intact.`
-                                        : `Blunder-proof mastery! You held the plan for ${targetMoves} moves with ${shieldsLeft}/${maxShields} shields left and earned the Boss Crown.`}
+                                        ? pick(
+                                              `Blunder-proof mastery! You survived all ${targetMoves} moves against the ${openingName} Boss with ${shieldsLeft}/${maxShields} shields intact.`,
+                                              `¡Dominio a prueba de errores! Sobreviviste las ${targetMoves} jugadas contra el jefe de ${localizedOpeningName} con ${shieldsLeft}/${maxShields} escudos intactos.`
+                                          )
+                                        : pick(
+                                              `Blunder-proof mastery! You held the plan for ${targetMoves} moves with ${shieldsLeft}/${maxShields} shields left and earned the Boss Crown.`,
+                                              `¡Dominio a prueba de errores! Mantuviste el plan durante ${targetMoves} jugadas con ${shieldsLeft}/${maxShields} escudos restantes y ganaste la Corona de Jefe.`
+                                          )}
                                 </Typography>
                             </Box>
                         </Stack>
@@ -219,19 +258,29 @@ export function BossBattlePanel({
                         <Stack direction="row" spacing={1} alignItems="center" mb={0.75}>
                             <WarningAmberRoundedIcon sx={{ fontSize: 20, color: LOSS_RED }} />
                             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: LOSS_RED }}>
-                                Shields Broken — Boss Wins This Round
+                                {pick(
+                                    'Shields Broken — Boss Wins This Round',
+                                    'Escudos rotos — El jefe gana esta ronda'
+                                )}
                             </Typography>
                         </Stack>
                         <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.55 }}>
-                            Every blunder has been added to your Spaced Repetition review queue.
-                            Reset your shields and run it back!
+                            {pick(
+                                'Every blunder has been added to your Spaced Repetition review queue. Reset your shields and run it back!',
+                                'Cada error se añadió a tu cola de Repetición Espaciada. ¡Reinicia tus escudos e inténtalo de nuevo!'
+                            )}
                         </Typography>
                     </Box>
                 ) : (
                     <>
                         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.25}>
                             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                                {isBotThinking ? 'Boss is choosing a reply…' : 'Hold your opening plan'}
+                                {isBotThinking
+                                    ? pick(
+                                          'Boss is choosing a reply…',
+                                          'El jefe está eligiendo respuesta…'
+                                      )
+                                    : pick('Hold your opening plan', 'Mantén tu plan de apertura')}
                             </Typography>
                             {sourceBadge && (
                                 <Chip
@@ -280,7 +329,7 @@ export function BossBattlePanel({
                                         mb: 0.2,
                                     }}
                                 >
-                                    Mule Mentor · Boss Spar
+                                    {pick('Mule Mentor · Boss Spar', 'Mule Mentor · Duelo jefe')}
                                 </Typography>
                                 <Typography
                                     variant="body2"
@@ -292,9 +341,19 @@ export function BossBattlePanel({
                         </Stack>
 
                         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2, lineHeight: 1.55 }}>
-                            Survive <strong>{targetMoves} consecutive moves</strong> without
-                            blundering. The Boss mixes your lesson mainline, MCO/BCO sidelines, and
-                            real tactical punishments.
+                            {isEs ? (
+                                <>
+                                    Sobrevive <strong>{targetMoves} jugadas consecutivas</strong>{' '}
+                                    sin cometer errores graves. El jefe combina la línea principal
+                                    de tu lección, variantes teóricas y castigos tácticos reales.
+                                </>
+                            ) : (
+                                <>
+                                    Survive <strong>{targetMoves} consecutive moves</strong> without
+                                    blundering. The Boss mixes your lesson mainline, MCO/BCO
+                                    sidelines, and real tactical punishments.
+                                </>
+                            )}
                         </Typography>
 
                         {lastEvaluation && (
@@ -340,7 +399,7 @@ export function BossBattlePanel({
                                         variant="body2"
                                         sx={{ color: 'text.primary', fontWeight: 600, lineHeight: 1.5 }}
                                     >
-                                        {lastEvaluation.message}
+                                        {evalMessage}
                                     </Typography>
                                 </Stack>
                             </Box>
@@ -362,7 +421,7 @@ export function BossBattlePanel({
                                 mb: 0.75,
                             }}
                         >
-                            Battle Log
+                            {pick('Battle Log', 'Registro del duelo')}
                         </Typography>
                         <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.5}>
                             {trail.map((item, idx) => (
@@ -427,7 +486,7 @@ export function BossBattlePanel({
                                 flexShrink: 0,
                             }}
                         >
-                            Rematch
+                            {pick('Rematch', 'Revancha')}
                         </Button>
                         <Button
                             fullWidth
@@ -443,7 +502,9 @@ export function BossBattlePanel({
                                 '&:hover': { bgcolor: '#c2410c' },
                             }}
                         >
-                            {hasNextLesson ? 'Next Lesson' : 'Next: Memory Review'}
+                            {hasNextLesson
+                                ? pick('Next Lesson', 'Siguiente lección')
+                                : pick('Next: Memory Review', 'Siguiente: Repaso de memoria')}
                         </Button>
                     </Stack>
                 ) : (
@@ -460,7 +521,7 @@ export function BossBattlePanel({
                                 color: 'text.secondary',
                             }}
                         >
-                            Training
+                            {pick('Training', 'Entrenamiento')}
                         </Button>
                         <Button
                             fullWidth
@@ -478,7 +539,9 @@ export function BossBattlePanel({
                                 },
                             }}
                         >
-                            {status === 'lost' ? 'Retry Boss Battle' : 'Restart Battle'}
+                            {status === 'lost'
+                                ? pick('Retry Boss Battle', 'Reintentar duelo jefe')
+                                : pick('Restart Battle', 'Reiniciar duelo')}
                         </Button>
                     </Stack>
                 )}

@@ -17,6 +17,7 @@ import {
     buildCheckoutReturnUrls,
     createGemCheckoutSession,
 } from 'src/api/subscription';
+import { useAppLanguage } from 'src/utils/i18n';
 import { MuleGemIcon } from './mule-gem-icon';
 
 const BRAND_BLUE = '#175195';
@@ -68,8 +69,36 @@ export function BuyGemsDialog({
     currentGems,
     onClose,
 }: BuyGemsDialogProps) {
+    const { isEs, pick } = useAppLanguage();
     const [selectedId, setSelectedId] = useState<string>('popular');
-    const selectedPack = GEM_PACKS.find((p) => p.id === selectedId) ?? GEM_PACKS[1];
+    const packs: GemPack[] = isEs
+        ? [
+              {
+                  id: 'starter',
+                  name: 'Bolsa Inicial',
+                  gems: 44,
+                  priceUsd: 1.99,
+                  subtitle: 'Desbloquea 2 unidades completas',
+              },
+              {
+                  id: 'popular',
+                  name: 'Bolsa del Caballo',
+                  gems: 220,
+                  priceUsd: 6.99,
+                  badge: 'MÁS POPULAR',
+                  subtitle: 'Ahorra 30% frente a la Inicial',
+              },
+              {
+                  id: 'chest',
+                  name: 'Cofre Gran Maestro',
+                  gems: 528,
+                  priceUsd: 12.99,
+                  badge: 'MEJOR VALOR',
+                  subtitle: 'Ahorra 45% — paquete más grande',
+              },
+          ]
+        : GEM_PACKS;
+    const selectedPack = packs.find((p) => p.id === selectedId) ?? packs[1];
 
     const [purchasing, setPurchasing] = useState(false);
 
@@ -85,11 +114,22 @@ export function BuyGemsDialog({
                 window.location.assign(res.checkoutUrl);
                 return;
             }
-            toast.error('Unable to start Stripe checkout. Please try again.');
+            toast.error(
+                pick(
+                    'Unable to start Stripe checkout. Please try again.',
+                    'No se pudo iniciar el pago con Stripe. Inténtalo de nuevo.'
+                )
+            );
             setPurchasing(false);
         } catch (err) {
             toast.error(
-                extractApiErrorMessage(err, 'Unable to start Stripe checkout. Please try again.')
+                extractApiErrorMessage(
+                    err,
+                    pick(
+                        'Unable to start Stripe checkout. Please try again.',
+                        'No se pudo iniciar el pago con Stripe. Inténtalo de nuevo.'
+                    )
+                )
             );
             setPurchasing(false);
         }
@@ -154,10 +194,13 @@ export function BuyGemsDialog({
                     </Box>
                     <Box>
                         <Typography variant="h5" sx={{ fontWeight: 800, color: '#ffffff', lineHeight: 1.2 }}>
-                            Buy Mule Chess Gems
+                            {pick('Buy Mule Chess Gems', 'Comprar Gemas Mule Chess')}
                         </Typography>
                         <Typography variant="body2" sx={{ color: alpha('#ffffff', 0.82), mt: 0.35 }}>
-                            Current balance: <strong>{currentGems.toLocaleString()} Mule Gems</strong>
+                            {pick('Current balance:', 'Saldo actual:')}{' '}
+                            <strong>
+                                {currentGems.toLocaleString()} {pick('Mule Gems', 'Gemas Mule')}
+                            </strong>
                         </Typography>
                     </Box>
                 </Stack>
@@ -165,7 +208,7 @@ export function BuyGemsDialog({
 
             <DialogContent sx={{ p: { xs: 2.5, sm: 3.5 } }}>
                 <Stack spacing={1.5}>
-                    {GEM_PACKS.map((pack) => {
+                    {packs.map((pack) => {
                         const selected = pack.id === selectedPack.id;
                         return (
                             <Box
@@ -197,7 +240,7 @@ export function BuyGemsDialog({
                                     <Box>
                                         <Stack direction="row" alignItems="center" spacing={0.85} flexWrap="wrap" useFlexGap>
                                             <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                                                {pack.gems.toLocaleString()} Gems
+                                                {pack.gems.toLocaleString()} {pick('Gems', 'Gemas')}
                                             </Typography>
                                             {pack.badge && (
                                                 <Chip
@@ -250,7 +293,10 @@ export function BuyGemsDialog({
                         '&:hover': { bgcolor: '#124578' },
                     }}
                 >
-                    Buy {selectedPack.gems.toLocaleString()} Gems — ${selectedPack.priceUsd.toFixed(2)}
+                    {pick(
+                        `Buy ${selectedPack.gems.toLocaleString()} Gems — $${selectedPack.priceUsd.toFixed(2)}`,
+                        `Comprar ${selectedPack.gems.toLocaleString()} Gemas — $${selectedPack.priceUsd.toFixed(2)}`
+                    )}
                 </Button>
             </DialogContent>
         </Dialog>

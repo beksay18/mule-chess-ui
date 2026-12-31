@@ -17,6 +17,8 @@ import { MuleGemIcon } from 'src/components/gem';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
 import { useAppDarkMode } from 'src/utils/app-theme-mode';
+import { translateLearnModule, translateLearnCategory } from 'src/utils/chess-i18n';
+import { useAppLanguage } from 'src/utils/i18n';
 import {
     LEARN_MODULES,
     type LearnTabId,
@@ -43,6 +45,7 @@ export function FoundationsView() {
     const router = useRouter();
     const user = getCurrentUser();
     const { darkMode } = useAppDarkMode();
+    const { lang, pick } = useAppLanguage();
     const [searchParams, setSearchParams] = useSearchParams();
 
     const initialTab: LearnTabId = searchParams.get('tab') === 'practice' ? 'practice' : 'basics';
@@ -182,7 +185,9 @@ export function FoundationsView() {
                                             lineHeight: 1.2,
                                         }}
                                     >
-                                        {activeTab === 'basics' ? 'Learn Chess' : 'Practice Tactics'}
+                                        {activeTab === 'basics'
+                                            ? pick('Learn Chess', 'Aprender Ajedrez')
+                                            : pick('Practice Tactics', 'Practicar Táctica')}
                                     </Typography>
                                     <Typography
                                         variant="body2"
@@ -193,8 +198,14 @@ export function FoundationsView() {
                                         }}
                                     >
                                         {activeTab === 'basics'
-                                            ? 'Master piece movement, rules, and fundamentals step by step.'
-                                            : 'Train classic checkmate patterns, tactical motifs, and endgames.'}
+                                            ? pick(
+                                                  'Master piece movement, rules, and fundamentals step by step.',
+                                                  'Domina el movimiento de piezas, reglas y fundamentos paso a paso.'
+                                              )
+                                            : pick(
+                                                  'Train classic checkmate patterns, tactical motifs, and endgames.',
+                                                  'Entrena patrones clásicos de jaque mate, motivos tácticos y finales.'
+                                              )}
                                     </Typography>
                                 </Box>
                             </Stack>
@@ -220,12 +231,12 @@ export function FoundationsView() {
                                         [
                                             {
                                                 key: 'basics' as LearnTabId,
-                                                label: 'Chess Basics',
+                                                label: pick('Chess Basics', 'Fundamentos'),
                                                 icon: <SchoolRoundedIcon sx={{ fontSize: 16 }} />,
                                             },
                                             {
                                                 key: 'practice' as LearnTabId,
-                                                label: 'Practice',
+                                                label: pick('Practice', 'Práctica'),
                                                 icon: (
                                                     <FitnessCenterRoundedIcon
                                                         sx={{ fontSize: 16 }}
@@ -296,7 +307,7 @@ export function FoundationsView() {
                                     variant="caption"
                                     sx={{ fontWeight: 700, color: 'text.secondary' }}
                                 >
-                                    Progress · {tabStats.pct}%
+                                    {pick('Progress', 'Progreso')} · {tabStats.pct}%
                                 </Typography>
                                 <Stack direction="row" alignItems="center" spacing={0.45}>
                                     <MuleGemIcon size={15} />
@@ -353,8 +364,14 @@ export function FoundationsView() {
                                     }}
                                 >
                                     {tabStats.completedStages > 0
-                                        ? `Continue: ${nextUpModule.title}`
-                                        : `Start: ${nextUpModule.title}`}
+                                        ? pick(
+                                              `Continue: ${nextUpModule.title}`,
+                                              `Continuar: ${translateLearnModule(nextUpModule, lang).title}`
+                                          )
+                                        : pick(
+                                              `Start: ${nextUpModule.title}`,
+                                              `Comenzar: ${translateLearnModule(nextUpModule, lang).title}`
+                                          )}
                                 </Button>
                             )}
                         </Box>
@@ -390,7 +407,7 @@ export function FoundationsView() {
                                             color: 'text.secondary',
                                         }}
                                     >
-                                        {group.name}
+                                        {translateLearnCategory(group.name, lang)}
                                     </Typography>
                                     <Typography
                                         variant="caption"
@@ -403,7 +420,8 @@ export function FoundationsView() {
                                                     : 'text.secondary',
                                         }}
                                     >
-                                        {masteredInCat}/{group.modules.length} completed
+                                        {masteredInCat}/{group.modules.length}{' '}
+                                        {pick('completed', 'completados')}
                                     </Typography>
                                 </Stack>
 
@@ -419,6 +437,7 @@ export function FoundationsView() {
                                     }}
                                 >
                                     {group.modules.map((mod) => {
+                                        const localizedMod = translateLearnModule(mod, lang);
                                         const doneCount = mod.stages.filter(
                                             (s) => (progress[s.id] || 0) > 0
                                         ).length;
@@ -530,7 +549,7 @@ export function FoundationsView() {
                                                                     lineHeight: 1.25,
                                                                 }}
                                                             >
-                                                                {mod.title}
+                                                                {localizedMod.title}
                                                             </Typography>
                                                             {isComplete ? (
                                                                 <Box
@@ -569,7 +588,7 @@ export function FoundationsView() {
                                                                 >
                                                                     {isInProgress
                                                                         ? `${doneCount}/${totalCount}`
-                                                                        : `${totalCount} stages`}
+                                                                        : `${totalCount} ${pick('stages', 'etapas')}`}
                                                                 </Typography>
                                                             )}
                                                         </Stack>
@@ -584,7 +603,7 @@ export function FoundationsView() {
                                                                 lineHeight: 1.4,
                                                             }}
                                                         >
-                                                            {mod.subtitle}
+                                                            {localizedMod.subtitle}
                                                         </Typography>
                                                     </Box>
                                                 </Stack>

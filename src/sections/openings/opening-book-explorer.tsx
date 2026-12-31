@@ -24,7 +24,9 @@ import {
     ChessSoundToggle,
 } from 'src/components/chess-board';
 import { parseFen, type PieceColor } from 'src/utils/chess-engine';
+import { translateOpeningName, translateMcoEvalLabel } from 'src/utils/chess-i18n';
 import { playChessSound } from 'src/utils/chess-sounds';
+import { useAppLanguage } from 'src/utils/i18n';
 import {
     getMcoEvalLabel,
     type McoEvalSymbol,
@@ -32,6 +34,7 @@ import {
     getOpeningBookFamily,
     type RepertoireVariation,
 } from 'src/utils/opening-repertoire-book';
+import { useTranslatedMap } from 'src/utils/use-translated-text';
 
 const BRAND_BLUE = '#175195';
 const ACCENT_ORANGE = '#ea580c';
@@ -79,10 +82,21 @@ export function OpeningBookExplorer({
     bookLines,
     onTrainVariation,
 }: OpeningBookExplorerProps) {
+    const { lang, pick } = useAppLanguage();
     const [currentMoves, setCurrentMoves] = useState<string[]>([]);
     const [flipped, setFlipped] = useState(false);
     const [search, setSearch] = useState('');
     const family = useMemo(() => getOpeningBookFamily(openingName), [openingName]);
+    const localizedOpeningName = translateOpeningName(openingName, lang);
+
+    const translatableBookTexts = useMemo(() => {
+        const list: Array<string | null | undefined> = [];
+        for (const line of bookLines) {
+            list.push(line.name, line.subtitle, line.keyIdea, line.style);
+        }
+        return list;
+    }, [bookLines]);
+    const tBook = useTranslatedMap(translatableBookTexts);
 
     // Start at the common root prefix (up to 4 plies) so the board opens right into the opening's signature position
     const commonPrefix = useMemo(() => {
@@ -188,19 +202,25 @@ export function OpeningBookExplorer({
                         <AutoStoriesOutlinedIcon sx={{ fontSize: 20, color: BRAND_BLUE }} />
                         <Box>
                             <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2 }}>
-                                Interactive Opening Book Explorer
+                                {pick(
+                                    'Interactive Opening Book Explorer',
+                                    'Explorador interactivo del libro de aperturas'
+                                )}
                             </Typography>
                             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                 {family?.mcoRef && family?.bcoRef
                                     ? `${family.mcoRef} · ${family.bcoRef}`
-                                    : 'Click candidate book moves or play directly on the board to explore MCO-15 & BCO lines'}
+                                    : pick(
+                                          'Click candidate book moves or play directly on the board to explore MCO-15 & BCO lines',
+                                          'Haz clic en las jugadas teóricas o juega directamente en el tablero para explorar líneas MCO-15 y BCO'
+                                      )}
                             </Typography>
                         </Box>
                     </Stack>
 
                     <Stack direction="row" alignItems="center" spacing={0.75}>
                         <ChessSoundToggle />
-                        <Tooltip title="Flip board">
+                        <Tooltip title={pick('Flip board', 'Girar tablero')}>
                             <IconButton
                                 size="small"
                                 onClick={() => setFlipped((f) => !f)}
@@ -235,7 +255,7 @@ export function OpeningBookExplorer({
                         {/* Move Breadcrumb & Step Controls */}
                         <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
                             <Stack direction="row" spacing={0.5}>
-                                <Tooltip title="Reset to opening start">
+                                <Tooltip title={pick('Reset to opening start', 'Volver al inicio de la apertura')}>
                                     <span>
                                         <IconButton
                                             size="small"
@@ -247,7 +267,7 @@ export function OpeningBookExplorer({
                                         </IconButton>
                                     </span>
                                 </Tooltip>
-                                <Tooltip title="Step back">
+                                <Tooltip title={pick('Step back', 'Retroceder una jugada')}>
                                     <span>
                                         <IconButton
                                             size="small"
@@ -262,9 +282,10 @@ export function OpeningBookExplorer({
                             </Stack>
 
                             <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                                {tree.matchingLines.length}{' '}
-                                {tree.matchingLines.length === 1 ? 'book line' : 'book lines'} match · Move{' '}
-                                {currentMoveNum} ({isWhiteToMove ? 'White' : 'Black'} to move)
+                                {pick(
+                                    `${tree.matchingLines.length} ${tree.matchingLines.length === 1 ? 'book line' : 'book lines'} match · Move ${currentMoveNum} (${isWhiteToMove ? 'White' : 'Black'} to move)`,
+                                    `${tree.matchingLines.length} ${tree.matchingLines.length === 1 ? 'línea teórica coincide' : 'líneas teóricas coinciden'} · Jugada ${currentMoveNum} (turno de ${isWhiteToMove ? 'Blancas' : 'Negras'})`
+                                )}
                             </Typography>
                         </Stack>
 
@@ -313,7 +334,10 @@ export function OpeningBookExplorer({
                     <Stack spacing={1.5} sx={{ minWidth: 0 }}>
                         <Stack direction="row" alignItems="center" justifyContent="space-between">
                             <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                                Book Continuations ({tree.nextMoves.length})
+                                {pick(
+                                    `Book Continuations (${tree.nextMoves.length})`,
+                                    `Continuaciones teóricas (${tree.nextMoves.length})`
+                                )}
                             </Typography>
                             {currentMoves.length > commonPrefix.length && (
                                 <Button
@@ -321,7 +345,10 @@ export function OpeningBookExplorer({
                                     onClick={() => setCurrentMoves(commonPrefix)}
                                     sx={{ textTransform: 'none', fontWeight: 700, fontSize: '0.74rem', minWidth: 0, py: 0.25 }}
                                 >
-                                    Back to {openingName} root
+                                    {pick(
+                                        `Back to ${localizedOpeningName} root`,
+                                        `Volver al inicio de ${localizedOpeningName}`
+                                    )}
                                 </Button>
                             )}
                         </Stack>
@@ -337,12 +364,18 @@ export function OpeningBookExplorer({
                                 }}
                             >
                                 <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', mb: 0.5 }}>
-                                    End of Book Line Reached
+                                    {pick('End of Book Line Reached', 'Fin de la línea teórica')}
                                 </Typography>
                                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                                     {activeLeadLine
-                                        ? `You completed "${activeLeadLine.name}". Ready to drill it?`
-                                        : 'Step back to explore other branches.'}
+                                        ? pick(
+                                              `You completed "${tBook(activeLeadLine.name)}". Ready to drill it?`,
+                                              `Completaste "${tBook(activeLeadLine.name)}". ¿Listo para practicarla?`
+                                          )
+                                        : pick(
+                                              'Step back to explore other branches.',
+                                              'Retrocede para explorar otras variantes.'
+                                          )}
                                 </Typography>
                                 <Stack direction="row" spacing={1} justifyContent="center">
                                     <Button
@@ -351,7 +384,7 @@ export function OpeningBookExplorer({
                                         onClick={() => setCurrentMoves(commonPrefix)}
                                         sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 2 }}
                                     >
-                                        Reset Position
+                                        {pick('Reset Position', 'Reiniciar posición')}
                                     </Button>
                                     {activeLeadLine && onTrainVariation && (
                                         <Button
@@ -372,7 +405,7 @@ export function OpeningBookExplorer({
                                                 '&:hover': { bgcolor: '#c2410c' },
                                             }}
                                         >
-                                            Train This Line
+                                            {pick('Train This Line', 'Entrenar esta línea')}
                                         </Button>
                                     )}
                                 </Stack>
@@ -427,7 +460,7 @@ export function OpeningBookExplorer({
                                                             noWrap
                                                             sx={{ fontWeight: 800, color: 'text.primary', display: 'block', fontSize: '0.8rem' }}
                                                         >
-                                                            {move.topVariationName}
+                                                            {tBook(move.topVariationName)}
                                                         </Typography>
                                                         {move.keyIdea && (
                                                             <Typography
@@ -435,7 +468,7 @@ export function OpeningBookExplorer({
                                                                 noWrap
                                                                 sx={{ color: 'text.secondary', display: 'block', fontSize: '0.72rem' }}
                                                             >
-                                                                {move.keyIdea}
+                                                                {tBook(move.keyIdea)}
                                                             </Typography>
                                                         )}
                                                     </Box>
@@ -457,7 +490,7 @@ export function OpeningBookExplorer({
                                                         />
                                                     )}
                                                     {move.mcoEval && (
-                                                        <Tooltip title={getMcoEvalLabel(move.mcoEval)}>
+                                                        <Tooltip title={translateMcoEvalLabel(getMcoEvalLabel(move.mcoEval), lang)}>
                                                             <Chip
                                                                 size="small"
                                                                 label={move.mcoEval}
@@ -505,10 +538,11 @@ export function OpeningBookExplorer({
                                     <LightbulbOutlinedIcon sx={{ fontSize: 18, color: PURPLE_ACCENT, mt: 0.15 }} />
                                     <Box>
                                         <Typography variant="caption" sx={{ fontWeight: 800, color: PURPLE_ACCENT, display: 'block' }}>
-                                            Key Strategic Idea · {activeLeadLine.name}
+                                            {pick('Key Strategic Idea', 'Idea estratégica clave')} ·{' '}
+                                            {tBook(activeLeadLine.name)}
                                         </Typography>
                                         <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.45 }}>
-                                            {activeLeadLine.keyIdea}
+                                            {tBook(activeLeadLine.keyIdea)}
                                         </Typography>
                                     </Box>
                                 </Stack>
@@ -538,16 +572,25 @@ export function OpeningBookExplorer({
                 >
                     <Box>
                         <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                            Book Variations Reference ({bookLines.length})
+                            {pick(
+                                `Book Variations Reference (${bookLines.length})`,
+                                `Referencia de variantes teóricas (${bookLines.length})`
+                            )}
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                            Combined MCO-15 &amp; Batsford Chess Openings (BCO) theory · click any line to inspect or train
+                            {pick(
+                                'Combined MCO-15 & Batsford Chess Openings (BCO) theory · click any line to inspect or train',
+                                'Teoría combinada de MCO-15 y Batsford Chess Openings (BCO) · haz clic en cualquier línea para inspeccionar o entrenar'
+                            )}
                         </Typography>
                     </Box>
 
                     <TextField
                         size="small"
-                        placeholder="Filter variations, ECO, moves…"
+                        placeholder={pick(
+                            'Filter variations, ECO, moves…',
+                            'Filtrar variantes, ECO, jugadas…'
+                        )}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         slotProps={{
@@ -595,7 +638,7 @@ export function OpeningBookExplorer({
                                     <Box sx={{ minWidth: 0, flex: 1 }}>
                                         <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap mb={0.35}>
                                             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: '0.86rem' }}>
-                                                {line.name}
+                                                {tBook(line.name)}
                                             </Typography>
                                             {line.eco && (
                                                 <Chip
@@ -612,10 +655,10 @@ export function OpeningBookExplorer({
                                                 />
                                             )}
                                             {line.mcoEval && (
-                                                <Tooltip title={getMcoEvalLabel(line.mcoEval)}>
+                                                <Tooltip title={translateMcoEvalLabel(getMcoEvalLabel(line.mcoEval), lang)}>
                                                     <Chip
                                                         size="small"
-                                                        label={`${line.mcoEval} ${getMcoEvalLabel(line.mcoEval)}`}
+                                                        label={`${line.mcoEval} ${translateMcoEvalLabel(getMcoEvalLabel(line.mcoEval), lang)}`}
                                                         sx={{
                                                             height: 20,
                                                             fontSize: '0.67rem',
@@ -662,7 +705,7 @@ export function OpeningBookExplorer({
                                             {line.style && (
                                                 <Chip
                                                     size="small"
-                                                    label={line.style}
+                                                    label={tBook(line.style)}
                                                     sx={{
                                                         height: 20,
                                                         fontSize: '0.66rem',
@@ -687,7 +730,7 @@ export function OpeningBookExplorer({
                                         </Typography>
 
                                         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                                            {line.keyIdea || line.subtitle}
+                                            {tBook(line.keyIdea || line.subtitle)}
                                         </Typography>
                                     </Box>
 
@@ -713,7 +756,7 @@ export function OpeningBookExplorer({
                                                 },
                                             }}
                                         >
-                                            Train
+                                            {pick('Train', 'Entrenar')}
                                         </Button>
                                     )}
                                 </Stack>

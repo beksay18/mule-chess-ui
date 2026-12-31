@@ -21,6 +21,7 @@ import {
     buildCheckoutReturnUrls,
     createProCheckoutSession,
 } from 'src/api/subscription';
+import { useAppLanguage } from 'src/utils/i18n';
 
 const BRAND_BLUE = '#175195';
 const ACCENT_ORANGE = '#ea580c';
@@ -52,11 +53,20 @@ export function ProSubscriptionDialog({
     highlightTierName,
     openingName,
 }: ProSubscriptionDialogProps) {
+    const { isEs, pick } = useAppLanguage();
     const [interval, setInterval] = useState<BillingInterval>('ANNUAL');
     const [upgrading, setUpgrading] = useState(false);
     const [error, setError] = useState('');
 
     const isAnnual = interval === 'ANNUAL';
+    const proBenefits = isEs
+        ? [
+              'Acceso Pro en todas las aperturas con Blancas y Negras, Medio Juego, Finales y Práctica',
+              'Avanza por los 10 niveles de dominio (Starter hasta Leyenda) ganando o comprando Gemas Mule',
+              'Lecciones personalizadas analizadas directamente desde tus partidas y derrotas de Chess.com',
+              'Revisiones interactivas ilimitadas, desglose de variantes y diagnóstico de puntos débiles — cancela cuando quieras',
+          ]
+        : PRO_BENEFITS;
 
     const handleUpgrade = async () => {
         setUpgrading(true);
@@ -67,13 +77,21 @@ export function ProSubscriptionDialog({
                 window.location.assign(res.checkoutUrl);
                 return;
             }
-            setError('Stripe checkout URL was not returned. Please try again.');
+            setError(
+                pick(
+                    'Stripe checkout URL was not returned. Please try again.',
+                    'No se devolvió el enlace de pago de Stripe. Inténtalo de nuevo.'
+                )
+            );
             setUpgrading(false);
         } catch (err) {
             setError(
                 extractApiErrorMessage(
                     err,
-                    'Could not start Stripe checkout right now. Please try again.'
+                    pick(
+                        'Could not start Stripe checkout right now. Please try again.',
+                        'No se pudo iniciar el pago con Stripe en este momento. Inténtalo de nuevo.'
+                    )
                 )
             );
             setUpgrading(false);
@@ -141,7 +159,7 @@ export function ProSubscriptionDialog({
                     {highlightTierName && (
                         <Chip
                             size="small"
-                            label={`${highlightTierName} Tier`}
+                            label={pick(`${highlightTierName} Tier`, `Nivel ${highlightTierName}`)}
                             sx={{
                                 fontWeight: 700,
                                 fontSize: '0.7rem',
@@ -153,12 +171,12 @@ export function ProSubscriptionDialog({
                 </Stack>
 
                 <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-0.02em' }}>
-                    Upgrade to Mule Chess Pro
+                    {pick('Upgrade to Mule Chess Pro', 'Mejora a Mule Chess Pro')}
                 </Typography>
                 <Typography variant="body2" sx={{ color: alpha('#ffffff', 0.84), mt: 0.6 }}>
-                    Unlock Pro access across every opening
-                    {openingName ? ` (including ${openingName})` : ''}, unlimited rated puzzles,
-                    and all 10 mastery tiers as you earn or buy Mule Chess Gems.
+                    {isEs
+                        ? `Desbloquea acceso Pro en todas las aperturas${openingName ? ` (incluyendo ${openingName})` : ''}, táctica con Elo ilimitada y los 10 niveles de dominio con Gemas Mule.`
+                        : `Unlock Pro access across every opening${openingName ? ` (including ${openingName})` : ''}, unlimited rated puzzles, and all 10 mastery tiers as you earn or buy Mule Chess Gems.`}
                 </Typography>
             </Box>
 
@@ -184,11 +202,11 @@ export function ProSubscriptionDialog({
                         >
                             {(
                                 [
-                                    { key: 'MONTHLY' as BillingInterval, label: 'Monthly' },
+                                    { key: 'MONTHLY' as BillingInterval, label: pick('Monthly', 'Mensual') },
                                     {
                                         key: 'ANNUAL' as BillingInterval,
-                                        label: 'Annual',
-                                        badge: 'Save 25%',
+                                        label: pick('Annual', 'Anual'),
+                                        badge: pick('Save 25%', 'Ahorra 25%'),
                                     },
                                 ]
                             ).map((opt) => {
@@ -258,7 +276,7 @@ export function ProSubscriptionDialog({
                             }}
                         >
                             <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary' }}>
-                                FREE PLAN
+                                {pick('FREE PLAN', 'PLAN GRATIS')}
                             </Typography>
                             <Typography
                                 variant="h5"
@@ -270,14 +288,17 @@ export function ProSubscriptionDialog({
                                     sx={{ fontSize: '0.8rem', color: 'text.secondary', fontWeight: 600 }}
                                 >
                                     {' '}
-                                    / mo
+                                    {pick('/ mo', '/ mes')}
                                 </Box>
                             </Typography>
                             <Typography
                                 variant="caption"
                                 sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}
                             >
-                                Starter lessons in every opening + Learn Chess + Dashboard
+                                {pick(
+                                    'Starter lessons in every opening + Learn Chess + Dashboard',
+                                    'Lecciones Starter en cada apertura + Aprender Ajedrez + Panel'
+                                )}
                             </Typography>
                         </Box>
 
@@ -295,11 +316,15 @@ export function ProSubscriptionDialog({
                                     variant="caption"
                                     sx={{ fontWeight: 800, color: ACCENT_ORANGE }}
                                 >
-                                    {isAnnual ? 'PRO ANNUAL' : 'PRO MONTHLY'}
+                                    {isAnnual ? pick('PRO ANNUAL', 'PRO ANUAL') : pick('PRO MONTHLY', 'PRO MENSUAL')}
                                 </Typography>
                                 <Chip
                                     size="small"
-                                    label={isAnnual ? `Save $${ANNUAL_SAVINGS}/yr` : 'All-Access'}
+                                    label={
+                                        isAnnual
+                                            ? pick(`Save $${ANNUAL_SAVINGS}/yr`, `Ahorra $${ANNUAL_SAVINGS}/año`)
+                                            : pick('All-Access', 'Acceso Total')
+                                    }
                                     sx={{
                                         height: 20,
                                         fontSize: '0.66rem',
@@ -322,7 +347,7 @@ export function ProSubscriptionDialog({
                                         }}
                                     >
                                         {' '}
-                                        / month
+                                        {pick('/ month', '/ mes')}
                                     </Box>
                                 </Typography>
                                 {isAnnual && (
@@ -344,15 +369,21 @@ export function ProSubscriptionDialog({
                                 sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}
                             >
                                 {isAnnual
-                                    ? `Billed $${ANNUAL_PRICE.toFixed(2)} once a year (25% off)`
-                                    : 'Pro features & tier progression · Cancel anytime'}
+                                    ? pick(
+                                          `Billed $${ANNUAL_PRICE.toFixed(2)} once a year (25% off)`,
+                                          `Cobro de $${ANNUAL_PRICE.toFixed(2)} una vez al año (25% menos)`
+                                      )
+                                    : pick(
+                                          'Pro features & tier progression · Cancel anytime',
+                                          'Funciones Pro y progreso por niveles · Cancela cuando quieras'
+                                      )}
                             </Typography>
                         </Box>
                     </Box>
 
                     {/* Benefits List */}
                     <Stack spacing={1.25}>
-                        {PRO_BENEFITS.map((text) => (
+                        {proBenefits.map((text) => (
                             <Stack key={text} direction="row" spacing={1.25} alignItems="flex-start">
                                 <CheckCircleRoundedIcon
                                     sx={{ fontSize: 18, color: SUCCESS_GREEN, mt: 0.15, flexShrink: 0 }}
@@ -389,9 +420,15 @@ export function ProSubscriptionDialog({
                             {upgrading ? (
                                 <CircularProgress size={20} color="inherit" />
                             ) : isAnnual ? (
-                                `Start Annual Pro — $${ANNUAL_PRICE.toFixed(2)}/year (25% Off)`
+                                pick(
+                                    `Start Annual Pro — $${ANNUAL_PRICE.toFixed(2)}/year (25% Off)`,
+                                    `Empezar Pro Anual — $${ANNUAL_PRICE.toFixed(2)}/año (25% Menos)`
+                                )
                             ) : (
-                                `Start Monthly Pro — $${MONTHLY_PRICE.toFixed(2)}/month`
+                                pick(
+                                    `Start Monthly Pro — $${MONTHLY_PRICE.toFixed(2)}/month`,
+                                    `Empezar Pro Mensual — $${MONTHLY_PRICE.toFixed(2)}/mes`
+                                )
                             )}
                         </Button>
                         <Typography
@@ -399,8 +436,14 @@ export function ProSubscriptionDialog({
                             sx={{ textAlign: 'center', color: '#94a3b8' }}
                         >
                             {isAnnual
-                                ? `Billed annually at $${ANNUAL_PRICE.toFixed(2)} USD ($${ANNUAL_MONTHLY_EQUIV}/mo). Cancel anytime in Profile.`
-                                : `Billed monthly at $${MONTHLY_PRICE.toFixed(2)} USD. Switch to Annual anytime to save 25%.`}
+                                ? pick(
+                                      `Billed annually at $${ANNUAL_PRICE.toFixed(2)} USD ($${ANNUAL_MONTHLY_EQUIV}/mo). Cancel anytime in Profile.`,
+                                      `Cobro anual de $${ANNUAL_PRICE.toFixed(2)} USD ($${ANNUAL_MONTHLY_EQUIV}/mes). Cancela cuando quieras en Perfil.`
+                                  )
+                                : pick(
+                                      `Billed monthly at $${MONTHLY_PRICE.toFixed(2)} USD. Switch to Annual anytime to save 25%.`,
+                                      `Cobro mensual de $${MONTHLY_PRICE.toFixed(2)} USD. Cambia al plan anual cuando quieras para ahorrar 25%.`
+                                  )}
                         </Typography>
                     </Stack>
                 </Stack>

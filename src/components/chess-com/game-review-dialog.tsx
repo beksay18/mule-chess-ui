@@ -22,6 +22,12 @@ import {
     formatTimeControlLabel,
 } from 'src/utils/chess-analysis';
 import { parseFen, replaySanMoves } from 'src/utils/chess-engine';
+import {
+    translateSide,
+    translateOpeningName,
+    translateTerminationLabel,
+} from 'src/utils/chess-i18n';
+import { useAppLanguage } from 'src/utils/i18n';
 
 const BRAND_BLUE = '#175195';
 const SUCCESS_GREEN = '#059669';
@@ -33,6 +39,7 @@ type GameReviewDialogProps = {
 };
 
 export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
+    const { lang, pick } = useAppLanguage();
     const replay = useMemo(() => {
         if (!game) return null;
         if (game.sanMoves.length === 0) {
@@ -115,7 +122,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                 <Stack direction="row" alignItems="center" spacing={1.25} sx={{ minWidth: 0 }}>
                     <Chip
                         size="small"
-                        label={game.terminationLabel}
+                        label={translateTerminationLabel(game.terminationLabel, lang)}
                         sx={{
                             fontWeight: 800,
                             bgcolor: outcomeBg,
@@ -128,15 +135,20 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                             vs {game.opponentName} ({game.opponentRating})
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                            {game.openingFullName} · {formatTimeControlLabel(game.timeControl)} ·{' '}
-                            {formatRelativeTime(game.endTime)}
+                            {translateOpeningName(game.openingFullName, lang)} ·{' '}
+                            {formatTimeControlLabel(game.timeControl)} ·{' '}
+                            {formatRelativeTime(game.endTime, lang)}
                         </Typography>
                     </Box>
                 </Stack>
 
                 <Stack direction="row" spacing={1} alignItems="center">
                     <ChessSoundToggle />
-                    <IconButton onClick={onClose} size="small" aria-label="Close review">
+                    <IconButton
+                        onClick={onClose}
+                        size="small"
+                        aria-label={pick('Close review', 'Cerrar análisis')}
+                    >
                         <CloseRoundedIcon />
                     </IconButton>
                 </Stack>
@@ -185,7 +197,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                 size="small"
                                 disabled={ply === 0}
                                 onClick={() => setPly(0)}
-                                aria-label="First move"
+                                aria-label={pick('First move', 'Primera jugada')}
                             >
                                 <FirstPageRoundedIcon fontSize="small" />
                             </IconButton>
@@ -193,7 +205,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                 size="small"
                                 disabled={ply === 0}
                                 onClick={() => setPly((p) => Math.max(0, p - 1))}
-                                aria-label="Previous move"
+                                aria-label={pick('Previous move', 'Jugada anterior')}
                             >
                                 <ChevronLeftRoundedIcon fontSize="small" />
                             </IconButton>
@@ -207,13 +219,13 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                                 }}
                             >
-                                Move {Math.ceil(ply / 2)} / {game.moveCount}
+                                {pick('Move', 'Jugada')} {Math.ceil(ply / 2)} / {game.moveCount}
                             </Typography>
                             <IconButton
                                 size="small"
                                 disabled={ply >= maxPly}
                                 onClick={() => setPly((p) => Math.min(maxPly, p + 1))}
-                                aria-label="Next move"
+                                aria-label={pick('Next move', 'Siguiente jugada')}
                             >
                                 <ChevronRightRoundedIcon fontSize="small" />
                             </IconButton>
@@ -221,7 +233,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                 size="small"
                                 disabled={ply >= maxPly}
                                 onClick={() => setPly(maxPly)}
-                                aria-label="Final move"
+                                aria-label={pick('Final move', 'Última jugada')}
                             >
                                 <LastPageRoundedIcon fontSize="small" />
                             </IconButton>
@@ -243,7 +255,7 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                     }}
                                 >
                                     <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                                        You ({game.playerColor === 'w' ? 'White' : 'Black'})
+                                        {pick('You', 'Tú')} ({translateSide(game.playerColor, lang)})
                                     </Typography>
                                     <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                         {game.playerRating}
@@ -253,7 +265,8 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                             variant="caption"
                                             sx={{ fontWeight: 700, color: BRAND_BLUE }}
                                         >
-                                            {game.playerAccuracy.toFixed(1)}% accuracy
+                                            {game.playerAccuracy.toFixed(1)}%{' '}
+                                            {pick('accuracy', 'precisión')}
                                         </Typography>
                                     )}
                                 </Box>
@@ -278,7 +291,8 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                             variant="caption"
                                             sx={{ fontWeight: 700, color: 'text.secondary' }}
                                         >
-                                            {game.opponentAccuracy.toFixed(1)}% accuracy
+                                            {game.opponentAccuracy.toFixed(1)}%{' '}
+                                            {pick('accuracy', 'precisión')}
                                         </Typography>
                                     )}
                                 </Box>
@@ -306,12 +320,18 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                         mb: 1,
                                     }}
                                 >
-                                    Game Moves (Use ← / → keys)
+                                    {pick(
+                                        'Game Moves (Use ← / → keys)',
+                                        'Jugadas de la partida (Usa las teclas ← / →)'
+                                    )}
                                 </Typography>
 
                                 {movePairs.length === 0 ? (
                                     <Typography variant="body2" sx={{ color: '#94a3b8' }}>
-                                        No PGN moves available for this game.
+                                        {pick(
+                                            'No PGN moves available for this game.',
+                                            'No hay jugadas PGN disponibles para esta partida.'
+                                        )}
                                     </Typography>
                                 ) : (
                                     <Stack spacing={0.5}>
@@ -418,7 +438,15 @@ export function GameReviewDialog({ game, onClose }: GameReviewDialogProps) {
                                     color: 'text.secondary',
                                 }}
                             >
-                                Open Full Analysis on Chess.com
+                                {game.source === 'lichess'
+                                    ? pick(
+                                          'Open Full Analysis on Lichess',
+                                          'Abrir análisis completo en Lichess'
+                                      )
+                                    : pick(
+                                          'Open Full Analysis on Chess.com',
+                                          'Abrir análisis completo en Chess.com'
+                                      )}
                             </Button>
                         )}
                     </Stack>
