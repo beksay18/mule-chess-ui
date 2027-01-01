@@ -114,9 +114,28 @@ export function DashboardLayout({
     }, [isStaff, userSnapshot.user, pathname]);
 
     useEffect(() => {
-        if (isStaff || !userSnapshot.user?.userId) return;
-        void hydrateAndSyncCourseProgress(userSnapshot.user.userId);
-    }, [isStaff, userSnapshot.user?.userId]);
+        if (isStaff || !userSnapshot.user?.userId) return undefined;
+        const uid = userSnapshot.user.userId;
+        let lastSyncAt = Date.now();
+        void hydrateAndSyncCourseProgress(uid, true);
+
+        const triggerSync = () => {
+            const now = Date.now();
+            if (now - lastSyncAt < 2500) return;
+            lastSyncAt = now;
+            void hydrateAndSyncCourseProgress(uid, true);
+        };
+        const onVisibility = () => {
+            if (document.visibilityState === 'visible') triggerSync();
+        };
+
+        window.addEventListener('focus', triggerSync);
+        document.addEventListener('visibilitychange', onVisibility);
+        return () => {
+            window.removeEventListener('focus', triggerSync);
+            document.removeEventListener('visibilitychange', onVisibility);
+        };
+    }, [isStaff, userSnapshot.user?.userId, pathname]);
 
     const totalGems = isStaff
         ? 0
